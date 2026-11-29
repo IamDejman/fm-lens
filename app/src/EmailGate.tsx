@@ -1,36 +1,21 @@
 // The email FM Lens asks for before it opens, once on each computer: the address goes to FM Lens's relay (relay/),
-// which keeps FM Lens's email list.
+// which keeps FM Lens's email list. The screen also holds the switch for sharing usage and recordings (usage.ts), so
+// nothing is shared before the user has seen it.
 
 import { type FormEvent, useState } from "react";
+import { emailGiven, rememberEmail } from "./emailGiven";
 import { appText } from "./labels";
 import { RELAY } from "./report";
+import { setUsageOn } from "./usage";
+
+export { emailGiven };
 
 const text = appText.email;
 
 const SEND_TIMEOUT_MS = 15_000;
 
-/** Set once this computer gave an address, so the app asks once. */
-const GIVEN_KEY = "fmlens.email";
-
 /** What the relay answers: `subscribed`, or why not, "invalid" for an address it turns down. */
 type Answer = { subscribed?: boolean; error?: string };
-
-/** Whether this computer gave an address before. Without storage the app asks at every start. */
-export function emailGiven(): boolean {
-  try {
-    return window.localStorage.getItem(GIVEN_KEY) === "given";
-  } catch {
-    return false;
-  }
-}
-
-function remember(): void {
-  try {
-    window.localStorage.setItem(GIVEN_KEY, "given");
-  } catch {
-    // Asked again at the next start.
-  }
-}
 
 async function subscribe(email: string): Promise<Answer> {
   const response = await fetch(`${RELAY}/subscribe`, {
@@ -45,6 +30,7 @@ async function subscribe(email: string): Promise<Answer> {
 /** The screen in place of the app until the relay has taken an address. */
 export function EmailGate({ onGiven }: { onGiven: () => void }) {
   const [email, setEmail] = useState("");
+  const [sharing, setSharing] = useState(true);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -55,7 +41,8 @@ export function EmailGate({ onGiven }: { onGiven: () => void }) {
     try {
       const answer = await subscribe(email);
       if (answer.subscribed) {
-        remember();
+        rememberEmail();
+        setUsageOn(sharing);
         onGiven();
         return;
       }
@@ -88,6 +75,10 @@ export function EmailGate({ onGiven }: { onGiven: () => void }) {
             {sending ? text.sending : text.button}
           </button>
         </form>
+        <label className="email-usage">
+          <input type="checkbox" checked={sharing} onChange={(event) => setSharing(event.target.checked)} />
+          {appText.usageLabel}
+        </label>
         <p className="hint error" role="status">
           {problem}
         </p>

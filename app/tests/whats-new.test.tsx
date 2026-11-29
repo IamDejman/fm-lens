@@ -37,6 +37,8 @@ const events = (fetch: ReturnType<typeof sent>) =>
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  // Past the first screen, where sharing starts.
+  localStorage.setItem('fmlens.email', 'given');
 });
 
 test('an update shows what is new once the update itself has been counted', async () => {
