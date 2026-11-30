@@ -4,9 +4,11 @@
 
 - Price: free. License: GPL-3.0.
 - Runs on Apple Silicon and Intel Macs, and on Windows 10 and 11.
-- Needs Football Manager 27 from Steam.
+- Needs Football Manager 27 from Steam, or from PC Game Pass on Windows. On Game Pass the actions FM makes itself, such as transfers and loans, are off. From the Epic Games Store it opens read-only.
+- Safe to try: edit a copy of your save. Nothing changes in FM until you press Apply, and Changes lists each edit, with Undo where FM allows it.
+- After an FM update, the new version opens read-only until FM Lens supports it. FM Lens looks for its fix every 30 minutes.
 - Also written FMLens. The site is getfmlens.com.
-- People look for it as an FM27 editor, FM27 live editor, real-time editor or FM27 editor for Mac.
+- People look for it as an FM27 editor, FM27 live editor, real-time editor, FM27 editor for Mac or Windows, or FM27 scouting tool.
 - It is a separate app, not the paid In-Game Editor add-on inside FM27. Like FMRTE it edits your career while FM runs, and every edit is free.
 - Not affiliated with or endorsed by Sports Interactive or SEGA.
 
@@ -19,9 +21,13 @@
 - Game actions: add injuries, start and end loans, sign free agents and request work permits, all done by FM.
 - Keep players happy: see and close promises, and clear reasons for unhappiness.
 - Freezes: fix a player's attributes or your club's money, even through long holidays.
+- Scout: find players like any other, today or at their peak; rate every role; see the chance a player reaches his potential; rank the best and most promising players by continent, country or division.
+- Scout card in FM: hover a player's name in FM to see his ability, best roles and chance of development.
 - Templates: copy a player's profile onto others, with a preview first.
 - Review every change: edits go into FM when you press Apply, and Changes lists each one, with Undo where FM allows it.
 - Works offline and updates itself.
+
+Every page below has a Markdown version at the same address with `index.html.md` added, for example https://getfmlens.com/fmrte-alternative/index.html.md.
 
 ## Pages
 
@@ -37,11 +43,13 @@
 - [Edit club money](https://getfmlens.com/guides/edit-club-money/): balance, transfer budget and wage budget
 - [Transfer a player](https://getfmlens.com/guides/transfer-player/): move, swap, loan or release a player
 - [Freeze attributes](https://getfmlens.com/guides/freeze-attributes/): stop a player's attributes dropping
+- [Scout players](https://getfmlens.com/fm27-scouting-tool/): similar players, role ratings and chance of development
 
 ## Compare
 
 - [FM27 editor for Mac](https://getfmlens.com/fm27-editor-mac/): what you need and how to set up on a Mac
-- [FMRTE alternative](https://getfmlens.com/fmrte-alternative/): FM Lens as a free real-time editor
+- [FM27 editor for Windows](https://getfmlens.com/fm27-editor-windows/): Steam and PC Game Pass, and how to set up on Windows
+- [FMRTE alternative](https://getfmlens.com/fmrte-alternative/): FM Lens beside FMRTE, as a free real-time editor
 - [In-Game Editor alternative](https://getfmlens.com/in-game-editor-alternative/): how FM Lens differs from the paid add-on
 
 ## Source

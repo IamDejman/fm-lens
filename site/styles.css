@@ -494,6 +494,30 @@ footer a {
   border-radius: 8px;
 }
 
+/* The table on a comparison page. */
+.policy table {
+  width: 100%;
+  margin: 0 0 16px;
+  border-collapse: collapse;
+}
+
+.policy th,
+.policy td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+.policy thead th {
+  font-weight: 750;
+}
+
+.policy tbody th {
+  color: var(--muted);
+  font-weight: inherit;
+}
+
 footer p + p {
   margin-top: 12px;
 }
