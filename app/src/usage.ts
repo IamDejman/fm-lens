@@ -1,15 +1,17 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { inTauri, watchCommands } from "./api";
+import { emailGiven } from "./emailGiven";
 import { locale } from "./i18n";
 import { replaySession, startReplay, stopReplay } from "./replay";
 import type { ConnectionInfo } from "./types";
 
 /**
  * Anonymous usage counts, sent to PostHog: how many installs open the app, connect to FM and use each kind of edit.
- * Never a name, a value, a path or anything typed. Nothing is sent from a debug build, from the browser preview, or
- * once sharing is off in Settings. The README and the site list every event. The window itself is recorded by
- * `replay.ts`, which masks what says who the user is: it starts here, so the same rules decide whether it runs.
+ * Never a name, a value, a path or anything typed. Nothing is sent from a debug build, from the browser preview,
+ * before the first screen is passed, or once sharing is off there or in Settings. The README and the site list every
+ * event. The window itself is recorded by `replay.ts`, which masks what says who the user is: it starts here, so the
+ * same rules decide whether it runs.
  */
 
 /** FM Lens's PostHog project key. It can only add events, so it is safe in the app. */
@@ -80,10 +82,14 @@ export const EDITS = new Set([
 ]);
 const UNDOS = new Set(["undo_change", "undo_batch"]);
 
-/** Whether usage is shared: on unless switched off in Settings. */
+/**
+ * Whether usage is shared: as the switch was left, on the first screen (EmailGate.tsx) or in Settings since. Nothing
+ * is shared before that screen is passed. An install that passed it before it held the switch shares, as it did.
+ */
 export function usageOn(): boolean {
   try {
-    return localStorage.getItem(SWITCH_KEY) !== "off";
+    const kept = localStorage.getItem(SWITCH_KEY);
+    return kept === null ? emailGiven() : kept === "on";
   } catch {
     return false;
   }
@@ -97,6 +103,7 @@ export function setUsageOn(on: boolean): void {
   }
   if (on) {
     record();
+    trackOpened();
   } else {
     stopReplay();
   }
@@ -177,8 +184,11 @@ export function track(event: string, props: Record<string, unknown> = {}): void 
     .catch(() => {});
 }
 
-/** Counts a launch of the app, once per window. */
+/** Counts a launch of the app, once per window: as it starts, or once sharing is turned on. */
 export function trackOpened(): void {
+  if (!usageOn()) {
+    return;
+  }
   try {
     if (sessionStorage.getItem(OPENED_KEY)) {
       return;

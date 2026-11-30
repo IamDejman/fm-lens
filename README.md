@@ -144,8 +144,9 @@ players, clubs and their values, is in the recording, along with the window's
 size, your time zone and the system's version. PostHog keeps a recording for 30
 days.
 
-To stop both, turn off **Share usage and recordings of this window** in
-Settings. Debug builds send nothing.
+The app sends none of this until you pass its first screen, where **Share usage
+and recordings of this window** turns both off. The same switch is in Settings.
+Debug builds send nothing.
 
 To show how a player developed in your other careers, the app keeps each
 connected career's player ages and abilities in its own data folder on your
