@@ -4,7 +4,7 @@
 
 - Price: free. License: GPL-3.0.
 - Runs on Apple Silicon and Intel Macs, and on Windows 10 and 11.
-- Needs Football Manager 27 from Steam, or from PC Game Pass on Windows. On Game Pass the actions FM makes itself, such as transfers and loans, are off. From the Epic Games Store it opens read-only.
+- Works with Football Manager 27 from Steam, Epic and Game Pass, on Mac and Windows. On Game Pass the actions FM makes itself, such as transfers and loans, are off. From the Epic Games Store it opens read-only.
 - Safe to try: edit a copy of your save. Nothing changes in FM until you press Apply, and Changes lists each edit, with Undo where FM allows it.
 - After an FM update, the new version opens read-only until FM Lens supports it. FM Lens looks for its fix every 30 minutes.
 - Also written FMLens. The site is getfmlens.com.
