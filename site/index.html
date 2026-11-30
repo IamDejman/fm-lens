@@ -56,7 +56,12 @@
         "@id": "https://getfmlens.com/#questions",
         "mainEntity": [
           { "@type": "Question", "name": "Is FM Lens free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Every feature is free, editing included, and it is open source under GPL-3.0." } },
-          { "@type": "Question", "name": "Does it work on Mac?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It runs on Apple Silicon and Intel Macs, and on Windows 10 and 11. You need Football Manager 27 from Steam." } },
+          { "@type": "Question", "name": "Does it work on Mac?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It runs on Apple Silicon and Intel Macs, with Football Manager 27 from Steam or Epic." } },
+          { "@type": "Question", "name": "Does it work on Windows?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It runs on Windows 10 and 11, with Football Manager 27 from Steam, Epic or Game Pass." } },
+          { "@type": "Question", "name": "Does it work with Game Pass?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, on Windows. On Game Pass the actions FM makes itself, such as transfers and loans, are off." } },
+          { "@type": "Question", "name": "Is it safe for my save?", "acceptedAnswer": { "@type": "Answer", "text": "Edit a copy of your save. Nothing changes in FM until you press Apply, and Changes lists each edit, with Undo where FM allows it." } },
+          { "@type": "Question", "name": "What happens after an FM update?", "acceptedAnswer": { "@type": "Answer", "text": "The new version opens read-only until FM Lens supports it. FM Lens looks for its fix every 30 minutes." } },
+          { "@type": "Question", "name": "Does it scout players?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It finds players like any other, rates every role, and shows who is likely to reach his potential." } },
           { "@type": "Question", "name": "Is it the In-Game Editor?", "acceptedAnswer": { "@type": "Answer", "text": "No. The In-Game Editor is a paid add-on inside FM27. FM Lens is a separate app that edits your career in real time from outside the game." } },
           { "@type": "Question", "name": "Is it an alternative to FMRTE?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. FM Lens is a real-time editor for FM27 too, and every edit is free." } }
         ]
@@ -140,6 +145,14 @@
           <dd>Fix a player's attributes or your club's money, even through long holidays.</dd>
         </div>
         <div>
+          <dt>Scout</dt>
+          <dd>Find players like any other, today or at their peak, and rank the best and most promising.</dd>
+        </div>
+        <div>
+          <dt>Scout card in FM</dt>
+          <dd>Hover a player's name in FM to see his ability, best roles and chance of reaching his potential.</dd>
+        </div>
+        <div>
           <dt>Templates</dt>
           <dd>Copy a player's profile onto others, with a preview first.</dd>
         </div>
@@ -160,15 +173,15 @@
         <li>
           <p>On a Mac, open the disk image and drag <strong>FM Lens</strong> onto <strong>Applications</strong>. The
             first time, macOS cannot check the app: open <strong>System Settings › Privacy &amp; Security</strong> and
-            choose <strong>Open Anyway</strong>. Then save and quit FM, quit Steam, and choose <strong>Set up</strong>
-            in FM Lens.</p>
+            choose <strong>Open Anyway</strong>. Then save and quit FM, and choose <strong>Set up</strong> in FM Lens.
+            If you use Steam, quit Steam first.</p>
           <p>On Windows, run the installer. If Windows protected your PC, choose <strong>More info</strong>, then
             <strong>Run anyway</strong>. If Smart App Control blocked it, open <strong>Windows Security › App &amp;
             browser control › Smart App Control settings</strong> and choose <strong>Off</strong>. On some PCs it
             cannot be turned back on without resetting Windows.</p>
         </li>
         <li>
-          <p>Start FM from Steam, load a copy of your save and choose <strong>Connect</strong>.</p>
+          <p>Start FM, load a copy of your save and choose <strong>Connect</strong>.</p>
         </li>
       </ol>
     </section>
@@ -182,8 +195,30 @@
         </div>
         <div>
           <dt>Does it work on Mac?</dt>
-          <dd>Yes. It runs on Apple Silicon and Intel Macs, and on Windows 10 and 11. You need Football Manager 27
-            from Steam.</dd>
+          <dd>Yes. It runs on Apple Silicon and Intel Macs, with Football Manager 27 from Steam or Epic.</dd>
+        </div>
+        <div>
+          <dt>Does it work on Windows?</dt>
+          <dd>Yes. It runs on Windows 10 and 11, with Football Manager 27 from Steam, Epic or Game Pass.</dd>
+        </div>
+        <div>
+          <dt>Does it work with Game Pass?</dt>
+          <dd>Yes, on Windows. On Game Pass the actions FM makes itself, such as transfers and loans, are off.</dd>
+        </div>
+        <div>
+          <dt>Is it safe for my save?</dt>
+          <dd>Edit a copy of your save. Nothing changes in FM until you press Apply, and Changes lists each
+            edit, with Undo where FM allows it.</dd>
+        </div>
+        <div>
+          <dt>What happens after an FM update?</dt>
+          <dd>The new version opens read-only until FM Lens supports it. FM Lens looks for its fix every 30
+            minutes.</dd>
+        </div>
+        <div>
+          <dt>Does it scout players?</dt>
+          <dd>Yes. It finds players like any other, rates every role, and shows who is likely to reach his
+            potential.</dd>
         </div>
         <div>
           <dt>Is it the In-Game Editor?</dt>
@@ -206,11 +241,13 @@
             <a href="/guides/heal-injuries/">Heal injuries</a><br>
             <a href="/guides/edit-club-money/">Edit club money</a><br>
             <a href="/guides/transfer-player/">Transfer a player</a><br>
-            <a href="/guides/freeze-attributes/">Freeze attributes</a></dd>
+            <a href="/guides/freeze-attributes/">Freeze attributes</a><br>
+            <a href="/fm27-scouting-tool/">Scout players</a></dd>
         </div>
         <div>
           <dt>Compare</dt>
           <dd><a href="/fm27-editor-mac/">FM27 editor for Mac</a><br>
+            <a href="/fm27-editor-windows/">FM27 editor for Windows</a><br>
             <a href="/fmrte-alternative/">FMRTE alternative</a><br>
             <a href="/in-game-editor-alternative/">In-Game Editor alternative</a></dd>
         </div>

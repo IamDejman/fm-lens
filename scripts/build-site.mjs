@@ -5,6 +5,8 @@
 //   fetches them in the browser, and still does when GitHub has a newer release than the page was published with.
 // - Each page's last change goes into sitemap.xml: the day its file last changed in git, and for the release notes the
 //   day of the latest release when that is later. Git needs the whole history for this, not a shallow clone.
+// - Each page in sitemap.xml gets a Markdown version beside it, index.html.md, made from the page itself so the two
+//   always say the same, and a link to it in the page's head. An AI reads Markdown more easily than the page.
 //
 // Usage: node scripts/build-site.mjs <folder>
 // GITHUB_TOKEN, when set, goes to GitHub, which then answers more often. It stops when GitHub does not answer, or when
@@ -21,6 +23,10 @@ const SITE = path.join(ROOT, "site");
 /** The places in site/releases/index.html the notes are written into. */
 const LIST = /<div id="releases" class="releases"><\/div>/;
 const STATUS = /^ *<p id="status" role="status">[^<]*<\/p>\n/m;
+/** Just after a page's canonical link, where the link to its Markdown version goes. */
+const AFTER_CANONICAL = /(?<=<link rel="canonical" href="[^"]*">\n)/;
+/** The sitemap's pages with no Markdown version: the download page is a script, with nothing to read. */
+const NO_MARKDOWN = new Set(["/download/"]);
 
 function fail(message) {
   console.error(message);
@@ -44,6 +50,62 @@ function lastChanged(file) {
   } catch {
     return null;
   }
+}
+
+/** The value of an attribute in a tag's text, or undefined. */
+function attribute(tag, name) {
+  return new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1];
+}
+
+/**
+ * A page as Markdown: what it says from its heading to the end of <main>, with its links made whole. It knows the
+ * tags the site uses, drops any other tag and keeps its text.
+ */
+function markdown(html, url, file) {
+  const from = html.indexOf("<h1");
+  const to = html.indexOf("</main>");
+  if (from < 0 || to < from) {
+    fail(`${file} has no <h1> before the end of <main>, which its Markdown version starts from.`);
+  }
+  const whole = (address) => new URL(address.replaceAll("&amp;", "&"), url).href;
+  const text = html
+    .slice(from, to)
+    .replace(/<(script|style|svg)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/<img\b[^>]*>/g, (tag) => {
+      const alt = attribute(tag, "alt");
+      return alt ? `\n\n![${alt}](${whole(attribute(tag, "src"))})\n\n` : "";
+    })
+    .replace(/<a\b([^>]*)>(.*?)<\/a>/g, (_, tag, label) => {
+      const address = attribute(tag, "href");
+      return address ? `[${label.trim()}](${whole(address)})` : label;
+    })
+    .replace(/<table\b[^>]*>(.*?)<\/table>/g, (_, rows) => {
+      const lines = [...rows.matchAll(/<tr\b[^>]*>(.*?)<\/tr>/g)].map(
+        ([, row]) => `| ${[...row.matchAll(/<t[hd]\b[^>]*>(.*?)<\/t[hd]>/g)].map(([, cell]) => cell.trim()).join(" | ")} |`,
+      );
+      lines.splice(1, 0, lines[0].replace(/[^|]+/g, " --- "));
+      return `\n\n${lines.join("\n")}\n\n`;
+    })
+    .replace(/<li\b[^>]*> ?<p\b[^>]*>/g, "<li>")
+    .replace(/<ol\b[^>]*>(.*?)<\/ol>/g, (_, items) => {
+      let number = 0;
+      return `\n\n${items.replace(/<li\b[^>]*>/g, () => `\n${++number}. `)}\n\n`;
+    })
+    .replace(/<li\b[^>]*>/g, "\n- ")
+    .replace(/<h([1-6])\b[^>]*>(.*?)<\/h\1>/g, (_, level, heading) => `\n\n${"#".repeat(level)} ${heading.trim()}\n\n`)
+    .replace(/<dt\b[^>]*>(.*?)<\/dt>/g, (_, term) => `\n\n### ${term.trim()}\n\n`)
+    .replace(/<\/?(strong|b)\b[^>]*>/g, "**")
+    .replace(/<\/?(em|i)\b[^>]*>/g, "*")
+    .replace(/<\/?code\b[^>]*>/g, "`")
+    .replace(/<br\b[^>]*>/g, "\n")
+    .replace(/<\/?(p|div|ul|dl|dd|section|article|header|main|blockquote|pre|time)\b[^>]*>/g, "\n\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, name) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: " " })[name])
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return `${text}\n\n[This page on getfmlens.com](${url})\n`;
 }
 
 if (!process.argv[2]) {
@@ -73,7 +135,22 @@ writeFileSync(notesFile, notes);
 
 const latestRelease = releases[0].published.slice(0, 10);
 const sitemapFile = path.join(out, "sitemap.xml");
-const sitemap = readFileSync(sitemapFile, "utf8").replace(
+const pages = readFileSync(sitemapFile, "utf8");
+for (const [, url, page] of pages.matchAll(/<loc>(https:\/\/getfmlens\.com(\/[^<]*))<\/loc>/g)) {
+  if (NO_MARKDOWN.has(page)) {
+    continue;
+  }
+  const file = path.join("site", page, "index.html");
+  const pageFile = path.join(out, page, "index.html");
+  const html = readFileSync(pageFile, "utf8");
+  writeFileSync(`${pageFile}.md`, markdown(html, url, file));
+  writeFileSync(
+    pageFile,
+    written(html, AFTER_CANONICAL, '  <link rel="alternate" type="text/markdown" href="index.html.md">\n', file),
+  );
+}
+
+const sitemap = pages.replace(
   /<loc>https:\/\/getfmlens\.com(\/[^<]*)<\/loc>/g,
   (loc, page) => {
     let day = lastChanged(path.join("site", page, "index.html"));
