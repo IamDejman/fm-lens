@@ -15,6 +15,7 @@
 // joins: after today, the game agrees the signing now and makes it on that day, on its own terms.
 
 import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useDialogReturn } from "./MoreMenu";
 import { createPortal } from "react-dom";
 import { Ability } from "./Ability";
 import { call } from "./api";
@@ -119,16 +120,9 @@ export function MoveButton({ player, kind = "player", contract, ready, agreed }:
   const { onEdited } = useContext(EditorContext);
   const [opened, setOpened] = useState<Opened | null>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const wasOpen = useRef(false);
-
-  // Once the dialog is gone, focus goes back to the button that opened it. Doing it earlier, with the dialog still
-  // up, would only make the dialog take focus back.
-  useEffect(() => {
-    if (wasOpen.current && opened === null) {
-      button.current?.focus();
-    }
-    wasOpen.current = opened !== null;
-  }, [opened]);
+  // In the Actions menu, the menu goes as the dialog opens; once the dialog is gone, focus goes back to the menu's
+  // button, or else to this one.
+  useDialogReturn(opened !== null, button);
 
   return (
     <>

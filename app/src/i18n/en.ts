@@ -1092,8 +1092,8 @@ export const en = {
     closePromiseTitle: "End this promise without holding it against him",
 
     // After the attributes, while the profile is read
-    /** The button that opens Set all attributes and Freeze attributes. */
-    tools: "Tools",
+    /** The menu beside Edit with what moves, fixes and sets all of a player's attributes. */
+    actions: "Actions",
     tabsLabel: "Player sections",
     tabs: {
       attributes: "Attributes",

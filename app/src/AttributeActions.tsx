@@ -1,8 +1,7 @@
-// Above a player's attributes while his profile is read: Set all attributes to a value from 1 to 20 at once, and the box
-// that freezes them. The Tools button that opens them is at the end of the profile's tabs.
+// In a player's Actions menu while his profile is read: Set all attributes to a value from 1 to 20 at once, and the box
+// that freezes them.
 
 import { useContext, useEffect, useRef, useState } from "react";
-import { Chevron } from "./DropMenu";
 import { changeLog, freezeAttributes, frozenPlayers, setAttributes, undoBatch, watchMassFreeze } from "./editing";
 import { describeFieldError } from "./editDraft";
 import { fieldIndex, fieldTable } from "./fieldTables";
@@ -28,29 +27,13 @@ const PROBLEMS_SHOWN = 5;
 /** The values an attribute can be given, best first. */
 const LEVELS = Array.from({ length: 20 }, (_, index) => 20 - index);
 
-/** The Tools button at the end of a player's tabs, which opens Set all attributes and Freeze attributes. */
-export function ToolsToggle({ open, controls, onToggle }: { open: boolean; controls: string; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      className="max-toggle drop-toggle"
-      aria-expanded={open}
-      aria-controls={controls}
-      onClick={onToggle}
-    >
-      {profileText.tools}
-      <Chevron />
-    </button>
-  );
-}
-
 /**
- * Set all attributes and Freeze attributes, while the Tools button is open (`open`; `panel` is the id it controls).
+ * Set all attributes and Freeze attributes.
  * Under them, what Set all attributes wrote with the button that takes it back, and what freezing does while it is on.
  * Both wait while the game cannot be written to, and say why. Not there while the player is edited: the inputs hold his
  * attributes then.
  */
-export function AttributeActions({ uid, open, panel }: { uid: number; open: boolean; panel: string }) {
+export function AttributeActions({ uid }: { uid: number }) {
   const { editable, readOnlyNote, onEdited } = useContext(EditorContext);
   const editing = useEditSession() !== null;
   const [busy, setBusy] = useState(false);
@@ -167,7 +150,7 @@ export function AttributeActions({ uid, open, panel }: { uid: number; open: bool
 
   return (
     <div className="attribute-actions">
-      <div id={panel} className="attribute-tools" hidden={!open}>
+      <div className="attribute-tools">
         <form
           className="set-attributes"
           title={editable ? undefined : readOnlyNote}
