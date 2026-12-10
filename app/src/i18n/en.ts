@@ -2125,6 +2125,11 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.2.1": [
+        "Find every action for a player or staff member in one Actions menu.",
+        "See Heal, Lift bans and Remove unhappiness light up only when there is something to fix.",
+        "Edit without Min and Max lines: a box shows its range only when a value is out of it.",
+      ],
       "1.2.0": [
         "Edit your save on Football Manager 27.2.0 again.",
         "Edit fields on Game Pass 0.9.2667.0 and Epic 27.1.0 too.",

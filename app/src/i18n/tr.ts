@@ -1976,6 +1976,11 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.2.1": [
+        "Bir oyuncunun veya personelin tüm işlemlerini tek bir İşlemler menüsünde bulun.",
+        "İyileştir, Cezaları kaldır ve Mutsuzluğu kaldır yalnızca düzeltilecek bir şey olduğunda etkin olur.",
+        "Min ve Maks satırları olmadan düzenleyin: bir kutu, değer aralığın dışındaysa aralığını gösterir.",
+      ],
       "1.2.0": [
         "Kaydınızı Football Manager 27.2.0'da yeniden düzenleyin.",
         "Game Pass 0.9.2667.0 ve Epic 27.1.0'da da alanları düzenleyin.",
