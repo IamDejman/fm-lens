@@ -1378,6 +1378,16 @@ input::placeholder {
   padding: var(--space-2) var(--space-3);
 }
 
+/* A staff member's freeze, last in his Actions menu. */
+.more-panel .attribute-actions {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
+.more-panel .attribute-actions .freeze-toggle {
+  margin: 0;
+}
+
 .more-panel .set-attributes label {
   white-space: nowrap;
 }
@@ -3440,13 +3450,12 @@ select.edit-input {
   font-weight: 600;
 }
 
-/* A number input over the least and the most it takes. */
+/* A number input over the least and the most it takes, said while its value is out of them. */
 .edit-ranged {
   display: inline-flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
-  padding: 2px 0;
 }
 
 .range-hint {
@@ -3461,16 +3470,6 @@ select.edit-input {
   line-height: 1.3;
 }
 
-/* One hint for a group of inputs that all take the same, above them. */
-.range-hint-line {
-  margin: var(--space-3) var(--space-2) var(--space-2);
-}
-
-h3 + .range-hint-line {
-  margin-top: 0;
-}
-
-.range-hint-line .range-hint,
 .modal-head .range-hint {
   justify-content: flex-start;
 }
@@ -3509,20 +3508,6 @@ h3 + .range-hint-line {
   line-height: 1;
 }
 
-.profile-abilities .edit-ranged {
-  padding: 0;
-}
-
-/* The least and the most are not shown under the abilities, only read out: the line stays as tall as it is read. */
-.profile-abilities .range-hint:not([role]) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 
 /* They are no taller than the line they sit in, so the header is as tall edited as read. */
 .profile-meta .edit-input,

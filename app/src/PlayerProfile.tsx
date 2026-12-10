@@ -2,7 +2,7 @@ import { useContext, useEffect, useId, useRef, useState } from "react";
 import { BestFits } from "./BestFor";
 import { ClauseList } from "./ClauseList";
 import { CompareToggle } from "./Comparison";
-import { EditableValue, EditInput, SharedRangeHint } from "./EditControls";
+import { EditableValue, EditInput } from "./EditControls";
 import { applyEdits, keepPlaying, keepWorking, removeUnhappiness, setWorkPermit, wholePercent, workPermitNeeded } from "./editing";
 import { describeError, formatDate, formatNumber, formatMoney } from "./format";
 import { ATTRIBUTE_LABELS, ATTRIBUTE_NOTES, editText, fieldLabel, positionLabel, profileText, type AttributeKey } from "./labels";
@@ -237,9 +237,6 @@ function AttributesTab({ details }: { details: PlayerDetails }) {
   const editingTraits = useEditableField("trait.0");
   return (
     <>
-      {/* Attributes, personality and position ratings all take 1 to 20: one hint says it for all of them. */}
-      <SharedRangeHint field="attribute.determination" />
-
       <div className="profile-pair">
         <div className="profile-columns">
           {goalkeeper ? (

@@ -338,7 +338,6 @@ function OfficialProfile({
             label: text.attributeNames[key] ?? key,
             value: official.attributes?.[at],
           }))}
-          hint
         />
       )}
     </ProfileFrame>
