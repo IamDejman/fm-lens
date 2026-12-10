@@ -3301,6 +3301,64 @@ Notes:
 - The main career on the Mac was not opened; its four files hash the same as
   before the run (`3dc9a2b7...`, `b12bbc02...`, `9bfa8ecf...`, `ea53c416...`).
 
+## FM27 Steam build 27154886, 27.2.0 (10 December 2026)
+
+Steam updated FM27 on 9 December to 27.2.0, build 27154886. A larger update
+than 27.1.1: the code grew on every platform, so every function and every
+static moved and FM Lens opened the build read-only. The object layouts hold.
+The three new profiles are in `profiles/fm27/`; how they were made is in
+[recon/fm27-steam-27154886.md](recon/fm27-steam-27154886.md). This is the run
+of [PATCH-VALIDATION.md](PATCH-VALIDATION.md) on that build.
+
+Packaged FM Lens 1.1.11 built from the working tree of
+`Iamdejman/fm27-2-0-profiles`, driven through UI Automation on Windows and
+the screen on the Mac. Every edit was read back with `fmlens-probe` of the
+same tree. Copies of a career only: `FM-Lens-26797085-Windows` on the box and
+`FM-Lens-26797085-Mac` on the Mac (Arsenal, 8 April 2028 on the Mac), each
+saved under a new name at the end.
+
+What the run found: nothing to change. The profiles are as they were first
+written, on all three platforms.
+
+| Check | Apple Silicon | Intel (Rosetta) | Windows |
+|---|---|---|---|
+| Profile matched, data loaded | Pass. "FM27 Steam build 27154886 (27.2.0, macOS, Apple silicon)", health 12 of 12, `scripts/check-build.sh` 15 of 15; FM and FM Lens both native; the save's name read | Pass. "FM27 Steam build 27154886 (27.2.0, macOS, Intel)", health 12 of 12, `scripts/check-build.sh` 15 of 15; the save's name read | Pass. Health 12 of 12; the save's name read |
+| Player attribute | Pass. Bukayo Saka Corners 15 to 16 | Pass. Saka Corners 15 to 16 | Pass. Saka Corners 17 to 18 |
+| Contract wage | Pass. Saka 315,000 to 325,000 | Pass. Saka 315,000 to 325,000 | Pass. Saka 320,000 to 330,000 |
+| Add injury, then Heal | Pass. Saka, abdominal strain, 1 current injury; Heal: none | Pass. Saka, abdominal strain; Heal: none | Pass. Saka injured; Heal: none |
+| Work permit Revoke, then Request | Pass. Gabriel: none, then England | Pass. Gabriel: none, then England | Pass. Gabriel: none, then England |
+| Loan, then End loan | Pass. Gabriel to Barcelona from 8 Apr to 30 Jun 2028; back at Arsenal | Pass. Gabriel to Barcelona; back at Arsenal | Pass. Gabriel to Barcelona; back at Arsenal |
+| Transfer club to club | Pass. Gabriel, Arsenal to Manchester City for 40,000,000; Arsenal's balance 59,980,000 to 90,025,865, transfer budget 333,594,688 to 371,994,689 | Pass. Gabriel, Arsenal to Manchester City for 40,000,000; balance 60,000,000 to about 90,005,865, transfer budget 333,594,688 to 371,994,689 | Pass. Gabriel, Arsenal to Manchester City for 40,000,000; balance 329,980,000 to 360,955,523, transfer budget 551,438,269 to 589,838,270 |
+| Release | Pass. Gabriel a free agent, no contract | Pass. Gabriel a free agent | Pass. Gabriel a free agent |
+| Sign later, then Cancel transfer | Pass. Arsenal on 22 Apr 2028 (124 to 125 future transfers); cancelled, 124 again | Pass. Arsenal on 22 Apr 2028 (124 to 125); cancelled, 124 again | Pass. Arsenal on 2 Aug 2028 (7 to 8 future transfers); cancelled, 7 again |
+| Sign now | Pass. Gabriel at Arsenal, 215,000 a week to 30 Jun 2031, permit active | Pass. Gabriel at Arsenal, 215,000 a week to 30 Jun 2031, permit active | Pass. Gabriel at Arsenal, 215,000 a week to 30 Jun 2031 |
+| Club balance | Pass. Arsenal to 70,000,000 | Pass. Arsenal to 70,000,000 | Pass. Arsenal to 340,000,000 |
+| Max tactics | Pass. The first team, 29 changes, up to 10000 | Pass. The first team, 29 changes, up to 10000 | Pass. The U18s, 16 changes |
+| Lift bans, Heal, Refresh fitness, Remove unhappiness | Pass. Arsenal: Refresh fitness 60 changes. Newcastle United: Lift bans 1, Remove unhappiness 5 changes; nobody injured there, so Heal was off | Pass. Arsenal: Refresh fitness 60 changes. Newcastle United: Lift bans 1, Remove unhappiness 5 changes; nobody injured there, so Heal was off | Pass. The U18s: Refresh fitness 42 changes. Newcastle United: Heal 2, Lift bans 2, Remove unhappiness 1 |
+| Staff attribute | Pass. Nicolas Jover Fitness 6 to 7 | Pass. Jover Fitness 6 to 7 | Pass. Jover Fitness 11 to 12 |
+| Nation field | Pass. England youth rating 137 to 138 | Pass. England youth rating 137 to 138 | Pass. England youth rating 141 to 142 |
+| Undo in Changes | Pass. Jover Attacking 14 to 12, undone, 14 again | Pass. Jover Attacking 14 to 12, undone, 14 again | Pass. Jover Attacking 14 to 12, undone, 14 again |
+| FM shows it | Pass. News: "Gabriel deal falls through"; the transfer budget reads £371M, as the probe does | Pass. The same news item; the transfer budget reads £371M | Pass. Saka's profile shows Corners 18 |
+| FM kept running | Pass. Running after Max tactics, the last edit and the save | Pass. Running after Max tactics, the last edit and the save | Pass. Running after Max tactics, the last edit and the save |
+| Saved under a new name, reloaded | Pass. Saved as `FM-Lens-27154886-Mac-arm64`, FM quit and started natively, that save loaded: Corners 16, wage 325,000, Saka not injured, Gabriel at Arsenal on 215,000 to 30 Jun 2031, 124 future transfers, balance 70,000,000, transfer budget 371,994,689, Jover Fitness 7 and Attacking 14, youth rating 138, tactics at 10000; health 12 of 12. Corners was read with the probe after the reload, not on FM's screen | Pass. Saved as `FM-Lens-27154886-Mac-Intel`, FM quit and started under Rosetta, that save loaded: every value held; health 12 of 12 | Pass. Saved as `FM-Lens-27154886-Windows`, FM quit and started again, that save loaded: every value held; health passing |
+
+Notes:
+
+- The Mac runs both started from `FM-Lens-26797085-Mac`, Intel first, so their
+  starting values match. Each saved its own copy; the earlier save was not
+  written over.
+- On the Mac FM was started directly with the bridge library and Steam's app
+  id rather than from the Steam client, under `arch -arm64` or `arch -x86_64`.
+- The probe leaves the work permit line out while a permit is revoked; the
+  app's Request permit button and the line's return were the evidence.
+- Least certain before the run were the save system on every platform,
+  `maximise_tactics` and `starting_loan.vtable` on Windows (see the recon
+  note). All held in the game.
+- This branch also adds profiles ported from the upstream editor for Game Pass
+  0.9.2667.0 and Epic 27.1.0. Neither has been run against a game here.
+- The main careers were not opened. The one on the box and the four files on
+  the Mac hash the same as before the run.
+
 ## FM27 Steam build 26797085, 27.1.1 (24 November 2026)
 
 Steam updated FM27 on 24 November to 27.1.1, build 26797085. A small update:
