@@ -133,13 +133,17 @@ validated fields and the guarded memory layer for domain operations.
 
 - Distinguish available UI, inherited code, live verification and roadmap work.
   Code presence does not establish that an operation works on this user's save.
-- The verified target is FM27 27.1.1, Steam build 26797085: native ARM64 module
-  UUID F53EAD40-BD51-307F-9BD8-BA24577BF2AF, Intel
-  D1D81C1A-44AD-3342-B6D4-B8DDF2EA6B61. It passed the docs/PATCH-VALIDATION.md
-  run on 24 November on Apple Silicon, under Rosetta and on the Windows test
-  box (Windows Server 2022 only); see the FM27 Steam build 26797085 entry in
-  docs/EDITING-VALIDATION.md. Every function moved a little in it and the
-  layouts held (docs/recon/fm27-steam-26797085.md). Build 26620374 (27.1.0)
+- The verified target is FM27 27.2.0, Steam build 27154886: native ARM64 module
+  UUID ACF6B30F-5992-3577-A193-257A78A01735, Intel
+  523F319A-C8DA-3ECC-AD7F-BCCFAA17FE67. It passed the docs/PATCH-VALIDATION.md
+  run on 10 December on Apple Silicon, under Rosetta and on the Windows test
+  box (Windows Server 2022 only); see the FM27 Steam build 27154886 entry in
+  docs/EDITING-VALIDATION.md. Every function and static moved in it and the
+  layouts held (docs/recon/fm27-steam-27154886.md). The Game Pass 0.9.2667.0
+  and Epic 27.1.0 profiles are ported from upstream and unchecked against a
+  game. Build 26797085 (27.1.1) passed the same run on 24 November; every
+  function moved a little (docs/recon/fm27-steam-26797085.md). Its profiles
+  remain. Build 26620374 (27.1.0)
   passed the same run on 17 November; every function and static moved in it and
   the club finance record's corporate byte moved by one
   (docs/recon/fm27-steam-26620374.md). Its profiles remain.

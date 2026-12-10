@@ -1565,13 +1565,16 @@ const BUILDS: &[&str] = &[
     include_str!("../../../profiles/fm27/gamepass-0.9.2409.0.toml"),
     include_str!("../../../profiles/fm27/gamepass-0.9.2435.0.toml"),
     include_str!("../../../profiles/fm27/gamepass-0.9.2524.0.toml"),
+    include_str!("../../../profiles/fm27/epic-27.1.0.toml"),
     include_str!("../../../profiles/fm27/gamepass-0.9.2562.0.toml"),
+    include_str!("../../../profiles/fm27/gamepass-0.9.2667.0.toml"),
     include_str!("../../../profiles/fm27/steam-26227640.toml"),
     include_str!("../../../profiles/fm27/steam-26340721.toml"),
     include_str!("../../../profiles/fm27/steam-26385295.toml"),
     include_str!("../../../profiles/fm27/steam-26577676.toml"),
     include_str!("../../../profiles/fm27/steam-26620374.toml"),
     include_str!("../../../profiles/fm27/steam-26797085.toml"),
+    include_str!("../../../profiles/fm27/steam-27154886.toml"),
     include_str!("../../../profiles/fm27/steam-26227640-macos-x86_64.toml"),
     include_str!("../../../profiles/fm27/steam-26227640-macos-arm64.toml"),
     include_str!("../../../profiles/fm27/steam-26340721-macos-x86_64.toml"),
@@ -1584,6 +1587,8 @@ const BUILDS: &[&str] = &[
     include_str!("../../../profiles/fm27/steam-26620374-macos-arm64.toml"),
     include_str!("../../../profiles/fm27/steam-26797085-macos-x86_64.toml"),
     include_str!("../../../profiles/fm27/steam-26797085-macos-arm64.toml"),
+    include_str!("../../../profiles/fm27/steam-27154886-macos-x86_64.toml"),
+    include_str!("../../../profiles/fm27/steam-27154886-macos-arm64.toml"),
 ];
 
 /// The built-in object layout for `edition`, if there is one.
@@ -1726,7 +1731,7 @@ mod tests {
             assert_eq!(profile.stadiums, Some(awards + 0x80), "{}", profile.name);
             placed += 1;
         }
-        assert_eq!(placed, 15);
+        assert_eq!(placed, 18);
         for (layout, items, nation, stadium) in [
             (parse::<Layout>(WINDOWS), 0x80, ".?AVNATION@db@@", ".?AVSTADIUM@db@@"),
             (parse::<Layout>(MACOS), 0x88, "N2db6NATIONE", "N2db7STADIUME"),
@@ -1824,6 +1829,37 @@ mod tests {
         assert_eq!(profile.club_finance_corporate, Some(0x8AD));
         assert!(profile.calls.is_none());
 
+        // The update of 9 December on Game Pass (0.9.2667.0, FM 27.2.0): no static kept its distance from the
+        // players pair, the layout as before, and no function traced.
+        let fingerprint = PluginFingerprint::Pe { size_of_image: 0x1758_7000, link_timestamp: 0x6B13_23E5 };
+        let profile = profile_for(fingerprint).expect("Game Pass 0.9.2667.0 profile");
+        assert_eq!(profile.storefront, Storefront::GamePass);
+        assert_eq!(profile.package_version.as_deref(), Some("0.9.2667.0"));
+        assert_eq!(
+            (profile.arrays.players, profile.arrays.staff, profile.arrays.clubs),
+            (0x545_ECF8, 0x545_ED40, 0x545_EEB0)
+        );
+        assert_eq!(profile.current_date, Some(0x540_19E0));
+        assert_eq!(profile.retirement_manager, Some(profile.arrays.players - 0xD148));
+        assert_eq!(profile.club_finance_corporate, Some(0x8AD));
+        assert!(profile.calls.is_none());
+
+        // Epic's 27.1.0 is the code of Steam build 26620374 under another fingerprint: the places read on Epic are
+        // that build's, and no function is traced.
+        let fingerprint = PluginFingerprint::Pe { size_of_image: 0x1809_5000, link_timestamp: 0x6AF5_C793 };
+        let epic = profile_for(fingerprint).expect("Epic 27.1.0 profile");
+        let fingerprint = PluginFingerprint::Pe { size_of_image: 0x1887_8000, link_timestamp: 0x6AF5_C68F };
+        let steam = profile_for(fingerprint).expect("Steam build 26620374 profile");
+        assert_eq!(epic.storefront, Storefront::Epic);
+        assert_eq!(
+            (epic.arrays.players, epic.arrays.staff, epic.arrays.clubs),
+            (steam.arrays.players, steam.arrays.staff, steam.arrays.clubs)
+        );
+        assert_eq!(epic.current_date, steam.current_date);
+        assert_eq!(epic.retirement_manager, steam.retirement_manager);
+        assert_eq!(epic.club_finance_corporate, steam.club_finance_corporate);
+        assert!(epic.calls.is_none());
+
         // The same version on Steam, packaged differently: another fingerprint and other RVAs, the manager's static
         // 0xDAC0 before the players pair.
         let fingerprint = PluginFingerprint::Pe { size_of_image: 0x19E6_9000, link_timestamp: 0x6ADF_B11C };
@@ -1890,8 +1926,12 @@ mod tests {
         // So did 27.1.1.
         let arm64_4 = [0xF5, 0x3E, 0xAD, 0x40, 0xBD, 0x51, 0x30, 0x7F, 0x9B, 0xD8, 0xBA, 0x24, 0x57, 0x7B, 0xF2, 0xAF];
         let intel_4 = [0xD1, 0xD8, 0x1C, 0x1A, 0x44, 0xAD, 0x33, 0x42, 0xB6, 0xD4, 0xB8, 0xDD, 0xF2, 0xEA, 0x6B, 0x61];
-        let traced = [arm64, intel, arm64_1, intel_1, arm64_2, intel_2, arm64_3, intel_3, arm64_4, intel_4]
-            .map(|uuid| PluginFingerprint::MachO { uuid });
+        // And 27.2.0.
+        let arm64_5 = [0xAC, 0xF6, 0xB3, 0x0F, 0x59, 0x92, 0x35, 0x77, 0xA1, 0x93, 0x25, 0x7A, 0x78, 0xA0, 0x17, 0x35];
+        let intel_5 = [0x52, 0x3F, 0x31, 0x9A, 0xC8, 0xDA, 0x3E, 0xCC, 0xAD, 0x7F, 0xBC, 0xCF, 0xAA, 0x17, 0xFE, 0x67];
+        let traced =
+            [arm64, intel, arm64_1, intel_1, arm64_2, intel_2, arm64_3, intel_3, arm64_4, intel_4, arm64_5, intel_5]
+                .map(|uuid| PluginFingerprint::MachO { uuid });
         for plugin in &traced {
             let profile = profile_for(*plugin).expect("27.0.0 or 27.0.1 on macOS");
             assert_eq!(
@@ -1936,10 +1976,16 @@ mod tests {
             profile_for(windows_4).expect("27.1.1 on Windows").human_manager,
             profile_for(windows).expect("27.0.0 on Windows").human_manager
         );
+        // 27.2.0 moved it further; still instruction for instruction.
+        let windows_5 = PluginFingerprint::Pe { size_of_image: 0x17FC_C000, link_timestamp: 0x6B13_2166 };
+        assert_eq!(
+            profile_for(windows_5).expect("27.2.0 on Windows").human_manager,
+            profile_for(windows).expect("27.0.0 on Windows").human_manager
+        );
         for text in BUILDS {
             let profile: BuildProfile = parse(text);
             if !traced.contains(&profile.plugin)
-                && ![windows, windows_1, windows_2, windows_3, windows_4].contains(&profile.plugin)
+                && ![windows, windows_1, windows_2, windows_3, windows_4, windows_5].contains(&profile.plugin)
             {
                 assert!(profile.human_manager.is_none(), "{}", profile.name);
             }
@@ -2136,6 +2182,47 @@ mod tests {
         }
     }
 
+    /// 27.2.0 (Steam build 27154886, 9 December 2026) on macOS: a bigger update. Each half keeps every value 27.1.1
+    /// has, and the block of table pointers and arrays moved as one: 0x5C100 on in the arm64 half, 0x70150 in the
+    /// Intel one.
+    #[test]
+    fn steam_27_2_0_on_macos_keeps_every_value_of_27_1_1() {
+        let old_arm64 =
+            [0xF5, 0x3E, 0xAD, 0x40, 0xBD, 0x51, 0x30, 0x7F, 0x9B, 0xD8, 0xBA, 0x24, 0x57, 0x7B, 0xF2, 0xAF];
+        let old_intel =
+            [0xD1, 0xD8, 0x1C, 0x1A, 0x44, 0xAD, 0x33, 0x42, 0xB6, 0xD4, 0xB8, 0xDD, 0xF2, 0xEA, 0x6B, 0x61];
+        let arm64 = [0xAC, 0xF6, 0xB3, 0x0F, 0x59, 0x92, 0x35, 0x77, 0xA1, 0x93, 0x25, 0x7A, 0x78, 0xA0, 0x17, 0x35];
+        let intel = [0x52, 0x3F, 0x31, 0x9A, 0xC8, 0xDA, 0x3E, 0xCC, 0xAD, 0x7F, 0xBC, 0xCF, 0xAA, 0x17, 0xFE, 0x67];
+        let profile = |uuid| profile_for(PluginFingerprint::MachO { uuid }).expect("a macOS build");
+        // How far the block of table pointers and arrays moved, the managers' pointers and the date, in each half.
+        for ((new, old), (tables, managers, date)) in [(arm64, old_arm64), (intel, old_intel)]
+            .into_iter()
+            .zip([(0x5_C100_u64, 0x5_C078_u64, 0x5_C078_u64), (0x7_0150, 0x7_00A0, 0x7_00D0)])
+        {
+            let (new, old) = (profile(new), profile(old));
+            assert!(new.name.contains("27154886"), "{}", new.name);
+            assert_eq!(new.arrays.players, old.arrays.players + tables);
+            assert_eq!(new.arrays.staff, old.arrays.staff + tables);
+            assert_eq!(new.arrays.clubs, old.arrays.clubs + tables);
+            assert_eq!(new.officials, old.officials.map(|at| at + tables));
+            assert_eq!(new.awards, old.awards.map(|at| at + tables));
+            assert_eq!(new.nations, old.nations.map(|at| at + tables));
+            assert_eq!(new.stadiums, old.stadiums.map(|at| at + tables));
+            assert_eq!(new.injury_manager, old.injury_manager.map(|at| at + managers));
+            assert_eq!(new.retirement_manager, old.retirement_manager.map(|at| at + managers));
+            assert_eq!(new.current_date, old.current_date.map(|at| at + date));
+            assert_eq!(new.club_finance_corporate, old.club_finance_corporate);
+            assert_eq!(new.human_manager, old.human_manager);
+            assert_eq!(new.starting_loan.is_some(), old.starting_loan.is_some());
+            assert_eq!(new.editor.is_some(), old.editor.is_some());
+            assert_eq!(new.work_permit_check.is_some(), old.work_permit_check.is_some());
+            let (new, old) = (new.calls.expect("27.2.0's calls"), old.calls.expect("27.1.1's calls"));
+            assert_eq!(new.all().len(), old.all().len());
+            assert_eq!(new.add_relation.is_some(), old.add_relation.is_some());
+            assert_eq!(new.add_language.is_some(), old.add_language.is_some());
+        }
+    }
+
     /// 27.1.1 on Windows (Steam build 26797085): the functions moved, the statics hardly did. The arrays, the table
     /// pointers and the date are where 27.1.0 has them; the injury and retirement managers' pointers are 0x20 on.
     #[test]
@@ -2160,6 +2247,36 @@ mod tests {
         assert_eq!(new.all().len(), old.all().len());
         assert_ne!(new.entity_changed, old.entity_changed);
         assert_eq!(new.appoint_staff, Some(0x26A_2930));
+    }
+
+    /// 27.2.0 on Windows (Steam build 27154886): everything moved. The arrays and the table pointers are 0x5CE10 on,
+    /// the two managers' pointers 0x5CFB0 and the date 0x5CC80; the records and the calls FM Lens knows are the same.
+    #[test]
+    fn steam_27_2_0_on_windows_keeps_every_value_of_27_1_1() {
+        let old = PluginFingerprint::Pe { size_of_image: 0x1849_A000, link_timestamp: 0x6AFF_57A2 };
+        let new = PluginFingerprint::Pe { size_of_image: 0x17FC_C000, link_timestamp: 0x6B13_2166 };
+        let (old, new) = (profile_for(old).expect("27.1.1"), profile_for(new).expect("27.2.0"));
+        assert!(new.name.contains("27154886"), "{}", new.name);
+        let tables = 0x5_CE10;
+        assert_eq!(
+            (new.arrays.players, new.arrays.staff, new.arrays.clubs),
+            (old.arrays.players + tables, old.arrays.staff + tables, old.arrays.clubs + tables)
+        );
+        assert_eq!(new.officials, old.officials.map(|rva| rva + tables));
+        assert_eq!(new.awards, old.awards.map(|rva| rva + tables));
+        assert_eq!(new.nations, old.nations.map(|rva| rva + tables));
+        assert_eq!(new.stadiums, old.stadiums.map(|rva| rva + tables));
+        assert_eq!(new.current_date, old.current_date.map(|rva| rva + 0x5_CC80));
+        assert_eq!(new.injury_manager, old.injury_manager.map(|rva| rva + 0x5_CFB0));
+        assert_eq!(new.retirement_manager, old.retirement_manager.map(|rva| rva + 0x5_CFB0));
+        assert_eq!(new.save_system, new.transfer_manager.map(|rva| rva + 0x1A8));
+        assert_eq!(new.club_finance_corporate, old.club_finance_corporate);
+        assert_eq!(new.human_manager, old.human_manager);
+        assert!(new.editor_stand_in.is_some());
+        let (old, new) = (old.calls.expect("27.1.1's calls"), new.calls.expect("27.2.0's calls"));
+        assert_eq!(new.all().len(), old.all().len());
+        assert_ne!(new.entity_changed, old.entity_changed);
+        assert_eq!(new.appoint_staff, Some(0x270_7210));
     }
 
     /// 27.0.1 on Windows: another DLL (size and link time), every static in the block of table pointers 0x11B040 further.

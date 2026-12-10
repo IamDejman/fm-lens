@@ -1,0 +1,120 @@
+# FM27 on Steam (app 4530370, build 27154886), 27.2.0, an update of 9 December 2026. The code grew by 0x57000: every
+# function FM Lens uses moved (add_relation a long way, from 0x31928D0) and reads the same arguments, the tables and
+# arrays are 0x5CE10 on and the other statics close to that. Each value is the twin of build 26797085's
+# (steam-26797085.toml; steam-26577676.toml says what each one is and how the game calls it), the functions matched by
+# their bytes in the two DLLs and the statics by the code that loads them. The copy protection scrambles the DLL's
+# section names in this build: the code is its first section. See docs/recon/fm27-steam-27154886.md.
+name = "FM27 Steam build 27154886 (27.2.0)"
+edition = 27
+storefront = "steam"
+
+# The in-game date: 19 July 2028 on the Steam test save, as the game's own screen says.
+current_date = 0x5883560
+
+# A club's corporate facilities in its finance record: one byte after layout.toml's 0x8A9 since build 26620374 (read on
+# Arsenal, 20, on Windows).
+club_finance_corporate = 0x8AA
+
+# The static pointers to the game's UI, the retirement manager, the transfer manager and the game's record of the
+# loaded save (0x1A8 after the transfer manager's; 0x1B0 before this build).
+game_ui = 0x58D9288
+retirement_manager = 0x58CC820
+transfer_manager = 0x58C8718
+save_system = 0x58C88C0
+
+# The (begin, end) pair of the match officials' array, with the other arrays: 1,166 on the Steam test save.
+officials = 0x58D8740
+
+# The game's block of table pointers, in the order every build keeps: competitions 0x18, nations 0x28, the kinds of
+# injury 0x40 and stadiums 0x80 after the awards.
+awards = 0x58D85C8
+competitions = 0x58D85E0
+nations = 0x58D85F0
+stadiums = 0x58D8648
+injury_kinds = 0x58D8608
+
+# The injury manager, 8 bytes before the retirement manager's.
+injury_manager = 0x58CC818
+
+# The game's own functions FM Lens has the game run on its main thread, through the bridge. Same arguments as build
+# 26577676. withdraw_offers and remove_work_permit are still jumps into the protected code, found through their
+# callers, as were map_new, map_drop, map_insert, date_type, work_permit_rules and add_relation.
+[calls]
+entity_changed = 0x1F31B0
+refresh_views = 0x1F23D0
+add_injury = 0x2F91500
+set_work_permit = 0xD4AD50
+find_work_permit = 0xDADAE0
+remove_work_permit = 0xD8BC70
+withdraw_offers = 0xD119F0
+leave_team = 0xD0B4A0
+start_loan = 0xDDCC50
+sign_free_agent = 0xDD3DB0
+map_new = 0xB4220
+map_drop = 0xA73B70
+refs_drop = 0x172400
+end_contract = 0xD0DBA0
+date_type = 0x104ED00
+date_value = 0x104EE40
+map_insert = 0xA73E70
+value_drop = 0xA6A170
+cancel_offer = 0xCD7170
+drop_dated_transfer = 0x1B32FA0
+ref_copy = 0x80CA70
+ref_assign = 0x80CA90
+struct_value = 0xA6A9E0
+maximise_tactics = 0x33C9CA0
+work_permit_rules = 0x1903000
+needs_work_permit = 0x2556240
+add_relation = 0x144D940
+add_language = 0x19F85E0
+# The editor's dispatcher is at 0x2707C50 on this build and its logger at 0x2707E90.
+appoint_staff = 0x2707210
+
+# What a STARTING_LOAN starts from: its vtable (its three first slots are the twins of build 26577676's), and the 16
+# bytes the game's editor copies to +0x58, FFFFFFFF 00000000 FFFFFFFF FFFFFFFF as before.
+[starting_loan]
+vtable = 0x4E4E958
+defaults = 0x4E42220
+
+# The registry of Value types (its integer type at +0x28), the database table of teams, and the byte the editor's
+# actions check is 1.
+[editor]
+value_types = 0x58D5B88
+integer_type = 0x28
+teams = 0x58D8660
+enabled = 0x58D8CD8
+
+# What appoint_staff reads of the editor object, at the offsets of build 26577676 (the logger's code is unchanged).
+# 0x4D13598 is a vtable slot that points at 0x49F9FA0, which is `xor eax, eax; ret`.
+[editor_stand_in]
+tracker = 0x3B0
+interface = 0x440
+method = 0x3C0
+returns_null = 0x4D13598
+
+# The human manager's flags word: become_unsackable (0x3015740) is unchanged, instruction for instruction.
+[human_manager]
+flags = 0x3FC
+person_shift = 0x340
+class = ".?AVHUMAN_NON_PLAYER@db@@"
+class_at = 0x440
+
+# game_plugin.dll as mapped in memory; these two values identify the build.
+[plugin]
+size_of_image = 0x17FCC000
+link_timestamp = 0x6B132166
+
+# RVAs in game_plugin.dll of the (begin, end) pointer pairs of the entity arrays: 30,998 players, 21,139 staff and
+# 21,679 clubs on the Steam test save.
+[arrays]
+players = 0x58D86C8
+staff = 0x58D8710
+clubs = 0x58D8880
+
+# What needs_work_permit takes, as set_work_permit reads it: the byte that is 1 while work permits are in force, the
+# static pointer to the rules root, and the date it passes for none (01 00 6C 07, 1 Jan 1900).
+[work_permit_check]
+enabled = 0x58D5FDF
+rules = 0x58DFDE8
+no_date = 0x4CB09BC

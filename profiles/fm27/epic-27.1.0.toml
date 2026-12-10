@@ -1,0 +1,32 @@
+# FM27 from the Epic Games Store, 27.1.0: the update of 17 November 2026. Ported from tozmoz's FMLibreEditor (GPL-3.0,
+# profiles/fm27/epic-27.1.0.toml, commit a54aa0d), where `fmlibre-probe profile` passed all 12 checks on a save of
+# 9 October 2028. FM Lens has not run scripts/check-build.sh on this build.
+# The same code as Steam build 26620374, linked about four minutes after it: every place that probe found is where
+# steam-26620374.toml keeps it. Only the places read on Epic are here, with the corporate facilities byte of that
+# Steam build, which nobody has read on Epic.
+# No function is traced on this build, so the features that call into the game stay off here.
+name = "FM27 27.1.0 (Epic Games Store)"
+edition = 27
+storefront = "epic"
+
+# The in-game date, 2028-10-09 on that save: 3862 of 3862 contract dates before it, and 98 of 98 current injuries
+# begun by then and not over.
+current_date = 0x58268E0
+
+# A club's corporate facilities in its finance record, where Steam build 26620374 keeps it (layout.toml has 0x8A9).
+club_finance_corporate = 0x8AA
+
+# The static pointer to the retirement manager (RETIREMENT_MANAGER), 0xC068 before the players pair; 2808 planned
+# retirements on that save.
+retirement_manager = 0x586F850
+
+# game_plugin.dll as mapped in memory; these two values identify the build.
+[plugin]
+size_of_image = 0x18095000
+link_timestamp = 0x6AF5C793
+
+# RVAs in game_plugin.dll of the (begin, end) pointer pairs of the entity arrays.
+[arrays]
+players = 0x587B8B8
+staff = 0x587B900
+clubs = 0x587BA70
