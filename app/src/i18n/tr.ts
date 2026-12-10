@@ -1092,7 +1092,7 @@ export const tr: Strings = {
     closePromiseTitle: "Bu sözü ona karşı sayılmadan bitir",
 
     // Above the attributes, while the profile is read
-    tools: "Araçlar",
+    actions: "İşlemler",
     tabsLabel: "Oyuncu bölümleri",
     tabs: {
       attributes: "Özellikler",

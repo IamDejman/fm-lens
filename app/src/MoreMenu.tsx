@@ -43,11 +43,11 @@ export function useDialogReturn(open: boolean, button: RefObject<HTMLButtonEleme
 }
 
 /**
- * A More button that opens `children` in a small panel. The actions stay mounted while it is closed, so a dialog one of
+ * A More button (or another `label`) that opens `children` in a small panel. The actions stay mounted while it is closed, so a dialog one of
  * them opened survives the panel closing, which it does as the dialog opens (see `useDialogReturn`). Escape or a click
  * elsewhere closes it too.
  */
-export function MoreMenu({ children }: { children: ReactNode }) {
+export function MoreMenu({ label = appText.more, children }: { label?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -93,7 +93,7 @@ export function MoreMenu({ children }: { children: ReactNode }) {
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
-        {appText.more}
+        {label}
       </button>
       <div id={panelId} className="more-panel" hidden={!open}>
         <MenuContext value={menu}>{children}</MenuContext>

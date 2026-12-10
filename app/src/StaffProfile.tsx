@@ -1,6 +1,6 @@
 import { Fragment, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { BestFits } from "./BestFor";
-import { EditableValue, SharedRangeHint } from "./EditControls";
+import { EditableValue } from "./EditControls";
 import { call } from "./api";
 import { changeStaffJob, planStaffJob, staffJobs, watchMassFreeze } from "./editing";
 import { describeError } from "./format";
@@ -14,6 +14,7 @@ import {
   STAFF_ATTRIBUTE_NOTES,
   type StaffAttributeKey,
 } from "./labels";
+import { MoreMenu } from "./MoreMenu";
 import { MoveButton } from "./MoveDialog";
 import { RetirementPlan } from "./PlayerProfile";
 import { bestFits, BOARD_JOBS, STAFF_RECIPES } from "./recipes";
@@ -216,38 +217,44 @@ export function StaffProfile({ member, version, tab, onTab, onClose }: StaffProf
           />
         )
       }
-      actions={
-        // Only while the profile is read, not edited: for someone with a club to leave who is not you, and for you
-        // where the game can make you another club's manager, with a club or without.
+      headActions={
+        // Only while the profile is read, not edited: moving someone with a club to leave who is not you, or you where
+        // the game can make you another club's manager, with a club or without; and freezing the attributes.
+        details &&
         editing.editable &&
-        editing.stage === "view" &&
-        (info.isHuman
-          ? gameActions.moveManager || gameActions.moveToNation
-          : info.club !== null || gameActions.signStaff) && (
-          <>
-            {(!info.isHuman || gameActions.moveManager) && (
-              <MoveButton
-                kind={info.isHuman ? "manager" : details?.boardSeat ? "board" : "staff"}
-                player={{ uid: info.uid, name: info.name, club: info.club, clubUid: info.clubUid }}
-                contract={null}
-                ready={details !== undefined}
-              />
+        editing.stage === "view" && (
+          <MoreMenu label={profileText.actions}>
+            {(info.isHuman
+              ? gameActions.moveManager || gameActions.moveToNation
+              : info.club !== null || gameActions.signStaff) && (
+              <>
+                {(!info.isHuman || gameActions.moveManager) && (
+                  <MoveButton
+                    kind={info.isHuman ? "manager" : details.boardSeat ? "board" : "staff"}
+                    player={{ uid: info.uid, name: info.name, club: info.club, clubUid: info.clubUid }}
+                    contract={null}
+                    ready
+                  />
+                )}
+                {info.isHuman && gameActions.moveToNation && (
+                  <MoveButton
+                    kind="national"
+                    player={{
+                      uid: info.uid,
+                      name: info.name,
+                      club: info.club,
+                      clubUid: info.clubUid,
+                      national: nationalJobOf(info) ?? undefined,
+                    }}
+                    contract={null}
+                    ready
+                  />
+                )}
+                <div className="menu-separator" />
+              </>
             )}
-            {info.isHuman && gameActions.moveToNation && (
-              <MoveButton
-                kind="national"
-                player={{
-                  uid: info.uid,
-                  name: info.name,
-                  club: info.club,
-                  clubUid: info.clubUid,
-                  national: nationalJobOf(info) ?? undefined,
-                }}
-                contract={null}
-                ready={details !== undefined}
-              />
-            )}
-          </>
+            <StaffFreeze uid={info.uid} />
+          </MoreMenu>
         )
       }
     >
@@ -283,12 +290,10 @@ function tendencyRows(tendencies: Tendency[]): RatingRow[] {
     }));
 }
 
-/** Attributes and personality, which all take 1 to 20 (one hint says it for all of them), his formations and tendencies. */
+/** Attributes and personality, which all take 1 to 20, his formations and tendencies. */
 function AttributesTab({ details }: { details: StaffDetails }) {
   return (
     <>
-      <StaffFreeze uid={details.uid} />
-      <SharedRangeHint field="attribute.determination" />
       <div className="profile-columns staff-attributes">
         <RatingGroup title={profileText.coaching} rows={attributeRows(details, COACHING)} />
         <div className="profile-stack">

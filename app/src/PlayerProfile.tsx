@@ -1,20 +1,18 @@
 import { useContext, useEffect, useId, useRef, useState } from "react";
-import { AttributeActions, ToolsToggle } from "./AttributeActions";
 import { BestFits } from "./BestFor";
 import { ClauseList } from "./ClauseList";
 import { CompareToggle } from "./Comparison";
-import { EditableValue, EditInput, SharedRangeHint } from "./EditControls";
+import { EditableValue, EditInput } from "./EditControls";
 import { applyEdits, keepPlaying, keepWorking, removeUnhappiness, setWorkPermit, wholePercent, workPermitNeeded } from "./editing";
 import { describeError, formatDate, formatNumber, formatMoney } from "./format";
 import { ATTRIBUTE_LABELS, ATTRIBUTE_NOTES, editText, fieldLabel, positionLabel, profileText, type AttributeKey } from "./labels";
 import { MedicalGroups, percentText } from "./MedicalGroup";
+import { PlayerActions } from "./PlayerActions";
 import { PromisesGroup } from "./PromisesGroup";
 import { bestFits, PLAYER_RECIPES } from "./recipes";
-import { MoveButton } from "./MoveDialog";
 import { ClubLogo, NationFlag, PersonFace, PICTURE_SIZE, WithPicture } from "./Picture";
 import { FEET, GOALKEEPING, HIDDEN, isGoalkeeper, MENTAL, PHYSICAL, TECHNICAL } from "./playerAttributes";
 import { PositionPitch, PositionRatings } from "./PositionPitch";
-import { CancelTransferButton, EndLoanButton, ReleaseButton } from "./ReleaseDialog";
 import { LanguagesGroup, PreferencesGroup } from "./RelationGroups";
 import { ShareButton } from "./ShareDialog";
 import { SuggestedAbility } from "./SuggestedAbility";
@@ -78,17 +76,11 @@ interface PlayerProfileProps {
 export function PlayerProfile({ player, version, tab, onTab, onClose, comparison }: PlayerProfileProps) {
   const loaded = useProfileDetails<PlayerDetails>("player_details", player.uid, version);
   const editing = useProfileEditing("player", player.uid);
-  const { gameActions } = useContext(EditorContext);
-  const [toolsOpen, setToolsOpen] = useState(false);
   const base = useId();
-  const tools = useId();
   const panel = useRef<HTMLDivElement>(null);
   const details = loaded?.details;
   const info = details ?? player;
-  // A move FM agreed for him on a later day: its dialog shows the first one, and cancels all of them, as FM's editor.
-  const agreed = details?.futureTransfers[0];
-  const playerCoach = details?.contract?.playerCoach === true;
-  // While he is edited, the ability that fits what is typed takes the place of the moves, under the abilities.
+  // While he is edited, the ability that fits what is typed shows under the abilities.
   const suggestion = editing.stage === "edit" && details && <SuggestedAbility details={details} />;
 
   // Another tab starts at its top, wherever the last one was scrolled to.
@@ -132,50 +124,14 @@ export function PlayerProfile({ player, version, tab, onTab, onClose, comparison
       loaded={loaded}
       onClose={onClose}
       editing={editing}
-      headActions={<CompareToggle comparison={comparison} player={{ uid: info.uid, name: info.name }} />}
-      headIcons={<ShareButton details={details} />}
-      actions={
-        suggestion ||
-        // Only while the profile is read, not edited: for a player who has a club to leave, or a free agent where the
-        // game signs them. The Transfer dialog starts from his contract, so its button waits for the details. A
-        // player-coach works as staff too, so he is not moved or released.
-        editing.editable &&
-        editing.stage === "view" &&
-        (info.club !== null || gameActions.signFreeAgent) && (
-          <div className="move-actions">
-            {!playerCoach && (
-              <MoveButton
-                player={{ uid: info.uid, name: info.name, club: info.club, clubUid: info.clubUid }}
-                contract={details?.contract ?? null}
-                ready={details !== undefined}
-                agreed={agreed}
-              />
-            )}
-            {/* A loaned player is not released: where the game ends loans, his loan is ended instead. Which of the
-                two he has is in the details, so the button waits for them. */}
-            {info.club !== null &&
-              details !== undefined &&
-              !playerCoach &&
-              (details.loan ? (
-                gameActions.endLoan && (
-                  <EndLoanButton player={{ uid: info.uid, name: info.name, club: info.club, clubUid: info.clubUid }} />
-                )
-              ) : (
-                <ReleaseButton player={{ uid: info.uid, name: info.name, club: info.club, clubUid: info.clubUid }} />
-              ))}
-            {gameActions.futureTransfer && agreed !== undefined && (
-              <CancelTransferButton
-                player={{
-                  uid: info.uid,
-                  name: info.name,
-                  club: agreed.club ?? profileText.none,
-                  clubUid: agreed.clubUid,
-                }}
-              />
-            )}
-          </div>
-        )
+      headActions={
+        <>
+          <CompareToggle comparison={comparison} player={{ uid: info.uid, name: info.name }} />
+          {details && editing.stage === "view" && <PlayerActions details={details} />}
+        </>
       }
+      headIcons={<ShareButton details={details} />}
+      actions={suggestion}
       tabs={
         details && (
           <ProfileTabs
@@ -185,12 +141,6 @@ export function PlayerProfile({ player, version, tab, onTab, onClose, comparison
             label={profileText.tabsLabel}
             names={profileText.tabs}
             onSelect={select}
-            end={
-              tab === "attributes" &&
-              editing.stage === "view" && (
-                <ToolsToggle open={toolsOpen} controls={tools} onToggle={() => setToolsOpen((was) => !was)} />
-              )
-            }
           />
         )
       }
@@ -203,7 +153,7 @@ export function PlayerProfile({ player, version, tab, onTab, onClose, comparison
           id={`${base}-panel`}
           aria-labelledby={`${base}-${tab}`}
         >
-          {tab === "attributes" && <AttributesTab details={details} toolsOpen={toolsOpen} tools={tools} />}
+          {tab === "attributes" && <AttributesTab details={details} />}
           {tab === "mood" && <MoodTab details={details} />}
           {tab === "contract" && <ContractTab details={details} />}
           {tab === "medical" && <MedicalGroups details={details} />}
@@ -277,21 +227,16 @@ const OUTFIELD_ONLY = TECHNICAL.filter((key) => !GOALKEEPING.includes(key));
 const GOALKEEPING_ONLY = GOALKEEPING.filter((key) => !TECHNICAL.includes(key));
 
 /**
- * His attributes, with Set all and Freeze above them while Tools is open, the positions he plays with their ratings on
+ * His attributes, the positions he plays with their ratings on
  * the pitch (inputs under it while he is edited) and his traits. Every attribute is there: the group of his own kind
  * first, as FM has it, and the other kind's under Physical.
  */
-function AttributesTab({ details, toolsOpen, tools }: { details: PlayerDetails; toolsOpen: boolean; tools: string }) {
+function AttributesTab({ details }: { details: PlayerDetails }) {
   const goalkeeper = isGoalkeeper(details);
   const editingPositions = useEditableField("position.gk");
   const editingTraits = useEditableField("trait.0");
   return (
     <>
-      <AttributeActions uid={details.uid} open={toolsOpen} panel={tools} />
-
-      {/* Attributes, personality and position ratings all take 1 to 20: one hint says it for all of them. */}
-      <SharedRangeHint field="attribute.determination" />
-
       <div className="profile-pair">
         <div className="profile-columns">
           {goalkeeper ? (

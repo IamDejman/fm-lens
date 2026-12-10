@@ -27,7 +27,7 @@ test('typing and leaving a wage preserves it and exposes its display estimate', 
     const [text, setText] = useState('250000');
     return <SessionContext.Provider value={{ entity: 'player', busy: false, has: () => true,
       input: () => inputState(wage, 250000, text, undefined), type: (_key, value) => setText(value) }}>
-      <EditInput field={wage.key} hint={false} /><button>Apply</button>
+      <EditInput field={wage.key} /><button>Apply</button>
     </SessionContext.Provider>;
   }
   render(<Editor />);
@@ -41,6 +41,26 @@ test('typing and leaving a wage preserves it and exposes its display estimate', 
   expect(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).toContain('£250,000');
 });
 
+
+test('the range is said only while the typed value is out of it', async () => {
+  function Editor() {
+    const [text, setText] = useState('250000');
+    return <SessionContext.Provider value={{ entity: 'player', busy: false, has: () => true,
+      input: () => inputState(wage, 250000, text, undefined), type: (_key, value) => setText(value) }}>
+      <EditInput field={wage.key} />
+    </SessionContext.Provider>;
+  }
+  const { container } = render(<Editor />);
+  const input = screen.getByRole('spinbutton');
+  expect(container.querySelector('.range-hint:not([role])')).toBeNull();
+  await userEvent.type(input, '0000');
+  expect(document.activeElement).toBe(input);
+  expect(container.querySelector('.range-hint:not([role])')?.textContent).toContain('10,000,000');
+  await userEvent.clear(input);
+  await userEvent.type(input, '260000');
+  expect(document.activeElement).toBe(input);
+  expect(container.querySelector('.range-hint:not([role])')).toBeNull();
+});
 
 vi.mock('../src/api', () => ({ inTauri: false, call: vi.fn(), watchCommands: vi.fn() }));
 

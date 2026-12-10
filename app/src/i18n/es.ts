@@ -1105,7 +1105,7 @@ export const es: Strings = {
     closePromiseTitle: "Terminar esta promesa sin que cuente en su contra",
 
     // Sobre los atributos, mientras se lee el perfil
-    tools: "Herramientas",
+    actions: "Acciones",
     tabsLabel: "Secciones del jugador",
     tabs: {
       attributes: "Atributos",

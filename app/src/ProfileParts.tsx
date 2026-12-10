@@ -13,7 +13,7 @@ import {
 } from "react";
 import { Ability } from "./Ability";
 import { call } from "./api";
-import { ActivatableValue, EditableValue, EditBar, EditButton, EditInput, SharedRangeHint } from "./EditControls";
+import { ActivatableValue, EditableValue, EditBar, EditButton, EditInput } from "./EditControls";
 import { converts, toShown } from "./currency";
 import { describeError, formatAmount, formatDate, formatMoney, formatNumber } from "./format";
 import { useHoverNote } from "./HoverNote";
@@ -542,8 +542,7 @@ function RatingItem({ row }: { row: RatingRow }) {
       <dt>{row.label}</dt>
       {editing && row.field ? (
         <dd className="edit-cell">
-          {/* Ratings all take 1 to 20, which one hint says for the profile (see `SharedRangeHint`). */}
-          <EditInput field={row.field} hint={false} />
+          <EditInput field={row.field} />
         </dd>
       ) : (
         <dd className={`${row.value === undefined ? "value" : `value ${tierClass(row.value, row.lowerIsBetter)}`}${applied ? " edit-applied" : ""}`}>
@@ -559,13 +558,11 @@ function RatingItem({ row }: { row: RatingRow }) {
   );
 }
 
-/** A heading over ratings; `hint`: the range their inputs take is said under it, where no other hint says it. */
-export function RatingGroup({ title, rows, hint = false }: { title: string; rows: RatingRow[]; hint?: boolean }) {
-  const shared = hint ? rows.find((row) => row.field !== undefined)?.field : undefined;
+/** A heading over ratings. */
+export function RatingGroup({ title, rows }: { title: string; rows: RatingRow[] }) {
   return (
     <section className="profile-group">
       <h3>{title}</h3>
-      {shared !== undefined && <SharedRangeHint field={shared} />}
       <RatingList rows={rows} />
     </section>
   );

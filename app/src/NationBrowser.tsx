@@ -446,7 +446,7 @@ function StyleGroup({
     label,
     value: style[key],
   }));
-  return <RatingGroup title={title} rows={rows} hint />;
+  return <RatingGroup title={title} rows={rows} />;
 }
 
 /**
