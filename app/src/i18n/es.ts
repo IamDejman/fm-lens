@@ -2006,6 +2006,11 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.2.1": [
+        "Encuentra todas las acciones de un jugador o miembro del cuerpo técnico en un solo menú Acciones.",
+        "Curar, Levantar sanciones y Quitar descontento solo se activan cuando hay algo que arreglar.",
+        "Edita sin las líneas de Mín y Máx: una casilla muestra su rango solo cuando un valor se sale de él.",
+      ],
       "1.2.0": [
         "Vuelve a editar tu partida en Football Manager 27.2.0.",
         "Edita también los campos en Game Pass 0.9.2667.0 y Epic 27.1.0.",
