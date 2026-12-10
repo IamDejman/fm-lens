@@ -1976,6 +1976,11 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.2.0": [
+        "Kaydınızı Football Manager 27.2.0'da yeniden düzenleyin.",
+        "Game Pass 0.9.2667.0 ve Epic 27.1.0'da da alanları düzenleyin.",
+        "FM Lens'in ne paylaşacağını ilk ekranda, hiçbir şey gönderilmeden önce seçin.",
+      ],
       "1.1.11": [
         "Önerilen MY oyunun kendi değerine daha yakın ve oyuncunun oynayabildiği her mevkiyi sayar.",
         "Özellikleriniz MY 200'den fazlasına denk geldiğinde bunu görün.",

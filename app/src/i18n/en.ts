@@ -2125,6 +2125,11 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.2.0": [
+        "Edit your save on Football Manager 27.2.0 again.",
+        "Edit fields on Game Pass 0.9.2667.0 and Epic 27.1.0 too.",
+        "Choose what FM Lens shares on the first screen, before anything is sent.",
+      ],
       "1.1.11": [
         "Suggested CA is closer to the game's own number, and counts every position a player can play.",
         "See when your attributes are worth more than CA 200.",

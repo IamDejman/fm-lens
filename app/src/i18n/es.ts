@@ -2006,6 +2006,11 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.2.0": [
+        "Vuelve a editar tu partida en Football Manager 27.2.0.",
+        "Edita también los campos en Game Pass 0.9.2667.0 y Epic 27.1.0.",
+        "Elige qué comparte FM Lens en la primera pantalla, antes de que se envíe nada.",
+      ],
       "1.1.11": [
         "La HA sugerida se acerca más a la del juego y cuenta cada posición que puede ocupar el jugador.",
         "Mira cuándo tus atributos valen más de HA 200.",
