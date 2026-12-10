@@ -1,46 +1,36 @@
 ## What's new
 
-FM Lens 1.1.11 makes Suggested CA sharper and safer. The current ability it suggests is now closer to what Football Manager itself would give your player, it tells you when your attributes go past what the game can hold, and it never touches potential ability behind your back. Everything below is new since 1.1.10.
+FM Lens 1.2.0 is the Football Manager 27.2.0 update. Steam moved FM27 to 27.2.0 on 9 December and FM Lens could only read your save since then. Editing is back, on Mac and on Windows, and every edit and action has been run against the new game on all three kinds of machine. Everything below is new since 1.1.11.
 
-### Suggested CA lands closer to the game's own number
+### Football Manager 27.2.0 is fully supported
 
-- Suggested CA now works the way FM's own pre-game editor does. Every position your player can play is weighed by how well he plays it: rated 18 to 20 it counts in full, and it counts for less the lower he is rated there.
-- The position that asks the most of his attributes sets the number, and each other position he can play adds a little on top, more the better he plays it and depending on what kind of position it is.
-- The result: tested on all 30,282 players of an FM27 save, the suggestion is within 2 points of the game's own current ability for 86 players in 100 (81 in 1.1.10) and within 4 for 98 in 100 (96 in 1.1.10).
-- Versatile players gain the most. A winger who can also play wing back, or a striker who can fill in at centre back, now gets a suggestion that reflects that.
+- Every edit and action works on 27.2.0 (Steam build 27154886): attributes, contracts, injuries and Heal, work permits, loans, transfers, Release, Sign now and Sign later, club money, Max tactics, the squad actions, staff, nations and Undo.
+- This was a big game update. Every function FM Lens runs and every table it reads had moved, on all three platforms. We found each one again and checked it before turning editing back on.
+- We ran the whole list in the installed app on an Apple silicon Mac, on the Intel build of the game and on Windows. Then we saved each test career under a new name, restarted Football Manager, loaded it again and checked that every change was still there. It was, on all three.
+- Nothing changes for you: open FM Lens with 27.2.0 running and the Editor is there again.
 
-### See when your attributes go past 200
+### More game versions open for editing
 
-- When the attributes you set are worth more than the game can hold, a note beside Suggested CA shows the real figure, for example "Attributes fit CA 243, the most is 200".
-- You know straight away how far over you are, so you can trim attributes back if you want the ability to match.
+- Game Pass 0.9.2667.0, the Game Pass side of 27.2.0, now opens for editing, not just reading: attributes, contracts, club money and the rest of the editable fields.
+- Epic gets its first version, 27.1.0. If you play from the Epic Games Store on that version, FM Lens can now edit those fields in your save.
+- Both come from the editor FM Lens is built on, and we have not run either against the game ourselves yet. Edit a copy of your save, and tell us from Report a problem how it goes.
 
-### Potential ability is yours alone
+### You choose what is shared, before anything is sent
 
-- FM Lens no longer raises potential ability for you. Suggested CA still fills current ability as you build a player, but PA stays exactly where you put it.
-- When current ability goes above potential, a note says "CA is above PA", so you can decide what to do about it.
-
-### Suggested CA remembers more of your edits
-
-- Set all attributes, player templates and mass edits now keep FM Lens's note on every player they change, the same way editing from a player's profile does. His next suggestion starts from the right place.
-- Notes now belong to your career, not to the name of your save. Save As, a renamed save, or a career you have not saved under a name yet all keep their notes.
-- A new career saved under an old name starts fresh instead of picking up notes meant for another career.
+- The first screen now has a "Share usage and recordings of this window" switch, right under the email field. Until you pass that screen FM Lens sends nothing and records nothing.
+- If you already use FM Lens, nothing changes and you are not asked again. The same switch is still in Settings whenever you want to change it.
+- The privacy page says more: new sections on children and copyright, and an email address for questions.
 
 ### Good to know
 
-- Notes from 1.1.10 move to the first career you open under that save name. If you kept two careers under the same name, open the one you edited first.
-- After a mass edit of many players, FM Lens reads each of them once in the background to keep his note. You can carry on while it does.
-- Set all attributes to 20 still sets CA and PA to 200, as its own message says.
-
-### How this was tested
-
-- The app's automated checks cover every change above.
-- The accuracy figures come from every player in an FM27 save. We also checked FM27's own pre-game editor: on 12 of the hardest players its recommended ability matches the game's within 3 points, and Suggested CA now weighs positions by their rating the way it does.
-- We have not yet run 1.1.11 in the installed app against FM on a Mac or on Windows. If a suggestion looks wrong, tell us from Report a problem.
+- An older FM Lens on 27.2.0 stays read only. Update to 1.2.0 to edit.
+- After the reload on the Apple silicon Mac, one value (a player's Corners) was checked with our own reader, not on the game's screen. Everything else in the list above was done as written.
+- The Windows checks ran on Windows Server 2022. FM Lens is built for Windows 10 and 11.
 
 ### Updating
 
-- Open FM Lens and it fetches 1.1.11 by itself. Press Relaunch to update when it appears, or download 1.1.11 from getfmlens.com.
-- Every supported game version keeps working: 27.1.1, 27.1.0, 27.0.1 and 27.0.0 on Steam, and 0.9.2562.0, 0.9.2524.0 and 0.9.2435.0 on Game Pass.
+- Open FM Lens and it fetches 1.2.0 by itself. Press Relaunch to update when it appears, or download 1.2.0 from getfmlens.com.
+- Every supported game version keeps working: 27.2.0, 27.1.1, 27.1.0, 27.0.1 and 27.0.0 on Steam, 0.9.2667.0, 0.9.2562.0, 0.9.2524.0 and 0.9.2435.0 on Game Pass, and 27.1.0 on Epic.
 - As always, edit a copy of your save.
 
 FM Lens is free and open source, and it will stay that way. A [star on GitHub](https://github.com/IamDejman/fm-lens) encourages me.
