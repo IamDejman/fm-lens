@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   ALERTS_PER_DAY,
+  ASK_AGAIN,
+  CONFIRM_LIMITS,
   FILE_LIMITS,
   PER_ADDRESS_DAY,
   PER_ADDRESS_HOUR,
@@ -9,6 +11,7 @@ import {
   PER_HOUR,
   SUBSCRIBE_LIMITS,
   alertUnknownBuilds,
+  confirmationFor,
   createRelay,
   createSubscribers,
   createTableLimiter,
@@ -22,6 +25,7 @@ import {
   readEmail,
   readReport,
   senderOf,
+  startsAsItsKind,
   wishFor,
 } from "./index.js";
 
@@ -352,18 +356,27 @@ test("the relay hands out upload addresses signed for each file's type and size"
   assert.equal(off.status, 503);
 });
 
+/** How a PNG and a QuickTime video start. */
+const PNG = Buffer.from("\x89PNG\r\n\x1a\n\0\0\0\rIHDR", "latin1");
+const MOV = Buffer.from("\0\0\0\x14ftypqt  \0\0\0\0", "latin1");
+
 /**
- * GitHub, and the bucket answering a signed HEAD with `size` for the uploads in `stored`, and a copy with `copyBody`.
+ * GitHub, and the bucket answering a signed read of a file's first bytes with `start` (how a file of its kind starts,
+ * unless given) and `size` for the uploads in `stored`, and a copy with `copyBody`.
  */
-function githubAndBucket(stored, { size = 1000, copyBody = "<CopyObjectResult/>" } = {}) {
+function githubAndBucket(stored, { size = 1000, start, copyBody = "<CopyObjectResult/>" } = {}) {
   const { fetch: issues, sent } = github();
   const copies = [];
   const fetch = async (url, init) => {
-    if (init.method === "HEAD") {
-      const found = stored.some((key) => url.startsWith(`${publicUrl(UPLOADS.bucket, UPLOADS.region, key)}?`));
-      return new Response(null, {
-        status: found ? 200 : 403,
-        headers: { "content-length": String(size) },
+    if (init.method === "GET") {
+      assert.equal(init.headers.Range, "bytes=0-15");
+      const key = stored.find((key) => url.startsWith(`${publicUrl(UPLOADS.bucket, UPLOADS.region, key)}?`));
+      if (!key) {
+        return new Response(null, { status: 403 });
+      }
+      return new Response(start ?? (key === VIDEO ? MOV : PNG), {
+        status: 206,
+        headers: { "content-range": `bytes 0-15/${size}` },
       });
     }
     if (init.method === "PUT") {
@@ -419,6 +432,15 @@ test("a report whose files aren't in the bucket, or are too big, isn't filed", a
       .status,
     400,
   );
+  // A page sent as a picture stays private.
+  const page = githubAndBucket([KEY], { start: Buffer.from("<!doctype html><html>") });
+  assert.equal(
+    (await post({ token: "t", repo: "o/n", uploads: UPLOADS, fetch: page.fetch }, { ...REPORT, attachments: [KEY] }))
+      .status,
+    400,
+  );
+  assert.equal(page.copies.length, 0);
+  assert.equal(page.sent.length, 0);
   const noBucket = githubAndBucket([KEY]);
   assert.equal(
     (await post({ token: "t", repo: "o/n", fetch: noBucket.fetch }, { ...REPORT, attachments: [KEY] })).status,
@@ -427,16 +449,66 @@ test("a report whose files aren't in the bucket, or are too big, isn't filed", a
   assert.equal(issueFor(readReport(REPORT).report).body.includes("### Files"), false);
 });
 
-/** A stand-in for the list: the addresses on it, by address, and a switch to make every request fail. */
+test("a file is known by how it starts, not by the type it was sent as", () => {
+  const starts = {
+    png: [PNG],
+    jpg: [Buffer.from("\xff\xd8\xff\xe0\0\x10JFIF", "latin1")],
+    gif: [Buffer.from("GIF89a"), Buffer.from("GIF87a")],
+    webp: [Buffer.from("RIFF\x24\0\0\0WEBPVP8 ", "latin1")],
+    mp4: [Buffer.from("\0\0\0\x20ftypisom", "latin1")],
+    mov: [MOV, Buffer.from("\0\0\0\x08wide", "latin1")],
+  };
+  for (const [ext, files] of Object.entries(starts)) {
+    for (const bytes of files) {
+      assert.equal(startsAsItsKind(`uploads/x.${ext}`, bytes), true, ext);
+    }
+    for (const other of ["<!doctype html>", "MZ\x90\0\x03\0\0\0", "%PDF-1.7", "PK\x03\x04", ""]) {
+      assert.equal(startsAsItsKind(`uploads/x.${ext}`, Buffer.from(other, "latin1")), false, ext);
+    }
+  }
+  // Each kind only as itself.
+  assert.equal(startsAsItsKind("uploads/x.jpg", PNG), false);
+  assert.equal(startsAsItsKind("uploads/x.png", MOV), false);
+  assert.equal(startsAsItsKind("uploads/x.webp", Buffer.from("RIFF\x24\0\0\0WAVEfmt ", "latin1")), false);
+});
+
+/**
+ * A stand-in for the list: the addresses kept, by address, the confirmation emails sent, and switches to make every
+ * request to the list, or every email, fail.
+ */
 function list() {
   const rows = new Map();
-  const state = { down: false };
+  const mailed = [];
+  const state = { down: false, mailDown: false };
+  const mail = async (email) => {
+    if (state.mailDown) {
+      throw Object.assign(new Error("fan@example.com is not verified"), { name: "MessageRejected" });
+    }
+    mailed.push(email);
+  };
   const subscribers = {
     async add(email) {
       if (state.down) {
         throw new Error("throttled");
       }
-      rows.set(email, { status: "active", token: rows.get(email)?.token ?? "0".repeat(32) });
+      const row = rows.get(email);
+      if (row?.status === "active" || row?.asked) {
+        return null;
+      }
+      const token = row?.token ?? "0".repeat(32);
+      rows.set(email, { status: "pending", token, asked: true });
+      return token;
+    },
+    async confirm(email, token) {
+      if (state.down) {
+        throw new Error("throttled");
+      }
+      const row = rows.get(email);
+      if (row?.token !== token || !["pending", "active"].includes(row.status)) {
+        return false;
+      }
+      row.status = "active";
+      return true;
     },
     async remove(email, token) {
       if (state.down) {
@@ -447,22 +519,25 @@ function list() {
         return false;
       }
       row.status = "unsubscribed";
+      row.asked = false;
       return true;
     },
     async count() {
       return [...rows.values()].filter((row) => row.status === "active").length;
     },
   };
-  return { subscribers, rows, state };
+  return { subscribers, mail, rows, mailed, state };
 }
 
-const subscribe = (options, body, more) => post(options, body, { path: "/subscribe", ...more });
+/** Posts the relay an address to subscribe; its confirmation email goes nowhere unless `options.mail` takes it. */
+const subscribe = (options, body, more) =>
+  post({ mail: async () => {}, ...options }, body, { path: "/subscribe", ...more });
 
-/** Posts the relay an unsubscribe link's query, with the body email apps send. */
-async function unsubscribe(options, query) {
+/** Posts the relay an unsubscribe link's query, with the body email apps send, or a confirm link's at "/confirm". */
+async function unsubscribe(options, query, path = "/unsubscribe") {
   const relay = createRelay({ limiter: createTableLimiter({ table: "t", update: table().update }), ...options });
   const response = await relay({
-    rawPath: "/unsubscribe",
+    rawPath: path,
     rawQueryString: query,
     requestContext: { http: { method: "POST", sourceIp: "203.0.113.9" } },
     body: "List-Unsubscribe=One-Click",
@@ -471,15 +546,65 @@ async function unsubscribe(options, query) {
   return { status: response.statusCode, json: JSON.parse(response.body) };
 }
 
+const confirm = (options, query) => unsubscribe(options, query, "/confirm");
+
 const TOKEN = "0".repeat(32);
 
-test("an address goes on the list in lower case, once however often it is given", async () => {
-  const { subscribers, rows } = list();
+test("an address is kept in lower case and emailed its link once, however often it is given", async () => {
+  const { subscribers, mail, rows, mailed } = list();
   // The report token isn't needed.
-  const answer = await subscribe({ subscribers }, { email: "  Fan@Example.com " });
+  const answer = await subscribe({ subscribers, mail }, { email: "  Fan@Example.com " });
   assert.deepEqual(answer, { status: 200, json: { subscribed: true }, cors: "*" });
-  assert.equal((await subscribe({ subscribers }, { email: "fan@example.com" })).status, 200);
+  assert.equal((await subscribe({ subscribers, mail }, { email: "fan@example.com" })).status, 200);
   assert.deepEqual([...rows.keys()], ["fan@example.com"]);
+  // It is not on the list until its owner confirms it.
+  assert.equal(rows.get("fan@example.com").status, "pending");
+  assert.equal(await subscribers.count(), 0);
+  assert.deepEqual(mailed, [confirmationFor("fan@example.com", TOKEN)]);
+  assert.equal(mailed[0].to, "fan@example.com");
+  assert.ok(mailed[0].text.includes(`https://getfmlens.com/confirm/?email=fan%40example.com&token=${TOKEN}`));
+});
+
+test("a confirm link puts its address on the list, and only with its token", async () => {
+  const { subscribers, mail, rows, mailed } = list();
+  await subscribe({ subscribers, mail }, { email: "fan@example.com" });
+  for (const query of [
+    `email=fan%40example.com&token=${"f".repeat(32)}`,
+    `email=other%40example.com&token=${TOKEN}`,
+    `email=fan%40example.com`,
+    "",
+  ]) {
+    assert.deepEqual(await confirm({ subscribers }, query), { status: 400, json: { error: "invalid" } }, query);
+  }
+  assert.equal(rows.get("fan@example.com").status, "pending");
+  const link = new URL(mailed[0].text.split("\n\n")[1]);
+  assert.deepEqual(await confirm({ subscribers }, link.search.slice(1)), { status: 200, json: { confirmed: true } });
+  assert.equal(rows.get("fan@example.com").status, "active");
+  // The link works again, and an address on the list is not emailed another.
+  assert.equal((await confirm({ subscribers }, link.search.slice(1))).status, 200);
+  await subscribe({ subscribers, mail }, { email: "fan@example.com" });
+  assert.equal(mailed.length, 1);
+  // Once unsubscribed, the old link does not put it back: it is asked again.
+  await unsubscribe({ subscribers }, link.search.slice(1));
+  assert.equal((await confirm({ subscribers }, link.search.slice(1))).status, 400);
+  await subscribe({ subscribers, mail }, { email: "fan@example.com" });
+  assert.equal(mailed.length, 2);
+  assert.equal(rows.get("fan@example.com").status, "pending");
+});
+
+test("an email that can't be sent doesn't hold the app up, and the log keeps no address", async () => {
+  const { subscribers, mail, rows, state } = list();
+  state.mailDown = true;
+  const logged = [];
+  const error = console.error;
+  console.error = (line) => logged.push(line);
+  try {
+    assert.deepEqual((await subscribe({ subscribers, mail }, { email: "fan@example.com" })).json, { subscribed: true });
+  } finally {
+    console.error = error;
+  }
+  assert.equal(rows.get("fan@example.com").status, "pending");
+  assert.deepEqual(logged, ["A confirmation email could not be sent: MessageRejected"]);
 });
 
 test("addresses that can't be one are turned away before the list is asked", async () => {
@@ -506,10 +631,14 @@ test("a list out of reach is told apart from a bad address, and the log keeps no
       status: 502,
       json: { error: "notUnsubscribed" },
     });
+    assert.deepEqual(await confirm({ subscribers }, `email=fan%40example.com&token=${TOKEN}`), {
+      status: 502,
+      json: { error: "notConfirmed" },
+    });
   } finally {
     console.error = error;
   }
-  assert.equal(logged.length, 2);
+  assert.equal(logged.length, 3);
   assert.equal(logged.some((line) => line.includes("fan@example.com")), false);
 });
 
@@ -539,16 +668,37 @@ test("subscribing counts by sender and in all, apart from reports", async () => 
   assert.equal(await all.allow("one more", "subscribe"), true);
 });
 
+test("confirm links are counted by sender, and unsubscribing is not", async () => {
+  const { subscribers, mail, mailed } = list();
+  await subscribe({ subscribers, mail }, { email: "fan@example.com" });
+  const limiter = createTableLimiter({ table: "t", update: table().update });
+  const guess = `email=fan%40example.com&token=${"f".repeat(32)}`;
+  for (let i = 0; i < CONFIRM_LIMITS.addressHour; i++) {
+    assert.equal((await confirm({ subscribers, limiter }, guess)).status, 400);
+  }
+  const link = new URL(mailed[0].text.split("\n\n")[1]).search.slice(1);
+  assert.deepEqual(await confirm({ subscribers, limiter }, link), { status: 429, json: { error: "tooMany" } });
+  assert.equal((await unsubscribe({ subscribers, limiter }, guess)).status, 400);
+  // A link that is not whole is turned away before it is counted.
+  assert.equal((await confirm({ subscribers, limiter }, "email=fan%40example.com")).status, 400);
+});
+
 test("the relay can't take addresses without the list, and reports don't need it", async () => {
   assert.equal((await post({}, { email: "fan@example.com" }, { path: "/subscribe" })).status, 503);
+  // Nor without a way to email the link to confirm.
+  const { subscribers } = list();
+  assert.equal((await post({ subscribers }, { email: "fan@example.com" }, { path: "/subscribe" })).status, 503);
   assert.equal((await unsubscribe({}, `email=fan%40example.com&token=${TOKEN}`)).status, 503);
+  assert.equal((await confirm({}, `email=fan%40example.com&token=${TOKEN}`)).status, 503);
   assert.equal((await post({ token: "t", repo: "o/n", fetch: github().fetch }, REPORT)).status, 201);
 });
 
 test("an unsubscribe link takes its address off the list, and only with its token", async () => {
   const { subscribers, rows } = list();
-  await subscribe({ subscribers }, { email: "fan@example.com" });
-  await subscribe({ subscribers }, { email: "other@example.com" });
+  for (const email of ["fan@example.com", "other@example.com"]) {
+    await subscribe({ subscribers }, { email });
+    await subscribers.confirm(email, TOKEN);
+  }
   const wrong = "f".repeat(32);
   for (const query of [
     `email=fan%40example.com&token=${wrong}`,
@@ -567,9 +717,9 @@ test("an unsubscribe link takes its address off the list, and only with its toke
   });
   assert.equal(rows.get("fan@example.com").status, "unsubscribed");
   assert.equal(rows.get("other@example.com").status, "active");
-  // Signing up again puts it back.
+  // Signing up again asks it to confirm again.
   await subscribe({ subscribers }, { email: "fan@example.com" });
-  assert.equal(rows.get("fan@example.com").status, "active");
+  assert.equal(rows.get("fan@example.com").status, "pending");
 });
 
 test("the list keeps a token for each address, needs it to take one off, and counts those on it", async () => {
@@ -589,6 +739,8 @@ test("the list keeps a token for each address, needs it to take one off, and cou
       if (fail) {
         throw fail;
       }
+      // The row as DynamoDB gives it back: an address given before keeps the token it had.
+      return input.ReturnValues ? { Attributes: { token: { S: TOKEN } } } : {};
     },
     scan: async (input) => {
       sent.push(input);
@@ -598,19 +750,38 @@ test("the list keeps a token for each address, needs it to take one off, and cou
     newToken: () => "a".repeat(32),
   });
 
-  await listed.add("fan@example.com");
+  assert.equal(await listed.add("fan@example.com"), TOKEN);
   assert.deepEqual(sent.pop(), {
     TableName: "fm-lens-subscribers",
     Key: { email: { S: "fan@example.com" } },
     UpdateExpression:
-      "SET #status = :active, #token = if_not_exists(#token, :token), subscribed = if_not_exists(subscribed, :now) REMOVE unsubscribed",
-    ExpressionAttributeNames: { "#status": "status", "#token": "token" },
+      "SET #status = :pending, #token = if_not_exists(#token, :token), subscribed = if_not_exists(subscribed, :now), #asked = :now REMOVE unsubscribed",
+    // Not an address on the list, nor one asked in the last day.
+    ConditionExpression:
+      "(attribute_not_exists(#status) OR #status <> :active) AND (attribute_not_exists(#asked) OR #asked < :before)",
+    ExpressionAttributeNames: { "#status": "status", "#token": "token", "#asked": "asked" },
     ExpressionAttributeValues: {
+      ":pending": { S: "pending" },
       ":active": { S: "active" },
       ":token": { S: "a".repeat(32) },
       ":now": { S: "2026-11-11T09:00:00.000Z" },
+      ":before": { S: new Date(Date.UTC(2026, 10, 11, 9) - ASK_AGAIN).toISOString() },
     },
+    ReturnValues: "ALL_NEW",
   });
+  fail = conditionFailed;
+  assert.equal(await listed.add("fan@example.com"), null);
+  fail = null;
+
+  assert.equal(await listed.confirm("fan@example.com", TOKEN), true);
+  const confirmed = sent.pop();
+  assert.equal(confirmed.UpdateExpression, "SET #status = :active, #confirmed = if_not_exists(#confirmed, :now)");
+  assert.equal(confirmed.ConditionExpression, "#token = :token AND #status IN (:pending, :active)");
+  assert.deepEqual(confirmed.ExpressionAttributeNames, { "#status": "status", "#token": "token", "#confirmed": "confirmed" });
+  assert.deepEqual(confirmed.ExpressionAttributeValues[":token"], { S: TOKEN });
+  fail = conditionFailed;
+  assert.equal(await listed.confirm("fan@example.com", TOKEN), false);
+  fail = null;
 
   assert.equal(await listed.remove("fan@example.com", TOKEN), true);
   const removed = sent.pop();
@@ -673,8 +844,11 @@ test("the schedule's job sends PostHog the download counts over every page, and 
   const releases = Array.from({ length: 150 }, (_, i) => RELEASE(`v0.${150 - i}`, { "latest.json": 1, "a.dmg": 2 }));
   const { fetch, events } = counts({ releases });
   const { subscribers } = list();
-  await subscribers.add("fan@example.com");
-  await subscribers.add("other@example.com");
+  for (const email of ["fan@example.com", "other@example.com"]) {
+    await subscribers.confirm(email, await subscribers.add(email));
+  }
+  // An address that hasn't confirmed isn't counted.
+  await subscribers.add("waiting@example.com");
   const relay = createRelay({ subscribers, fetch, token: "t", limiter: {} });
   assert.deepEqual(await relay({ job: "report-counts" }), {
     mac_downloads: 300,

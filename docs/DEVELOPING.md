@@ -262,14 +262,16 @@ at it locally, run `python3 -m http.server 4321 --directory site`.
 
 What is published is `site/` as `scripts/build-site.mjs` builds it: the release notes are
 written into `releases/index.html`, so search engines and readers without scripts get them,
-and each page's last change into `sitemap.xml`. `scripts/release.sh --publish` starts the
+each page's last change into `sitemap.xml`, and a Content-Security-Policy into every page's
+head, which allows only what the site loads (a new outside host goes in the policy in
+`scripts/build-site.mjs`). `scripts/release.sh --publish` starts the
 workflow again after a release, so the published notes include it; until then the page
 fetches the newer notes in the browser, as it does unbuilt. To see the built site, run
 `node scripts/build-site.mjs _site` and serve `_site` instead.
 
 `site/llms.txt` tells AI assistants what FM Lens is, in the words of the home page: change
 it when the home page's description or its list of features changes. `site/robots.txt`
-lets every crawler read every page; `site/unsubscribe/` stays out of search with its own
+lets every crawler read every page; `site/unsubscribe/` and `site/confirm/` stay out of search with their own
 `noindex`, which a crawler kept out by `robots.txt` would never read.
 
 The files people download stay on the releases in fm-lens-releases. `site/release.js` asks
@@ -283,8 +285,9 @@ The app asks for an email address before it opens for the first time on a comput
 (`app/src/EmailGate.tsx`), and sends it to the report relay's `POST /subscribe` (below), which
 keeps FM Lens's email list. The site's downloads don't ask, so nobody is asked twice: the browser
 and the app can't tell each other an address was given. In the browser preview, type any address
-once, or set `fmlens.email` to `given` in the page's local storage. The link at the foot of every
-email opens `site/unsubscribe/`, which sends no analytics, as its address carries the email address.
+once, or set `fmlens.email` to `given` in the page's local storage. The relay emails the address a link to
+`site/confirm/`, and the link at the foot of every email opens `site/unsubscribe/`. Neither page sends analytics, as
+its address carries the email address.
 
 ### The report relay
 
@@ -300,8 +303,9 @@ version, the FM build and the system, which the relay files as a feature request
 limits. Screenshots and videos (up to 5 images
 of 10 MB and one MP4 or MOV video of 50 MB) never pass through it: the app asks it for presigned upload addresses
 (`POST /uploads`, counted like reports), puts each file under the private `uploads/` of the S3 bucket named by the
-function's `UPLOAD_BUCKET`, and sends the report with the files' keys; the relay checks each is there, copies it to
-`reports/` and links it in the issue. The bucket serves `reports/` publicly, as the issues are public, and drops
+function's `UPLOAD_BUCKET`, and sends the report with the files' keys; the relay checks each is there and starts as
+a file of its kind does (a page or a program sent as a picture is turned away), copies it to `reports/` and links it
+in the issue. The bucket serves `reports/` publicly, as the issues are public, and drops
 `uploads/` after a day, so a file no report names is never public. Mentions in a report are broken, so it notifies no
 one. `relay/setup-attachments.sh` sets the bucket, its CORS and lifecycle, the role's permission to put, read and copy
 files and `UPLOAD_BUCKET` up; run it again before deploying a relay that needs a change there. Without it, reports
@@ -310,13 +314,22 @@ tests, and CI runs them too.
 
 ### The email list
 
-The app's email screen and the site's download page post `{ email }` to the same function (`POST /subscribe`). The
+The app's email screen posts `{ email }` to the same function (`POST /subscribe`). The
 relay checks it looks like an address, counts it apart from reports (5 an hour and 10 a day from one sender, 500 an
-hour and 3,000 a day in all) and puts it, in lower case, on the list: the DynamoDB table `fm-lens-subscribers`
-(`SUBSCRIBERS_TABLE`), one row for each address with its `status` (`active`, `unsubscribed`, `bounced` or
-`complained`), a random `token` for its unsubscribe link, and when it was `subscribed` and `unsubscribed`. There is no
-email to confirm. It answers `{ "subscribed": true }`, 400 `invalid` for an address it turns down, and 502 when the
-table can't take it now, and it logs no address. Giving an address again puts it back on the list.
+hour and 3,000 a day in all) and keeps it, in lower case, in the DynamoDB table `fm-lens-subscribers`
+(`SUBSCRIBERS_TABLE`), one row for each address with its `status` (`pending`, `active`, `unsubscribed`, `bounced` or
+`complained`), a random `token` for its links, and when it was `subscribed`, last `asked` to confirm, `confirmed` and
+`unsubscribed`. An address starts `pending`, and the relay emails it a link to `site/confirm/`, so nobody is put on
+the list by someone else. An address already on the list is not emailed, and a pending one at most once a day. The
+relay answers `{ "subscribed": true }` once the address is kept, even when the email could not be sent, so the app
+opens; 400 `invalid` for an address it turns down, and 502 when the table can't take it now. It logs no address.
+
+`POST /confirm?email=…&token=…` makes a pending address `active` when the token is its own, and answers
+`{ "confirmed": true }`, or 400 `invalid`. Confirm links are counted by sender (20 an hour and 40 a day, 1,000 an
+hour and 6,000 a day in all); unsubscribing is not, since email apps send it for many people from one address. The
+confirm page posts it when its button is pressed, so a program that opens the links in an email confirms nothing. Only `active` addresses are emailed and counted. Addresses given before
+the relay asked for confirmation stay `active`. The relay's role needs `ses:SendEmail`, which `relay/setup-email.sh`
+grants: run it again before deploying a relay that confirms.
 
 `POST /unsubscribe?email=…&token=…` takes an address off the list when the token is its own, and answers
 `{ "unsubscribed": true }`, or 400 `invalid` for any other token. The unsubscribe page posts it, and so do email apps'
