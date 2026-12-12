@@ -153,8 +153,9 @@ connected career's player ages and abilities in its own data folder on your
 computer. They are never sent anywhere.
 
 Before it opens for the first time on a computer, the app asks for an email
-address. FM Lens's own server keeps it on FM Lens's email list, on Amazon Web
-Services, and FM Lens emails it from getfmlens.com with Amazon SES. It never goes
+address. FM Lens's own server keeps it, on Amazon Web Services, and emails it
+a link to confirm. A confirmed address is on FM Lens's email list, and FM Lens
+emails it from getfmlens.com with Amazon SES. It never goes
 to PostHog. Amazon SES counts how many of each email are opened and how many
 links are clicked, not who opened or clicked. Every email has a link to
 unsubscribe.

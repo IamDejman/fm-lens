@@ -7,13 +7,16 @@
 //   day of the latest release when that is later. Git needs the whole history for this, not a shallow clone.
 // - Each page in sitemap.xml gets a Markdown version beside it, index.html.md, made from the page itself so the two
 //   always say the same, and a link to it in the page's head. An AI reads Markdown more easily than the page.
+// - Every page gets a Content-Security-Policy in its head, naming what the site loads and each script written in the
+//   page by its hash. The pages in site/ have none, so a page is checked against it only once built.
 //
 // Usage: node scripts/build-site.mjs <folder>
 // GITHUB_TOKEN, when set, goes to GitHub, which then answers more often. It stops when GitHub does not answer, or when
 // a page no longer has the place it writes into.
 
 import { execFileSync } from "node:child_process";
-import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { cpSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { releaseNotes, releaseNotesHtml } from "../site/release.js";
@@ -25,6 +28,14 @@ const LIST = /<div id="releases" class="releases"><\/div>/;
 const STATUS = /^ *<p id="status" role="status">[^<]*<\/p>\n/m;
 /** Just after a page's canonical link, where the link to its Markdown version goes. */
 const AFTER_CANONICAL = /(?<=<link rel="canonical" href="[^"]*">\n)/;
+/** Just after a page's charset, where its policy goes: before anything the policy is to cover. */
+const AFTER_CHARSET = /(?<=<meta charset="utf-8">\n)/;
+/** A script written in a page, with its text. JSON-LD is data, which a browser does not run. */
+const INLINE_SCRIPT = /<script\b(?![^>]*\bsrc=)(?![^>]*type="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/g;
+/** The relay (relay/index.js), which the confirm and unsubscribe pages post to. */
+const RELAY = "https://5om2ly4fvanjhg425jlb7s26dm0etzak.lambda-url.us-east-1.on.aws";
+/** Where GitHub keeps the pictures and videos in release notes. */
+const GITHUB_FILES = "https://github.com https://*.githubusercontent.com";
 /** The sitemap's pages with no Markdown version: the download page is a script, with nothing to read. */
 const NO_MARKDOWN = new Set(["/download/"]);
 
@@ -40,6 +51,30 @@ function written(text, place, replacement, file) {
     fail(`${file} has ${matches} of ${place}, where the build expects one.`);
   }
   return text.replace(place, () => replacement);
+}
+
+/**
+ * A page's Content-Security-Policy: what the site loads and nothing else, so markup that should not be in a page, in
+ * the release notes GitHub renders above all, runs no script. A script written in the page is allowed by its hash.
+ */
+function policy(html, file) {
+  const relay = /const RELAY = "([^"]*)"/.exec(html)?.[1];
+  if (relay && relay !== RELAY) {
+    fail(`${file} posts to ${relay}, which the site's policy does not allow.`);
+  }
+  const hashes = [...html.matchAll(INLINE_SCRIPT)].map(
+    ([, script]) => `'sha256-${createHash("sha256").update(script).digest("base64")}'`,
+  );
+  return [
+    "default-src 'self'",
+    ["script-src 'self' https://us-assets.i.posthog.com", ...hashes].join(" "),
+    `connect-src 'self' https://api.github.com ${RELAY} https://us.i.posthog.com https://us-assets.i.posthog.com`,
+    `img-src 'self' data: ${GITHUB_FILES}`,
+    `media-src 'self' ${GITHUB_FILES}`,
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+  ].join("; ");
 }
 
 /** The day (2026-11-12) the file last changed in git, or null when git does not know the file. */
@@ -121,6 +156,15 @@ if (!releases || releases.length === 0) {
   fail("GitHub did not answer with the releases, so the site is not built.");
 }
 cpSync(SITE, out, { recursive: true });
+
+// Before the notes go in, so only the scripts the site's own pages have are allowed.
+for (const name of readdirSync(out, { recursive: true }).filter((name) => name.endsWith(".html"))) {
+  const pageFile = path.join(out, name);
+  const file = path.join("site", name);
+  const html = readFileSync(pageFile, "utf8");
+  const meta = `  <meta http-equiv="Content-Security-Policy" content="${policy(html, file)}">\n`;
+  writeFileSync(pageFile, written(html, AFTER_CHARSET, meta, file));
+}
 
 const notesFile = path.join(out, "releases", "index.html");
 let notes = readFileSync(notesFile, "utf8");

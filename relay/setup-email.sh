@@ -1,7 +1,7 @@
 #!/bin/sh
 # Sets up FM Lens's email list and the relay's schedule, once:
 # - the DynamoDB table of addresses, fm-lens-subscribers, kept recoverable for 35 days, which the relay's role may
-#   update and count;
+#   update and count, and its permission to email an address the link that confirms it;
 # - getfmlens.com as a sender in Amazon SES in SES_REGION (eu-west-1 by default, where the account may send to anyone),
 #   with its own configuration set, fm-lens, which counts each email's sends, deliveries, opens, clicks, bounces and
 #   complaints in CloudWatch (scripts/send-email.mjs --counts reads them);
@@ -29,11 +29,13 @@ fi
 aws dynamodb update-continuous-backups --table-name "$table" \
   --point-in-time-recovery-specification PointInTimeRecoveryEnabled=true >/dev/null
 
-# The relay puts addresses on the list, takes them off and counts them.
+# The relay keeps addresses, emails each the link that confirms it, takes them off the list and counts them.
 role="$(aws lambda get-function-configuration --function-name "$function" --query Role --output text)"
 cat >"$dir/role.json" <<EOF
 {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["dynamodb:UpdateItem","dynamodb:Scan"],
-"Resource":"arn:aws:dynamodb:$region:$account:table/$table"}]}
+"Resource":"arn:aws:dynamodb:$region:$account:table/$table"},
+{"Effect":"Allow","Action":"ses:SendEmail","Resource":["arn:aws:ses:$ses_region:$account:identity/$domain",
+"arn:aws:ses:$ses_region:$account:configuration-set/fm-lens"]}]}
 EOF
 aws iam put-role-policy --role-name "${role##*/}" --policy-name fm-lens-subscribers \
   --policy-document "file://$dir/role.json"
