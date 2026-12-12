@@ -1977,6 +1977,10 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.2.2": [
+        "Oyuncuları kulüplerinin ligine göre bulmak için Oyuncular → Filtreler bölümünden Lig seçin.",
+        "Ligi mevki, yaş veya maaş filtreleriyle birleştirin ve aramayı daha sonra kullanmak üzere kaydedin.",
+      ],
       "1.2.1": [
         "Bir oyuncunun veya personelin tüm işlemlerini tek bir İşlemler menüsünde bulun.",
         "İyileştir, Cezaları kaldır ve Mutsuzluğu kaldır yalnızca düzeltilecek bir şey olduğunda etkin olur.",

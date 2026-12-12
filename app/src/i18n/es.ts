@@ -2007,6 +2007,10 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.2.2": [
+        "Elige Liga en Jugadores → Filtros para buscar jugadores por la división de su club.",
+        "Combina la liga con la posición, la edad o el sueldo y guarda la búsqueda para más adelante.",
+      ],
       "1.2.1": [
         "Encuentra todas las acciones de un jugador o miembro del cuerpo técnico en un solo menú Acciones.",
         "Curar, Levantar sanciones y Quitar descontento solo se activan cuando hay algo que arreglar.",

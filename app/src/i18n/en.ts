@@ -2126,6 +2126,10 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.2.2": [
+        "Choose League in Players → Filters to search every loaded player by club division.",
+        "Combine a league with position, age or wages and save the search for later.",
+      ],
       "1.2.1": [
         "Find every action for a player or staff member in one Actions menu.",
         "See Heal, Lift bans and Remove unhappiness light up only when there is something to fix.",
