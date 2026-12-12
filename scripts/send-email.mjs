@@ -3,8 +3,9 @@
 // fm-lens-subscribers that the report relay keeps (relay/index.js); relay/setup-email.sh sets the list and SES up.
 //
 // Usage: AWS_PROFILE=<the relay's account> node scripts/send-email.mjs <email file> [--test <address> | --send |
-// --counts]
-// - With neither, it changes nothing: it says how many it would send to and prints the email.
+// --counts | --html]
+// - With none, it changes nothing: it says how many it would send to and prints the email.
+// - --html sends nothing: it writes the email as it looks in an email app to <email file>.html, to open in a browser.
 // - --test sends it to <address> alone.
 // - --send sends it to everyone on the list. Each address it sends to is added to <email file>.sent, so running it
 //   again after it stops sends only to the rest.
@@ -17,12 +18,13 @@
 // between paragraphs. Links are made clickable, and `[words](https://address)` puts a link behind words. A paragraph
 // whose first line ends with a colon, with more lines under it, shows that line as a bold title. A paragraph that is
 // only `![what it shows](https://address/of/image)` is a picture, as wide as the email; the plain text copy of the
-// email leaves it out. Every email ends with a link to unsubscribe, and carries the headers that let email apps show
+// email leaves it out. A paragraph that is only `[words](https://address)` is a button. The email sits on a card under
+// FM Lens's logo, in the site's colours. Every email ends with a link to unsubscribe, and carries the headers that let email apps show
 // their own unsubscribe button. Addresses SES won't send to, after a bounce or a complaint, are skipped and marked
 // so on the list.
 
 import { execFile } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { promisify } from "node:util";
 
@@ -35,6 +37,11 @@ const RELAY = "https://5om2ly4fvanjhg425jlb7s26dm0etzak.lambda-url.us-east-1.on.
 /** Every email's footer asks for a star, as the app does once. */
 const REPOSITORY = "https://github.com/IamDejman/fm-lens";
 const FREE = "FM Lens is free and open source, and it will stay that way.";
+/** The site's colours (site/styles.css) and its logo, which the email's header shows. */
+const SITE = "https://getfmlens.com";
+const LOGO = `${SITE}/images/icon-64.png`;
+const COLOUR = { page: "#eef0f5", text: "#191b28", muted: "#586174", rule: "#d5d9e4", strip: "#251b37", accent: "#8338c4" };
+const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 /** What --counts prints, by SES's name for each count. */
 const COUNTS = {
   Send: "Sent",
@@ -62,7 +69,10 @@ const escape = (text) =>
 const LINK = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<]*[^\s<.,:;!?)]/g;
 
 const linked = (html) =>
-  html.replace(LINK, (url, words, address) => `<a href="${address ?? url}" style="color:#5b3fd1">${words ?? url}</a>`);
+  html.replace(
+    LINK,
+    (url, words, address) => `<a href="${address ?? url}" style="color:${COLOUR.accent}">${words ?? url}</a>`,
+  );
 
 /** `text` for the plain text copy: a link behind words shows as the words, then its address. */
 const plain = (text) => text.replace(LINK, (url, words, address) => (words ? `${words} (${address})` : url));
@@ -85,18 +95,29 @@ function readEmailFile(file) {
 /** A picture paragraph, `![what it shows](address)`: its two parts. */
 const PICTURE = /^!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)$/;
 
-/** `paragraph` as HTML: a picture, or text with its links, its line breaks and a bold title if it has one. */
+/** A button paragraph, `[words](address)`: its two parts. */
+const BUTTON = /^\[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/;
+
+const P = "margin:0 0 16px";
+
+/** `paragraph` as HTML: a picture, a button, or text with its links, its line breaks and a title if it has one. */
 function htmlOf(paragraph) {
   const picture = PICTURE.exec(paragraph);
   if (picture) {
     const [, alt, src] = picture;
-    return `<p><img src="${escape(src)}" alt="${escape(alt)}" width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:8px"></p>`;
+    return `<p style="${P}"><img src="${escape(src)}" alt="${escape(alt)}" width="512" style="display:block;width:100%;max-width:512px;height:auto;border:1px solid ${COLOUR.rule};border-radius:8px"></p>`;
+  }
+  const button = BUTTON.exec(paragraph);
+  if (button) {
+    const [, words, href] = button;
+    return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px"><tr><td style="background:${COLOUR.accent};border-radius:8px"><a href="${escape(href)}" style="display:inline-block;padding:13px 26px;font-weight:700;font-size:16px;color:#ffffff;text-decoration:none">${escape(words)}</a></td></tr></table>`;
   }
   const [first, ...rest] = paragraph.split("\n");
   if (rest.length > 0 && first.endsWith(":")) {
-    return `<p><strong>${linked(escape(first))}</strong><br>${linked(escape(rest.join("\n"))).replace(/\n/g, "<br>")}</p>`;
+    const title = first.slice(0, -1);
+    return `<h2 style="margin:28px 0 6px;font-size:18px;line-height:1.3;color:${COLOUR.text};border-left:3px solid ${COLOUR.accent};padding-left:10px">${linked(escape(title))}</h2><p style="${P}">${linked(escape(rest.join("\n"))).replace(/\n/g, "<br>")}</p>`;
   }
-  return `<p>${linked(escape(paragraph)).replace(/\n/g, "<br>")}</p>`;
+  return `<p style="${P}">${linked(escape(paragraph)).replace(/\n/g, "<br>")}</p>`;
 }
 
 /** The email for `to`, whose unsubscribe link carries `token`, as SES's SendEmail takes it. */
@@ -104,13 +125,21 @@ function emailFor({ subject, paragraphs, tag }, to, token) {
   const query = `email=${encodeURIComponent(to)}&token=${token}`;
   const unsubscribe = `https://getfmlens.com/unsubscribe/?${query}`;
   const text = `${paragraphs.filter((paragraph) => !PICTURE.test(paragraph)).map(plain).join("\n\n")}\n\n--\n${FREE} A star on GitHub encourages me: ${REPOSITORY}\nUnsubscribe: ${unsubscribe}\n`;
+  const footer = `font-size:13px;line-height:1.5;color:${COLOUR.muted}`;
   const html = [
-    '<!doctype html><html><body style="margin:0;padding:24px;background:#ffffff">',
-    '<div style="max-width:560px;margin:0 auto;font:16px/1.55 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1d1d1f">',
+    '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+    `<meta name="color-scheme" content="light"><title>${escape(subject)}</title></head>`,
+    `<body style="margin:0;padding:0;background:${COLOUR.page}">`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COLOUR.page}"><tr><td align="center" style="padding:24px 12px">`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;font-family:${FONT};font-size:16px;line-height:1.6;color:${COLOUR.text}">`,
+    `<tr><td style="background:${COLOUR.strip};border-radius:12px 12px 0 0;padding:18px 28px">`,
+    `<a href="${SITE}/?utm_source=email" style="text-decoration:none;color:#ffffff;font-size:20px;font-weight:800"><img src="${LOGO}" alt="" width="32" height="32" style="vertical-align:middle;border:0;border-radius:6px;margin-right:10px">FM Lens</a>`,
+    "</td></tr>",
+    `<tr><td style="background:#ffffff;border-radius:0 0 12px 12px;padding:28px 28px 12px">`,
     ...paragraphs.map(htmlOf),
-    `<p style="margin-top:32px;font-size:13px;color:#6e6e73">${FREE} A <a href="${REPOSITORY}" style="color:#6e6e73">star on GitHub</a> encourages me.</p>`,
-    `<p style="font-size:13px"><a href="${escape(unsubscribe)}" style="color:#6e6e73">Unsubscribe</a></p>`,
-    "</div></body></html>",
+    "</td></tr>",
+    `<tr><td style="padding:20px 28px 0;${footer}">${FREE} A <a href="${REPOSITORY}" style="color:${COLOUR.muted}">star on GitHub</a> encourages me.<br><a href="${escape(unsubscribe)}" style="color:${COLOUR.muted}">Unsubscribe</a></td></tr>`,
+    "</table></td></tr></table></body></html>",
   ].join("\n");
   const utf8 = (Data) => ({ Data, Charset: "UTF-8" });
   return {
@@ -206,10 +235,15 @@ async function readCounts(tag) {
 
 async function main() {
   const [file, flag, address] = process.argv.slice(2);
-  if (!file || (flag && !["--test", "--send", "--counts"].includes(flag)) || (flag === "--test" && !address)) {
-    throw new Error("Usage: node scripts/send-email.mjs <email file> [--test <address> | --send | --counts]");
+  if (!file || (flag && !["--test", "--send", "--counts", "--html"].includes(flag)) || (flag === "--test" && !address)) {
+    throw new Error("Usage: node scripts/send-email.mjs <email file> [--test <address> | --send | --counts | --html]");
   }
   const email = readEmailFile(file);
+  if (flag === "--html") {
+    writeFileSync(`${file}.html`, emailFor(email, "you@example.com", "0".repeat(32)).Content.Simple.Body.Html.Data);
+    console.log(`Wrote ${file}.html. Nothing sent.`);
+    return;
+  }
   if (flag === "--counts") {
     const counts = await readCounts(email.tag);
     console.log(`"${email.subject}", last 30 days:`);
