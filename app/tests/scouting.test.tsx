@@ -54,6 +54,15 @@ function row(uid: number, name: string, similarity: number | null): PlayerRow {
 vi.mock('../src/dev/mock', () => ({
   mockInvoke: async (command: string, args?: Record<string, unknown>) => {
     calls.push({ command, args });
+    if (command === 'top_places_list') {
+      return {
+        nations: [{ uid: 1, name: 'England' }, { uid: 2, name: 'Wales' }],
+        divisions: [
+          { uid: 12, name: 'Premier League', nation: 1, women: false },
+          { uid: 13, name: 'Premier League', nation: 2, women: false },
+        ],
+      };
+    }
     if (command === 'player_scout') {
       return REPORT;
     }
@@ -155,4 +164,18 @@ test('a comparison asks for likeness, shows it, and can be switched to the peak 
   await userEvent.click(screen.getByRole('button', { name: 'Stop comparing' }));
   await waitFor(() => expect(searched()?.similar).toBeUndefined());
   expect(screen.queryByText('Like Ada Striker')).toBeNull();
+});
+
+test('league selection filters all players by division UID and the chip clears it', async () => {
+  calls.length = 0;
+  render(<PlayerBrowser version={0} game={0} active reveal={null} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
+  const league = await screen.findByRole('combobox', { name: 'League' });
+  await userEvent.selectOptions(league, 'Premier League · England');
+  const latest = () => calls.filter(({ command }) => command === 'search_players').at(-1)?.args;
+  await waitFor(() => expect(latest()?.filter).toMatchObject({ division: 12 }));
+  await userEvent.click(screen.getByRole('button', { name: /League: Premier League · England/ }));
+  await waitFor(() => expect(latest()?.filter).toBeUndefined());
+  expect(toPlayerFilter(readFields({ division: '13' }))).toMatchObject({ division: 13 });
+  expect(toPlayerFilter(readFields({ division: '4294967296' }))).toBeUndefined();
 });

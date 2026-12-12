@@ -821,6 +821,7 @@ export interface PlayerFilter {
   minProgress?: number;
   /** Part of the name of the country his club is in. */
   basedIn?: string;
+  division?: number;
 }
 
 /** The player columns that sort the list, but for the attributes. */

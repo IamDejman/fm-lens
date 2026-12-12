@@ -1,4 +1,5 @@
 import { useContext, useState } from "react";
+import { useTopPlaces } from "./useTopPlaces";
 import { Ability } from "./Ability";
 import { BestForSelect, FitCell, FitHeader, useBestFor, YourBest } from "./BestFor";
 import { PLAYER_RECIPES } from "./recipes";
@@ -67,6 +68,7 @@ interface PlayerBrowserProps {
 export function PlayerBrowser({ version, game, active, reveal, similar: similarRequest = null }: PlayerBrowserProps) {
   // The filters and the sort start as they were before the language was switched, if it was (see `restore.ts`).
   const [fields, setFields] = useState<PlayerFilterFields>(() => restored("playerFields", readFields));
+  const places = useTopPlaces(active, version);
   const best = useBestFor("playerBest", PLAYER_RECIPES);
   // A player asked for from elsewhere is found whatever the filters were: they are cleared for him.
   const [revealed, setRevealed] = useState(reveal);
@@ -170,6 +172,7 @@ export function PlayerBrowser({ version, game, active, reveal, similar: similarR
       filterBar={
         <>
           <PlayerFilterBar
+            places={places}
             fields={fields}
             onChange={setFields}
             actions={

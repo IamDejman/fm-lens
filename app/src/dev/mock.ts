@@ -3996,6 +3996,7 @@ function matchesPlayerFilter(p: PlayerSummary, f: PlayerFilter): boolean {
     (f.roles ?? []).every((bound) => bound.min === undefined || mockRoleRating(p, bound.role) >= bound.min) &&
     (f.minDevelopment === undefined || (mockDevelopment(p)?.probability ?? -1) >= f.minDevelopment) &&
     (f.minProgress === undefined || (mockDevelopment(p)?.halfStars ?? -1) >= f.minProgress) &&
+    (f.division === undefined || mockDivision(p) === f.division) &&
     contains(mockPlace(p)?.name ?? null, f.basedIn)
   );
 }
@@ -4066,6 +4067,11 @@ const MOCK_PLACES = [
   { uid: 796, name: "Spain", continent: "Europe" },
   { uid: 1649, name: "Argentina", continent: "South America" },
 ];
+function mockDivision(p: PlayerSummary) {
+  const place = mockPlace(p);
+  return place ? place.uid * 10 + (p.uid % 2) : null;
+}
+
 const mockPlace = (p: PlayerSummary) => (p.club === null ? null : MOCK_PLACES[spread(p.club, MOCK_PLACES.length)]);
 
 /** The search's own order, as the real index has it: best current ability first, then by name without accents or case. */
@@ -4477,7 +4483,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         return (
           (scope.women ?? false) === false &&
           (scope.nation === undefined || place?.uid === scope.nation) &&
-          (scope.division === undefined || (place ? place.uid * 10 + (p.uid % 2) : -1) === scope.division) &&
+          (scope.division === undefined || mockDivision(p) === scope.division) &&
           (scope.continent === undefined || place?.continent === scope.continent)
         );
       };

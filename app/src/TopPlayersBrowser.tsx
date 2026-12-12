@@ -1,9 +1,9 @@
 // The lists of top players: the best, or the most promising, in the world, a continent, a country or one of its
 // divisions, for men's or women's clubs. Each player's profile opens beside the list, as in the player list.
 
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { Ability } from "./Ability";
-import { call } from "./api";
+import { useTopPlaces } from "./useTopPlaces";
 import { ComparisonTray } from "./Comparison";
 import { playerListText, positionLabel, profileText, scoutText } from "./labels";
 import { ListBrowser } from "./ListBrowser";
@@ -11,7 +11,7 @@ import { ClubLogo, NationFlag, PICTURE_SIZE, WithPicture } from "./Picture";
 import { PlayerProfile, readPlayerTab, type PlayerTab } from "./PlayerProfile";
 import { restored, useSnapshot } from "./restore";
 import { Stars } from "./ScoutParts";
-import type { PlayerRow, TopKind, TopPlaces, TopScope } from "./types";
+import type { PlayerRow, TopKind, TopScope } from "./types";
 import { useComparison } from "./useComparison";
 
 const text = scoutText.top;
@@ -64,21 +64,8 @@ export function TopPlayersBrowser({ version, active }: { version: number; active
   const [tab, setTab] = useState<PlayerTab>(() => restored("topTab", readPlayerTab));
   useSnapshot("topTab", () => tab);
   const comparison = useComparison();
-  const [places, setPlaces] = useState<TopPlaces | null>(null);
+  const places = useTopPlaces(active, version);
   const ids = { kind: useId(), game: useId(), where: useId(), division: useId() };
-
-  useEffect(() => {
-    if (!active) {
-      return;
-    }
-    let cancelled = false;
-    call<TopPlaces>("top_places_list")
-      .then((found) => !cancelled && setPlaces(found))
-      .catch(() => !cancelled && setPlaces({ continents: [], nations: [], divisions: [] }));
-    return () => {
-      cancelled = true;
-    };
-  }, [active, version]);
 
   // A division belongs to a country and to the men's or women's game, so choosing either again clears it.
   const set = <K extends keyof TopChoice>(key: K, value: TopChoice[K]) =>

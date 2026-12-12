@@ -1246,6 +1246,7 @@ export const tr: Strings = {
       minReputation: "En düşük itibar",
       maxReputation: "En yüksek itibar",
       trait: "Özellik",
+      league: "Lig",
       basedIn: "Oynadığı ülke",
       minDevelopment: "En az gelişim",
       minDevelopmentTitle: "Potansiyelinin 7 puan yakınına gelme olasılığı, en az yüzde",

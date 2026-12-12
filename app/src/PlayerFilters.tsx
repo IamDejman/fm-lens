@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useMemo, type ReactNode } from "react";
 import {
   attributeChips,
   AttributeFilters,
@@ -13,9 +13,9 @@ import { DateInput } from "./DateInput";
 import { chipLabel, FilterBar, RangeField, rangeText, type FilterChip } from "./FilterBar";
 import { formatDate, formatMoney, formatNumber } from "./format";
 import { intlLocale } from "./i18n";
-import { playerListText, POSITION_LABELS, profileText, type PositionKey } from "./labels";
+import { playerListText, POSITION_LABELS, profileText, scoutText, type PositionKey } from "./labels";
 import { RoleFilters, roleChips, toRoleBounds, type RoleRow } from "./RoleFilters";
-import type { FmDate, PlayerFilter } from "./types";
+import type { FmDate, PlayerFilter, TopPlaces } from "./types";
 
 const text = playerListText.filters;
 const columns = playerListText.columns;
@@ -82,6 +82,7 @@ export interface PlayerFilterFields {
   attributes: AttributeRow[];
   /** Part of the name of the country his club is in. */
   basedIn: string;
+  division: string;
   /** The least chance of development, in percent, and the least progress rate, in half stars ("1" to "10"). */
   minDevelopment: string;
   minProgress: string;
@@ -115,6 +116,7 @@ export const NO_PLAYER_FILTERS: PlayerFilterFields = {
   trait: "",
   attributes: [],
   basedIn: "",
+  division: "",
   minDevelopment: "",
   minProgress: "",
   potentialAttributes: [],
@@ -186,6 +188,7 @@ export function toPlayerFilter(fields: PlayerFilterFields): PlayerFilter | undef
     roles: toRoleBounds(fields.roles).filter((bound) => bound.min !== undefined),
     minDevelopment: whole(fields.minDevelopment, PERCENT_RANGE),
     minProgress: whole(fields.minProgress, { min: 1, max: 10 }),
+    division: fields.division ? Number(fields.division) : undefined,
     basedIn: fields.basedIn.trim() || undefined,
   };
   if (filter.roles?.length === 0) {
@@ -219,6 +222,7 @@ export function countFilters(filter: PlayerFilter | undefined): number {
     filter.loanListed,
     filter.traits,
     filter.basedIn,
+    filter.division,
     filter.minDevelopment,
     filter.minProgress,
   ].filter((value) => value !== undefined).length;
@@ -232,6 +236,7 @@ export function countFilters(filter: PlayerFilter | undefined): number {
 }
 
 interface PlayerFilterBarProps {
+  places: TopPlaces | null;
   fields: PlayerFilterFields;
   onChange: (fields: PlayerFilterFields) => void;
   /** More controls at the end of the head of the bar, e.g. those of the saved filters. */
@@ -239,7 +244,7 @@ interface PlayerFilterBarProps {
 }
 
 /** A chip for each filter in effect, as `countFilters` counts them: the two ends of the age range are one. */
-function playerChips(fields: PlayerFilterFields, onChange: (fields: PlayerFilterFields) => void): FilterChip[] {
+function playerChips(league: string, fields: PlayerFilterFields, onChange: (fields: PlayerFilterFields) => void): FilterChip[] {
   // A role without a least rating is a column, not a filter, but has its chip too.
   const roles = roleChips(fields.roles, (rows) => onChange({ ...fields, roles: rows }));
   const filter = toPlayerFilter(fields);
@@ -308,6 +313,9 @@ function playerChips(fields: PlayerFilterFields, onChange: (fields: PlayerFilter
   if (trait !== undefined) {
     add("trait", chipLabel(text.trait, profileText.traitName(trait)), { trait: "" });
   }
+  if (filter.division !== undefined) {
+    add("division", chipLabel(text.league, league), { division: "" });
+  }
   if (filter.basedIn) {
     add("basedIn", chipLabel(text.basedIn, filter.basedIn), { basedIn: "" });
   }
@@ -337,7 +345,16 @@ const TRAIT_OPTIONS = TRAIT_CHOICES.map((bit) => ({ bit, name: profileText.trait
 );
 
 /** The filter bar of the player list. */
-export function PlayerFilterBar({ fields, onChange, actions }: PlayerFilterBarProps) {
+export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFilterBarProps) {
+  const leagues = useMemo(() => {
+    const countries = new Map(places?.nations?.map((country) => [country.uid, country.name]));
+    return (places?.divisions ?? []).map(({ uid, name, nation, women }) => ({
+      id: String(uid),
+      label: [name, nation === null ? null : countries.get(nation), women && scoutText.top.women].filter(Boolean).join(" · "),
+    }));
+  }, [places]);
+  const selected = leagues.find((league) => league.id === fields.division);
+  const leagueName = selected?.label ?? profileText.transferUnavailable;
   const ageLabel = useId();
 
   const positionLabel = useId();
@@ -353,7 +370,7 @@ export function PlayerFilterBar({ fields, onChange, actions }: PlayerFilterBarPr
     );
 
   return (
-    <FilterBar chips={playerChips(fields, onChange)} onClear={() => onChange(NO_PLAYER_FILTERS)} actions={actions}>
+    <FilterBar chips={playerChips(leagueName, fields, onChange)} onClear={() => onChange(NO_PLAYER_FILTERS)} actions={actions}>
       <div className="filter-field filter-positions" role="group" aria-labelledby={positionLabel}>
         <span id={positionLabel}>{text.position}</span>
         {POSITION_ORDER.map((key) => (
@@ -543,6 +560,17 @@ export function PlayerFilterBar({ fields, onChange, actions }: PlayerFilterBarPr
           onChange={(e) => set("basedIn", e.currentTarget.value)}
         />
       </label>
+
+      {(leagues.length > 0 || fields.division) && (
+        <label className="filter-field top-division">
+          <span>{text.league}</span>
+          <select value={fields.division} onChange={(e) => set("division", e.currentTarget.value)}>
+            <option value="">{scoutText.top.allDivisions}</option>
+            {fields.division && !selected && <option value={fields.division} disabled>{leagueName}</option>}
+            {leagues.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+      )}
 
       <label className="filter-field" title={text.minDevelopmentTitle}>
         <span>{text.minDevelopment}</span>

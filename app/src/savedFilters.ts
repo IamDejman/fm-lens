@@ -147,6 +147,7 @@ export function readFields(value: unknown): PlayerFilterFields {
     loanListed: typeof given.loanListed === "boolean" ? given.loanListed : none.loanListed,
     trait: textOr(given.trait, none.trait, (text) => text === "" || TRAIT_CHOICES.includes(Number(text))),
     attributes: readAttributeRows(given.attributes, PLAYER_ATTRIBUTES),
+    division: textOr(given.division, "", (id) => /^(0|[1-9]\d*)$/.test(id) && Number(id) <= 0xffffffff),
     basedIn: textOr(given.basedIn, none.basedIn),
     minDevelopment: textOr(given.minDevelopment, none.minDevelopment, isNumberText),
     minProgress: textOr(given.minProgress, none.minProgress, (text) => text === "" || /^(10|[1-9])$/.test(text)),
