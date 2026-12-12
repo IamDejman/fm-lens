@@ -1261,6 +1261,7 @@ export const es: Strings = {
       minReputation: "Reputación mínima",
       maxReputation: "Reputación máxima",
       trait: "Característica",
+      league: "Liga",
       basedIn: "Juega en",
       minDevelopment: "Desarrollo mín.",
       minDevelopmentTitle: "Probabilidad mínima, en porcentaje, de quedar a 7 o menos de su potencial",

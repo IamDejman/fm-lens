@@ -1272,6 +1272,7 @@ export const en = {
       maxReputation: "Maximum reputation",
       /** The select of the trait a player must have. */
       trait: "Trait",
+      league: "League",
       basedIn: "Based in",
       minDevelopment: "Min development",
       minDevelopmentTitle: "Least chance, in percent, of coming within 7 of his potential",

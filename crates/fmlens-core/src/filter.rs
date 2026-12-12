@@ -129,6 +129,8 @@ pub struct PlayerFilter {
     pub min_progress: Option<u8>,
     /// Part of the name of the country his club is in, accents and case ignored.
     pub based_in: Needle,
+    /// UID of the division the player's current club plays in.
+    pub division: Option<u32>,
 }
 
 /// A role the list rates players in (see [`fmlens_scout::Role::id`]), and the least rating (0–100) they must have in it.
@@ -201,6 +203,7 @@ impl PlayerFilter {
             })
             && self.traits.iter().all(|&bit| bit < 64 && p.traits >> bit & 1 == 1)
             && self.based_in.found_in(p.base.nation.as_deref())
+            && self.division.is_none_or(|uid| p.base.division.as_ref().is_some_and(|league| league.uid == uid))
             && self.scouting_holds(p)
     }
 }
@@ -809,6 +812,20 @@ mod tests {
 
     fn bound(key: &str, min: Option<u8>, max: Option<u8>) -> AttributeBound {
         AttributeBound { key: key.to_owned(), min, max }
+    }
+
+    #[test]
+    fn league_filter_uses_identity_and_combines_with_age() {
+        let filter: PlayerFilter = serde_json::from_str(r#"{"division":12,"maxAge":21}"#).unwrap();
+        let mut p = player("Young", Some(18), 100, Some("A"), 20);
+        assert!(!filter.matches(&p));
+        let league = |uid| Some(crate::Division { uid, name: "Premier League".into(), reputation: 100 });
+        p.base.division = league(13);
+        assert!(!filter.matches(&p));
+        p.base.division = league(12);
+        assert!(filter.matches(&p));
+        p.age = Some(22);
+        assert!(!filter.matches(&p));
     }
 
     #[test]

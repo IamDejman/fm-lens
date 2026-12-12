@@ -5116,3 +5116,15 @@ again later is not known.
 
 Not run for any of the three sections above: macOS arm64 and macOS Intel
 (Rosetta).
+
+## Player league filter (12 December 2026)
+
+The frontend build and all five tests in `app/tests/scouting.test.tsx` passed locally.
+The new interaction test distinguishes two Premier Leagues by country, checks the
+division UID sent to search, removes the chip and checks saved filter parsing.
+Run `cargo test --locked -p fmlens-core league_filter` for the matching test
+with a missing division, equal names, different IDs and an age bound.
+
+Live comparison pending. In Players → Filters choose a league, compare clubs
+with FM's league table, combine with an age limit and reload a saved filter.
+Check that clearing League keeps the age limit.
