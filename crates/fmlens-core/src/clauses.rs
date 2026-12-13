@@ -13,6 +13,7 @@
 use fmlens_mem::is_user_pointer;
 
 use crate::details::Clause;
+use crate::edit::Target;
 use crate::players::PlayerSummary;
 use crate::session::Session;
 use crate::transfer::{MoveError, Patch, Patches};
@@ -24,7 +25,7 @@ pub const RELEASE_CLAUSE: u16 = 0;
 /// euros), and the most a transfer fee may be is 2 billion.
 pub const MOST_CLAUSE_AMOUNT: u32 = 2_000_000_000;
 
-/// The most a condition may be: the test save's were a few hundred at most (matches, goals, percentages, years).
+/// Upper guard for count-based conditions. Percentages and years have narrower limits.
 pub const MOST_CLAUSE_CONDITION: u16 = 1_000;
 
 /// Bytes per entry.
@@ -40,6 +41,7 @@ pub struct ClausePlan {
     /// The clause before and after: none before for one added, none after for one taken out.
     pub before: Option<Clause>,
     pub after: Option<Clause>,
+    list: Box<ClauseList>,
     patches: Vec<Patch>,
 }
 
@@ -49,16 +51,81 @@ pub struct ClauseSet {
     pub player: u32,
     pub before: Option<Clause>,
     pub after: Option<Clause>,
+    list: Box<ClauseList>,
     patches: Vec<Patch>,
 }
 
 /// A contract's list of clauses, as read.
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct ClauseList {
+    target: Target,
     header: u64,
     begin: u64,
     end: u64,
     capacity: u64,
     entries: Vec<[u8; ENTRY]>,
+}
+
+/// Keep unlabelled rows intact, including their amounts and hidden conditions.
+fn editable_clause(index: usize, entry: &[u8; ENTRY]) -> Result<Clause, MoveError> {
+    let clause = clause_at(index, entry);
+    if matches!(clause.kind, 0..=34 | 37..=41 | 55) { Ok(clause) } else { Err(MoveError::CallUnavailable) }
+}
+
+/// Percentages, extension years and appearance or scoring milestones use distinct units.
+fn check_condition(kind: u16, value: u16) -> Result<(), MoveError> {
+    let max = match kind {
+        3..=5 | 8 | 9 | 14 | 15 | 20 | 21 | 24 => 100,
+        22 => 3,
+        10 | 11 | 13 | 19 | 40 | 41 => MOST_CLAUSE_CONDITION,
+        _ => return Err(MoveError::NotInClause { field: "clause.condition" }),
+    };
+    if (1..=max).contains(&value) {
+        Ok(())
+    } else {
+        Err(MoveError::OutOfRange { field: "clause.condition", value: value.into(), min: 1, max: max.into() })
+    }
+}
+
+impl ClauseList {
+    fn expect(&self, current: &Self) -> Result<(), MoveError> {
+        if self != current {
+            return Err(MoveError::Changed { address: self.header });
+        }
+        Ok(())
+    }
+
+    fn after_change(&self, before: Option<&Clause>, after: Option<&Clause>) -> Result<Self, MoveError> {
+        let mut next = self.clone();
+        let stale = || MoveError::Changed { address: self.header };
+        if let Some(old) = before {
+            if self.entries.get(old.index) != Some(&entry_of(old)) {
+                return Err(stale());
+            }
+            next.entries.remove(old.index);
+        }
+        if let Some(new) = after {
+            if new.index > next.entries.len() {
+                return Err(stale());
+            }
+            next.entries.insert(new.index, entry_of(new));
+        }
+        next.end = next.begin + (next.entries.len() * ENTRY) as u64;
+        if next.end > next.capacity {
+            return Err(MoveError::ClausesFull);
+        }
+        Ok(next)
+    }
+}
+
+impl ClausePlan {
+    /// Reject a stale dialog even when the new occupant of its row has the same amount.
+    pub fn expect_clause(&self, expected: &Clause) -> Result<(), MoveError> {
+        if self.before.as_ref() != Some(expected) {
+            return Err(MoveError::Changed { address: self.list.header });
+        }
+        Ok(())
+    }
 }
 
 impl Session {
@@ -79,7 +146,7 @@ impl Session {
     ) -> Result<ClausePlan, MoveError> {
         let list = self.clause_list(player)?;
         let entry = *list.entries.get(index).ok_or(MoveError::NoClause { index })?;
-        let before = clause_at(index, &entry);
+        let before = editable_clause(index, &entry)?;
         let mut after = before.clone();
         if let Some(amount) = amount {
             if before.amount.is_none() {
@@ -92,7 +159,7 @@ impl Session {
             if before.condition.is_none() {
                 return Err(MoveError::NotInClause { field: "clause.condition" });
             }
-            check(condition.into(), "clause.condition", MOST_CLAUSE_CONDITION.into())?;
+            check_condition(before.kind, condition)?;
             after.condition = Some(condition);
         }
         let mut patches = Patches::default();
@@ -100,7 +167,13 @@ impl Session {
         if patches.0.is_empty() {
             return Err(MoveError::SameClause);
         }
-        Ok(ClausePlan { player: player.uid, before: Some(before), after: Some(after), patches: patches.0 })
+        Ok(ClausePlan {
+            player: player.uid,
+            before: Some(before),
+            after: Some(after),
+            list: Box::new(list),
+            patches: patches.0,
+        })
     }
 
     /// Works out taking the clause at `index` out of the contract of `player`: the ones after it move up one. Nothing
@@ -108,7 +181,7 @@ impl Session {
     pub fn plan_clause_removal(&self, player: &PlayerSummary, index: usize) -> Result<ClausePlan, MoveError> {
         let list = self.clause_list(player)?;
         let entry = list.entries.get(index).ok_or(MoveError::NoClause { index })?;
-        let before = clause_at(index, entry);
+        let before = editable_clause(index, entry)?;
         let entries = &list.entries;
         let last = entries.len() - 1;
         let size = ENTRY as u64;
@@ -117,7 +190,13 @@ impl Session {
         patches.push(list.begin + index as u64 * size, entries[index..last].concat(), entries[index + 1..].concat());
         patches.push(list.header + 8, list.end.to_le_bytes(), (list.end - size).to_le_bytes());
         patches.push(list.begin + last as u64 * size, entries[last], [0; ENTRY]);
-        Ok(ClausePlan { player: player.uid, before: Some(before), after: None, patches: patches.0 })
+        Ok(ClausePlan {
+            player: player.uid,
+            before: Some(before),
+            after: None,
+            list: Box::new(list),
+            patches: patches.0,
+        })
     }
 
     /// Works out giving the contract of `player`, which has none, a release clause of `amount` pounds, where its list
@@ -137,23 +216,42 @@ impl Session {
         patches.push(list.end, slot, entry_of(&after));
         let end = list.end + ENTRY as u64;
         patches.push(list.header + 8, list.end.to_le_bytes(), end.to_le_bytes());
-        Ok(ClausePlan { player: player.uid, before: None, after: Some(after), patches: patches.0 })
+        Ok(ClausePlan {
+            player: player.uid,
+            before: None,
+            after: Some(after),
+            list: Box::new(list),
+            patches: patches.0,
+        })
     }
 
     /// Writes a planned change to a player's clauses, each write over the bytes it expects, after checking them all.
     pub fn apply_clause(&self, plan: &ClausePlan) -> Result<ClauseSet, MoveError> {
-        self.apply_patches(&plan.patches)?;
-        let ClausePlan { player, ref before, ref after, ref patches } = *plan;
-        Ok(ClauseSet { player, before: before.clone(), after: after.clone(), patches: patches.clone() })
+        let ClausePlan { player, before, after, list, patches } = plan;
+        list.expect(&self.clause_list_for(list.target)?)?;
+        let next = list.after_change(before.as_ref(), after.as_ref())?;
+        self.apply_patches(patches)?;
+        Ok(ClauseSet {
+            player: *player,
+            before: before.clone(),
+            after: after.clone(),
+            list: Box::new(next),
+            patches: patches.clone(),
+        })
     }
 
     /// Puts the clauses back as they were, provided the list still holds what the change wrote.
     pub fn undo_clause(&self, done: &ClauseSet) -> Result<(), MoveError> {
+        done.list.expect(&self.clause_list_for(done.list.target)?)?;
         self.undo_patches(&done.patches)
     }
 
     /// The list of clauses of the contract of `player`, once the contract is checked to point back at him.
     fn clause_list(&self, player: &PlayerSummary) -> Result<ClauseList, MoveError> {
+        self.clause_list_for(player.target())
+    }
+
+    fn clause_list_for(&self, player: Target) -> Result<ClauseList, MoveError> {
         let p = &self.layout.player;
         if self.process.read_u32(player.address + p.at(p.uid, player.shift))? != player.uid {
             return Err(MoveError::Moved { uid: player.uid });
@@ -171,7 +269,7 @@ impl Session {
         let word = |i: usize| u64::from_le_bytes(words[i * 8..i * 8 + 8].try_into().expect("8 bytes"));
         let (begin, end, capacity) = (word(0), word(1), word(2));
         if begin == 0 && end == 0 && capacity == 0 {
-            return Ok(ClauseList { header, begin, end, capacity, entries: Vec::new() });
+            return Ok(ClauseList { target: player, header, begin, end, capacity, entries: Vec::new() });
         }
         let size = ENTRY as u64;
         let sane = is_user_pointer(begin)
@@ -185,7 +283,7 @@ impl Session {
         }
         let bytes = self.process.read_bytes(begin, (end - begin) as usize)?;
         let entries = bytes.as_chunks::<ENTRY>().0.to_vec();
-        Ok(ClauseList { header, begin, end, capacity, entries })
+        Ok(ClauseList { target: player, header, begin, end, capacity, entries })
     }
 }
 
@@ -218,6 +316,64 @@ fn check(value: i64, field: &'static str, max: i64) -> Result<(), MoveError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clause_snapshots_follow_removal_and_insertion_and_refuse_replaced_storage() {
+        let first = Clause { index: 0, kind: 32, amount: Some(3000), condition: None };
+        let second = Clause { index: 1, kind: 33, ..first.clone() };
+        let list = ClauseList {
+            target: Target { entity: crate::edit::Entity::Player, uid: 7, address: 16, shift: 0 },
+            header: 64,
+            begin: 128,
+            end: 144,
+            capacity: 144,
+            entries: vec![entry_of(&first), entry_of(&second)],
+        };
+        let removed = list.after_change(Some(&first), None).unwrap();
+        assert_eq!(removed.end, 136);
+        assert_eq!(removed.entries, [entry_of(&second)]);
+        assert!(removed.after_change(Some(&first), None).is_err());
+        let restored = removed.after_change(None, Some(&first)).unwrap();
+        assert!(list.expect(&restored).is_ok());
+        for changed in [
+            ClauseList { header: 72, ..list.clone() },
+            ClauseList { begin: 256, end: 272, capacity: 272, ..list.clone() },
+            ClauseList { entries: vec![entry_of(&second), entry_of(&first)], ..list.clone() },
+        ] {
+            assert!(matches!(list.expect(&changed), Err(MoveError::Changed { .. })));
+        }
+        let increased = Clause { amount: Some(4000), ..first.clone() };
+        let changed = list.after_change(Some(&first), Some(&increased)).unwrap();
+        assert_eq!(changed.entries, [entry_of(&increased), entry_of(&second)]);
+        assert!(changed.expect(&list).is_err());
+    }
+
+    #[test]
+    fn release_conditions_and_unknown_units_are_not_editable() {
+        for kind in [0, 1, 2, 16, 17, 18, 27, 31, 32, u16::MAX] {
+            assert!(check_condition(kind, 1).is_err());
+        }
+        for kind in [3, 10, 11, 19, 22, 40, 41] {
+            assert!(check_condition(kind, 1).is_ok());
+        }
+    }
+
+    #[test]
+    fn clause_limits_follow_units_and_preserve_unmapped_records() {
+        for (kind, max) in [(3, 100), (9, 100), (15, 100), (22, 3), (40, 1000)] {
+            assert!(check_condition(kind, 0).is_err());
+            assert!(check_condition(kind, max).is_ok());
+            assert!(check_condition(kind, max + 1).is_err());
+        }
+        let mut row = Clause { index: 0, kind: 56, amount: Some(36312892), condition: None };
+        for kind in [35, 36, 54, 56, 58, 59, 63, u16::MAX] {
+            row.kind = kind;
+            assert!(editable_clause(0, &entry_of(&row)).is_err());
+        }
+        row.kind = 17;
+        row.condition = Some(749);
+        assert_eq!(editable_clause(0, &entry_of(&row)).unwrap(), row);
+    }
 
     #[test]
     fn entries_read_back_as_written() {

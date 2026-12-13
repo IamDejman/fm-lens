@@ -1,4 +1,4 @@
-import { useId, useMemo, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import {
   attributeChips,
   AttributeFilters,
@@ -355,6 +355,7 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
   }, [places]);
   const selected = leagues.find((league) => league.id === fields.division);
   const leagueName = selected?.label ?? profileText.transferUnavailable;
+  const [section, setSection] = useState<keyof typeof text.sections>("player");
   const ageLabel = useId();
 
   const positionLabel = useId();
@@ -371,246 +372,258 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
 
   return (
     <FilterBar chips={playerChips(leagueName, fields, onChange)} onClear={() => onChange(NO_PLAYER_FILTERS)} actions={actions}>
-      <div className="filter-field filter-positions" role="group" aria-labelledby={positionLabel}>
-        <span id={positionLabel}>{text.position}</span>
-        {POSITION_ORDER.map((key) => (
-          <button
-            key={key}
-            type="button"
-            className="position-toggle"
-            aria-pressed={fields.positions.includes(key)}
-            onClick={() => togglePosition(key)}
-          >
-            {POSITION_LABELS[key]}
+      <div className="player-filter-sections" role="group" aria-label={text.sectionLabel}>
+        {(["player", "contract", "ability", "development"] as const).map((key) => (
+          <button key={key} type="button" aria-pressed={section === key} onClick={() => setSection(key)}>
+            {text.sections[key]}
           </button>
         ))}
       </div>
+      {section === "player" && (
+        <>
+          <div className="filter-field filter-positions" role="group" aria-labelledby={positionLabel}>
+            <span id={positionLabel}>{text.position}</span>
+            {POSITION_ORDER.map((key) => (
+              <button
+                key={key}
+                type="button"
+                className="position-toggle"
+                aria-pressed={fields.positions.includes(key)}
+                onClick={() => togglePosition(key)}
+              >
+                {POSITION_LABELS[key]}
+              </button>
+            ))}
+          </div>
 
-      <div className="filter-field" role="group" aria-labelledby={ageLabel}>
-        <span id={ageLabel}>{text.age}</span>
-        <input
-          type="number"
-          min={AGE_RANGE.min}
-          max={AGE_RANGE.max}
-          step={1}
-          placeholder={text.minPlaceholder}
-          aria-label={text.minAge}
-          value={fields.minAge}
-          onChange={(e) => set("minAge", e.currentTarget.value)}
-        />
-        <span aria-hidden="true">–</span>
-        <input
-          type="number"
-          min={AGE_RANGE.min}
-          max={AGE_RANGE.max}
-          step={1}
-          placeholder={text.maxPlaceholder}
-          aria-label={text.maxAge}
-          value={fields.maxAge}
-          onChange={(e) => set("maxAge", e.currentTarget.value)}
-        />
-      </div>
+          <div className="filter-field" role="group" aria-labelledby={ageLabel}>
+            <span id={ageLabel}>{text.age}</span>
+            <input
+              type="number"
+              min={AGE_RANGE.min}
+              max={AGE_RANGE.max}
+              step={1}
+              placeholder={text.minPlaceholder}
+              aria-label={text.minAge}
+              value={fields.minAge}
+              onChange={(e) => set("minAge", e.currentTarget.value)}
+            />
+            <span aria-hidden="true">–</span>
+            <input
+              type="number"
+              min={AGE_RANGE.min}
+              max={AGE_RANGE.max}
+              step={1}
+              placeholder={text.maxPlaceholder}
+              aria-label={text.maxAge}
+              value={fields.maxAge}
+              onChange={(e) => set("maxAge", e.currentTarget.value)}
+            />
+          </div>
+          <RangeField
+            label={text.height}
+            minLabel={text.minHeight}
+            maxLabel={text.maxHeight}
+            range={HEIGHT_RANGE}
+            min={fields.minHeight}
+            max={fields.maxHeight}
+            onMin={(value) => set("minHeight", value)}
+            onMax={(value) => set("maxHeight", value)}
+          />
 
-      <RangeField
-        label={columns.currentAbility}
-        minLabel={text.minCurrentAbilityTitle}
-        maxLabel={text.maxCurrentAbilityTitle}
-        range={ABILITY_RANGE}
-        min={fields.minCurrentAbility}
-        max={fields.maxCurrentAbility}
-        onMin={(value) => set("minCurrentAbility", value)}
-        onMax={(value) => set("maxCurrentAbility", value)}
-      />
+          <label className="filter-field">
+            <span>{text.nation}</span>
+            <input
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              value={fields.nation}
+              onChange={(e) => set("nation", e.currentTarget.value)}
+            />
+          </label>
 
-      <RangeField
-        label={columns.potentialAbility}
-        minLabel={text.minPotentialAbilityTitle}
-        maxLabel={text.maxPotentialAbilityTitle}
-        range={ABILITY_RANGE}
-        min={fields.minPotentialAbility}
-        max={fields.maxPotentialAbility}
-        onMin={(value) => set("minPotentialAbility", value)}
-        onMax={(value) => set("maxPotentialAbility", value)}
-      />
+          <label className="filter-field">
+            <span>{text.club}</span>
+            <input
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              value={fields.club}
+              onChange={(e) => set("club", e.currentTarget.value)}
+            />
+          </label>
+          <label className="filter-field">
+            <span>{text.basedIn}</span>
+            <input
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              value={fields.basedIn}
+              onChange={(e) => set("basedIn", e.currentTarget.value)}
+            />
+          </label>
 
-      <RangeField
-        label={text.height}
-        minLabel={text.minHeight}
-        maxLabel={text.maxHeight}
-        range={HEIGHT_RANGE}
-        min={fields.minHeight}
-        max={fields.maxHeight}
-        onMin={(value) => set("minHeight", value)}
-        onMax={(value) => set("maxHeight", value)}
-      />
-
-      <label className="filter-field">
-        <span>{text.nation}</span>
-        <input
-          type="text"
-          autoComplete="off"
-          spellCheck={false}
-          value={fields.nation}
-          onChange={(e) => set("nation", e.currentTarget.value)}
-        />
-      </label>
-
-      <label className="filter-field">
-        <span>{text.club}</span>
-        <input
-          type="text"
-          autoComplete="off"
-          spellCheck={false}
-          value={fields.club}
-          onChange={(e) => set("club", e.currentTarget.value)}
-        />
-      </label>
-
-      <RangeField
-        label={text.wage}
-        minLabel={text.minWage}
-        maxLabel={text.maxWage}
-        range={MONEY_RANGE}
-        min={fields.minWage}
-        max={fields.maxWage}
-        onMin={(value) => set("minWage", value)}
-        onMax={(value) => set("maxWage", value)}
-        wide
-      />
-
-      <RangeField
-        label={text.value}
-        minLabel={text.minValue}
-        maxLabel={text.maxValue}
-        range={MONEY_RANGE}
-        min={fields.minValue}
-        max={fields.maxValue}
-        onMin={(value) => set("minValue", value)}
-        onMax={(value) => set("maxValue", value)}
-        wide
-      />
-
-      <RangeField
-        label={text.reputation}
-        minLabel={text.minReputation}
-        maxLabel={text.maxReputation}
-        range={REPUTATION_RANGE}
-        min={fields.minReputation}
-        max={fields.maxReputation}
-        onMin={(value) => set("minReputation", value)}
-        onMax={(value) => set("maxReputation", value)}
-      />
-
-      <label className="filter-field">
-        <span>{text.trait}</span>
-        <select value={fields.trait} onChange={(e) => set("trait", e.currentTarget.value)}>
-          <option value="">{text.any}</option>
-          {TRAIT_OPTIONS.map(({ bit, name }) => (
-            <option key={bit} value={bit}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <label className="filter-field">
-        <input
-          type="checkbox"
-          checked={fields.freeAgents}
-          onChange={(e) => set("freeAgents", e.currentTarget.checked)}
-        />
-        <span>{text.freeAgentsOnly}</span>
-      </label>
-
-      <label className="filter-field">
-        <span>{text.contractEndsBy}</span>
-        <DateInput
-          // The label holds the calendar too: the field is named by its own words alone.
-          aria-label={text.contractEndsBy}
-          value={fields.contractExpiresBy}
-          onChange={(value) => set("contractExpiresBy", value)}
-        />
-      </label>
-
-      <label className="filter-field">
-        <input
-          type="checkbox"
-          checked={fields.transferListed}
-          onChange={(e) => set("transferListed", e.currentTarget.checked)}
-        />
-        <span>{text.transferListedOnly}</span>
-      </label>
-
-      <label className="filter-field">
-        <input
-          type="checkbox"
-          checked={fields.loanListed}
-          onChange={(e) => set("loanListed", e.currentTarget.checked)}
-        />
-        <span>{text.loanListedOnly}</span>
-      </label>
-
-      <label className="filter-field">
-        <span>{text.basedIn}</span>
-        <input
-          type="text"
-          autoComplete="off"
-          spellCheck={false}
-          value={fields.basedIn}
-          onChange={(e) => set("basedIn", e.currentTarget.value)}
-        />
-      </label>
-
-      {(leagues.length > 0 || fields.division) && (
-        <label className="filter-field top-division">
-          <span>{text.league}</span>
-          <select value={fields.division} onChange={(e) => set("division", e.currentTarget.value)}>
-            <option value="">{scoutText.top.allDivisions}</option>
-            {fields.division && !selected && <option value={fields.division} disabled>{leagueName}</option>}
-            {leagues.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-          </select>
-        </label>
+          {(leagues.length > 0 || fields.division) && (
+            <label className="filter-field top-division">
+              <span>{text.league}</span>
+              <select value={fields.division} onChange={(e) => set("division", e.currentTarget.value)}>
+                <option value="">{scoutText.top.allDivisions}</option>
+                {fields.division && !selected && <option value={fields.division} disabled>{leagueName}</option>}
+                {leagues.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+          )}
+        </>
       )}
+      {section === "contract" && (
+        <>
+          <RangeField
+            label={text.wage}
+            minLabel={text.minWage}
+            maxLabel={text.maxWage}
+            range={MONEY_RANGE}
+            min={fields.minWage}
+            max={fields.maxWage}
+            onMin={(value) => set("minWage", value)}
+            onMax={(value) => set("maxWage", value)}
+            wide
+          />
 
-      <label className="filter-field" title={text.minDevelopmentTitle}>
-        <span>{text.minDevelopment}</span>
-        <input
-          type="number"
-          min={PERCENT_RANGE.min}
-          max={PERCENT_RANGE.max}
-          step={1}
-          placeholder="%"
-          value={fields.minDevelopment}
-          onChange={(e) => set("minDevelopment", e.currentTarget.value)}
-        />
-      </label>
+          <RangeField
+            label={text.value}
+            minLabel={text.minValue}
+            maxLabel={text.maxValue}
+            range={MONEY_RANGE}
+            min={fields.minValue}
+            max={fields.maxValue}
+            onMin={(value) => set("minValue", value)}
+            onMax={(value) => set("maxValue", value)}
+            wide
+          />
+          <label className="filter-field">
+            <span>{text.contractEndsBy}</span>
+            <DateInput
+              // The label holds the calendar too: the field is named by its own words alone.
+              aria-label={text.contractEndsBy}
+              value={fields.contractExpiresBy}
+              onChange={(value) => set("contractExpiresBy", value)}
+            />
+          </label>
+          <label className="filter-field">
+            <input
+              type="checkbox"
+              checked={fields.freeAgents}
+              onChange={(e) => set("freeAgents", e.currentTarget.checked)}
+            />
+            <span>{text.freeAgentsOnly}</span>
+          </label>
+          <label className="filter-field">
+            <input
+              type="checkbox"
+              checked={fields.transferListed}
+              onChange={(e) => set("transferListed", e.currentTarget.checked)}
+            />
+            <span>{text.transferListedOnly}</span>
+          </label>
 
-      <label className="filter-field">
-        <span>{text.minProgress}</span>
-        <select value={fields.minProgress} onChange={(e) => set("minProgress", e.currentTarget.value)}>
-          <option value="">{text.any}</option>
-          {HALF_STARS.map((half) => (
-            <option key={half} value={String(half)}>
-              {text.stars(half)}
-            </option>
-          ))}
-        </select>
-      </label>
+          <label className="filter-field">
+            <input
+              type="checkbox"
+              checked={fields.loanListed}
+              onChange={(e) => set("loanListed", e.currentTarget.checked)}
+            />
+            <span>{text.loanListedOnly}</span>
+          </label>
+        </>
+      )}
+      {section === "ability" && (
+        <>
+          <RangeField
+            label={columns.currentAbility}
+            minLabel={text.minCurrentAbilityTitle}
+            maxLabel={text.maxCurrentAbilityTitle}
+            range={ABILITY_RANGE}
+            min={fields.minCurrentAbility}
+            max={fields.maxCurrentAbility}
+            onMin={(value) => set("minCurrentAbility", value)}
+            onMax={(value) => set("maxCurrentAbility", value)}
+          />
 
-      <AttributeFilters
-        rows={fields.attributes}
-        choices={PLAYER_ATTRIBUTES}
-        onChange={(rows) => set("attributes", rows)}
-      />
+          <RangeField
+            label={columns.potentialAbility}
+            minLabel={text.minPotentialAbilityTitle}
+            maxLabel={text.maxPotentialAbilityTitle}
+            range={ABILITY_RANGE}
+            min={fields.minPotentialAbility}
+            max={fields.maxPotentialAbility}
+            onMin={(value) => set("minPotentialAbility", value)}
+            onMax={(value) => set("maxPotentialAbility", value)}
+          />
+          <RangeField
+            label={text.reputation}
+            minLabel={text.minReputation}
+            maxLabel={text.maxReputation}
+            range={REPUTATION_RANGE}
+            min={fields.minReputation}
+            max={fields.maxReputation}
+            onMin={(value) => set("minReputation", value)}
+            onMax={(value) => set("maxReputation", value)}
+          />
 
-      <AttributeFilters
-        rows={fields.potentialAttributes}
-        choices={POTENTIAL_ATTRIBUTES}
-        heading={text.potentialAttributes}
-        onChange={(rows) => set("potentialAttributes", rows)}
-      />
+          <label className="filter-field">
+            <span>{text.trait}</span>
+            <select value={fields.trait} onChange={(e) => set("trait", e.currentTarget.value)}>
+              <option value="">{text.any}</option>
+              {TRAIT_OPTIONS.map(({ bit, name }) => (
+                <option key={bit} value={bit}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <AttributeFilters
+            rows={fields.attributes}
+            choices={PLAYER_ATTRIBUTES}
+            onChange={(rows) => set("attributes", rows)}
+          />
+          <RoleFilters rows={fields.roles} onChange={(rows) => set("roles", rows)} />
+        </>
+      )}
+      {section === "development" && (
+        <>
+          <label className="filter-field wide">
+            <span>{text.minDevelopment}</span>
+            <input
+              type="number"
+              min={PERCENT_RANGE.min}
+              max={PERCENT_RANGE.max}
+              step={1}
+              aria-description={text.minDevelopmentTitle}
+              placeholder="%"
+              value={fields.minDevelopment}
+              onChange={(e) => set("minDevelopment", e.currentTarget.value)}
+            />
+          </label>
 
-      <RoleFilters rows={fields.roles} onChange={(rows) => set("roles", rows)} />
+          <label className="filter-field">
+            <span>{text.minProgress}</span>
+            <select value={fields.minProgress} onChange={(e) => set("minProgress", e.currentTarget.value)}>
+              <option value="">{text.any}</option>
+              {HALF_STARS.map((half) => (
+                <option key={half} value={String(half)}>
+                  {text.stars(half)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <AttributeFilters
+            rows={fields.potentialAttributes}
+            choices={POTENTIAL_ATTRIBUTES}
+            heading={text.potentialAttributes}
+            onChange={(rows) => set("potentialAttributes", rows)}
+          />
+        </>
+      )}
     </FilterBar>
   );
 }

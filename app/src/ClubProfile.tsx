@@ -1,4 +1,5 @@
 import { useContext, useEffect, useId, useState } from "react";
+import { ClubLink } from "./ClubLink";
 import { EditableValue } from "./EditControls";
 import {
   freezeMoney,
@@ -10,9 +11,10 @@ import {
   watchMassFreeze,
 } from "./editing";
 import { converts, inCurrency } from "./currency";
-import { describeError, formatMoney, formatNumber } from "./format";
+import { describeError, formatDate, formatMoney, formatNumber } from "./format";
 import {
   CLUB_FACILITY_LABELS,
+  clubListText,
   clubProfileText,
   profileText,
   SUPPORTER_MIX_LABELS,
@@ -36,7 +38,7 @@ import { ClubStaffTab } from "./ClubStaffTab";
 import { ClubTiesGroups } from "./RelationGroups";
 import { RenameButton } from "./RenameClub";
 import { SquadTab } from "./SquadTab";
-import type { ClubDetails, ClubSummary, Finances, Income, KitPart, Stadium } from "./types";
+import type { ClubDetails, ClubSummary, Finances, Income, KitPart, Stadium, StadiumClub } from "./types";
 import { EditorContext, useProfileEditing } from "./useProfileEditing";
 
 const text = clubProfileText;
@@ -133,24 +135,27 @@ export function ClubProfile({ club, version, tab, onTab, onClose }: ClubProfileP
         ) : shown === "staff" ? (
           <ClubStaffTab clubUid={club.uid} clubName={info.name} version={version} panel={panel} />
         ) : (
-          <ClubBody details={details} panel={panel} />
+          <ClubBody details={details} panel={panel} version={version} />
         ))}
     </ProfileFrame>
   );
 }
 
 /** Two columns: what the club has on the left, the people around it on the right. */
-function ClubBody({ details, panel }: { details: ClubDetails; panel: PanelIds }) {
+function ClubBody({ details, panel, version }: { details: ClubDetails; panel: PanelIds; version: number }) {
   return (
     <div className="profile-split" role="tabpanel" id={panel.id} aria-labelledby={panel.labelledBy}>
       <div className="profile-stack">
         <Facilities facilities={details.facilities} />
         <FinancesGroup club={details.uid} finances={details.finances} />
+        <ClubLoans loans={details.loans} />
+        <Sponsorships deals={details.sponsorships} />
         <IncomeGroup title={text.incomeThisSeason} income={details.income} season="thisSeason" />
         <IncomeGroup title={text.incomeLastSeason} income={details.income} season="lastSeason" />
-        <StadiumGroup club={details.uid} stadium={details.stadium} />
+        <StadiumGroup club={details.uid} stadium={details.stadium} version={version} />
       </div>
       <div className="profile-stack">
+        <ClubVision targets={details.vision} />
         <Supporters traits={details.supporterTraits} mix={details.supporterMix} />
         <ClubInfo details={details} />
         <ClubTiesGroups club={details} rivals={details.rivals} links={details.links} />
@@ -340,6 +345,80 @@ function SupporterMix({ segments }: { segments: MixSegment[] }) {
   );
 }
 
+function ClubVision({ targets }: { targets: ClubDetails["vision"] }) {
+  if (!targets?.length) return null;
+  const labels = text.vision;
+  const rows = [
+    [0x69, labels.future],
+    [0x68, labels.firstTeam],
+    [0x51, labels.oneYear],
+    [0x52, labels.twoYears],
+    [0x54, labels.minimum],
+  ] as const;
+  return (
+    <section className="profile-group">
+      <h3>{labels.title}</h3>
+      <dl className="stats">
+        {rows.map(([kind, label]) => {
+          const target = targets.find((t) => t.kind === kind);
+          if (!target) return null;
+          return (
+            <Fact key={kind} label={label}>
+              {kind === 0x69 ? (
+                <EditableValue field={`vision.future.${target.start}`}>{target.value}</EditableValue>
+              ) : target.value}
+            </Fact>
+          );
+        })}
+      </dl>
+    </section>
+  );
+}
+
+function ClubLoans({ loans }: { loans: ClubDetails["loans"] }) {
+  if (!loans?.length) return null;
+  const labels = text.loans;
+  return (
+    <section className="profile-group">
+      <h3>{labels.title}</h3>
+      {loans.map(({ kind, principal, monthly, start, expires }, index) => (
+        <details className="club-agreement" key={`${kind}-${principal}-${formatDate(expires)}-${index}`}>
+          <summary>{kind === 1 ? labels.bank : labels.other}, {labels.principal} {formatMoney(principal)}</summary>
+          <dl className="stats" title={converts ? profileText.converted : undefined}>
+            {monthly !== null && <Fact label={labels.monthly}>{formatMoney(monthly)}</Fact>}
+            <Fact label={labels.start}>{formatDate(start)}</Fact>
+            <Fact label={text.sponsorships.expires}>{formatDate(expires)}</Fact>
+          </dl>
+        </details>
+      ))}
+    </section>
+  );
+}
+
+
+function Sponsorships({ deals }: { deals: ClubDetails["sponsorships"] }) {
+  if (!deals?.length) return null;
+  const labels = text.sponsorships;
+  const kinds: Record<number, string> = labels.kinds;
+  return (
+    <section className="profile-group">
+      <h3>{labels.title}</h3>
+      {deals.map(({ kind, annual, total, expires }, index) => (
+        <details className="club-agreement" key={`${kind}-${annual}-${total}-${formatDate(expires)}-${index}`}>
+          <summary>
+            {kinds[kind] ?? labels.other}
+            {expires && `, ${labels.expires} ${formatDate(expires)}`}
+          </summary>
+          <dl className="stats" title={converts ? profileText.converted : undefined}>
+            <Fact label={labels.annual}>{formatMoney(annual)}</Fact>
+            <Fact label={labels.total}>{formatMoney(total)}</Fact>
+          </dl>
+        </details>
+      ))}
+    </section>
+  );
+}
+
 /** What the club earned in a season, by source; nothing when it earned nothing or this build does not read it. */
 function IncomeGroup({ title, income, season }: { title: string; income: Income[]; season: "thisSeason" | "lastSeason" }) {
   const sources: Record<string, string> = text.incomeSources;
@@ -415,13 +494,14 @@ function FinancesGroup({ club, finances }: { club: number; finances: Finances | 
  * The stadium the senior team plays at: its name, and its capacities, inputs while the club is edited; and its owner
  * where that is another club.
  */
-function StadiumGroup({ club, stadium }: { club: number; stadium: Stadium | null }) {
+function StadiumGroup({ club, stadium, version }: { club: number; stadium: Stadium | null; version: number }) {
   const { editable, onEdited, gameActions } = useContext(EditorContext);
   const [error, setError] = useState<string | null>(null);
   const change = (done: Promise<unknown>) => {
     setError(null);
     done.then(onEdited).catch((e: unknown) => setError(describeError(e)));
   };
+  const [showClubs, setShowClubs] = useState(false);
   const renames = editable && gameActions.renameClub && stadium?.name;
   return (
     <section className="profile-group">
@@ -459,10 +539,20 @@ function StadiumGroup({ club, stadium }: { club: number; stadium: Stadium | null
           <Fact label={text.expansion}>
             <EditableValue field="stadium.expansion">{formatNumber(stadium.expansion)}</EditableValue>
           </Fact>
-          {stadium.owner && stadium.owner.uid !== club && <Fact label={text.owner}>{stadium.owner.name}</Fact>}
+          {stadium.owner && stadium.owner.uid !== club && (
+            <Fact label={text.owner}>
+              <ClubLink uid={stadium.owner.uid}>{stadium.owner.name}</ClubLink>
+            </Fact>
+          )}
         </dl>
       ) : (
         <p className="note">{text.noStadium}</p>
+      )}
+      {stadium && (
+        <details className="ground-clubs" onToggle={(event) => setShowClubs(event.currentTarget.open)}>
+          <summary>{text.groundClubs}</summary>
+          {showClubs && <GroundClubs key={version} club={club} />}
+        </details>
       )}
       {error !== null && (
         <p className="note error" role="alert">
@@ -568,5 +658,24 @@ function ClubInfo({ details }: { details: ClubDetails }) {
         )}
       </dl>
     </section>
+  );
+}
+
+/** Build the stadium index only when asked. Opening an ordinary club profile stays cheap. */
+function GroundClubs({ club }: { club: number }) {
+  const loaded = useProfileDetails<StadiumClub[] | null>("stadium_clubs", club, 0);
+  if (!loaded) return <p role="status">{profileText.loading}</p>;
+  if (!loaded.details) return <p role="alert">{loaded.error ?? text.noStadium}</p>;
+  return (
+    <ul className="club-ties">
+      {loaded.details.map((tenant) => {
+        const name = <>{tenant.name} {tenant.women && <span className="tag women">{clubListText.women}</span>}</>;
+        return (
+          <li key={tenant.uid}>
+            {tenant.uid === club ? name : <ClubLink uid={tenant.uid}>{name}</ClubLink>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

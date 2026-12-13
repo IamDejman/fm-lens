@@ -876,6 +876,64 @@ export const en = {
     loanStarts: "Loan began",
     loanEnds: "Loan ends",
     loanFutureFee: "Future fee",
+    agreement: {
+      playing: "Monthly fee when playing",
+      unused: "Monthly fee when unused",
+      position: "Preferred position",
+      role: "Preferred role",
+      recall: "Can be recalled",
+      cups: "Can play in cups",
+      againstParent: "Can face parent club",
+      againstReserves: "Can face parent club’s B team",
+      barredAgainstParentInCups: "Barred against parent club in cups",
+      cannotTerminate: "Early termination barred",
+      condition: "Fee condition",
+      mandatory: "Mandatory",
+      optional: "Optional",
+      matches: (required: number, played: number) => `After ${required} matches (${played} played)`,
+      win: (name: string) => `Win ${name}`,
+      avoidRelegation: (name: string) => `Avoid relegation from ${name}`,
+      qualify: (name: string) => `Qualify for ${name}`,
+      roles: {
+        0: "Advanced Wing-Back",
+        2: "False Nine",
+        3: "Second Striker",
+        6: "Inside Wing-Back",
+        7: "Wide Forward",
+        10: "Inside Winger",
+        11: "Wide Central Midfielder",
+        13: "Wide Centre-Back",
+        14: "Inside Full-Back",
+        15: "No-Nonsense Goalkeeper",
+        16: "Overlapping Centre-Back",
+        18: "Channel Midfielder",
+        19: "Midfield Playmaker",
+        97: "Goalkeeper",
+        98: "Centre-Back",
+        99: "Full-Back",
+        100: "Wing-Back",
+        101: "Defensive Midfielder",
+        102: "Central Midfielder",
+        103: "Wide Midfielder",
+        104: "Winger",
+        105: "Attacking Midfielder",
+        106: "Deep-Lying Forward",
+        107: "Centre Forward",
+        108: "Ball-Playing Goalkeeper",
+        110: "Advanced Centre-Back",
+        111: "Deep-Lying Playmaker",
+        112: "Box-To-Box Midfielder",
+        113: "Advanced Playmaker",
+        114: "Target Forward",
+        115: "Poacher",
+        117: "Ball-Playing Centre-Back",
+        118: "Inside Forward",
+        120: "No-Nonsense Centre-Back",
+        122: "Channel Forward",
+        123: "Free Role",
+        125: "Half Back",
+      },
+    },
     /** A fee still being paid for him, and a club's right to buy him back. */
     instalments: "Instalments",
     instalmentPayer: "Paid by",
@@ -952,7 +1010,7 @@ export const en = {
     registered: "Registered",
     notRegistered: "Not registered",
     /** What the game has a player aim for, each plan under what it is. */
-    plans: "Career plans",
+    plans: "Career plan targets",
     planTargets: { club: "Club", continent: "Continent", nation: "Nation", competition: "Competition" },
     /** What a member of staff knows of each nation, 0 to 100, under FM's name for it. */
     scoutingKnowledge: "Scouting knowledge",
@@ -964,6 +1022,8 @@ export const en = {
       level >= 7 ? "Fluent" : level >= 5 ? "Good" : level >= 2 ? "Basic" : "Does not speak",
     languageLevelTitle: (level: number) => `${level}/10`,
     rivals: "Rivals",
+    annualFee: "Annual fee",
+    linkStart: "Since",
     linkedClubs: "Affiliated clubs",
     preferenceKinds: {
       favouredClub: "Favoured clubs",
@@ -1025,6 +1085,11 @@ export const en = {
     /** The name of a clause or bonus by its kind; a kind the app does not know yet by its number. */
     clauseName: (kind: number) => CLAUSE_NAMES_EN[kind] ?? "Unknown clause",
     /** A contract's bonus for a competition, by the competition's name. */
+    bonusPromotion: (name: string) => `Promotion from ${name}`,
+    bonusLeaguePhase: (name: string) => `Reach the ${name} league phase`,
+    bonusWin: (name: string) => `Win ${name}`,
+    bonusStay: (name: string) => `Avoid relegation from ${name}`,
+    bonusQualify: (name: string, league: string) => `Qualify for ${name} via ${league}`,
     competitionBonus: (competition: string | null) => `${competition ?? "Unknown competition"} bonus`,
     /** What a clause depends on, by kind; null where what it means is not known. */
     clauseCondition: (kind: number, value: number): string | null => {
@@ -1246,9 +1311,11 @@ export const en = {
       /** The hint in an empty age input. */
       minPlaceholder: "Min",
       maxPlaceholder: "Max",
+      sectionLabel: "Filter category",
+      sections: { player: "Player", contract: "Contract", ability: "Ability & roles", development: "Development" },
       minCurrentAbilityTitle: "Minimum current ability",
       minPotentialAbilityTitle: "Minimum potential ability",
-      nation: "Nation",
+      nation: "Nationality",
       club: "Club",
       freeAgentsOnly: "Free agents only",
       contractEndsBy: "Contract ends by",
@@ -1273,10 +1340,10 @@ export const en = {
       /** The select of the trait a player must have. */
       trait: "Trait",
       league: "League",
-      basedIn: "Based in",
-      minDevelopment: "Min development",
+      basedIn: "Club country",
+      minDevelopment: "Min. chance of getting within 7 points of potential (%)",
       minDevelopmentTitle: "Least chance, in percent, of coming within 7 of his potential",
-      minProgress: "Min progress",
+      minProgress: "Min. progress rate",
       /** The entries of the progress select: `halfStars` from 1 to 10. */
       stars: (halfStars: number) => `${"★".repeat(Math.floor(halfStars / 2))}${halfStars % 2 ? "½" : ""}`,
       /** The heading of the bounds on attributes at a player's potential, and the chip of one. */
@@ -1568,6 +1635,7 @@ export const en = {
     owner: "Owner",
     /** When the layout of this build does not know where the stadium is, or the club's stadium did not check out. */
     noStadium: "Couldn't read this club's stadium.",
+    groundClubs: "Clubs playing here",
     stadiumName: "Name",
 
     // Club info
@@ -1588,6 +1656,38 @@ export const en = {
     ],
 
     // Income
+    vision: {
+      title: "Club vision",
+      future: "Future signings under",
+      firstTeam: "First-team signings under",
+      oneYear: "One-year contracts over age",
+      twoYears: "Two-year contracts over age",
+      minimum: "Minimum first-team deal (years)",
+    },
+    loans: {
+      title: "Club loans",
+      bank: "Bank loan",
+      other: "Loan",
+      principal: "Original amount",
+      monthly: "Monthly payment",
+      start: "Start date",
+    },
+    sponsorships: {
+      title: "Sponsorships",
+      annual: "Per season",
+      total: "Total",
+      expires: "Expires",
+      other: "Other",
+      kinds: {
+        1: "Main kit",
+        3: "Stadium",
+        4: "General",
+        7: "Club membership",
+        16: "Continental competition",
+        19: "Shirt sleeve",
+        22: "Kit manufacturer",
+      },
+    },
     incomeThisSeason: "Income this season",
     incomeLastSeason: "Income last season",
     incomeSources: {
@@ -1831,6 +1931,7 @@ export const en = {
     /** The clubs that play at a stadium, in its profile. */
     clubs: "Clubs",
     filters: {
+      sharedOnly: "Shared stadiums only",
       kind: "Stadiums to show",
       all: "All",
       men: "Men",
@@ -2997,7 +3098,7 @@ export const en = {
     add: "Add",
     /** When an amount or condition typed is not a whole number in range: `max` is the most it may be. */
     /** `max` is written out already: an amount as amounts are shown, or a number. */
-    outOfRange: (max: string) => `Enter a whole number from 0 to ${max}.`,
+    outOfRange: (max: string, min = 0) => `Enter a whole number from ${min} to ${max}.`,
     working: "Saving…",
     close: "Close",
   },

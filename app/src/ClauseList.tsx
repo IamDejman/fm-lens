@@ -5,7 +5,7 @@
 
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { PERCENT_CLAUSES } from "./clauseKinds";
+import { conditionMaximum, editableClause } from "./clauseKinds";
 import { toPounds, toShown } from "./currency";
 import { addReleaseClause, changeClause, removeClause } from "./editing";
 import { describeError, formatAmount, formatMoney, formatNumber } from "./format";
@@ -16,21 +16,14 @@ import { useModal } from "./useModal";
 import { EditorContext } from "./useProfileEditing";
 
 /**
- * The most an amount may be, in pounds, and a condition: as the editor checks them (see `clauses.rs`). The amount
+ * The amount limit in pounds matches the editor guard in `clauses.rs`. The amount
  * inputs hold the chosen currency, so they take up to `MOST_AMOUNT_SHOWN`.
  */
 const MOST_AMOUNT = 2_000_000_000;
 const MOST_AMOUNT_SHOWN = toShown(MOST_AMOUNT);
-const MOST_CONDITION = 1_000;
 
 /** The kind of a release clause, the one the dialog adds. */
 const RELEASE_CLAUSE = 0;
-
-/**
- * The kinds whose condition is known (a percentage, goals, assists, league or international matches, years): only those
- * change.
- */
-const KNOWN_CONDITIONS = new Set([...PERCENT_CLAUSES, 10, 11, 13, 19, 22, 40, 41]);
 
 /** What a clause depends on and its amount, as one line: "10 goals, £848,768"; ✓ for one with neither. */
 export function clauseDetail(clause: Clause): string {
@@ -51,8 +44,20 @@ export function clauseLine(clause: Clause): string {
 
 /** A whole number typed in an input, when it lies from 0 to `max`; null otherwise. */
 function wholeNumber(typed: string, max: number): number | null {
+  if (!/^\d+$/.test(typed.trim())) return null;
   const value = Number(typed.trim());
-  return typed.trim() !== "" && Number.isInteger(value) && value >= 0 && value <= max ? value : null;
+  return value <= max ? value : null;
+}
+
+function bonusLabel({ competition, condition, qualification }: CompetitionBonus) {
+  if (competition) {
+    if (condition === "promotion") return profileText.bonusPromotion(competition);
+    if (condition === "leaguePhase") return profileText.bonusLeaguePhase(competition);
+    if (condition === "win") return profileText.bonusWin(competition);
+    if (condition === "avoidRelegation") return profileText.bonusStay(competition);
+    if (condition === "qualify" && qualification) return profileText.bonusQualify(qualification, competition);
+  }
+  return profileText.competitionBonus(competition);
 }
 
 interface ClauseListProps {
@@ -109,7 +114,7 @@ export function ClauseList({ uid, name, clauses, room, bonuses }: ClauseGroupPro
             </Fact>
           ))}
           {bonuses.map((bonus) => (
-            <Fact key={`competition-${bonus.index}`} label={profileText.competitionBonus(bonus.competition)}>
+            <Fact key={`competition-${bonus.index}`} label={bonusLabel(bonus)}>
               {bonus.amount === null ? "✓" : formatMoney(bonus.amount)}
             </Fact>
           ))}
@@ -195,14 +200,23 @@ function ClauseDialog({ uid, name, clauses, room, onClose }: ClauseDialogProps) 
 
   const row = (clause: Clause) => {
     const label = profileText.clauseName(clause.kind);
-    const conditionChanges = clause.condition !== null && KNOWN_CONDITIONS.has(clause.kind);
+    if (!editableClause(clause.kind)) {
+      return (
+        <li key={clause.index} className="tie-row clause-row">
+          <span className="tie-target">{label}</span>
+          <span>{clauseDetail(clause)}</span>
+        </li>
+      );
+    }
+    const maximum = conditionMaximum(clause.kind);
+    const conditionChanges = clause.condition !== null && maximum !== null;
     const shownCondition =
       clause.condition === null ? null : profileText.clauseCondition(clause.kind, clause.condition);
     const shownAmount = clause.amount === null ? null : toShown(clause.amount);
     const typedAmount = amounts[clause.index] ?? (shownAmount === null ? "" : String(shownAmount));
     const typedCondition = conditions[clause.index] ?? (clause.condition === null ? "" : String(clause.condition));
     const amount = clause.amount === null ? null : wholeNumber(typedAmount, MOST_AMOUNT_SHOWN);
-    const condition = conditionChanges ? wholeNumber(typedCondition, MOST_CONDITION) : null;
+    const condition = conditionChanges ? wholeNumber(typedCondition, maximum) || null : null;
     const invalid = (clause.amount !== null && amount === null) || (conditionChanges && condition === null);
     const change = {
       ...(amount !== null && amount !== shownAmount && { amount: toPounds(amount) }),
@@ -253,10 +267,10 @@ function ClauseDialog({ uid, name, clauses, room, onClose }: ClauseDialogProps) 
               invalid
                 ? amount === null && clause.amount !== null
                   ? text.outOfRange(formatAmount(MOST_AMOUNT_SHOWN))
-                  : text.outOfRange(formatNumber(MOST_CONDITION))
+                  : text.outOfRange(formatNumber(maximum ?? 0), 1)
                 : undefined
             }
-            onClick={() => void write(() => changeClause(uid, clause.index, change))}
+            onClick={() => void write(() => changeClause(uid, clause, change))}
           >
             {text.save}
           </button>
@@ -265,7 +279,7 @@ function ClauseDialog({ uid, name, clauses, room, onClose }: ClauseDialogProps) 
           type="button"
           disabled={busy}
           title={text.removeTitle(label)}
-          onClick={() => void write(() => removeClause(uid, clause.index))}
+          onClick={() => void write(() => removeClause(uid, clause))}
         >
           {text.remove}
         </button>

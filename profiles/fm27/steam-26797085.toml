@@ -6,6 +6,8 @@
 name = "FM27 Steam build 26797085 (27.1.1)"
 edition = 27
 storefront = "steam"
+# Windows loan agreement format documented in docs/recon/fm27-contracts.md, section 3.1.
+loan_agreement = "extended"
 
 # The in-game date: 19 July 2028 on the Steam test save, as the game's own screen says.
 current_date = 0x58268E0

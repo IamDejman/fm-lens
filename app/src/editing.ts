@@ -7,6 +7,7 @@ import type {
   BatchUndo,
   BoardMember,
   CaptainRole,
+  Clause,
   ClubTeam,
   EditField,
   Entity,
@@ -23,7 +24,7 @@ import type {
   ManagerPreview,
   LoanEndPreview,
   MovePreview,
-  PlannedCancel,
+  CancelPreview,
   MoveTerms,
   Nation,
   PersonTie,
@@ -340,14 +341,14 @@ export const changeTie = (uid: number, index: number, change: { nation?: number;
   call<LoggedChange>("change_tie", { uid, index, ...change });
 
 /**
- * Gives the clause `index` of the player's contract another amount (pounds) or condition; what is left out stays, and
+ * Gives the clause shown as `expected` of the player's contract another amount (pounds) or condition; what is left out stays, and
  * only what the clause has can be changed. Logged and undone like any change.
  */
-export const changeClause = (uid: number, index: number, change: { amount?: number; condition?: number }) =>
-  call<LoggedChange>("change_clause", { uid, index, ...change });
+export const changeClause = (uid: number, expected: Clause, change: { amount?: number; condition?: number }) =>
+  call<LoggedChange>("change_clause", { uid, expected, ...change });
 
-/** Takes the clause `index` out of the player's contract. Logged and undone like any change. */
-export const removeClause = (uid: number, index: number) => call<LoggedChange>("remove_clause", { uid, index });
+/** Takes the clause shown as `expected` out of the player's contract. Logged and undone like any change. */
+export const removeClause = (uid: number, expected: Clause) => call<LoggedChange>("remove_clause", { uid, expected });
 
 /**
  * Gives the player's contract, which has none, a release clause of `amount` pounds, where its list has room (see
@@ -545,10 +546,11 @@ export const endLoan = (uid: number) => call<LoggedChange>("end_loan", { uid });
 
 /** The moves FM agreed for the player on a later day, as cancelling them finds them; rejects when they cannot be. */
 export const planCancelFutureTransfers = (uid: number) =>
-  call<PlannedCancel[]>("plan_cancel_future_transfers", { uid });
+  call<CancelPreview>("plan_cancel_future_transfers", { uid });
 
 /** Has the game cancel every move it agreed for the player on a later day. Nothing undoes it. */
-export const cancelFutureTransfers = (uid: number) => call<LoggedChange[]>("cancel_future_transfers", { uid });
+export const cancelFutureTransfers = (uid: number, preview: number) =>
+  call<LoggedChange[]>("cancel_future_transfers", { uid, preview });
 
 /** Has the game sign the free agent for the senior team of `club` on its own terms; `terms` then replace them. */
 export const signFreeAgent = (uid: number, club: number, terms: MoveTerms) =>

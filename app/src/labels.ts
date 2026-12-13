@@ -78,12 +78,14 @@ export function jobLabel(code: number | null): string {
 }
 
 /** The names of the nations a nation field can be set to, by address, once they have been read (see `fieldTable`). */
+const NATION_UID_NAMES = new Map<number, string>();
 const NATION_NAMES = new Map<number, string>();
 
 /** Keeps the names of `nations`, for the nation field's select and for the change log. */
 export function nameNations(nations: readonly Nation[]): void {
   for (const nation of nations) {
     NATION_NAMES.set(nation.address, nation.name);
+    if (nation.uid != null) NATION_UID_NAMES.set(nation.uid, nation.name);
   }
 }
 
@@ -300,6 +302,10 @@ export function fieldLabel(entity: Entity, key: string): string {
       return labelIn(PERSONALITY_LABELS, name) ?? key;
     case "trait":
       return profileText.traitName(Number(name));
+    case "vision":
+      return clubProfileText.vision.future;
+    case "knowledge":
+      return `${profileText.scoutingKnowledge}, ${NATION_UID_NAMES.get(Number(name)) ?? name}`;
     case "tendency":
       return profileText.tendencyName(Number(name));
     case "instalment":

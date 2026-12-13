@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { ClubLink } from "./ClubLink";
 import { call } from "./api";
 import {
   addLanguage,
@@ -13,13 +14,14 @@ import {
   removePreference,
   type PreferenceTargetKind,
 } from "./editing";
-import { fold } from "./format";
+import { fold, formatDate, formatMoney } from "./format";
 import { listText, profileText, tieText } from "./labels";
 import { ClubLine } from "./MoveDialog";
 import { ClubLogo, PersonFace, PICTURE_SIZE, WithPicture } from "./Picture";
 import { Fact, GroupHead } from "./ProfileParts";
 import type {
   ClubPage,
+  Affiliation,
   Related,
   Language,
   PersonRef,
@@ -416,7 +418,7 @@ export function ClubTiesGroups({
 }: {
   club: { uid: number; name: string };
   rivals: Related[];
-  links: Related[];
+  links: Affiliation[];
 }) {
   const shown = useListShown(rivals.length > 0, club.uid);
   const sections = (): ValueSection[] => {
@@ -496,7 +498,11 @@ export function ClubTiesGroups({
           <ul className="club-ties">
             {links.map((link) => (
               <li key={link.uid}>
-                <ClubName uid={link.uid} name={link.name ?? profileText.unknownClub} />
+                <ClubLink uid={link.uid}>
+                  <ClubLine uid={link.uid} name={link.name ?? profileText.unknownClub} women={link.women} />
+                </ClubLink>
+                {link.start && <span>{profileText.linkStart} {formatDate(link.start)}</span>}
+                {link.annualFee != null && <span>{profileText.annualFee} {formatMoney(link.annualFee)}</span>}
               </li>
             ))}
           </ul>

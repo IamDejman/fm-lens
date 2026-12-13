@@ -6,6 +6,8 @@
 name = "FM27 Steam build 26577676 (27.0.1)"
 edition = 27
 storefront = "steam"
+# Windows loan agreement format documented in docs/recon/fm27-contracts.md, section 3.1.
+loan_agreement = "extended"
 
 # The in-game date: 2 November 2026 on the Steam test save, as the game's own "2nd November 2026" says. The date with
 # the arrays (ClusterLayout::current_date) reads 1 January 1900, unset, as on Game Pass.

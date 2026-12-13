@@ -5128,3 +5128,509 @@ with a missing division, equal names, different IDs and an age bound.
 Live comparison pending. In Players → Filters choose a league, compare clubs
 with FM's league table, combine with an age limit and reload a saved filter.
 Check that clearing League keeps the age limit.
+
+## Editor backlog (12 December 2026)
+
+Local development from `38eb2081`. No connection to FM, game edit, save, UI
+interaction or Windows run in this pass. No career file was accessed. The
+[handoff](internal/EDITOR-BACKLOG.md) covers the remaining editor work and
+the decision about shared scouting records.
+
+### Checks to repeat in FM
+
+Use a verified build and a named disposable copy. Hash the main career before
+and after testing. Keep reports under ignored `reports/`. Pause FM before each
+read and record the game date, UID and initial value. For edits check readback,
+Undo, stale-value refusal, Continue, save, quit, restart and reload the copy.
+
+- Run `scripts/scout club UID --sharing` on both clubs at a known shared ground
+  and at two unrelated grounds with the same name. Compare owners and senior
+  tenants with FM. Read each affiliate's reverse listing without assigning
+  rights or inferring the kind of agreement.
+- On Windows Steam, compare `scripts/scout player UID` and the Contract tab
+  against FM's Loan Club tab. The [mapped cases](recon/fm27-contracts.md)
+  include different playing and unused monthly fees, match counts past the
+  threshold, competition conditions sharing the optional sentinel, preferred
+  roles and exceptions for parent clubs in cups. The original evidence is
+  from build 26577676. The reader also opts in 26620374, 26797085 and 27154886
+  based on layout continuity. Check each build independently. Other profiles
+  should retain the original loan summary. No new terms are editable.
+- Preview a deferred signing, then let FM change the pending deal before
+  confirmation. Check refusal and a fresh preview. Compare a signing scheduled
+  here with a move FM agreed independently. Check every club, date and Undo
+  warning in a multi-offer case. Undo of a scheduled signing must refuse a
+  second pending deal. Cancellation Undo still only re-agrees an exact
+  current-session signing. Check both club histories, budgets, obligations and
+  registration against a control. There is no transaction across game calls.
+- Use `scripts/scout teams CLUB` before and after the intake, then
+  `scripts/scout teams CLUB --track UID1,UID2` for two FM-confirmed candidates.
+  Sign one and release the other in FM. Repeat after trial expiry and reload.
+  Match birth dates, team kinds, current club and contract dates to FM.
+  Missing rows and unreadable contracts alone do not prove release.
+- `scripts/scout clauses` groups the raw competition bonus word at +8 with an
+  example UID per value. No trigger is inferred. `scripts/scout competitions NAME --season`
+  lists profile rules and stage substitutions. The profile already incorporates
+  agreeing league stages. Neither output establishes rule editing.
+  `scripts/scout staff-member UID` now prints both possession formation IDs.
+
+### Local results
+
+- `npm --prefix app ci`, `npm --prefix app run build` and `npm --prefix app test`
+  passed. Eight Node tests and 193 Vitest tests passed, including display of
+  unknown loan terms, multiple transfers and stale preview rejection.
+  All three dictionaries cover the same 37 role IDs. The English names match
+  the contract notes. Spanish and Turkish labels are translations.
+- `cargo fmt --all --check`, workspace and separate app Clippy with
+  `--locked --all-targets -- -D warnings`, and `cargo test --locked --workspace`
+  passed (270 passed, six ignored). The separate
+  `cargo test --locked -p fmlens-mem --no-default-features` passed 12 tests.
+  Rust checks used `CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0`.
+- `cargo build --locked -p fmlens-probe -p fmlens-bridge` passed. Checked
+  `scripts/scout` help for club, teams, player, staff-member, clauses, nation,
+  registered, competitions and awards. Only argument parsing was exercised.
+- From `app/`, `npm run tauri -- build --debug --bundles app --config src-tauri/tauri.scout.conf.json`
+  produced the ad hoc signed macOS app. `codesign --verify --deep --strict`
+  passed. The bundle was not launched. Native interaction, Windows CI and the
+  copied-career checks above remain outstanding.
+
+### Shared stadiums, second batch
+
+Stadiums now filters to grounds used by at least two senior clubs. Men's and
+women's sides count separately where FM lists them as different clubs. A UID
+search matches any tenant. The first club still supplies the ground's row ID.
+Ownership alone does not count as tenancy. On a club's Overview, expanding
+Clubs playing here loads the stadium index on demand and lists its senior
+tenants. Reload after changes in FM. No tenancy writes were added.
+
+- The production frontend build and frontend suite passed again (8 Node and
+  196 Vitest tests). Tests covered filter save, clear and restore, searching
+  by the second tenant, opening the list from that club, and keeping a sample
+  ground intact through a tenant rename.
+- Rust formatting, both Clippy checks, workspace tests (270 passed, six
+  ignored) and the separate memory suite (12 passed) passed again. The
+  shared-ground test checks all three member UIDs, a single-club ground and
+  the distinction between search and row identity.
+- On a disposable career, compare the read-only probe's sharing output with
+  both clubs' Overview lists and FM. Check the owner separately, filter to
+  shared grounds, search by each UID and inspect the same ground after reload.
+  These native checks and Windows CI remain open.
+- The probe, bridge and macOS debug bundle rebuilt successfully. The bundle passed strict code signature verification.
+
+### Linked club navigation, third batch
+
+The isolated branch advanced to `c27967e1` (league filter, #352) before the
+combined checks. A club's listed affiliates, the other senior clubs at its
+ground, and the club that owns the ground now open Overview by club UID.
+Stadium profiles link to every listed tenant and owner. These actions go
+through the pending-edit prompt. Following a link replaces the current club
+search with the UID and clears active club filters, leaving saved filters intact.
+
+The three targeted frontend tests exercised the same-name men's and women's
+clubs, navigating from the women's side to the men's club across a filter and
+then to an affiliate, and fixture renames on both ends of a link. The first
+test run checked the Overview tab before the profile arrived. It passed after
+waiting for the tab to render. This is sample data. Compare both clubs' links
+with FM and verify the discard prompt, keyboard focus and layout at different
+zoom levels in the native app. No affiliation creation or tenancy change is enabled.
+
+Combined checks on 13 December 2026 passed the production frontend build,
+type check, eight Node tests, Rust formatting, workspace Clippy and workspace
+tests (271 passed, six ignored). The full Vitest run passed 197 of 200.
+Two list tests exceeded 20 seconds and the third missed the Best for heading.
+A default-timeout retry also had failures. All 29 tests in those three files
+passed together with one worker, a 120-second test timeout, a 60-second hook
+timeout and a 15-second Testing Library wait in an ignored local configuration.
+The repository's regular timeouts are unchanged.
+After load dropped, all 29 passed again with the repository timeouts using
+`cd app && ./node_modules/.bin/vitest run --maxWorkers=1 tests/list-filters.test.tsx tests/list-columns.test.tsx tests/row-ticks.test.tsx`.
+Separate app Clippy, the probe and bridge build, the Tauri macOS debug build
+and strict signature verification passed. The bundle was not launched.
+
+### Deferred signing safeguards (13 December 2026)
+
+FM drops the first dated record it finds for the player. A record without a
+pending offer, or one whose offer names someone else, now blocks cancellation
+and deferred signing. A malformed nonzero list header cannot establish absence
+of a deal. Scheduling and restoring a signing use the same check for an existing
+deal. After signing, the single pending deal must match the new offer ID,
+player, destination and date before FM Lens logs an undoable change.
+If FM has already acted when readback fails, inspect the player in FM before
+retrying. The check cannot roll the action back.
+
+On a named disposable copy, schedule a free agent, compare the joining day
+and club with FM and try to schedule him again. Cancel, arrange a replacement
+deal, and check that Undo of the earlier cancellation leaves the replacement
+untouched. Undo the replacement, restore the original deal, and check that
+the original signing's Undo cancels the new offer. Repeat with a control
+through transfer day and payday, save, quit and reload. Check the original
+career hash again. Do not manufacture broken records in a running career.
+
+Local checks passed the production frontend build, test type checking,
+eight Node tests and all 200 Vitest tests together with two workers and
+default timeouts. The fixture exercised duplicate scheduling and a conflicting
+replacement before Undo. Rust workspace tests passed (272 passed, six ignored),
+including single-deal readback with wrong player, destination, date and offer
+cases. The separate memory tests passed (12). Formatting, workspace and app Clippy, the
+probe and bridge build, macOS debug bundle and strict signature verification
+passed. No live FM, native interaction, Windows run or career access. The
+malformed list and mismatched person checks have code review only.
+
+### Native player filters and club links (13 December 2026)
+
+On Steam 27154886, Apple Silicon UUID ACF6B30F-5992-3577-A193-257A78A01735,
+made a byte-identical copy of a previous ARM64 test career and selected
+FM-Lens-Editor-Dec13 in FM's Load Game dialog. The probe and debug app
+confirmed that name and 8 April 2028. All twelve health checks passed.
+The main career and its two versioned files retained their SHA-256 hashes.
+
+- The native Players list showed 31,216 players. Opening Filters left eight
+  rows visible at the tested window size. Checked Player, Contract, Ability
+  & roles and Development. After tightening the layout, rebuilt and checked
+  the inline Add buttons, the complete development label and the Player group
+  again. Other zoom levels and Windows remain unchecked.
+- On Arsenal (602), Clubs playing here listed the women's team. Following it
+  opened Overview for 2000104296, the owner link returned to 602, and the
+  affiliate opened Boreham Wood (109212) with Meadow Park. The read-only
+  probe agreed on both Emirates tenants, the owner and Arsenal's outgoing
+  link. No reverse link was visible. Clubs 1099 and 1135 had grounds with
+  the same name and capacity but distinct records. No link rights inferred.
+- The probe read 713 contracts with competition bonuses. The +8 word
+  0xffffffff occurred with four different +16 values (0, 3, 6, 10). The
+  paired report also showed (20, 0) and (0x7738fb63, 1). Compare these
+  against FM's contract wording before assigning a bonus trigger.
+- Arsenal's team kinds 0, 10, 12 and 22 held 29, 28, 17 and 0 players.
+  Tracking two U18 players showed contracts signed 21 March 2028, expiring
+  30 June 2030. This is a baseline after signing, not intake lifecycle proof.
+  The Premier League profile and league stage both read five used, nine named.
+- The frontend build, eight Node tests and 201 Vitest tests passed after
+  scoping the category test to avoid the Contract column header. The final
+  spacing and label changes passed six scouting tests and the native build.
+  Probe Clippy, probe test and build passed. No editing, Continue or save
+  was performed during this read-only check.
+
+### Staff knowledge and affiliations (13 December 2026)
+
+Steam 27154886, native Apple Silicon, 8 April 2028. The 12 health checks
+passed on the disposable `FM-Lens-Editor-Dec13` career. The main career and
+two backups retained their original SHA-256 hashes.
+
+- A local survey of 20,247 unshifted staff knowledge headers found 42,403
+  entries and no repeated entry addresses. Txiki Begiristain (7449788) knew
+  Spain 100, England 88, France 42 and Germany, Italy, Portugal and Argentina
+  30 each. FM showed France as Very Good. A local harness used
+  `Session::write_field_if` on `knowledge.769` to change 42 to 90. All seven
+  levels read back as expected. A stale change from 42 to 75 failed. A
+  conditional reversal restored 42 and a second application set 90.
+- FM cached the old description. Continue opened messages without advancing
+  the date. Saved as `FM-Lens-Knowledge-Dec13.fm`, quit, confirmed process
+  exit, relaunched via Steam, checked the build again and selected that copy
+  in Load Game. FM showed France as Outstanding above England. Running
+  `scripts/scout staff-member 7449788` confirmed 90 and six unchanged levels.
+  In the debug app, Staff → Career → Scouting knowledge showed France 90.
+  Changing it to 89 produced one pending edit. Changes showed 90 → 89 after
+  Apply and Undone after Undo. The probe confirmed 90. Only this profile
+  enables single-person edits to existing positive levels (1–100). Regions,
+  adding or removing entries and retention after advancing remain unverified.
+- The only unnamed nonzero formation observed across both slots was 68
+  (23 occurrences). Coaching Info showed Pablo Contreras (121014, 68/68)
+  with 5-2-3 DM Wide twice and Jaime Pizarro (5250060, 68/22) with 5-2-3 DM
+  Wide and 4-4-2 2DM. The debug app matched Pizarro. IDs 35 and 68 share a
+  label. The selectable IDs have not changed. All 12,821 distinct tendency lists
+  with allocated storage inspected had no spare capacity. Only 2,195 were
+  sorted. Adding a tendency needs a verified way to grow the list.
+- Across 16,470 affiliation observations, the current club occupied the first
+  endpoint 8,521 times and the second 7,949 times. This corrects the earlier
+  assumption that the second endpoint always identifies the other club.
+  At Arsenal (602), FM listed the women's team (2000104296, £0) and Boreham
+  Wood (109212, £100,000), both starting 18 May 2024. The fee at +0x10 and
+  date at +0x20 agreed. `scripts/scout club 602 --sharing` and the same check
+  for 109212 found both directions. The debug app showed the fee and date at
+  Boreham Wood and navigating back to Arsenal showed both links. FM said
+  Arsenal pays Boreham Wood. The reader does not infer a payer or rights.
+  Creation and editing remain unavailable.
+
+Checks for this batch passed. The frontend build, 8 Node tests, 203 Vitest
+checks across 42 files and five targeted knowledge and link checks passed.
+Rust formatting, strict workspace and separate app Clippy, workspace tests
+(274 passed, 6 ignored), 12 separate writable-memory tests, probe and bridge
+builds, the debug Tauri bundle, strict codesign verification and
+`git diff --check` passed. No Windows game check was performed for this batch.
+
+### Contract clause safety and bonus comparisons (13 December 2026)
+
+Source and fixture checks only. Save and Remove now send the displayed
+index, kind, amount and condition. The backend compares them with the planned
+row. Before writing and undoing, it resolves the player's current contract,
+checks its owner and compares the header, storage, capacity and full clause
+list with the expected snapshot. A replacement or intervening change causes
+a refusal. The backend also refuses changes to unknown condition units,
+including the unverified conditions on release clauses. Existing amounts and
+supported conditions use the same units as before.
+
+The fixture removed an appearance fee, then tried both Save and Remove on
+the old row while a goal bonus occupied it. Both failed and the new occupant
+stayed intact. Undo restored the original list. A changed amount also blocked
+stale removal. Rust tests exercised replacement storage, reordered entries,
+removal, insertion, a changed amount and unrecognized condition kinds.
+Scouting levels now use a single validated list read for the profile and a
+fresh lookup for each mutation. Tests reject repeated addresses, duplicate
+nation IDs and unreadable entries, and omit expired zero levels.
+
+For the next game check, run `scripts/scout clauses --club 602` and compare
+with the club's Contract pages, then `scripts/scout clauses --competition-index 637`
+for other players in that competition. Both filters can be combined. The
+index is the competition's table position. Check each amount and FM wording
+before interpreting either word. The earlier copy yielded Diakité (12078756,
+index 8, £300,000, +8 all ones, +16 = 3) and Kramarić (24004434, index 2945,
+£107,378, +8 = 0x7738fb63, +16 = 1). The comparison test distinguishes an
+unset amount from zero. The CLI help and conflicting player/club arguments
+were checked. No new bonus meaning or write is enabled.
+
+The frontend build, 8 Node tests and 204 Vitest tests in 43 files passed.
+Rust formatting, strict workspace and app Clippy, workspace tests (278 passed,
+6 ignored), the 12 separate writable-memory tests, probe and bridge builds,
+debug macOS Tauri packaging, strict codesign verification and `git diff --check`
+passed. Repeat the stale row and Undo checks on a disposable career. The
+previous native scouting result predates the single-pass read change.
+
+The follow-up fixture now checks the whole clause list on Undo. After two
+changes to separate rows, undoing the first failed and preserved both values.
+Undoing the second and then the first restored the original list. The frontend
+build, 8 Node tests, 205 Vitest tests in 43 files and whitespace check passed.
+The running ARM64 module matched the expected UUID, but no career was loaded.
+Computer Use failed to connect, so this follow-up has no new FM evidence.
+The main save and two backup hashes matched the baseline.
+
+### Champions League bonus comparison (13 December 2026)
+
+After desktop access returned, launched FM via Steam and selected
+`FM-Lens-Knowledge-Dec13` in Load Game. The probe confirmed that name,
+8 April 2028, Apple Silicon Steam 27154886 and all 12 health checks.
+Begiristain's France level still read 90. No changes were made in FM.
+
+`scripts/scout clauses --club 602` returned three entries. FM's Contract
+page showed “Winning the UEFA Champions League” for all three.
+
+| Player | UID | Stored GBP | FM |
+|---|---|---:|---:|
+| Declan Rice | 28106491 | 850,975 | £850K |
+| David Raya | 29111433 | 454,588 | £450K |
+| Khvicha Kvaratskhelia | 59130638 | 1,001,203 | £1M |
+
+All 311 entries from `scripts/scout clauses --competition-index 637` had
+20 at +8 and 0 at +16. Only the three above were inspected in FM. This
+sample cannot isolate the meaning of either word. Compare another competition
+with differing pairs before generalizing. No payout or edit was tested.
+The protected career and both backup hashes matched before and after.
+
+### Competition bonus conditions (13 December 2026)
+
+Rechecked the fingerprint, career name and all 12 health checks on
+`FM-Lens-Knowledge-Dec13`, Steam 27154886 native Apple Silicon, 8 April 2028.
+Compared `scripts/scout clauses --competition-index 7` with individual
+`scripts/scout clauses UID` reads and FM's Contract screen. The 21 Premier
+League entries included one win, nine with code 6 and eleven with code 10.
+The four FM comparisons below distinguish the league index at +20 from
+the qualification target index at +4. Offsets in this table are decimal.
+
+| Player UID | +4 | +8 | +16 | Stored GBP | FM bonus and displayed sum |
+|---|---:|---:|---:|---:|---|
+| Šeško 62246208 | -1 | -1 | 0 | 732,999 | Win Premier League £725K |
+| Hartman 37071180 | -1 | -1 | 6 | 241,326 | Avoid Premier League relegation £240K |
+| Martínez 14167329 | 637 | -1 | 10 | 416,562 | Qualify for UEFA Champions League £425K |
+| Gnonto 43500350 | 639 | -1 | 10 | 282,641 | Qualify for UEFA Europa League £275K |
+
+All four had -1 at +12. The earlier Champions League win examples instead
+had 20 at +8. Both win patterns are recognized. Diakité and Cannon (code
+3) and Kramarić (code 1) showed Scouting Required, leaving their meanings
+unverified. Unresolved targets, unknown combinations, awards and other
+profiles keep the existing generic labels. This is read-only evidence.
+No payment, condition edit or season progression was tested. The protected
+career and both backups matched their baseline hashes.
+
+Requested full scouting for Cannon and Kramarić in the disposable career.
+On 15 April both still required scouting. After the seven-day holiday the
+probe read Begiristain's France level as 90 with all six other levels intact.
+All 12 health checks passed. This is a one-week observation on one coach.
+
+The frontend build, 8 Node tests, 206 Vitest tests across 43 files,
+formatting, strict workspace and standalone app Clippy, workspace tests
+(279 passed, 6 ignored), 12 separate writable-memory tests, probe and bridge
+builds, the debug Tauri bundle and strict signature verification passed.
+
+### Extended scouting and stage conditions (13 December 2026)
+
+After returning on 15 May 2028 on the same disposable copy, all 12 health
+checks passed. The game autosaved on holiday. The main career and both
+backups kept their original hashes. The seven levels for staff 7449788
+were unchanged after 37 simulated days, including France at 90.
+In the rebuilt debug app, Players → 43500350 → Contract showed “Qualify
+for UEFA Europa League via Premier League” and £282,641.
+
+Cannon's Championship entry was no longer present on 15 May. This does
+not establish a payout. Kramarić (24004434) had a completed scouting report.
+FM showed “Reaching the League Phase of the UEFA Conference League” and
+£105K. The probe found £107,378, +4 and +12 unset, +8 = 0x7738fb63,
++16 = 1. The table index 2945 resolved to competition UID 31051584.
+The label requires that UID and that exact combination on the verified
+profile. The same words were present for Vieira (83174759). Code 1 alone
+does not identify a stage.
+
+Full scouting on the same copy from 15 May to 5 June gave two further
+comparisons. Vieira at Wolfsburg showed the same Conference League league
+phase and £105K as Kramarić. Diakité (12078756) at West Brom showed
+“Promotion from the Sky Bet Championship” and £300K. The probe found
+£300,000 with +4, +8 and +12 unset, +16 = 3 and table index 8. The app
+requires Championship UID 12 for that condition. These labels give the
+terms of the contracts. They do not prove a payout or enable editing.
+
+The copy passed all 12 health checks on 5 June. Begiristain now read Spain
+100, England 73, France 57 and the same four countries at 30. The original
+90 survived reload and 37 simulated days but had changed by 4 June. FM also
+changed the unedited England level. No particular cause or decay rate was
+established. FM autosaved during these runs. All three protected hashes
+still matched after the second holiday.
+
+FM’s 5 June Scouting Knowledge panel showed Spain Complete, England
+Exceptional and France Extensive in that order. Germany, Italy, Portugal
+and Argentina each showed Very Good. This confirms the new order in FM.
+
+The final debug bundle connected to the 5 June copy. Looking up 12078756
+in Players and viewing Contract showed Promotion from Sky Bet Championship
+and £300,000. Repeating with 83174759 showed Reach the UEFA Conference
+League league phase and £107,378. Both matched FM's conditions. The frontend
+build, 8 Node tests, 208 Vitest tests (43 files), Rust formatting, strict
+workspace and app Clippy, workspace tests (281 passed, 6 ignored), 12
+separate writable-memory tests, probe and bridge builds, debug Tauri
+packaging, strict codesign verification and whitespace check passed.
+
+### Club sponsorships, 13 December 2026
+
+Apple Silicon Steam 27154886 only. On 5 June 2028 in the disposable career, compare Arsenal (UID 602) in FM's sponsorship screen with `scripts/scout club 602`. Club +0x130 points to a list header. Its eight pointers lead to agreements with FM dates at +0 and +4, total and annual pounds at +8 and +12 and type at +20. Only the expiry date is shown. All eight types, expiry dates and amounts agreed at FM's display precision. FM rounds or truncates amounts, so it cannot independently confirm the last digits.
+
+| Type | Per season (£) | Total (£) | Until |
+|---|---:|---:|---|
+| 22 Kit manufacturer | 75,000,000 | 600,000,000 | 30 Jun 2030 |
+| 1 Main kit | 46,000,000 | 184,000,000 | 4 Jun 2032 |
+| 19 Shirt sleeve | 20,000,000 | 100,000,000 | 30 Jun 2031 |
+| 19 Shirt sleeve | 12,656,737 | 88,597,159 | 6 Jun 2034 |
+| 3 Stadium | 13,413,818 | 67,069,090 | 5 Jun 2033 |
+| 4 General | 1,747,945 | 8,739,725 | 2 Jun 2033 |
+| 7 Club membership | 6,258,073 | 6,258,073 | 5 Jun 2029 |
+| 4 General | 666,540 | 1,999,620 | 1 Jul 2030 |
+
+The seven non-membership annual figures sum to this season's sponsorship income (£169,485,040). Membership matches fundraising (£6,258,073). Do not assume those relationships hold across seasons or all clubs. The profile keeps duplicate types, labels unfamiliar types Other and hides unavailable or invalid lists. No writes. Verify additional types, relegation adjustments, rollover, expiry and income booking before editing agreements.
+
+FM's Debts and Loans screen separately showed a bank loan from 8 June 2027 through 1 June 2052, £177M original, £172M remaining, £64.4M interest and £811K monthly. A similar amount alone cannot identify the loan.
+
+The locally built debug app connected to the same copy. In Clubs, search 602, open Arsenal → Overview and inspect Sponsorships. All eight summaries appeared. Opening Kit manufacturer and the 2034 Shirt sleeve independently showed £75,000,000 / £600,000,000 and £12,656,737 / £88,597,159. The 2031 sleeve stayed collapsed. No career edits, advancement or persistence test in this read-only check.
+
+Local checks passed for the frontend build, 8 Node and 209 Vitest tests, workspace formatting and strict Clippy, 282 workspace tests (6 ignored), 12 separate writable-memory tests, strict app Clippy, probe and bridge builds, debug Tauri bundle and strict signature verification. No Windows run for this batch.
+
+### Club loans, 13 December 2026
+
+Apple Silicon Steam 27154886 only. On 5 June 2028 in the disposable career, compare Club → Finances → Debts and Loans in FM with `scripts/scout club 602`. Arsenal's single bank loan showed £177M original, £811K monthly, 8 June 2027 to 1 June 2052. The corresponding terms read £177,411,740 and £811,947, consistent at FM's display precision. The original amount plus £176,972,433 transfer debt minus £192,118,238 balance equals the displayed £162,265,935 net debt in this case. This does not establish a general formula. FM separately showed £172M remaining, so the profile labels the original amount explicitly.
+
+Club info +0x50 holds a list of pointers to 28-byte entries. Some addresses are aligned to four bytes only. Original pounds at +0, monthly payment at +4, end and start FM dates at +16 and +20 respectively, type byte at +24. Across 120 clubs, 229 records had positive original amounts and ordered dates. Eighteen had zero monthly payments, which the app omits. Only type 1 is labelled Bank loan. The probe returned three agreements for UID 680, including two with equal dates and distinct amounts, and one type 16 for UID 630. These other clubs were not compared in FM.
+
+Check a repayment boundary, a deferred loan, interest, other lenders, expiry and the next financial statement before considering edits. Outstanding principal, transfer debt and net debt are not derived or editable. No game writes in this batch.
+
+In the rebuilt native debug app, Clubs → 602 → Overview → Club loans showed the original amount, payment and both dates above. Switching to 680 removed the Arsenal terms. Expanding the second agreement alone showed £2,986,401 per month from 10 June 2026 to 10 June 2031. The first and third stayed collapsed.
+
+Local checks passed for the frontend production build, 8 Node and 210 Vitest tests, workspace formatting and strict Clippy, 283 workspace tests (6 ignored), 12 separate writable-memory tests, strict app Clippy, probe and bridge builds, debug Tauri bundle and strict signature verification. No Windows run, simulation or persistence test in this read-only batch.
+
+### Staff allowances baseline, 13 December 2026
+
+On 5 June 2028, Arsenal → Club → Staff → Overview in FM showed coaching 22/27 (12/13 coaches, 6/10 performance analysts), recruitment 17/36 (11/20 scouts, 3/12 recruitment analysts, 0/1 technical director), medical 14/14 (6/6 physios, 4/4 sports scientists). Remaining listed jobs were each 1/1. A bounded comparison of nearby club and finance data did not establish a job-to-limit mapping. Compare an individual board-approved change and a second club before treating any values as allowances.
+
+### Club vision, 13 December 2026
+
+**Read-only on every build.** The post-Continue save failed to reload twice. No profile enables `edit_future_signing_age`. Do not treat the first successful reload as proof of safety.
+
+Apple Silicon Steam 27154886, Arsenal UID 602, disposable copy on 5 June 2028. The senior team's +0xA0 leads to management, +0xC8 there to manager details and +0x78 there to a plan that must point back to the club at +0x30. That link held for 110 AI clubs and the human club. Other teams did not consistently point back, so the profile requires the human manager details class, senior team and both club links. Only the first list was decoded.
+
+On Club → Club Vision → Board, compare Culture and Actionable Objectives against `scripts/scout club 602`. Five numeric targets matched, with kind at +0x2C and parameter at +0x28. Future signings under 18 (0x69), first-team signings under 23 (0x68), maximum one-year contracts over 32 (0x51), maximum two-year contracts over 30 (0x52), minimum four-year first-team deals (0x54). Only the first was tested for writing. The range 18–23 occurred in observed future-signing targets. The editor checks the type, class, subject, owner, dates and unique match again on write and Undo. The field key includes the start date. A mismatched date and an AI club were refused.
+
+Using the guarded core on the copy, set the future target dated 8 June 2027 from 18 to 19. Readback returned 19. A stale request expecting 18 and asking for 20 was refused. Conditional Undo restored 18. Reapplied 19. Switching tabs in FM still showed 18. Used Save Game As to create FM-Lens-Vision-Dec13, fully quit, confirmed process exit, relaunched through Steam and selected the named copy in Load Game. All 12 health checks passed. Both readback and FM's Club → Overview → Board Vision → Culture showed 19. The first-team target stayed at 23. Marked inbox items read on the copy and used Continue from midnight to 08:15 the same day. FM still showed 19 and 23. No claim about scoring a signing, the next board review or other platforms.
+
+The post-Continue save initially failed under disk pressure. After reclaiming generated worktree build files, Save As to the same disposable name succeeded and the game kept the earlier overwrite backup. A probe build also ran out of space. The serial rerun passed formatting, strict workspace and app Clippy, 284 workspace tests (6 ignored), 12 separate writable-memory tests, probe and bridge builds, the debug Tauri bundle and strict signature verification. Frontend build, 8 Node tests, 210 Vitest tests and the separately run club vision Vitest test passed. The final reader also requires the manager details to point back to the senior team at +0x40. Unconditional writes to the age field are refused.
+
+Two attempts to load the later save after restarting through Steam crashed in the same game-plugin frames. The first attempt queried load status. The second ran with FM Lens disconnected and no probing during the load. Both reported EXC_BAD_ACCESS in __bzero. This does not isolate a cause. The earlier saved copy had already loaded once with the changed value. The later save followed a failed write under disk pressure. Preserved the failed file and made a byte-identical disposable copy of the earlier overwrite backup. Before considering edits again, compare a fresh unchanged control and a fresh edited copy through Continue, Save As, quit and another reload with enough disk space. Never use the protected careers for this comparison.
+
+After disabling vision edits, the production frontend build, 8 Node tests, 211 Vitest tests, workspace formatting, strict workspace and app Clippy, 285 workspace tests (6 ignored), 12 separate writable-memory tests, probe and bridge builds, local debug Tauri bundle and signature verification passed. This includes a profile test ensuring that no build enables the write path.
+
+Closed the previous debug process and loaded FM-Lens-Vision-Recovery, a byte-identical copy of the earlier backup, with FM Lens closed. All 12 health checks passed. The rebuilt app's Arsenal Overview showed 19, 23, 32, 30 and 4 as static text even in Edit mode. Apply remained disabled. Closed FM Lens without making changes. Repeated the inbox and Continue steps from midnight to 08:15 and used Save As to create FM-Lens-Vision-Replay. The failed file, recovery source and earlier backup were unchanged. Fully quit FM again.
+
+Relaunched through Steam with FM Lens closed. Selected FM-Lens-Vision-Replay explicitly and waited for the dashboard before probing. At 08:15 on 5 June, Board Vision → Culture showed 19 and 23. The probe confirmed the replay name, the same ARM64 fingerprint, 12 passing health checks and the five values 19, 32, 4, 23 and 30 by kind. The earlier failed save, overwrite backup and all three protected careers still matched their hashes. Repeating Continue and saving under a new name worked. The cause of the two failed loads remains unknown. Keep the write path off pending an independent comparison through a full day and board evaluation.
+
+### Player loan terms on Apple Silicon, 13 December 2026
+
+Steam 27154886, FM-Lens-Vision-Replay, 5 June 2028. Compare Contract → Contract → Loan Club in FM with `scripts/scout player UID` and the FM Lens Contract tab. The reader checks the class, owner and base fee before showing extra terms. Of 695 loan contracts inspected, all matched the base fee and one had a negative monthly amount. Suppress the extra terms for that case. The word at +0xD4 differed from the weekly wage on 39 records. Do not treat it as a duplicate or edit it.
+
+| UID | FM monthly playing / unused | Stored pounds | Purchase shown by FM | Cannot terminate | Can play against parent B team |
+|---|---|---|---|---|---|
+| 67211760 | £67K / £106K | 66,649 / 106,069 | Mandatory £22.5M (£28M) | Yes | Yes |
+| 29141472 | £75K / £75K | 75,000 / 75,000 | Mandatory £58M | Yes | Not listed |
+| 2000030816 | £0 / £0 | 0 / 0 | Optional £51M | Not listed | Not listed |
+| 2000046214 | £360 / £0 | 362 / 0 | None | Not listed | Not listed |
+
+Monthly fees use +0xCC and +0xD0. The two clauses track bits 0x10 and 0x80 at +0xB1. Only decode simple purchase conditions with +0x9C = 255 and both competition references absent. Marker 100 at +0xF7 indicates mandatory and 254 optional. Merino's base fee was £22,272,527. The higher amount in parentheses is not reconstructed. All four allowed cup appearances, so no negative comparison exists. Leave cups, recall, parent exceptions, preferred roles, matches and competition conditions hidden on this profile. No new fields are editable.
+
+### Career plan targets, 13 December 2026
+
+On the same Apple Silicon replay, the reader returned 6,089 named targets across 5,785 players. These comprised 5,562 clubs, 54 continents, 258 nations and 215 competitions. The longest list contained eight. Unlike the Windows sample in [player extras](recon/fm27-player-extras.md#career-plans), +0x0A varied from 0 to 86 and +0x0E was always zero. The first byte after the target pointer included 3 and 5 as well as 1, 2 and 7.
+
+Compare `scripts/scout player UID` with Personal → Overview → Dynamics → Plans on 5 June 2028.
+
+- Gilberto Mora (2000496104) had Europe as a stored continent and FM showed a long-term preference to play in Europe. The short-term first-team goal was separate.
+- Bruno Guimarães (19297055) had Premier League and Asia. FM showed no short-term plans and a possible coaching career long term.
+- Gabriel (19242094) had Manchester City. FM showed no short-term plans, with captaincy and management long term.
+- Julian Brandt (91119265) had Werder Bremen, France, China PR and Saudi Arabia. FM required scouting for both sections. Werder was separately listed as a favoured club.
+
+The read-only section names stored targets. It cannot establish desire, avoidance, timing or the full set of current intentions. Do not edit the targets on this evidence.
+
+The rebuilt read-only probe returned the stated monthly values and simple conditions for all four loans. In the debug app connected to the replay, searched for 67211760 and scrolled Contract to Loan. The two monthly amounts, mandatory condition and both Yes values were static, with no recall or cup rows. Searched for 2000496104 and scrolled Career to Career plan targets. Continent showed Europe. Closed FM Lens without making changes.
+
+### Squad registration comparison, 13 December 2026
+
+Apple Silicon Steam 27154886. In FM-Lens-Vision-Replay on 5 June 2028, Squad → First Team → Squad Registration showed the Premier League only, closed for ten more days, with 21 of 25 places filled. Arsenal had 21 current-team relations of kind 4, code 0x19, value 8. The same code had 22 entries with value 0 and 24 with value 19. Meslier had 8 and 19, Zaïre-Emery had 0 and 19, and Nwaneri had 19 only. Compare these players individually against another competition before interpreting those values.
+
+Closed FM Lens. Explicitly selected FM-Lens-Editor-Dec13 dated 8 April 2028. The ARM64 build was unchanged and all 12 health checks passed. In Squad → First Team → Squad Registration, switched the competition dropdown between UEFA Champions League and Premier League without changing any player. Compare `scripts/scout registered 602 --values` against the 24 visible rows. Each value is counted once per player and requires the player's current team, relation kind and relation code. An empty list means no matching entries. Unavailable means the record could not be established.
+
+All 22 players switched on for Europe had value 0, including Zaïre-Emery and Mora. Lewis-Skelly and Nwaneri were switched off and lacked 0. For the league, those four were off and the other 20 visible players were on. The 21st value 8 was Meslier, absent from the visible list. Value 19 did not separate the lists. A June record persisted after the competition disappeared from the selector. Do not equate 0 with current eligibility, a competition UID or a universal cup flag. Check another competition, a new submission, expiry and match day. No registration edits.
+
+### Earlier club finances, 13 December 2026
+
+On the April copy, Club → Finances → Sponsorship showed Continental Competition £346K, one year, until 31 August 2028. Type 16 read £346,149 annual and total with that date. Club membership showed 168,753 members and £5.38M to 8 May 2028. Type 7 read £5,388,853 with a date of 5 June. Omit the membership expiry on every record. The general deal ending 1 July 2030 showed a 10% relegation reduction, which is not decoded. FM and the reader both showed £158,669,426 sponsorship income.
+
+Debts and Loans showed £308,577,177 net debt and £201,165,437 transfer debt. The original £177,411,740 plus transfer debt less the £70,000,000 balance matches that figure. Remaining debt was £173M with £64.84M interest. The unchanged monthly £811,947 includes a possible interest component of £220,575 at +8. Using 294 whole 30-day periods until expiry yields £173,863,368 principal and £64,849,050 interest. On 5 June, 292 periods yield £172,680,624 and £64,407,900. These examples involve one loan only. Do not derive outstanding amounts for display or change the agreement on this evidence.
+
+Selected FM-Lens-Knowledge-Dec13 (v03), dated 20 May 2028. The probe confirmed that exact name and the ARM64 UUID. All 12 health checks passed. FM showed £172M remaining with £64.4M interest, consistent with 292 complete periods despite 16 more days until expiry than the June observation. Net debt £302,863,042 again matched original principal plus transfer debt £189,068,935 less balance £63,617,633. These three observations do not test another loan or establish FM's actual interest calculations. The sponsorship screen now showed membership until 23 May. The rebuilt probe omitted that date and identified type 16. The registration totals remained 22, 21 and 24 for 0, 8 and 19 respectively.
+
+An older debug process initially retained the old labels. After closing that process, the newly launched worktree bundle connected to the May copy. In Clubs → 602 → Overview, expanded Club membership and Continental competition independently. Membership showed £5,388,853 annual and total without an expiry. Continental competition showed £346,149 annual and total to 31 August 2028. Closed the debug app and confirmed process exit. The May copy remained loaded. No new game writes or saves for these comparisons. All three protected hashes matched.
+
+Final checks passed for the production frontend build, 8 Node and 212 Vitest tests, formatting, strict Clippy for workspace and app, 287 workspace tests (6 ignored), 12 separate writable-memory tests, probe and bridge builds, ad hoc debug Tauri bundle, strict signature check and git diff whitespace check. An intermediate Vitest run missed the filtered club row during concurrent compilation. Two subsequent complete runs passed. No Windows validation for this batch.
+
+### Board-approved physio increase, 13 December 2026
+
+On the disposable FM-Lens-Knowledge-Dec13 (v03) copy on Apple Silicon Steam 27154886, confirmed 12 health checks, the 20 May 2028 date and Arsenal UID 602. Club → Staff → Overview showed six of six physios, four of four sports scientists and 14 of 14 medical staff. In Club → Overview → Board Request → Staff → Physios Allowed selected Arsenal, then advanced on holiday for three days. FM reported an increase. On 23 May there were still six physios but eight allowed, with 14 of 16 medical staff. Coaching remained 22/27 and recruitment 17/36. No hire or FM Lens edit was made.
+
+Comparing candidate values before and after the board decision produced no verified limit field. The changes from six to seven during processing did not match the final limit. The apparent six-to-eight changes were inside a pointer or overlapping views of a repeating 24-byte record whose nearby values also changed. Do not expose them as staff limits. Next compare a different role and test whether the board stores an adjustment rather than the absolute count. The changed copy has not been saved or reloaded.
+
+### Contract condition limits, 13 December 2026
+
+On 23 May 2028 in the same disposable Apple Silicon career, a read-only count of contract rows found 11,157 entries of kind 22 with one to three years. Kind 3 had 6,056 rows from 5 to 100 percent. Kind 15 had 3,259 from 20 to 45 percent. Kind 20 had seven, all 100 percent. The six mapped milestone kinds spanned 5 to 100 in this sample. Of 6,303 release clauses of kind 0, 192 had a condition whose meaning remains unknown. Preserve it. Kinds 54, 56, 58, 59 and 63 were present and remain unidentified.
+
+To reproduce individual comparisons, run `scripts/scout clauses --kind 22`, then repeat with the desired kind and optionally `--club 602`. Compare the player's current contract in FM. A stored amount does not establish a clause's purpose. The editor now accepts whole percentages from 1 to 100, extensions from 1 to 3 years and milestone counts from 1 to 1,000. These are editor limits. The sample does not establish the full set of values FM permits. Unnamed kinds cannot be changed or removed. No clause was written or saved during this comparison.
+
+The example of kind 56 belonged to Bournemouth's Raúl Asencio, UID 2000126407. FM showed Scouting Required for clauses. The £36,312,892 entry is distinct from his £48,761,200 kind 17 row. Check the scouted contract before assigning a name.
+
+### Signed youth contracts, 13 December 2026
+
+On 23 May 2028 in the disposable Apple Silicon copy, `scripts/scout teams 602` returned the same 17 U18 UIDs as on 8 April. Team kind 22 remained empty. Tracking the 16 UIDs 2002085017 through 2002085032 with `scripts/scout teams 602 --track` and a comma-separated list returned team kind 12 and current club 602 for all 16. All had a signing date of 21 March 2028 and an expiry of 30 June 2030. The joining date was absent. Ten earned £90 per week and six earned £320.
+
+In FM, search for Daniel Silk-Walker (2002085019) and Scott Barnes (2002085017). Open Contract → Contract on each Arsenal U18 profile. Both showed Youth Contract with the same start and expiry as the probe and gross wages of £90 and £320 respectively. A higher wage alone does not distinguish a professional contract. These two checks cover signed players only. No new signing was performed.
+
+After checking the build, copy name and 12 health checks, used Contract → Release On A Free on Barnes in FM. Confirmed the £33K compensation warning on the disposable copy. The menu dropped the release option. Before advancing, the profile still showed Arsenal U18s, and two reads with `scripts/scout teams 602 --track 2002085017,2002085019` still showed both U18 contracts. The club balance, transfer budget and weekly wage total were unchanged in the immediate comparison. The menu change alone cannot establish release or payment. The game was left unsaved without advancing after this decision due to low disk space. All three protected hashes matched afterward.
+
+Repeat on a pre-intake copy and track the same players through decisions, advancement and a full reload. Compare a signed player's termination separately from an unsigned candidate's release.

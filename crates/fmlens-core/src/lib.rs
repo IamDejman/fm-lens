@@ -10,6 +10,7 @@ pub mod bridge_setup;
 mod calibrate;
 mod clauses;
 mod club_names;
+mod club_vision;
 mod clubs;
 mod coded;
 mod cohesion;
@@ -61,10 +62,11 @@ pub use board::{BoardPlan, BoardSeat, BoardSwap, SEAT_JOBS};
 pub use calibrate::{ArrayRef, EntityArrays, calibrate};
 pub use clauses::{ClausePlan, ClauseSet, MOST_CLAUSE_AMOUNT, MOST_CLAUSE_CONDITION, RELEASE_CLAUSE};
 pub use club_names::{ClubRenamed, GameNames, MOST_NAME_CHARS, StadiumRenamed, as_name};
+pub use club_vision::VisionTarget;
 pub use clubs::{
-    ClubDetails, ClubIndex, ClubSummary, Finances, INCOME_SOURCES, Income, KITS, KitPart, KitPlan, OWNERSHIP,
-    SUPPORTER_MIX, SUPPORTER_TRAITS, StadiumClub, StadiumFilter, StadiumSummary, read_club_details, read_clubs,
-    read_stadiums, stadium_owner,
+    ClubDetails, ClubIndex, ClubLoan, ClubSummary, Finances, INCOME_SOURCES, Income, KITS, KitPart, KitPlan, OWNERSHIP,
+    SUPPORTER_MIX, SUPPORTER_TRAITS, Sponsorship, StadiumClub, StadiumFilter, StadiumSummary, read_club_details,
+    read_clubs, read_stadiums, stadium_owner,
 };
 pub use coded::Coded;
 pub use cohesion::{Cohered, CohesionPlan, MOST_FAMILIARITY};
@@ -93,7 +95,7 @@ pub use health::{Check, CheckResult, Health, Lock, STRUCTURE};
 pub use index::{Listed, SearchIndex};
 pub use knowledge::{MOST_KNOWLEDGE, NationKnowledge};
 pub use languages::{LEAST_LEVEL, Language, LanguageChoice, LanguagePlan, LanguageSet, MOST_LEVEL};
-pub use loans::LoanTerms;
+pub use loans::{FeeCondition, LoanAgreement, LoanCompetition, LoanTerms};
 pub use mass::{Operation, Plan, Planned, Skipped};
 pub use medical::{Ban, HealPlan, Healed, Injury, InjuryPlan, InjurySet, LiftPlan, Lifted};
 pub use mood::{ConcernsEnded, ConcernsPlan};
@@ -110,8 +112,8 @@ pub use profile::{
 };
 pub use promises::{Promise, PromiseClosed, PromisePlan};
 pub use relations::{
-    HOMEGROWN_RULES, MOST_STRENGTH, PersonRef, PersonTie, Preference, PreferenceKind, PreferencePlan, PreferenceSet,
-    PreferenceTarget, Related, Relation, RelationPlan, RelationSet, RivalPlan, Tie, TieTarget,
+    Affiliation, HOMEGROWN_RULES, MOST_STRENGTH, PersonRef, PersonTie, Preference, PreferenceKind, PreferencePlan,
+    PreferenceSet, PreferenceTarget, Related, Relation, RelationPlan, RelationSet, RivalPlan, Tie, TieTarget,
 };
 pub use retirement::{PlannedRetirement, RetirementPlan, RetirementSet};
 pub use scan::{ArrayCandidate, ScanOptions, VtableCount, scan_object_arrays};

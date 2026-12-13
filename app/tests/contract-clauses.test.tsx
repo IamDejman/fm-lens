@@ -1,0 +1,49 @@
+import { expect, test } from "vitest";
+import { mockInvoke } from "../src/dev/mock";
+import type { LoggedChange, PlayerDetails, PlayerPage } from "../src/types";
+
+const read = async (uid: number) => (await mockInvoke<PlayerDetails>("player_details", { uid })).contract?.clauses;
+
+test("a removed clause cannot be edited or removed again after another clause moves into its row", async () => {
+  const page = await mockInvoke<PlayerPage>("search_players", { query: "", limit: 50 });
+  const uid = page.rows.find((row) => row.contractExpires !== null)!.uid;
+  const original = (await read(uid))!;
+  const expected = original[0]!;
+  const removed = await mockInvoke<LoggedChange>("remove_clause", { uid, expected });
+  try {
+    const shifted = await read(uid);
+    expect(shifted?.[0]).toEqual({ ...original[1], index: 0 });
+    await expect(mockInvoke("change_clause", { uid, expected, amount: 25 })).rejects.toMatchObject({ code: "move.changed" });
+    await expect(mockInvoke("remove_clause", { uid, expected })).rejects.toMatchObject({ code: "move.changed" });
+    expect(await read(uid)).toEqual(shifted);
+  } finally {
+    await mockInvoke("undo_change", { id: removed.id });
+  }
+  expect(await read(uid)).toEqual(original);
+  const changed = await mockInvoke<LoggedChange>("change_clause", { uid, expected, amount: 25 });
+  try {
+    await expect(mockInvoke("remove_clause", { uid, expected })).rejects.toMatchObject({ code: "move.changed" });
+    expect((await read(uid))?.[0]?.amount).toBe(25);
+  } finally {
+    await mockInvoke("undo_change", { id: changed.id });
+  }
+  expect(await read(uid)).toEqual(original);
+});
+
+test("undo refuses a later edit to another clause until that change is reversed", async () => {
+  const page = await mockInvoke<PlayerPage>("search_players", { query: "", limit: 50 });
+  const uid = page.rows.find((row) => row.contractExpires !== null)!.uid;
+  const original = (await read(uid))!;
+  const edit = (index: number, amount: number) =>
+    mockInvoke<LoggedChange>("change_clause", { uid, expected: original[index], amount });
+  const first = await edit(0, 25);
+  const second = await edit(1, 50);
+  try {
+    await expect(mockInvoke("undo_change", { id: first.id })).rejects.toMatchObject({ code: "move.changed" });
+    expect((await read(uid))!.slice(0, 2).map((clause) => clause.amount)).toEqual([25, 50]);
+  } finally {
+    await mockInvoke("undo_change", { id: second.id });
+    await mockInvoke("undo_change", { id: first.id });
+  }
+  expect(await read(uid)).toEqual(original);
+});

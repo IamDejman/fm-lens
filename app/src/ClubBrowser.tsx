@@ -65,7 +65,7 @@ interface ClubBrowserProps {
   /** Changes when another game is read: the clubs ticked are of the game before. */
   game: number;
   active: boolean;
-  reveal: Reveal | null;
+  reveal: (Reveal & { overview?: boolean }) | null;
 }
 
 /** The clubs table with the profile of the selected club beside it. */
@@ -102,12 +102,21 @@ export function ClubBrowser({ version, game, active, reveal }: ClubBrowserProps)
   // The tab of the club profile is kept here, so that the next club picked opens on the squad when this one did.
   const [tab, setTab] = useState<ClubTab>(() => restored("clubTab", readTab));
   useSnapshot("clubTab", () => tab);
-  // A club asked for from elsewhere (the user's own, from the top bar) opens on its squad.
-  const [revealed, setRevealed] = useState(reveal);
+  const clearAll = () => {
+    setKind("all");
+    setMinReputation("");
+    setMaxReputation("");
+    setFoundedFrom("");
+    setFoundedTo("");
+    setNation("");
+  };
+  // A linked club may be excluded by the current filters, even on the first visit after restore.
+  const [revealed, setRevealed] = useState<typeof reveal>(reveal?.overview ? null : reveal);
   if (revealed !== reveal) {
     setRevealed(reveal);
     if (reveal) {
-      setTab("squad");
+      setTab(reveal.overview ? "overview" : "squad");
+      if (reveal.overview) clearAll();
     }
   }
   const minRep = whole(minReputation, REPUTATION_RANGE);
@@ -164,14 +173,6 @@ export function ClubBrowser({ version, game, active, reveal }: ClubBrowserProps)
   if (nationValue !== undefined) {
     chips.push({ key: "nation", label: chipLabel(nationLabel, nationValue), remove: () => setNation("") });
   }
-  const clearAll = () => {
-    setKind("all");
-    setMinReputation("");
-    setMaxReputation("");
-    setFoundedFrom("");
-    setFoundedTo("");
-    setNation("");
-  };
 
   return (
     <ListBrowser<ClubSummary>

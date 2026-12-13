@@ -312,6 +312,9 @@ impl Session {
         let Some(mut details) = read_club_details(&self.process, &self.layout, club)? else {
             return Ok(None);
         };
+        details.vision = self.club_vision(club);
+        details.loans = self.club_loans(club);
+        details.sponsorships = self.club_sponsorships(club);
         details.rivals = self.club_rivals(club).unwrap_or_default();
         details.links = self.club_links(club).unwrap_or_default();
         Ok(Some(details))

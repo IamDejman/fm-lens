@@ -1,4 +1,4 @@
-//! A player's career plans: the clubs, nations, competitions and continents the game has him aim for.
+//! A player's career plans: stored clubs, nations, competitions and continents, which can differ from FM’s visible plans.
 //!
 //! The game keeps them as a list of pointers to 16-byte plans (see [`CareerPlanLayout`]), which its career plan rules
 //! (one each for a club, a competition, a nation and a continent) walk for the player. The editor reads what each
@@ -15,7 +15,7 @@ use crate::session::Session;
 use crate::text::read_fm_string;
 use crate::transfer::MoveError;
 
-/// The most plans the editor reads for a player; the longest list seen held four.
+/// The most plans the editor reads for a player; the longest list observed on Apple Silicon held eight.
 const MOST_PLANS: u64 = 64;
 
 /// What a career plan aims for.

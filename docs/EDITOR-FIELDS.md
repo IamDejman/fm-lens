@@ -4,7 +4,7 @@ This catalog contains field definitions, not a claim that every operation has
 passed in-game save/reload validation. See ROADMAP.md and PERSONAL-SCOUT.md.
 
 The current FM27 layouts, macOS and Windows alike, define 171 player fields, 112 staff fields,
-14 club fields, 37 nation fields and 11 official fields. Two staff fields are manager-only bits of the human manager's
+14 static club fields, 37 nation fields and 11 official fields. The staff total excludes per-nation knowledge fields on Apple Silicon Steam 27154886. Two staff fields are manager-only bits of the human manager's
 flags word, located only on FM27 Steam builds 26340721 (27.0.0), 26385295 and
 26577676 (both 27.0.1), 26620374 (27.1.0), 26797085 (27.1.1) and 27154886 (27.2.0), on macOS ARM64, macOS Intel and Windows, for an object of class
 `db::HUMAN_NON_PLAYER`; every other build and member of staff reads them as
@@ -247,10 +247,13 @@ records cannot be imported through a template.
 | `formation.in_possession` | u8 | plain | one of 3, 4, 7, 22, 28, 29, 30, 32, 33, 35, 63, 64 |
 | `formation.out_of_possession` | u8 | plain | one of 4, 7, 22, 27, 30, 32, 33, 35, 63, 64 |
 | `tendency.<id>` | u8 | plain | 1–20; the 67 ids FM names, and only one the member already holds |
+| `knowledge.<nation UID>` | u8 | plain | 1–100, existing positive levels on unshifted staff only, one person at a time on Apple Silicon Steam 27154886 |
 | `manager.unsackable` | flag (bit 1) | plain | 0–1 |
 | `manager.registration_anytime` | flag (bit 8) | plain | 0–1 |
 
 ## Clubs
+
+Club vision is read-only. The experimental future-signing threshold failed the full validation sequence. See [Club vision](EDITING-VALIDATION.md#club-vision-13-december-2026).
 
 | Field | Storage | Scale | Writable range |
 | --- | --- | --- | --- |
@@ -337,9 +340,8 @@ checked in FM.
 Competition and award editing, making or editing a promise and youth-intake
 records do not yet have validated editing layouts in this fork. Moving your
 manager to a national team or out of a job, adding a ban, adding a
-like, dislike or language on the Macs, changing player registration, career plans or staff scouting knowledge
-(shown on Windows, read-only), a tendency a member of staff does not hold, instalments
-and buy-backs, changing ownership, income or kit colours (shown on Windows, read-only), staff allowances, club vision
+like, dislike or language on the Macs, changing player registration or career plans, adding or removing staff knowledge entries, a tendency a member of staff does not hold, instalments
+and buy-backs, changing ownership, income or kit colours (shown on Windows, read-only), staff allowances, club vision edits
 and competition rule behavior also remain research work. These cannot be
 enabled by adding inputs or reusing a Windows offset on macOS. Transfers are
 made, but not every linked record (history, finances, registration) is

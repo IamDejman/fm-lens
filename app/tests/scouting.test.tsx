@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { countFilters, NO_PLAYER_FILTERS, toPlayerFilter } from '../src/PlayerFilters';
 import { PlayerBrowser } from '../src/PlayerBrowser';
@@ -178,4 +178,30 @@ test('league selection filters all players by division UID and the chip clears i
   await waitFor(() => expect(latest()?.filter).toBeUndefined());
   expect(toPlayerFilter(readFields({ division: '13' }))).toMatchObject({ division: 13 });
   expect(toPlayerFilter(readFields({ division: '4294967296' }))).toBeUndefined();
+});
+
+test('player filters combine across categories and can be removed without switching back', async () => {
+  calls.length = 0;
+  const user = userEvent.setup();
+  render(<PlayerBrowser version={0} game={0} active reveal={null} />);
+  await user.click(screen.getByRole('button', { name: 'Filters' }));
+  const categories = within(screen.getByRole('group', { name: 'Filter category' }));
+  const section = (name: string) => user.click(categories.getByRole('button', { name }));
+  const latest = () => calls.filter(({ command }) => command === 'search_players').at(-1)?.args?.filter;
+  expect(screen.queryByRole('checkbox', { name: 'Free agents only' })).toBeNull();
+  await user.type(screen.getByRole('textbox', { name: 'Nationality' }), 'France');
+  await user.type(screen.getByRole('textbox', { name: 'Club country' }), 'Spain');
+  await section('Contract');
+  await user.click(screen.getByRole('checkbox', { name: 'Transfer listed only' }));
+  await section('Ability & roles');
+  await user.type(screen.getByRole('spinbutton', { name: 'Minimum current ability' }), '120');
+  await section('Development');
+  await user.type(screen.getByRole('spinbutton', { name: /chance/i }), '70');
+  await waitFor(() => expect(latest()).toMatchObject({
+    nation: 'France', basedIn: 'Spain', transferListed: true, minCurrentAbility: 120, minDevelopment: 70,
+  }));
+  await user.click(screen.getByRole('button', { name: 'Remove Club country: Spain' }));
+  await section('Player');
+  expect((screen.getByRole('textbox', { name: 'Club country' }) as HTMLInputElement).value).toBe('');
+  expect((screen.getByRole('textbox', { name: 'Nationality' }) as HTMLInputElement).value).toBe('France');
 });

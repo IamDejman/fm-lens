@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ClauseList } from '../src/ClauseList';
 import { EditorContext, NO_GAME_ACTIONS } from '../src/useProfileEditing';
 import type { Clause, CompetitionBonus } from '../src/types';
@@ -37,4 +37,56 @@ test('the Change dialog leaves competition bonuses out: they are read, not chang
   const dialog = await screen.findByRole('dialog');
   expect(within(dialog).queryByText(/Premier League/)).toBeNull();
   expect(within(dialog).getByText('Appearance fee')).toBeTruthy();
+});
+
+test('league conditions distinguish the target competition and fall back when unresolved', () => {
+  const league = { key: 7, competition: 'Premier League', amount: 416562 };
+  group([], [
+    { ...league, index: 0, condition: 'win' },
+    { ...league, index: 1, condition: 'avoidRelegation' },
+    { ...league, index: 2, condition: 'qualify', qualification: 'UEFA Champions League' },
+    { ...league, index: 3, condition: 'qualify' },
+  ]);
+  expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual([
+    'Win Premier League', 'Avoid relegation from Premier League',
+    'Qualify for UEFA Champions League via Premier League', 'Premier League bonus',
+  ]);
+});
+
+test('reaching the league phase is distinct from winning the cup', () => {
+  group([], [{ index: 0, key: 2945, competition: 'UEFA Conference League', condition: 'leaguePhase', amount: 107378 }]);
+  const row = screen.getByText('Reach the UEFA Conference League league phase').closest('div')!;
+  expect(within(row).getByRole('definition').textContent).toBe('£107,378');
+});
+
+test('promotion names the source league', () => {
+  group([], [{ index: 0, key: 8, competition: 'Sky Bet Championship', condition: 'promotion', amount: 300000 }]);
+  const row = screen.getByText('Promotion from Sky Bet Championship').closest('div')!;
+  expect(within(row).getByRole('definition').textContent).toBe('£300,000');
+});
+
+test('the contract dialog separates percent and year limits and keeps unknown clauses read-only', async () => {
+  group([
+    { index: 0, kind: 3, amount: null, condition: 10 },
+    { index: 1, kind: 22, amount: null, condition: 1 },
+    { index: 2, kind: 56, amount: 36312892, condition: null },
+  ], []);
+  fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  const check = (label: RegExp, valid: string, invalid: string) => {
+    const input = dialog.getByRole('textbox', { name: label });
+    const save = within(input.closest('li')!).getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    for (const value of ['0', '1e0', invalid]) {
+      fireEvent.change(input, { target: { value } });
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(save.disabled).toBe(true);
+    }
+    fireEvent.change(input, { target: { value: valid } });
+    expect(save.disabled).toBe(false);
+  };
+  check(/Yearly wage rise/, '100', '101');
+  check(/Optional contract extension/, '3', '4');
+  const unknown = within(dialog.getByText('£36,312,892').closest('li')!);
+  expect(unknown.queryByRole('button')).toBeNull();
+  expect(unknown.queryByRole('textbox')).toBeNull();
 });

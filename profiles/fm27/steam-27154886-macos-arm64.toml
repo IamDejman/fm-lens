@@ -7,6 +7,13 @@
 name = "FM27 Steam build 27154886 (27.2.0, macOS, Apple silicon)"
 edition = 27
 storefront = "steam"
+staff_knowledge_levels = true
+bonus_conditions = true
+loan_agreement = "monthly_fees"
+affiliation_terms = true
+sponsorships = 0x130
+club_loans = 0x50
+club_vision = [0xA0, 0xC8, 0x78]
 
 # The in-game date, a variable of its own.
 current_date = 0x57EDE40

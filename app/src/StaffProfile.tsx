@@ -363,7 +363,7 @@ function KnowledgeGroup({ knowledge }: { knowledge: NationKnowledge[] }) {
       <dl className="stats">
         {knowledge.map((known) => (
           <Fact key={known.nationUid} label={known.nation ?? profileText.none}>
-            {known.level}
+            <EditableValue field={`knowledge.${known.nationUid}`}>{known.level}</EditableValue>
           </Fact>
         ))}
       </dl>
