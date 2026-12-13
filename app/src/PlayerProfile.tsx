@@ -6,6 +6,7 @@ import { EditableValue, EditInput } from "./EditControls";
 import { applyEdits, keepPlaying, keepWorking, removeUnhappiness, setWorkPermit, wholePercent, workPermitNeeded } from "./editing";
 import { describeError, formatDate, formatNumber, formatMoney } from "./format";
 import { ATTRIBUTE_LABELS, ATTRIBUTE_NOTES, editText, fieldLabel, positionLabel, profileText, type AttributeKey } from "./labels";
+import { LoanFacts } from "./LoanFacts";
 import { MedicalGroups, percentText } from "./MedicalGroup";
 import { PlayerActions } from "./PlayerActions";
 import { PromisesGroup } from "./PromisesGroup";
@@ -357,7 +358,7 @@ function CareerTab({ details }: { details: PlayerDetails }) {
   );
 }
 
-/** What the game has him aim for, in its order, each under what it is. Not there for a player with no plans. */
+/** Stored targets in game order. FM may omit these from its current short-term and long-term plans. */
 function PlansGroup({ plans }: { plans: CareerPlan[] }) {
   if (plans.length === 0) {
     return null;
@@ -481,6 +482,7 @@ function LoanGroup({ loan }: { loan: LoanTerms }) {
           <EditableValue field="loan.ends">{date(loan.ends)}</EditableValue>
         </Fact>
         {loan.futureFee !== null && <Fact label={profileText.loanFutureFee}>{formatMoney(loan.futureFee)}</Fact>}
+        {loan.agreement && <LoanFacts agreement={loan.agreement} />}
       </dl>
     </section>
   );

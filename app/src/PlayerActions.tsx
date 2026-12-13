@@ -17,7 +17,7 @@ import { EditorContext } from "./useProfileEditing";
 export function PlayerActions({ details }: { details: PlayerDetails }) {
   const { editable, gameActions } = useContext(EditorContext);
   const { uid, name, club, clubUid } = details;
-  // A move FM agreed for him on a later day: its dialog shows the first one, and cancels all of them, as FM's editor.
+  // A move FM agreed for him on a later day: the dialog refreshes the full list before confirmation.
   const agreed = details.futureTransfers[0];
   // A player-coach works as staff too, so he is not moved or released.
   const playerCoach = details.contract?.playerCoach === true;

@@ -134,7 +134,7 @@ enum Command {
         /// How many to print.
         #[arg(long, default_value_t = 15)]
         limit: usize,
-        /// Also print each one's running season: its stages and their substitutions.
+        /// Also print loaded rules and the running season stages and their substitutions.
         #[arg(long)]
         season: bool,
     },
@@ -160,6 +160,9 @@ enum Command {
     Club {
         /// The club's unique ID.
         uid: u32,
+        /// List senior teams sharing the ground and check which linked clubs also list this club.
+        #[arg(long)]
+        sharing: bool,
     },
     /// Show everything FM Lens reads for the member of staff with this id.
     StaffMember {
@@ -357,6 +360,9 @@ enum Command {
     Registered {
         /// The club's UID.
         club: u32,
+        /// Compare stored registration values by player, including zero. These are not eligibility decisions.
+        #[arg(long)]
+        values: bool,
     },
     /// Count how clubs are owned: each ownership code, how many clubs hold it and the best known of them.
     Owners,
@@ -441,6 +447,9 @@ enum Command {
     Teams {
         /// The club's UID.
         club: u32,
+        /// Follow selected player UIDs across squads, including players who have left this club.
+        #[arg(long, value_delimiter = ',')]
+        track: Vec<u32>,
     },
     /// Make a player the captain or vice-captain of his team in the running game.
     Captain {
@@ -710,6 +719,12 @@ enum Command {
     Clauses {
         /// A player's UID.
         uid: Option<u32>,
+        /// Compare competition bonuses for players at this club UID.
+        #[arg(long, conflicts_with = "uid")]
+        club: Option<u32>,
+        /// Compare bonuses for one competition table index (different from its UID).
+        #[arg(long, conflicts_with = "uid")]
+        competition_index: Option<u32>,
     },
     /// Give one of a player's contract clauses another amount or condition.
     ClauseSet {
@@ -918,7 +933,7 @@ fn run(cli: Cli) -> Result<()> {
         Command::Staff { text, limit } => staff(&connect(process, ArraySource::ProfileFirst)?, text.as_deref(), limit),
         Command::StaffMember { uid } => staff_member(&connect(process, ArraySource::ProfileFirst)?, uid),
         Command::Clubs { text, limit } => clubs(&connect(process, ArraySource::ProfileFirst)?, text.as_deref(), limit),
-        Command::Club { uid } => club(&connect(process, ArraySource::ProfileFirst)?, uid),
+        Command::Club { uid, sharing } => club(&connect(process, ArraySource::ProfileFirst)?, uid, sharing),
         Command::Nation { uid } => nation(&connect(process, ArraySource::ProfileFirst)?, uid),
         Command::Cohesion { uid } => cohesion(&connect(process, ArraySource::ProfileFirst)?, uid),
         Command::Tactics { uid, team } => tactics(&connect(process, ArraySource::ProfileFirst)?, uid, team),
@@ -1012,7 +1027,7 @@ fn run(cli: Cli) -> Result<()> {
             }
             Ok(())
         }
-        Command::Registered { club } => registered(&connect(process, ArraySource::ProfileFirst)?, club),
+        Command::Registered { club, values } => registered(&connect(process, ArraySource::ProfileFirst)?, club, values),
         Command::Owners => owners(&connect(process, ArraySource::ProfileFirst)?),
         Command::Tendencies { value } => tendencies(&connect(process, ArraySource::ProfileFirst)?, value),
         Command::Ties { uid } => {
@@ -1050,7 +1065,7 @@ fn run(cli: Cli) -> Result<()> {
         Command::Swap { uid, other, restore } => {
             swap_players(&connect(process, ArraySource::ProfileFirst)?, uid, other, restore)
         }
-        Command::Teams { club } => teams(&connect(process, ArraySource::ProfileFirst)?, club),
+        Command::Teams { club, track } => teams(&connect(process, ArraySource::ProfileFirst)?, club, &track),
         Command::Captain { club, uid, vice, team, restore, hold } => {
             let role = if vice { CaptainRole::ViceCaptain } else { CaptainRole::Captain };
             let session = connect(process, ArraySource::ProfileFirst)?;
@@ -1128,7 +1143,9 @@ fn run(cli: Cli) -> Result<()> {
             let holds = holds.map(|bytes| parse_bytes(&bytes)).transpose()?;
             instances(&process, &modules, &class, max, holds.as_deref(), parse_hex(&span)?)
         }
-        Command::Clauses { uid } => clauses(&connect(process, ArraySource::ProfileFirst)?, uid),
+        Command::Clauses { uid, club, competition_index } => {
+            clauses(&connect(process, ArraySource::ProfileFirst)?, uid, club, competition_index)
+        }
         Command::ClauseSet { uid, index, amount, condition, restore } => {
             let session = connect(process, ArraySource::ProfileFirst)?;
             clause_change(&session, uid, ClauseAction::Set { index, amount, condition }, restore)
@@ -2184,7 +2201,26 @@ struct KindSeen {
     who: Vec<(u16, String, u32)>,
 }
 
-fn clauses(session: &Session, uid: Option<u32>) -> Result<()> {
+/// Keep the two unverified words separate from the competition index and the amount.
+#[derive(Debug, PartialEq, Eq)]
+struct BonusSample {
+    words: (u32, u32),
+    index: u32,
+    amount: Option<u32>,
+}
+
+fn bonus_sample(bytes: &[u8]) -> Option<BonusSample> {
+    let entry: &[u8; 32] = bytes.try_into().ok()?;
+    let word = |at: usize| u32::from_le_bytes(entry[at..at + 4].try_into().expect("four bytes"));
+    let amount = word(24);
+    Some(BonusSample { words: (word(8), word(16)), index: word(20), amount: (amount != u32::MAX).then_some(amount) })
+}
+
+fn bonus_amount(value: Option<u32>) -> String {
+    value.map_or_else(|| "unset".to_owned(), |v| format!("£{v}"))
+}
+
+fn clauses(session: &Session, uid: Option<u32>, club: Option<u32>, competition_index: Option<u32>) -> Result<()> {
     let process = &session.process;
     let (pl, c) = (&session.layout.player, &session.layout.contract);
     let players = session.players()?;
@@ -2217,9 +2253,37 @@ fn clauses(session: &Session, uid: Option<u32>) -> Result<()> {
         }
         return Ok(());
     }
+    if club.is_some() || competition_index.is_some() {
+        let names: BTreeMap<_, _> = session.competitions()?.into_iter().map(|c| (c.index, c.name)).collect();
+        let mut rows = Vec::new();
+        for player in &players {
+            if club.is_some() && player.club_uid != club {
+                continue;
+            }
+            let Some(contract) = contract_of(player) else { continue };
+            for entry in list_entries(process, contract + c.competition_bonuses, 32) {
+                let Some(sample) = bonus_sample(&entry) else { continue };
+                if competition_index.is_none_or(|index| sample.index == index) {
+                    rows.push((sample.index, sample.words, player.uid, &player.name, sample.amount));
+                }
+            }
+        }
+        rows.sort_unstable();
+        println!("{} matching competition bonus entries", rows.len());
+        for (index, (word, other), uid, name, amount) in rows {
+            let competition = names.get(&index).map_or("unknown competition", String::as_str);
+            println!(
+                "  #{index} {competition}  +8 {word:#010x} +16 {other:#010x}  {name} ({uid})  {}",
+                bonus_amount(amount)
+            );
+        }
+        return Ok(());
+    }
     // Every kind: how many contracts, the amounts, and the best players who have one.
     let mut kinds: BTreeMap<u16, KindSeen> = BTreeMap::new();
     let (mut bonuses, mut contracts, mut roomy) = (0, 0, 0);
+    // Keep an example for comparison with FM. Compare both words, without assuming either is the trigger.
+    let mut bonus_words = BTreeMap::<(u32, u32), (usize, u32, u32, Option<u32>)>::new();
     // Award bonuses: contracts with a list, their entries, and those whose pointer leads to a known award's UID.
     let award_uids: HashSet<u32> = session.awards().map(|all| all.iter().map(|a| a.uid).collect()).unwrap_or_default();
     let (mut award_lists, mut award_entries, mut award_known) = (0, 0, 0);
@@ -2246,7 +2310,13 @@ fn clauses(session: &Session, uid: Option<u32>) -> Result<()> {
             seen.high = seen.high.max(amount);
             seen.who.push((player.current_ability, player.name.clone(), amount));
         }
-        bonuses += usize::from(!list_entries(process, contract + c.competition_bonuses, 32).is_empty());
+        let competition = list_entries(process, contract + c.competition_bonuses, 32);
+        bonuses += usize::from(!competition.is_empty());
+        for entry in competition {
+            let Some(bonus) = bonus_sample(&entry) else { continue };
+            let sample = bonus_words.entry(bonus.words).or_insert((0, player.uid, bonus.index, bonus.amount));
+            sample.0 += 1;
+        }
         let awards = award_bonus_entries(session, contract);
         if !awards.is_empty() {
             award_lists += 1;
@@ -2263,6 +2333,12 @@ fn clauses(session: &Session, uid: Option<u32>) -> Result<()> {
         println!("  kind {kind:>3} ({kind:#04x}): {count:>6} contracts, {low}..{high}; {}", best.join(", "));
     }
     println!("{bonuses} contracts have competition bonuses");
+    for ((word, other), (count, uid, place, amount)) in bonus_words {
+        println!(
+            "  bonus +8 {word:#010x} +16 {other:#010x}: {count} entries, example player {uid}, competition #{place}, {}",
+            bonus_amount(amount)
+        );
+    }
     println!(
         "{award_lists} contracts have award bonuses: {award_entries} entries, {award_known} point at a known award; {}",
         award_who.join(", ")
@@ -2774,6 +2850,9 @@ fn player(session: &Session, uid: u32) -> Result<()> {
         if let Some(fee) = loan.future_fee {
             println!("                 future fee £{fee}");
         }
+        if let Some(agreement) = &loan.agreement {
+            println!("  loan terms     {agreement:?}");
+        }
     }
     match d.registered {
         Some(registered) => println!("  registered     {}", if registered { "yes" } else { "no" }),
@@ -2845,8 +2924,6 @@ fn staff(session: &Session, text: Option<&str>, limit: usize) -> Result<()> {
     Ok(())
 }
 
-/// The players of the club `club` registered to play in their team's league, to set against FM's Squad Registration
-/// page; and how many players in the game have career plans, plain and shifted, as a check of that layout.
 fn owners(session: &Session) -> Result<()> {
     let (c, i) = (&session.layout.club, &session.layout.club_info);
     let offset = i.ownership.context("this build's layout does not place a club's ownership")?;
@@ -2864,8 +2941,26 @@ fn owners(session: &Session) -> Result<()> {
     Ok(())
 }
 
-fn registered(session: &Session, club: u32) -> Result<()> {
+fn registered(session: &Session, club: u32, values: bool) -> Result<()> {
     let players = session.players()?;
+    if values {
+        let mut totals = BTreeMap::<u8, usize>::new();
+        for player in players.iter().filter(|player| player.club_uid == Some(club)) {
+            let uid = player.uid;
+            let name = &player.name;
+            match session.registration_values(player)? {
+                Some(codes) => {
+                    for code in &codes {
+                        *totals.entry(*code).or_default() += 1;
+                    }
+                    println!("{uid} {name} {codes:?}");
+                }
+                None => println!("{uid} {name} unavailable"),
+            }
+        }
+        println!("club {club} current-team registration values (players per value) {totals:?}");
+        return Ok(());
+    }
     let (mut yes, mut no, mut unknown) = (Vec::new(), 0, 0);
     for player in players.iter().filter(|player| player.club_uid == Some(club)) {
         match session.league_registration(player) {
@@ -3010,6 +3105,9 @@ fn staff_member(session: &Session, uid: u32) -> Result<()> {
     let d = session.staff_details(member)?.context("the staff member's data changed while reading; try again")?;
     let s = &d.summary;
     println!("{} (id {}){}", s.name, s.uid, if s.is_human { ", the human manager" } else { "" });
+    if let Some([with, without]) = d.formations {
+        println!("  formation IDs  in possession {with}, out of possession {without}");
+    }
     let languages: Vec<String> = d
         .languages
         .iter()
@@ -4026,12 +4124,47 @@ fn swap_players(session: &Session, uid: u32, other: u32, restore: bool) -> Resul
     Ok(())
 }
 
-fn teams(session: &Session, uid: u32) -> Result<()> {
+fn teams(session: &Session, uid: u32, track: &[u32]) -> Result<()> {
     let players = PlayerIndex::new(session.players()?);
     let clubs = ClubIndex::new(session.clubs()?);
     let club = clubs.get(uid).with_context(|| format!("no club with UID {uid}"))?;
     let name = |uid: Option<u32>| uid.and_then(|uid| players.get(uid)).map_or("-", |p| p.name.as_str());
-    for team in session.club_teams(club, &players)? {
+    let squads = session.club_teams(club, &players)?;
+    if !track.is_empty() {
+        // Use the full player index after a decision. A missing squad row alone never proves a release.
+        let date = session.game_date();
+        println!("{}  club {} ({})", iso_date(date), club.name, uid);
+        for &id in track {
+            let kinds: Vec<_> =
+                squads.iter().filter(|team| team.players.iter().any(|m| m.uid == id)).map(|team| team.kind).collect();
+            let Some(player) = players.get(id) else {
+                println!("{id}  teams {kinds:?}  player not found");
+                continue;
+            };
+            let details = session.player_details(player)?.context("player changed during the check")?;
+            let contract = details.contract.map_or_else(
+                || "contract not read".to_string(),
+                |c| {
+                    format!(
+                        "signed {}  joined {}  expires {}  wage £{}/wk",
+                        iso_date(c.signed),
+                        iso_date(c.joined),
+                        iso_date(c.expires),
+                        c.wage
+                    )
+                },
+            );
+            println!(
+                "{id}  {}  born {}  teams {kinds:?}  current club {}  {contract}",
+                player.name,
+                iso_date(player.date_of_birth),
+                player.club_uid.map_or_else(|| "-".to_string(), |id| id.to_string())
+            );
+        }
+        anyhow::ensure!(session.game_date() == date, "game date changed during the check; discard this report");
+        return Ok(());
+    }
+    for team in squads {
         println!(
             "{} team {} (kind {}, {}): captain {}, vice-captain {}, {} players",
             club.name,
@@ -4244,6 +4377,11 @@ fn competitions(session: &Session, name: Option<String>, limit: usize, season: b
             if c.women { "  women" } else { "" }
         );
         if season {
+            match session.competition_rules(c) {
+                Ok(Some(rules)) => println!("      profile rules {}", serde_json::to_string(&rules)?),
+                Ok(None) => println!("      profile rules unavailable"),
+                Err(error) => println!("      profile rules unreadable: {error}"),
+            }
             match session.season_stages(c)? {
                 None => println!("      season not read"),
                 Some(stages) if stages.is_empty() => println!("      no stages"),
@@ -4382,7 +4520,7 @@ fn print_national_teams(label: &str, teams: &[fmlens_core::NationalTeam]) {
     }
 }
 
-fn club(session: &Session, uid: u32) -> Result<()> {
+fn club(session: &Session, uid: u32, sharing: bool) -> Result<()> {
     let index = ClubIndex::new(session.clubs()?);
     let summary = index.get(uid).with_context(|| format!("no club with UID {uid}"))?;
     let d = session.club_details(summary)?.context("the club's data changed while reading; try again")?;
@@ -4417,6 +4555,33 @@ fn club(session: &Session, uid: u32) -> Result<()> {
             f.balance, f.transfer_budget, f.wage_budget, f.total_wage_budget, f.ticket_price
         ),
         None => println!("  finances       not kept for this club"),
+    }
+    for target in d.vision.iter().flatten() {
+        println!("  board target   kind {:#x} value {} since {}", target.kind, target.value, target.start);
+    }
+    if let Some(loans) = &d.loans {
+        for loan in loans {
+            let payment = loan.monthly.map(|v| format!(" £{v}/month")).unwrap_or_default();
+            println!(
+                "  loan           type {} £{} original{} from {} until {}",
+                loan.kind,
+                loan.principal,
+                payment,
+                iso_date(Some(loan.start)),
+                iso_date(Some(loan.expires))
+            );
+        }
+    }
+    if let Some(deals) = &d.sponsorships {
+        for deal in deals {
+            println!(
+                "  sponsorship    type {} £{}/season £{} total until {}",
+                deal.kind,
+                deal.annual,
+                deal.total,
+                iso_date(deal.expires)
+            );
+        }
     }
     for (label, pick) in
         [("income", (|i| i.this_season) as fn(&fmlens_core::Income) -> i32), ("last season", |i| i.last_season)]
@@ -4454,7 +4619,44 @@ fn club(session: &Session, uid: u32) -> Result<()> {
         if named.is_empty() { "-".to_owned() } else { named.join(", ") }
     };
     println!("  rivals         {}", ties(&d.rivals));
-    println!("  links          {}", ties(&d.links));
+    for link in &d.links {
+        let fee = link.annual_fee.map_or_else(|| "-".to_owned(), |fee| format!("£{fee}"));
+        println!(
+            "  affiliate      {} ({}) annual fee {fee}, start {}",
+            link.name.as_deref().unwrap_or("?"),
+            link.uid,
+            iso_date(link.start)
+        );
+    }
+    if sharing {
+        // Use the grouped ground record, never the name or the synthetic stadium row id.
+        let grounds = fmlens_core::read_stadiums(&session.process, &session.layout, index.iter(), Vec::new());
+        if let Some(ground) = grounds.iter().find(|g| g.clubs.iter().any(|team| team.uid == uid)) {
+            let named = |team: &fmlens_core::StadiumClub| format!("{} ({})", team.name, team.uid);
+            println!("  ground owner   {}", ground.owner.as_ref().map_or_else(|| "unknown".into(), named));
+            let others: Vec<_> = ground.clubs.iter().filter(|team| team.uid != uid).map(named).collect();
+            println!("  shared with    {}", if others.is_empty() { "none found".into() } else { others.join(", ") });
+        } else {
+            println!("  ground         unavailable");
+        }
+        let layout = &session.layout.club;
+        if layout.links.is_none() || layout.link_club.is_none() {
+            println!("  link checks    unavailable");
+        } else {
+            for link in session.club_links(summary)? {
+                let reverse = index
+                    .get(link.uid)
+                    .filter(|other| link.name.as_ref() == Some(&other.name))
+                    .and_then(|other| session.club_links(other).ok());
+                let status = match reverse {
+                    Some(list) if list.iter().any(|t| t.uid == uid && t.name.as_ref() == Some(&c.name)) => "listed",
+                    Some(_) => "not seen",
+                    None => "unavailable",
+                };
+                println!("  reverse link   {} ({}): {status}", link.name.as_deref().unwrap_or("?"), link.uid);
+            }
+        }
+    }
     Ok(())
 }
 
@@ -5323,6 +5525,17 @@ fn write_json(path: &Path, value: &impl Serialize) -> Result<()> {
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn comparison_keeps_both_words_and_distinguishes_zero_from_unset() {
+        let mut entry = [0xff; 32];
+        entry[16..20].copy_from_slice(&3u32.to_le_bytes());
+        entry[20..24].copy_from_slice(&8u32.to_le_bytes());
+        assert_eq!(bonus_sample(&entry), Some(BonusSample { words: (u32::MAX, 3), index: 8, amount: None }));
+        entry[24..28].fill(0);
+        assert_eq!(bonus_sample(&entry).unwrap().amount, Some(0));
+        assert_eq!(bonus_sample(&entry[..31]), None);
+    }
 
     #[test]
     fn itanium_class_names_are_read_as_in_cpp() {

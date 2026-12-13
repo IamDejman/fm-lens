@@ -295,7 +295,7 @@ pub(crate) fn read_concerns(process: &Process, record: u64) -> Vec<Concern> {
 }
 
 /// One of a contract's clauses or bonuses: a release clause, an appearance fee, a yearly wage rise...
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Clause {
     /// Its place in the contract's list.
@@ -308,9 +308,17 @@ pub struct Clause {
     pub condition: Option<u16>,
 }
 
-/// A bonus a contract pays for a competition, from its own list beside the clauses. Read-only: what the bonus is
-/// paid for (a title, a round reached, an appearance) is held elsewhere in the entry and is not decoded, so only the
-/// competition and the amount are given.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum BonusCondition {
+    Win,
+    AvoidRelegation,
+    Promotion,
+    LeaguePhase,
+    Qualify,
+}
+
+/// Read-only contract bonus. Resolve the names and condition only after checking the build.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CompetitionBonus {
@@ -326,6 +334,43 @@ pub struct CompetitionBonus {
     /// Whether it comes from the contract's list of award bonuses, so the UID is an award's.
     #[serde(skip)]
     pub award: bool,
+    #[serde(skip)]
+    terms: Option<[u32; 4]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub condition: Option<BonusCondition>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub qualification: Option<String>,
+}
+
+impl CompetitionBonus {
+    /// A qualification entry names the league at +20 and its target competition at +4.
+    pub fn resolve_condition(
+        &mut self,
+        verified: bool,
+        competition_uid: u32,
+        lookup: impl FnOnce(u32) -> Option<String>,
+    ) {
+        self.condition = None;
+        self.qualification = None;
+        if !verified || self.award || self.competition.is_none() {
+            return;
+        }
+        self.condition = match self.terms {
+            Some([u32::MAX, 20 | u32::MAX, u32::MAX, 0]) => Some(BonusCondition::Win),
+            Some([u32::MAX, u32::MAX, u32::MAX, 6]) => Some(BonusCondition::AvoidRelegation),
+            // Championship promotion was checked on Diakité. The table index is not its UID.
+            Some([u32::MAX, u32::MAX, u32::MAX, 3]) if competition_uid == 12 => Some(BonusCondition::Promotion),
+            // Kramarić's scouted contract. Do not generalize this stage to other cups.
+            Some([u32::MAX, 0x7738_fb63, u32::MAX, 1]) if competition_uid == 31_051_584 => {
+                Some(BonusCondition::LeaguePhase)
+            }
+            Some([target, u32::MAX, u32::MAX, 10]) if target != u32::MAX && target != self.key => {
+                self.qualification = lookup(target);
+                self.qualification.as_ref().map(|_| BonusCondition::Qualify)
+            }
+            _ => None,
+        };
+    }
 }
 
 /// Bytes per competition bonus, and where in one the competition's place in the game's table and its amount are.
@@ -348,6 +393,9 @@ fn bonus_at(index: usize, entry: &[u8; BONUS_ENTRY]) -> CompetitionBonus {
         competition: None,
         amount: (amount != u32::MAX).then_some(amount),
         award: false,
+        terms: Some([u32_at(4), u32_at(8), u32_at(12), u32_at(16)]),
+        condition: None,
+        qualification: None,
     }
 }
 
@@ -411,7 +459,16 @@ pub(crate) fn read_award_bonuses(
         let uid = is_user_pointer(target).then(|| process.read_u32(target + award.uid).ok()).flatten();
         // One entry that does not point at something readable: the list is not what it is taken for.
         let Some(key) = uid else { return Vec::new() };
-        bonuses.push(CompetitionBonus { index: first + index, key, competition: None, amount, award: true });
+        bonuses.push(CompetitionBonus {
+            index: first + index,
+            key,
+            competition: None,
+            amount,
+            award: true,
+            terms: None,
+            condition: None,
+            qualification: None,
+        });
     }
     bonuses
 }
@@ -568,6 +625,59 @@ mod tests {
     use super::*;
 
     #[test]
+    fn bonus_conditions_require_verified_terms_and_resolved_names() {
+        let none = u32::MAX;
+        for (target, detail, trigger, expected) in [
+            (none, 20, 0, Some(BonusCondition::Win)),
+            (none, none, 0, Some(BonusCondition::Win)),
+            (none, none, 6, Some(BonusCondition::AvoidRelegation)),
+            (637, none, 10, Some(BonusCondition::Qualify)),
+            (none, none, 3, None),
+            (none, 20, 6, None),
+            (999, none, 10, None),
+            (7, none, 10, None),
+        ] {
+            let words = [0x076c0001, target, detail, none, trigger, 7, 416562, 65535];
+            let mut bonus = bonus_at(0, &words.map(u32::to_le_bytes).concat().try_into().unwrap());
+            bonus.competition = Some("Premier League".into());
+            let lookup = |id| (id == 637).then(|| "Champions League".to_string());
+            bonus.resolve_condition(false, 11, lookup);
+            assert_eq!(bonus.condition, None);
+            bonus.resolve_condition(true, 11, lookup);
+            assert_eq!(bonus.condition, expected);
+            assert_eq!(bonus.qualification.is_some(), expected == Some(BonusCondition::Qualify));
+        }
+    }
+
+    #[test]
+    fn promotion_requires_the_verified_league_and_no_other_terms() {
+        let none = u32::MAX;
+        for (uid, detail, expected) in [(12, none, Some(BonusCondition::Promotion)), (8, none, None), (12, 20, None)] {
+            let words = [0x076c0001, none, detail, none, 3, 8, 300000, 65535];
+            let mut bonus = bonus_at(0, &words.map(u32::to_le_bytes).concat().try_into().unwrap());
+            bonus.competition = Some("Sky Bet Championship".into());
+            bonus.resolve_condition(true, uid, |_| None);
+            assert_eq!(bonus.condition, expected);
+        }
+    }
+
+    #[test]
+    fn league_phase_requires_the_matching_competition_and_stage() {
+        let none = u32::MAX;
+        for (uid, stage, expected) in [
+            (31_051_584, 0x7738_fb63, Some(BonusCondition::LeaguePhase)),
+            (31_051_584, 20, None),
+            (2945, 0x7738_fb63, None),
+        ] {
+            let words = [0x076c0001, none, stage, none, 1, 2945, 107378, 65535];
+            let mut bonus = bonus_at(0, &words.map(u32::to_le_bytes).concat().try_into().unwrap());
+            bonus.competition = Some("UEFA Conference League".into());
+            bonus.resolve_condition(true, uid, |_| None);
+            assert_eq!(bonus.condition, expected);
+        }
+    }
+
+    #[test]
     fn competition_bonuses_give_the_competition_and_the_amount() {
         // Declan Rice's one bonus, read on macOS ARM64: the competition at 637 (0x27D) and 850,975 (0xCFC1F).
         let words: [u32; 8] = [0x076C_0001, 0xFFFF_FFFF, 0x14, 0xFFFF_FFFF, 0, 0x27D, 0x000C_FC1F, 0xFFFF];
@@ -575,7 +685,16 @@ mod tests {
         let bonus = bonus_at(1, &entry);
         assert_eq!(
             bonus,
-            CompetitionBonus { index: 1, key: 637, competition: None, amount: Some(850_975), award: false }
+            CompetitionBonus {
+                index: 1,
+                key: 637,
+                competition: None,
+                amount: Some(850_975),
+                award: false,
+                terms: Some([u32::MAX, 20, u32::MAX, 0]),
+                condition: None,
+                qualification: None
+            }
         );
         // An entry that holds no amount gives none.
         let mut none = entry;

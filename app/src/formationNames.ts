@@ -16,6 +16,7 @@ const NAMES: Readonly<Record<number, string>> = {
   63: "5-2-2-1 DM AM",
   64: "5-2-1-2 DM AM",
   65: "3-2-5 DM 2AM Wide",
+  68: "5-2-3 DM Wide", // Steam 27154886, Coaching Info on Contreras and Pizarro.
 };
 
 export const knownFormationName = (id: number): string | undefined => NAMES[id];

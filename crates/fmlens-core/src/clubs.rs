@@ -192,6 +192,12 @@ pub struct ClubDetails {
     /// What the club earned by source, in the order of [`INCOME_SOURCES`]; empty where the layout does not place it
     /// or the club has no finance record. Read-only.
     pub income: Vec<Income>,
+    /// Contract figures, separate from income received. None for unavailable or invalid lists.
+    #[serde(default)]
+    pub sponsorships: Option<Vec<Sponsorship>>,
+    /// Loan agreements, not the current outstanding balance or transfer debt.
+    pub loans: Option<Vec<ClubLoan>>,
+    pub vision: Option<Vec<crate::VisionTarget>>,
     /// The colours of its outfield kits; empty where the layout does not place them. Read-only.
     pub kits: Vec<KitPart>,
     /// The stadium the senior team plays at, when the layout knows where it is and it looks real.
@@ -199,7 +205,7 @@ pub struct ClubDetails {
     /// Its rivals, strongest first (see [`crate::Session::club_rivals`]). Read-only.
     pub rivals: Vec<Related>,
     /// The clubs it has links with (see [`crate::Session::club_links`]). Read-only.
-    pub links: Vec<Related>,
+    pub links: Vec<crate::relations::Affiliation>,
 }
 
 /// A stadium's name and capacities, as stored.
@@ -272,6 +278,10 @@ impl StadiumSummary {
 }
 
 impl Listed for StadiumSummary {
+    fn matches_uid(&self, uid: u32) -> bool {
+        self.uid == uid || self.clubs.iter().any(|club| club.uid == uid)
+    }
+
     fn uid(&self) -> u32 {
         self.uid
     }
@@ -298,6 +308,8 @@ impl Listed for StadiumSummary {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct StadiumFilter {
+    /// At least two senior clubs play at the same ground, regardless of ownership.
+    pub shared_only: bool,
     /// `Some(true)` for the stadiums a women's club plays at, `Some(false)` for those a men's club plays at.
     pub women: Option<bool>,
     pub min_capacity: Option<u32>,
@@ -306,7 +318,8 @@ pub struct StadiumFilter {
 
 impl StadiumFilter {
     pub fn matches(&self, stadium: &StadiumSummary) -> bool {
-        self.women.is_none_or(|women| stadium.clubs.iter().any(|club| club.women == women))
+        (!self.shared_only || stadium.clubs.len() > 1)
+            && self.women.is_none_or(|women| stadium.clubs.iter().any(|club| club.women == women))
             && self.min_capacity.is_none_or(|min| stadium.capacity >= min)
             && self.max_capacity.is_none_or(|max| stadium.capacity <= max)
     }
@@ -604,6 +617,141 @@ impl crate::Session {
     }
 }
 
+/// One sponsorship agreement. Both amounts are in pounds.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Sponsorship {
+    pub kind: u8,
+    pub total: i32,
+    pub annual: i32,
+    pub expires: Option<crate::FmDate>,
+}
+
+fn agreement_date(bytes: &[u8], offset: usize) -> Option<crate::FmDate> {
+    let raw = bytes.get(offset..offset + 4)?;
+    crate::FmDate::from_raw(u16::from_le_bytes([raw[0], raw[1]]), u16::from_le_bytes([raw[2], raw[3]]))
+}
+
+/// Club borrowing. Principal and scheduled monthly payment are in pounds.
+#[derive(Debug, Clone, Serialize)]
+pub struct ClubLoan {
+    pub kind: u8,
+    pub principal: i32,
+    pub monthly: Option<i32>,
+    pub start: crate::FmDate,
+    pub expires: crate::FmDate,
+}
+
+fn club_loan(bytes: &[u8]) -> Option<ClubLoan> {
+    let principal = i32::from_le_bytes(bytes.get(..4)?.try_into().ok()?);
+    let payment = i32::from_le_bytes(bytes.get(4..8)?.try_into().ok()?);
+    let expires = agreement_date(bytes, 16)?;
+    let start = agreement_date(bytes, 20)?;
+    let kind = *bytes.get(24)?;
+    // A zero payment on some loan types does not establish a repayment schedule.
+    let monthly = (payment > 0).then_some(payment);
+    (principal > 0 && payment >= 0 && start < expires).then_some(ClubLoan { kind, principal, monthly, start, expires })
+}
+
+impl crate::Session {
+    pub(crate) fn club_loans(&self, club: &ClubSummary) -> Option<Vec<ClubLoan>> {
+        let offset = self.profile.as_ref()?.club_loans?;
+        let info = self.process.read_u64(club.address.checked_add(self.layout.club.info)?).ok()?;
+        if !is_user_pointer(info) {
+            return None;
+        }
+        let header = info.checked_add(offset)?;
+        let mut seen = HashSet::new();
+        self.pointer_list(header, 64)?
+            .into_iter()
+            .map(|record| {
+                // Records are packed at a 28-byte stride. Check the enclosing aligned address
+                // without rounding down the address used for the actual read.
+                if !record.is_multiple_of(4) || !is_user_pointer(record & !7) || !seen.insert(record) {
+                    return None;
+                }
+                club_loan(&self.process.read_bytes(record, 28).ok()?)
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn loan_terms_keep_principal_distinct_from_instalments_and_ignore_date_flags() {
+    let raw = [177411740u32, 811947, 220575, 0, 0x08042299, 0x07eb229f, 257];
+    let bytes = |words: [u32; 7]| words.map(u32::to_le_bytes).concat();
+    let loan = club_loan(&bytes(raw)).unwrap();
+    assert_eq!((loan.kind, loan.principal, loan.monthly), (1, 177411740, Some(811947)));
+    assert_eq!(loan.start, crate::FmDate { year: 2027, month: 6, day: 8 });
+    assert_eq!(loan.expires, crate::FmDate { year: 2052, month: 6, day: 1 });
+    let mut deferred = raw;
+    deferred[1] = 0;
+    deferred[6] = 264;
+    assert_eq!(club_loan(&bytes(deferred)).unwrap().monthly, None);
+    assert!(club_loan(&bytes(raw)[..24]).is_none());
+    for (index, value) in [(0, 0), (0, u32::MAX), (1, u32::MAX), (4, raw[5]), (5, 0)] {
+        let mut bad = raw;
+        bad[index] = value;
+        assert!(club_loan(&bytes(bad)).is_none());
+    }
+}
+
+fn sponsorship(bytes: &[u8]) -> Option<Sponsorship> {
+    let start = agreement_date(bytes, 0)?;
+    let expires = agreement_date(bytes, 4)?;
+    let total = i32::from_le_bytes(bytes.get(8..12)?.try_into().ok()?);
+    let annual = i32::from_le_bytes(bytes.get(12..16)?.try_into().ok()?);
+    let kind = *bytes.get(20)?;
+    (start < expires && annual > 0 && annual <= total).then_some(Sponsorship {
+        kind,
+        total,
+        annual,
+        // The membership record date can disagree with FM’s sponsorship screen.
+        expires: (kind != 7).then_some(expires),
+    })
+}
+
+impl crate::Session {
+    pub(crate) fn club_sponsorships(&self, club: &ClubSummary) -> Option<Vec<Sponsorship>> {
+        let offset = self.profile.as_ref()?.sponsorships?;
+        let header = self.process.read_u64(club.address.checked_add(offset)?).ok()?;
+        if !is_user_pointer(header) {
+            return None;
+        }
+        let mut seen = HashSet::new();
+        self.pointer_list(header, 128)?
+            .into_iter()
+            .map(|record| {
+                if !is_user_pointer(record) || !seen.insert(record) {
+                    return None;
+                }
+                sponsorship(&self.process.read_bytes(record, 21).ok()?)
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn sponsorship_preserves_unknown_kinds_and_checks_dates_and_amounts() {
+    let raw = [0x07eb329d_u32, 0x07f2329d, 88597159, 12656737, 0x25150000, 0x113];
+    let bytes = |words: [u32; 6]| words.map(u32::to_le_bytes).concat();
+    let deal = sponsorship(&bytes(raw)).unwrap();
+    assert_eq!((deal.kind, deal.annual, deal.total), (19, 12656737, 88597159));
+    assert_eq!(deal.expires, Some(crate::FmDate { year: 2034, month: 6, day: 6 }));
+    let mut membership = raw;
+    membership[5] = 0x107;
+    let member = sponsorship(&bytes(membership)).unwrap();
+    assert_eq!((member.kind, member.annual, member.expires), (7, 12656737, None));
+    let mut unknown = raw;
+    unknown[5] = 0x1fe;
+    assert_eq!(sponsorship(&bytes(unknown)).unwrap().kind, 254);
+    assert!(sponsorship(&bytes(raw)[..20]).is_none());
+    for (index, value) in [(0, 0), (1, raw[0]), (2, 1), (3, 0), (3, u32::MAX)] {
+        let mut bad = raw;
+        bad[index] = value;
+        assert!(sponsorship(&bytes(bad)).is_none());
+    }
+}
+
 /// One source of a club's income, in pounds.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -654,6 +802,9 @@ pub fn read_club_details(
         ownership: None,
         finances: None,
         income: Vec::new(),
+        sponsorships: None,
+        loans: None,
+        vision: None,
         kits: layout.club_kits.as_ref().map_or_else(Vec::new, |k| read_kits(process, k, club.address)),
         stadium: None,
         rivals: Vec::new(),
@@ -903,5 +1054,17 @@ mod tests {
         assert!(StadiumFilter { women: Some(true), ..StadiumFilter::default() }.matches(shared));
         assert!(StadiumFilter { women: Some(false), ..StadiumFilter::default() }.matches(shared));
         assert!(!StadiumFilter { women: Some(true), ..StadiumFilter::default() }.matches(&rows[1]));
+        let filter = StadiumFilter { shared_only: true, women: Some(true), ..Default::default() };
+        assert!(filter.matches(shared));
+        let shared_only = StadiumFilter { shared_only: true, ..Default::default() };
+        assert!(!shared_only.matches(&rows[1]));
+        let index = SearchIndex::new(rows);
+        for id in ["10", "20", "30"] {
+            let hits = index.search(id);
+            assert_eq!(hits.len(), 1);
+            assert_eq!(hits[0].uid, 20);
+        }
+        assert!(index.get(30).is_none());
+        assert!(index.search("3").is_empty());
     }
 }

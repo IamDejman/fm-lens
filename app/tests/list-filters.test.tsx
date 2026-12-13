@@ -268,3 +268,16 @@ test('the profile of a player and of a member of staff says what they are best f
   await openFirst();
   expect(await screen.findByRole('heading', { name: 'Best for' })).toBeTruthy();
 });
+
+test('the club profile reads the senior tenants only on request, including from the second club', async () => {
+  render(<ClubBrowser version={0} game={0} active reveal={null} />);
+  const row = await screen.findByRole('row', { name: /Northbridge FC.*Women/ });
+  await userEvent.click(row);
+  const summary = await screen.findByText('Clubs playing here');
+  expect(lastArgs('stadium_clubs')).toBeUndefined();
+  await userEvent.click(summary);
+  const tenants = within(summary.closest('details')!);
+  expect(await tenants.findAllByRole('listitem')).toHaveLength(2);
+  expect(tenants.getByText('Women')).toBeTruthy();
+  expect(lastArgs('stadium_clubs')).toEqual({ uid: 2_000_100_000 });
+});

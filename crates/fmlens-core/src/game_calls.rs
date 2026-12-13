@@ -213,6 +213,19 @@ pub struct AgreedSigning {
     pub offer: u32,
 }
 
+impl AgreedSigning {
+    fn is_only_transfer(&self, player: u32, transfers: &[FutureTransfer]) -> bool {
+        matches!(transfers, [only] if self.matches(player, only))
+    }
+
+    pub fn matches(&self, player: u32, transfer: &FutureTransfer) -> bool {
+        self.player == player
+            && self.offer == transfer.offer
+            && Some(self.club) == transfer.club_uid
+            && Some(self.joins) == transfer.joins
+    }
+}
+
 /// A transfer the game agreed for a player on a later day, as his profile shows it: he joins `club` on `joins`.
 /// `offer` is the id of the game's offer, which waits for that day.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -229,6 +242,13 @@ struct PendingTransfer {
     offer: u64,
     cancel: Option<(u64, u64)>,
     shown: FutureTransfer,
+}
+
+fn matches_preview(pending: &[PendingTransfer], expected: &[FutureTransfer]) -> bool {
+    let mut offers = std::collections::HashSet::new();
+    !pending.is_empty()
+        && pending.iter().map(|p| &p.shown).eq(expected)
+        && pending.iter().all(|p| offers.insert(p.shown.offer))
 }
 
 /// The key of a signing's date in its terms map: 'TrDt'.
@@ -1001,6 +1021,9 @@ impl Session {
                 max,
             });
         }
+        if !self.future_transfers(player)?.is_empty() {
+            return Err(MoveError::TransferPending);
+        }
         let before = self.dated_offers(manager, f)?;
         let signed = self.run_signing(object, player.shift, senior, Some(joins), None)?;
         // One new dated record, for an offer that names him and waits for its day; and he has not joined yet.
@@ -1008,30 +1031,35 @@ impl Session {
         let [offer] = added[..] else {
             return Err(MoveError::CallDeclined);
         };
-        let names_him = match self.pending_offer(manager, f, offer)? {
-            Some(found) => {
-                self.process.read_u64(found + f.offer_person)? == self.identity_block(object, player.shift)?
-            }
-            None => false,
-        };
+        let agreed = AgreedSigning { player: player.uid, club: club.uid, joins, offer };
         let p = &self.layout.player;
-        if !signed || !names_him || is_user_pointer(self.process.read_u64(object + p.at(p.team, player.shift))?) {
+        if !signed || is_user_pointer(self.process.read_u64(object + p.at(p.team, player.shift))?) {
             return Err(MoveError::CallDeclined);
         }
-        Ok(AgreedSigning { player: player.uid, club: club.uid, joins, offer })
+        // The game chooses the terms. Only record an undoable signing if the actual destination and date agree.
+        let transfers = self.future_transfers(player)?;
+        if !agreed.is_only_transfer(player.uid, &transfers) {
+            return Err(MoveError::CallDeclined);
+        }
+        Ok(agreed)
     }
 
     /// Has the game cancel the signing of `player` it agreed for a later day, the pending transfer `offer`, as its own
     /// editor cancels a future transfer: it cancels the offer, then drops its dated record. Read back to tell.
-    pub fn cancel_signing(&self, player: &PlayerSummary, offer: u32) -> Result<(), MoveError> {
+    pub fn cancel_signing(&self, player: &PlayerSummary, agreed: AgreedSigning) -> Result<(), MoveError> {
         let f = self.layout.future_transfer.as_ref().ok_or(MoveError::CallUnavailable)?;
         let manager = self.transfer_manager()?;
-        let identity = self.identity_block(self.person_object(player)?, player.shift)?;
-        let found = self.pending_offer(manager, f, offer)?.ok_or(MoveError::NotPending)?;
-        if !self.names(self.process.read_u64(found + f.offer_person)?, identity, f)? {
+        // FM drops the player's first dated record. Never undo one signing across another pending deal.
+        let (identity, pending) = self.cancellable_transfers(player)?;
+        let [only] = pending.as_slice() else {
+            return Err(MoveError::TransferPending);
+        };
+        let found = only.offer;
+        let offer = agreed.offer;
+        if !agreed.matches(player.uid, &only.shown) {
             return Err(MoveError::NotPending);
         }
-        let target = self.cancel_target(f, found)?.ok_or(MoveError::CallDeclined)?;
+        let target = only.cancel.ok_or(MoveError::CallDeclined)?;
         self.run_cancel(manager, f, found, target, identity)?;
         if self.dated_offers(manager, f)?.contains(&offer) || self.pending_offer(manager, f, offer)?.is_some() {
             return Err(MoveError::CallDeclined);
@@ -1058,10 +1086,18 @@ impl Session {
     /// cancels the offer, then drops a dated record of his. It drops the first record it finds of his, not the
     /// offer's, so all of them go together. Read back to tell: none of the offers waits for its day, and no record of
     /// them is left. Says what was cancelled.
-    pub fn cancel_future_transfers(&self, player: &PlayerSummary) -> Result<Vec<FutureTransfer>, MoveError> {
+    pub fn cancel_future_transfers(
+        &self,
+        player: &PlayerSummary,
+        expected: &[FutureTransfer],
+    ) -> Result<Vec<FutureTransfer>, MoveError> {
         let f = self.layout.future_transfer.as_ref().ok_or(MoveError::CallUnavailable)?;
         let manager = self.transfer_manager()?;
         let (identity, pending) = self.cancellable_transfers(player)?;
+        // Cancelling one offer can drop another dated record. Validate the entire batch before the first call.
+        if !matches_preview(&pending, expected) {
+            return Err(MoveError::Changed { address: player.address });
+        }
         for transfer in &pending {
             let target = transfer.cancel.ok_or(MoveError::CallDeclined)?;
             self.run_cancel(manager, f, transfer.offer, target, identity)?;
@@ -1096,7 +1132,7 @@ impl Session {
         let manager = self.transfer_manager()?;
         let identity = self.identity_block(self.person_object(player)?, player.shift)?;
         let (process, layout) = (&self.process, &self.layout);
-        let Some(records) = PointerList::read_up_to(process, manager + f.dated, LONGEST_OFFERS)? else {
+        let Some(records) = self.transfer_list(manager + f.dated)? else {
             return Ok((identity, Vec::new()));
         };
         let mut pending = Vec::new();
@@ -1105,9 +1141,12 @@ impl Session {
                 continue;
             }
             let id = process.read_u32(record + f.record_offer)?;
-            let Some(offer) = self.pending_offer(manager, f, id)? else {
-                continue;
-            };
+            // FM drops the first dated record for this player. Skipping an orphan here could remove
+            // that record while cancelling a different deal. Check both person references, including stubs.
+            let offer = self.pending_offer(manager, f, id)?.ok_or(MoveError::Changed { address: record })?;
+            if !self.names(process.read_u64(offer + f.offer_person)?, identity, f)? {
+                return Err(MoveError::Changed { address: offer });
+            }
             let joining = process.read_u64(offer + f.offer_to_team)?;
             let raw = process.read_u32(record + f.record_date)?;
             pending.push(PendingTransfer {
@@ -1530,9 +1569,18 @@ impl Session {
         self.singleton(self.profile.as_ref().and_then(|p| p.transfer_manager), class)
     }
 
+    /// A malformed list must not count as evidence that a player is clear to sign or an offer is gone.
+    fn transfer_list(&self, header: u64) -> Result<Option<PointerList>, MoveError> {
+        let list = PointerList::read_up_to(&self.process, header, LONGEST_OFFERS)?;
+        if list.is_none() && self.process.read_bytes(header, 24)?.iter().any(|&byte| byte != 0) {
+            return Err(MoveError::Changed { address: header });
+        }
+        Ok(list)
+    }
+
     /// The ids of the offers the transfer manager `manager` has dated records of: the transfers agreed for a later day.
     fn dated_offers(&self, manager: u64, f: &FutureTransferLayout) -> Result<Vec<u32>, MoveError> {
-        let Some(records) = PointerList::read_up_to(&self.process, manager + f.dated, LONGEST_OFFERS)? else {
+        let Some(records) = self.transfer_list(manager + f.dated)? else {
             return Ok(Vec::new());
         };
         let mut ids = Vec::new();
@@ -1546,7 +1594,7 @@ impl Session {
 
     /// The offer `id` of the transfer manager `manager`, while it waits for its day.
     fn pending_offer(&self, manager: u64, f: &FutureTransferLayout, id: u32) -> Result<Option<u64>, MoveError> {
-        let Some(offers) = PointerList::read_up_to(&self.process, manager + f.offers, LONGEST_OFFERS)? else {
+        let Some(offers) = self.transfer_list(manager + f.offers)? else {
             return Ok(None);
         };
         for offer in offers.elements(&self.process)? {
@@ -1775,6 +1823,43 @@ fn listed(caps: Option<&fmlens_mem::bridge::Capabilities>, uuid: [u8; 16], funct
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn signing_readback_requires_one_matching_deal() {
+        let joins = FmDate { year: 2028, month: 7, day: 1 };
+        let agreed = AgreedSigning { player: 7, club: 5, joins, offer: 12 };
+        let row = FutureTransfer { offer: 12, club_uid: Some(5), club: None, joins: Some(joins) };
+        assert!(agreed.is_only_transfer(7, std::slice::from_ref(&row)));
+        assert!(!agreed.is_only_transfer(8, std::slice::from_ref(&row)));
+        assert!(!agreed.is_only_transfer(7, &[]));
+        for other in [
+            FutureTransfer { offer: 13, ..row.clone() },
+            FutureTransfer { club_uid: Some(6), ..row.clone() },
+            FutureTransfer { joins: Some(joins.plus_days(1)), ..row.clone() },
+            FutureTransfer { joins: None, ..row.clone() },
+        ] {
+            assert!(!agreed.is_only_transfer(7, std::slice::from_ref(&other)));
+            assert!(!agreed.is_only_transfer(7, &[row.clone(), other]));
+        }
+    }
+
+    #[test]
+    fn cancellation_requires_the_whole_reviewed_batch() {
+        let row = FutureTransfer {
+            offer: 12,
+            club_uid: Some(5),
+            club: None,
+            joins: Some(FmDate { year: 2028, month: 7, day: 1 }),
+        };
+        let other = FutureTransfer { offer: 13, ..row.clone() };
+        let pending = |shown: &FutureTransfer| PendingTransfer { offer: 0, cancel: None, shown: shown.clone() };
+        let expected = [row.clone(), other.clone()];
+        assert!(matches_preview(&[pending(&row), pending(&other)], &expected));
+        assert!(!matches_preview(&[pending(&row)], &expected));
+        assert!(!matches_preview(&[pending(&row), pending(&other)], &expected[..1]));
+        assert!(!matches_preview(&[pending(&row), pending(&row)], &[row.clone(), row.clone()]));
+        assert!(!matches_preview(&[pending(&row), pending(&FutureTransfer { joins: None, ..other })], &expected));
+    }
 
     /// A helper that does not list the view refresh skips it: the edit stands and nothing is reported.
     #[cfg(target_os = "macos")]

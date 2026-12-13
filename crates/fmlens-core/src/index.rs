@@ -6,6 +6,10 @@ use crate::text::fold;
 /// Something the app lists: found by name or id, best first.
 pub trait Listed {
     fn uid(&self) -> u32;
+    /// Search aliases never change the row's identity or what get() resolves.
+    fn matches_uid(&self, uid: u32) -> bool {
+        self.uid() == uid
+    }
     /// Every name the item can be found by, separated by spaces.
     fn names(&self) -> String;
     fn display_name(&self) -> &str;
@@ -95,7 +99,10 @@ impl<T: Listed> SearchIndex<T> {
         }
         // The names are gone through in the order they are kept in, which is quicker than best first.
         let mut hits: Vec<usize> = (0..self.items.len())
-            .filter(|&i| uid == Some(self.items[i].uid()) || words.iter().all(|w| self.folded[i].contains(w.as_str())))
+            .filter(|&i| {
+                uid.is_some_and(|id| self.items[i].matches_uid(id))
+                    || words.iter().all(|w| self.folded[i].contains(w.as_str()))
+            })
             .collect();
         hits.sort_unstable_by_key(|&i| ranked.place[i]);
         hits.into_iter().map(|i| &self.items[i]).collect()

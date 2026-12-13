@@ -36,7 +36,7 @@ use serde::{Deserialize, Serialize};
 use crate::clubs::ClubSummary;
 use crate::edit::Entity;
 use crate::players::{Nation, PlayerSummary, nation_name};
-use crate::profile::RelationLayout;
+use crate::profile::{RegistrationLayout, RelationLayout};
 use crate::session::Session;
 use crate::staff::StaffSummary;
 use crate::text::read_fm_string;
@@ -250,6 +250,25 @@ pub struct Related {
     pub strength: Option<u8>,
 }
 
+/// An affiliate at the opposite end of a club agreement. The fee does not imply payment direction.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Affiliation {
+    pub uid: u32,
+    pub name: Option<String>,
+    pub women: bool,
+    pub annual_fee: Option<u32>,
+    pub start: Option<crate::FmDate>,
+}
+
+fn opposite_club(current: u64, first: u64, second: u64) -> Option<u64> {
+    match (current == first, current == second) {
+        (true, false) => Some(second),
+        (false, true) => Some(first),
+        _ => None,
+    }
+}
+
 /// A change to a club's rivals, worked out from the game as it is now, and what undoing it takes once written.
 #[derive(Debug, Clone)]
 pub struct RivalPlan {
@@ -361,6 +380,17 @@ struct RelationList {
     entries: Vec<Vec<u8>>,
 }
 
+fn registration_value(entry: &[u8], team: u64, r: &RelationLayout, g: &RegistrationLayout) -> Option<u8> {
+    let target = r.target as usize;
+    if entry.get(target..target.checked_add(8)?)? != team.to_le_bytes()
+        || *entry.get(r.target_kind as usize)? != g.target_kind
+        || *entry.get(r.relation as usize)? != g.relation
+    {
+        return None;
+    }
+    entry.get(r.value as usize).copied()
+}
+
 impl Session {
     /// The ties of `player`: his secondary nationalities, and the nations and clubs he was trained in.
     pub fn relations(&self, player: &PlayerSummary) -> Result<Vec<Relation>, MoveError> {
@@ -368,6 +398,23 @@ impl Session {
             return Ok(Vec::new());
         };
         Ok(list.entries.iter().enumerate().filter_map(|(index, entry)| self.tie_at(index, entry)).collect())
+    }
+
+    /// Distinct registration values for this team, for comparison with FM. A stored
+    /// value can outlive a competition and does not establish match eligibility.
+    pub fn registration_values(&self, player: &PlayerSummary) -> Result<Option<Vec<u8>>, MoveError> {
+        let Some(g) = self.layout.registration.as_ref() else { return Ok(None) };
+        let Some(list) = self.relation_list(player)? else { return Ok(None) };
+        let p = &self.layout.player;
+        let team = self.process.read_u64(player.address + p.at(p.team, player.shift))?;
+        if !is_user_pointer(team) {
+            return Ok(None);
+        }
+        let mut values: Vec<_> =
+            list.entries.iter().filter_map(|entry| registration_value(entry, team, &self.layout.relation, g)).collect();
+        values.sort_unstable();
+        values.dedup();
+        Ok(Some(values))
     }
 
     /// Whether `player` is registered to play in his team's league: the relation the game's own rule looks for, an
@@ -386,12 +433,8 @@ impl Session {
         if !is_user_pointer(team) {
             return Ok(None);
         }
-        let codes = [g.target_kind, g.relation, g.league];
         let registers = |list: &RelationList| {
-            list.entries.iter().any(|entry| {
-                entry[r.target as usize..r.target as usize + 8] == team.to_le_bytes()
-                    && [entry[r.target_kind as usize], entry[r.relation as usize], entry[r.value as usize]] == codes
-            })
+            list.entries.iter().any(|entry| registration_value(entry, team, r, g) == Some(g.league))
         };
         if registers(&list) {
             return Ok(Some(true));
@@ -549,7 +592,7 @@ impl Session {
 
     /// The clubs `club` has links with (affiliations), in the game's order. Empty where the layout does not place
     /// them.
-    pub fn club_links(&self, club: &ClubSummary) -> Result<Vec<Related>, MoveError> {
+    pub fn club_links(&self, club: &ClubSummary) -> Result<Vec<Affiliation>, MoveError> {
         let c = &self.layout.club;
         let (Some(links), Some(link_club)) = (c.links, c.link_club) else {
             return Ok(Vec::new());
@@ -574,6 +617,7 @@ impl Session {
         let bytes = self.process.read_bytes(begin, (end - begin) as usize)?;
         let mut seen = Vec::new();
         let mut ties = Vec::new();
+        let terms = self.profile.as_ref().is_some_and(|p| p.affiliation_terms);
         for word in bytes.chunks(8) {
             let link = u64::from_le_bytes(word.try_into().expect("8 bytes"));
             if !is_user_pointer(link) {
@@ -582,12 +626,31 @@ impl Session {
             let Ok(other) = self.process.read_u64(link + link_club) else {
                 continue;
             };
-            // The game also links a club with its own men's or women's side, which carries its name: not an affiliate.
-            let own_side = |tie: &Related| tie.uid == club.uid || tie.name.as_deref() == Some(club.name.as_str());
-            if let Some(tie) = self.club_tie(other).filter(|tie| !own_side(tie) && !seen.contains(&tie.uid)) {
-                seen.push(tie.uid);
-                ties.push(tie);
+            let other = if terms {
+                let Some(address) = opposite_club(club.address, self.process.read_u64(link)?, other) else { continue };
+                address
+            } else {
+                other
+            };
+            let Some(tie) = self.club_tie(other) else { continue };
+            if tie.uid == club.uid || seen.contains(&tie.uid) || (!terms && tie.name.as_ref() == Some(&club.name)) {
+                continue;
             }
+            seen.push(tie.uid);
+            let annual_fee =
+                terms.then(|| self.process.read_u32(link + 0x10).ok()).flatten().filter(|&v| v <= i32::MAX as u32);
+            let start = terms
+                .then(|| self.process.read_u32(link + 0x20).ok())
+                .flatten()
+                .and_then(|raw| crate::FmDate::from_raw(raw as u16, (raw >> 16) as u16))
+                .filter(|day| day.year > 1900);
+            ties.push(Affiliation {
+                uid: tie.uid,
+                name: tie.name,
+                women: self.process.read_bytes(other + c.women, 1)?[0] == 1,
+                annual_fee,
+                start,
+            });
         }
         Ok(ties)
     }
@@ -1117,6 +1180,32 @@ fn new_preference(r: &RelationLayout, kind: PreferenceKind, target: u64, strengt
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn registration_zero_is_a_value_only_for_the_matching_team_and_relation() {
+        let r = RelationLayout { target: 0, target_kind: 10, relation: 11, value: 12, size: 16 };
+        let g = RegistrationLayout { target_kind: 4, relation: 25, league: 8 };
+        let mut entry = [0; 16];
+        entry[..8].copy_from_slice(&123u64.to_le_bytes());
+        entry[10..12].copy_from_slice(&[4, 25]);
+        assert_eq!(registration_value(&entry, 123, &r, &g), Some(0));
+        assert_eq!(registration_value(&entry, 124, &r, &g), None);
+        assert_eq!(registration_value(&entry[..12], 123, &r, &g), None);
+        entry[12] = 8;
+        assert_eq!(registration_value(&entry, 123, &r, &g), Some(8));
+        entry[11] = 28;
+        assert_eq!(registration_value(&entry, 123, &r, &g), None);
+        entry[10..12].copy_from_slice(&[7, 25]);
+        assert_eq!(registration_value(&entry, 123, &r, &g), None);
+    }
+
+    #[test]
+    fn affiliation_is_read_from_either_end_and_requires_the_current_club() {
+        assert_eq!(opposite_club(10, 10, 20), Some(20));
+        assert_eq!(opposite_club(20, 10, 20), Some(10));
+        assert_eq!(opposite_club(30, 10, 20), None);
+        assert_eq!(opposite_club(10, 10, 10), None);
+    }
 
     #[test]
     fn a_new_preference_is_the_entry_the_game_s_editor_makes() {

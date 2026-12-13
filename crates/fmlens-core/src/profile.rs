@@ -1197,6 +1197,14 @@ impl HeapLayout {
     }
 }
 
+/// Read only the loan terms verified for a particular build.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LoanAgreementLayout {
+    MonthlyFees,
+    Extended,
+}
+
 /// Addresses that change with every build of the game plugin.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1204,6 +1212,30 @@ pub struct BuildProfile {
     pub name: String,
     pub edition: u32,
     pub storefront: Storefront,
+    /// Additional read-only loan terms.
+    #[serde(default)]
+    pub loan_agreement: Option<LoanAgreementLayout>,
+    /// Individual staff knowledge levels verified on this build.
+    #[serde(default)]
+    pub staff_knowledge_levels: bool,
+    /// Competition bonus terms checked against the contract screen.
+    #[serde(default)]
+    pub bonus_conditions: bool,
+    /// Both ends of a club affiliation, its annual fee and start date.
+    #[serde(default)]
+    pub affiliation_terms: bool,
+    /// Club-relative pointer to the sponsorship list header.
+    #[serde(default)]
+    pub sponsorships: Option<u64>,
+    /// Offset of the loan pointer list inside club info.
+    #[serde(default)]
+    pub club_loans: Option<u64>,
+    /// Senior team to management, manager details and club vision.
+    #[serde(default)]
+    pub club_vision: Option<[u64; 3]>,
+    /// Independent of reading the objectives. No build qualifies after the post-Continue reload failure.
+    #[serde(default)]
+    pub edit_future_signing_age: bool,
     pub package_version: Option<String>,
     pub plugin: PluginFingerprint,
     pub arrays: ArrayRvas,
@@ -1749,6 +1781,13 @@ mod tests {
     }
 
     #[test]
+    fn reading_board_targets_does_not_authorise_edits() {
+        let builds: Vec<BuildProfile> = BUILDS.iter().map(|text| parse(text)).collect();
+        assert_eq!(builds.iter().filter(|p| p.club_vision.is_some()).count(), 1);
+        assert!(builds.iter().all(|p| !p.edit_future_signing_age));
+    }
+
+    #[test]
     fn built_in_profiles_parse() {
         assert!(layout_for(27).is_some());
         let layout: Layout = parse(WINDOWS);
@@ -2112,6 +2151,9 @@ mod tests {
         assert_eq!(calls.add_language.take(), Some(0x196_3190));
         assert_eq!(calls.appoint_staff.take(), Some(0x2A9_5CA0));
         assert!(new.editor_stand_in.take().is_some());
+        assert_eq!(new.loan_agreement, Some(LoanAgreementLayout::Extended));
+        assert!(old.loan_agreement.is_none());
+        new.loan_agreement = old.loan_agreement;
         assert_eq!(format!("{new:?}"), format!("{old:?}"));
     }
 

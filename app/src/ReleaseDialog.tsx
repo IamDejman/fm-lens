@@ -8,7 +8,7 @@
 // has End loan, which sends him back to his own club, and one undo starts the loan again.
 //
 // So is cancelling a move FM agreed for a later day: a player with one has Cancel transfer, which has the game cancel
-// it as its own editor does. Nothing undoes that.
+// it as its own editor does. Only a signing scheduled here in this session can be agreed again.
 
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { useDialogReturn } from "./MoreMenu";
@@ -24,6 +24,7 @@ import {
 import { describeError, formatDate, formatMoney } from "./format";
 import { cancelTransferText, endLoanText, moveText, profileText, releaseText } from "./labels";
 import { ClubLine } from "./MoveDialog";
+import type { PlannedCancel } from "./types";
 import { useModal } from "./useModal";
 import { EditorContext } from "./useProfileEditing";
 
@@ -44,36 +45,30 @@ const ENDINGS = {
   release: {
     text: { ...releaseText, act: releaseText.release, busy: releaseText.releasing },
     plan: (uid: number) =>
-      planRelease(uid).then((club) =>
-        club.permanent ? `${releaseText.ready(club.name)}\n${moveText.permanent}` : releaseText.ready(club.name),
-      ),
-    make: releasePlayer,
+      planRelease(uid).then((club) => ({
+        message: club.permanent ? `${releaseText.ready(club.name)}\n${moveText.permanent}` : releaseText.ready(club.name),
+        make: () => releasePlayer(uid),
+      })),
   },
   endLoan: {
     text: { ...endLoanText, act: endLoanText.end, busy: endLoanText.ending },
     plan: (uid: number) =>
       planEndLoan(uid).then(({ from, to, futureFee }) => {
         const ready = endLoanText.ready(from.name, to.name);
-        return futureFee === undefined ? ready : `${ready}\n${endLoanText.feeDropped(formatMoney(futureFee))}`;
+        const message = futureFee === undefined ? ready : `${ready}\n${endLoanText.feeDropped(formatMoney(futureFee))}`;
+        return { message, make: () => endLoan(uid) };
       }),
-    make: endLoan,
   },
   cancelTransfer: {
     text: { ...cancelTransferText, act: cancelTransferText.confirm, busy: cancelTransferText.cancelling },
     plan: (uid: number) =>
-      planCancelFutureTransfers(uid).then((transfers) => {
-        const ready = cancelTransferText.ready(
-          transfers.map((transfer) => formatDate(transfer.joins) || profileText.none).join(", "),
-        );
-        return transfers.every((transfer) => transfer.undoable)
-          ? ready
-          : `${ready}\n${cancelTransferText.permanent}`;
+      planCancelFutureTransfers(uid).then(({ id, transfers }) => {
+        return { message: "", transfers, make: () => cancelFutureTransfers(uid, id) };
       }),
-    make: cancelFutureTransfers,
   },
 } satisfies Record<
   string,
-  { text: object; plan: (uid: number) => Promise<string>; make: (uid: number) => Promise<unknown> }
+  { text: object; plan: (uid: number) => Promise<Ready> }
 >;
 
 type Ending = keyof typeof ENDINGS;
@@ -126,7 +121,8 @@ function EndingButton({ ending, player }: { ending: Ending; player: ReleasingPla
 }
 
 /** What the game said to the plan: the line that says what it comes to, or why it cannot be made. */
-type Planned = { message: string } | { error: string };
+type Ready = { message: string; transfers?: PlannedCancel[]; make: () => Promise<unknown> };
+type Planned = Ready | { error: string };
 
 interface ReleaseDialogProps {
   ending: Ending;
@@ -137,7 +133,7 @@ interface ReleaseDialogProps {
 }
 
 function ReleaseDialog({ ending, player, onReleased, onClose }: ReleaseDialogProps) {
-  const { text, plan: askPlan, make } = ENDINGS[ending];
+  const { text, plan: askPlan } = ENDINGS[ending];
   const base = useId();
   const id = (part: string) => `${base}-${part}`;
   const dialog = useRef<HTMLDivElement>(null);
@@ -176,7 +172,7 @@ function ReleaseDialog({ ending, player, onReleased, onClose }: ReleaseDialogPro
     let cancelled = false;
     setPlanned(null);
     askPlan(player.uid).then(
-      (message) => !cancelled && setPlanned({ message }),
+      (ready) => !cancelled && setPlanned(ready),
       (e) => !cancelled && setPlanned({ error: describeError(e) }),
     );
     return () => {
@@ -184,6 +180,7 @@ function ReleaseDialog({ ending, player, onReleased, onClose }: ReleaseDialogPro
     };
   }, [askPlan, player.uid, replans]);
 
+  const transfers = planned && "message" in planned ? planned.transfers : undefined;
   const canRelease = planned !== null && "message" in planned && !releasing;
 
   const release = async () => {
@@ -194,7 +191,7 @@ function ReleaseDialog({ ending, player, onReleased, onClose }: ReleaseDialogPro
     setReleasing(true);
     setFailure(null);
     try {
-      await make(player.uid);
+      await planned.make();
       // The game has changed: the lists, the profile and the change log read it again.
       onReleased();
       onClose();
@@ -251,12 +248,24 @@ function ReleaseDialog({ ending, player, onReleased, onClose }: ReleaseDialogPro
         <div className="modal-body">
           <section className="move-section" aria-labelledby={id("from")}>
             <h3 id={id("from")}>{text.from}</h3>
-            <div className="move-club">
-              <ClubLine uid={player.clubUid} name={player.club} />
-            </div>
+            {transfers ? transfers.map((transfer) => (
+              <div key={transfer.offer}>
+                <div className="move-club">
+                  <ClubLine uid={transfer.clubUid} name={transfer.club ?? profileText.none} />
+                </div>
+                <p className="move-plan ok">
+                  {cancelTransferText.ready(formatDate(transfer.joins) || profileText.none)}
+                  {!transfer.undoable && `\n${cancelTransferText.permanent}`}
+                </p>
+              </div>
+            )) : (
+              <div className="move-club">
+                <ClubLine uid={player.clubUid} name={player.club} />
+              </div>
+            )}
           </section>
 
-          <p className={`move-plan ${plan.tone}`} role="status">
+          <p className={`move-plan ${plan.tone}`} role="status" hidden={!!transfers}>
             {plan.message}
           </p>
         </div>

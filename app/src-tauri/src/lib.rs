@@ -62,6 +62,7 @@ struct Connection {
     pending_contract_refresh: bool,
     /// The mass edit last previewed, until it is applied or replaced.
     mass: Option<PendingMass>,
+    cancellation: Option<CancelPreview>,
     /// The next id for a mass-edit preview or batch.
     next_id: u32,
     frozen: Frozen,
@@ -358,6 +359,7 @@ impl Connection {
             pending_refresh: Vec::new(),
             pending_contract_refresh: false,
             mass: None,
+            cancellation: None,
             next_id: 1,
             frozen,
             save,
@@ -1148,7 +1150,7 @@ impl Connection {
     /// the club he was to join (its UID; 0 when the game names none) to none, with that club and the day. A signing
     /// the editor agreed in this game is undone by agreeing it again; nothing undoes any other.
     fn log_cancelled_transfer(&mut self, player: u32, cancelled: FutureTransfer) -> LoggedChange {
-        let undo = retire_cancelled_signing(&mut self.log, player, cancelled.offer)
+        let undo = retire_cancelled_signing(&mut self.log, player, &cancelled)
             .map_or(Undo::Permanent, |(signed, agreed)| Undo::CancelledSigning { signed, agreed });
         let logged = LoggedChange {
             id: self.log.len() + 1,
@@ -1346,16 +1348,19 @@ impl Connection {
             return;
         }
         // A competition bonus names the competition by its place in the game's table, an award bonus by the award's UID.
+        let verified = self.session.profile.as_ref().is_some_and(|p| p.bonus_conditions);
         for bonus in bonuses.iter_mut() {
             let key = bonus.key;
-            bonus.competition = if bonus.award {
-                self.award_index().ok().and_then(|index| index.get(key)).map(|a| a.name.clone())
-            } else {
-                self.competition_index()
-                    .ok()
-                    .and_then(|index| index.iter().find(|c| c.index == key))
-                    .map(|c| c.name.clone())
-            };
+            if bonus.award {
+                bonus.competition = self.award_index().ok().and_then(|index| index.get(key)).map(|a| a.name.clone());
+                continue;
+            }
+            let Ok(index) = self.competition_index() else { continue };
+            let Some(competition) = index.iter().find(|c| c.index == key) else { continue };
+            bonus.competition = Some(competition.name.clone());
+            bonus.resolve_condition(verified, competition.uid, |target| {
+                index.iter().find(|c| c.index == target).map(|c| c.name.clone())
+            });
         }
         // An award bonus is read through a pointer: one that names no award is not shown.
         bonuses.retain(|bonus| !bonus.award || bonus.competition.is_some());
@@ -2567,14 +2572,11 @@ impl Connection {
             }
             Some(Undo::SignedLater(agreed)) => {
                 let player = self.players.get(agreed.player).ok_or_else(|| not_found(Entity::Player, agreed.player))?;
-                self.session.cancel_signing(player, agreed.offer)?;
+                self.session.cancel_signing(player, agreed)?;
             }
             Some(Undo::CancelledSigning { signed, agreed }) => {
                 let player = self.players.get(agreed.player).ok_or_else(|| not_found(Entity::Player, agreed.player))?;
                 let club = self.clubs.get(agreed.club).ok_or_else(|| not_found(Entity::Club, agreed.club))?;
-                if !self.session.future_transfers(player)?.is_empty() {
-                    return Err(MoveError::TransferPending.into());
-                }
                 let again = self.session.sign_free_agent_later(player, club, agreed.joins)?;
                 // The signing's own row undoes the new offer, as it did the one cancelled.
                 let live = |row: &&mut LoggedChange| row.id == signed && row.undone_at.is_none() && !row.earlier_game;
@@ -2991,8 +2993,12 @@ fn undone_with(log: &[LoggedChange], id: usize) -> Vec<usize> {
 /// A cancelled offer can no longer be undone through its original Sign row. Keep the history,
 /// but retire only that offer's live signing undo; other players, offers and careers are untouched.
 /// Says which row it was and what it agreed, for the cancellation to agree again when undone.
-fn retire_cancelled_signing(log: &mut [LoggedChange], player: u32, offer: u32) -> Option<(usize, AgreedSigning)> {
-    let entry = log.iter_mut().find(|entry| live_signing(entry, player, offer))?;
+fn retire_cancelled_signing(
+    log: &mut [LoggedChange],
+    player: u32,
+    transfer: &FutureTransfer,
+) -> Option<(usize, AgreedSigning)> {
+    let entry = log.iter_mut().find(|entry| live_signing(entry, player, transfer))?;
     let Some(Undo::SignedLater(agreed)) = entry.undo.replace(Undo::Permanent) else {
         return None;
     };
@@ -3001,10 +3007,10 @@ fn retire_cancelled_signing(log: &mut [LoggedChange], player: u32, offer: u32) -
 
 /// Whether `entry` is the editor's signing of `player` for a later day, the pending `offer`, made in this game and
 /// not undone: the one signing whose cancellation can be undone.
-fn live_signing(entry: &LoggedChange, player: u32, offer: u32) -> bool {
+fn live_signing(entry: &LoggedChange, player: u32, transfer: &FutureTransfer) -> bool {
     !entry.earlier_game
         && entry.undone_at.is_none()
-        && matches!(&entry.undo, Some(Undo::SignedLater(agreed)) if agreed.player == player && agreed.offer == offer)
+        && matches!(&entry.undo, Some(Undo::SignedLater(agreed)) if agreed.matches(player, transfer))
 }
 
 /// Whether undoing a change can be tried: all but a [`Undo::Permanent`] one.
@@ -4646,6 +4652,15 @@ fn player_details(state: State<'_, AppState>, uid: u32) -> Result<PlayerDetails,
     if let Some(contract) = details.contract.as_mut() {
         connection.name_competition_bonuses(&mut contract.competition_bonuses);
     }
+    if let Some(target) =
+        details.loan.as_mut().and_then(|loan| loan.agreement.as_mut()).and_then(|a| a.competition_mut())
+    {
+        target.name = connection
+            .competition_index()
+            .ok()
+            .and_then(|index| index.iter().find(|c| c.index == target.index))
+            .map(|c| c.name.clone());
+    }
     Ok(details)
 }
 
@@ -4676,6 +4691,15 @@ fn search_stadiums(
     let filter = filter.unwrap_or_default();
     let index = connection.stadium_index();
     Ok(page(index, &query, limit, offset.unwrap_or(0), |stadium| filter.matches(stadium), by_column(order)))
+}
+
+/// Look up a club through the senior tenants. The stadium row ID only names the first tenant.
+#[tauri::command]
+fn stadium_clubs(state: State<'_, AppState>, uid: u32) -> Result<Option<Vec<fmlens_core::StadiumClub>>, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let index = connection.stadium_index();
+    Ok(index.iter().find(|ground| ground.clubs.iter().any(|club| club.uid == uid)).map(|ground| ground.clubs.clone()))
 }
 
 /// Match officials matching `query` by name or UID, best current ability first, or in `order`; at most `limit` rows.
@@ -4994,9 +5018,32 @@ fn frozen_selection(
 /// The fields of players or of staff that the editor can change.
 #[tauri::command]
 fn edit_fields(state: State<'_, AppState>, entity: Entity) -> Result<Vec<Field>, Failure> {
-    let guard = state.0.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
-    Ok(connection.session.fields(entity))
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let mut fields = connection.session.fields(entity);
+    if entity == Entity::Club {
+        for uid in &connection.human_clubs {
+            if let Some(club) = connection.clubs.get(*uid)
+                && let Some(field) = connection.session.vision_field(club)
+                && !fields.iter().any(|f| f.key == field.key)
+            {
+                fields.push(field);
+            }
+        }
+    }
+    if entity == Entity::Staff && connection.session.profile.as_ref().is_some_and(|p| p.staff_knowledge_levels) {
+        let mut nations = BTreeMap::new();
+        for uid in connection.listed_nations().into_iter().filter_map(|n| n.uid) {
+            *nations.entry(uid).or_insert(0) += 1;
+        }
+        fields.extend(
+            nations
+                .into_iter()
+                .filter(|(_, count)| *count == 1)
+                .filter_map(|(uid, _)| connection.session.knowledge_field(uid)),
+        );
+    }
+    Ok(fields)
 }
 
 /// The value of every field of one player, member of staff or club that can be edited
@@ -5008,14 +5055,16 @@ fn read_values(state: State<'_, AppState>, entity: Entity, uid: u32) -> Result<B
     let guard = state.0.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let (target, _) = connection.target(entity, uid)?;
-    let fields: Vec<Field> = connection
-        .session
-        .fields(entity)
-        .into_iter()
-        .filter(|field| connection.session.field_lock(field).is_none())
-        .collect();
+    let mut available = connection.session.fields(entity);
+    if entity == Entity::Club
+        && let Some(club) = connection.clubs.get(uid)
+    {
+        available.extend(connection.session.vision_field(club));
+    }
+    let fields: Vec<Field> =
+        available.into_iter().filter(|field| connection.session.field_lock(field).is_none()).collect();
     let values = connection.session.read_fields(&target, &fields)?;
-    Ok(fields
+    let mut result: BTreeMap<_, _> = fields
         .into_iter()
         .zip(values)
         .filter_map(|(field, value)| {
@@ -5023,7 +5072,11 @@ fn read_values(state: State<'_, AppState>, entity: Entity, uid: u32) -> Result<B
             let value = value.filter(|&value| field.is_plausible(value) && field.replaceable(value))?;
             (field.kind != Kind::Date || value != 0).then_some((field.key, value))
         })
-        .collect())
+        .collect();
+    if entity == Entity::Staff {
+        result.extend(connection.session.editable_knowledge(&target));
+    }
+    Ok(result)
 }
 
 /// Writes `edits` (values as stored) to one player or member of staff. Each edit is
@@ -5695,21 +5748,53 @@ fn sign_free_agent_later(state: State<'_, AppState>, uid: u32, club: u32, joins:
 /// The transfers the game agreed for the player `uid` on a later day, as cancelling them finds them; the error says why
 /// they cannot be cancelled. Each says whether its cancellation can be undone. Nothing is written.
 #[tauri::command]
-fn plan_cancel_future_transfers(state: State<'_, AppState>, uid: u32) -> Result<Vec<PlannedCancel>, Failure> {
-    let guard = state.0.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
+fn plan_cancel_future_transfers(state: State<'_, AppState>, uid: u32) -> Result<CancelPreview, Failure> {
+    // IDs must not repeat when the connection is replaced and the same player exists in another save.
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static NEXT: AtomicU32 = AtomicU32::new(1);
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    connection.cancellation = None;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
     let transfers = connection.session.plan_cancel_future_transfers(player)?;
     let planned = |transfer: FutureTransfer| PlannedCancel {
-        undoable: connection.log.iter().any(|entry| live_signing(entry, uid, transfer.offer)),
+        undoable: connection.log.iter().any(|entry| live_signing(entry, uid, &transfer)),
         transfer,
     };
-    Ok(transfers.into_iter().map(planned).collect())
+    let preview = CancelPreview {
+        id: NEXT.fetch_add(1, Ordering::Relaxed),
+        uid,
+        transfers: transfers.into_iter().map(planned).collect(),
+    };
+    connection.cancellation = Some(preview.clone());
+    Ok(preview)
+}
+
+#[derive(Clone, Serialize)]
+struct CancelPreview {
+    id: u32,
+    uid: u32,
+    transfers: Vec<PlannedCancel>,
+}
+
+impl CancelPreview {
+    fn confirmed(self, id: u32, uid: u32, log: &[LoggedChange]) -> Result<Vec<FutureTransfer>, Failure> {
+        if self.id != id
+            || self.uid != uid
+            || self
+                .transfers
+                .iter()
+                .any(|row| row.undoable != log.iter().any(|entry| live_signing(entry, uid, &row.transfer)))
+        {
+            return Err(data_changed());
+        }
+        Ok(self.transfers.into_iter().map(|row| row.transfer).collect())
+    }
 }
 
 /// A transfer agreed for a later day that cancelling would cancel, and whether that can be undone: only a signing the
 /// editor agreed in this game can, by agreeing it again.
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 struct PlannedCancel {
     #[serde(flatten)]
     transfer: FutureTransfer,
@@ -5720,11 +5805,12 @@ struct PlannedCancel {
 /// logged as a change of his `future_transfer` to none; a signing the editor agreed in this game is undone by
 /// agreeing it again, and nothing undoes any other.
 #[tauri::command]
-fn cancel_future_transfers(state: State<'_, AppState>, uid: u32) -> Result<Vec<LoggedChange>, Failure> {
+fn cancel_future_transfers(state: State<'_, AppState>, uid: u32, preview: u32) -> Result<Vec<LoggedChange>, Failure> {
     let mut guard = state.0.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
-    let cancelled = connection.session.cancel_future_transfers(player)?;
+    let expected = connection.cancellation.take().ok_or_else(data_changed)?.confirmed(preview, uid, &connection.log)?;
+    let cancelled = connection.session.cancel_future_transfers(player, &expected)?;
     Ok(cancelled.into_iter().map(|transfer| connection.log_cancelled_transfer(uid, transfer)).collect())
 }
 
@@ -6112,31 +6198,33 @@ fn remove_injury(state: State<'_, AppState>, uid: u32, index: usize) -> Result<L
     Ok(connection.log_injury(done))
 }
 
-/// Gives the clause `index` of the contract of the player `uid` the amount `amount` and the condition `condition`;
+/// Gives the clause shown as `expected` of the contract of the player `uid` the amount `amount` and the condition `condition`;
 /// what is left out stays, and only what the clause has can be changed. Logged and undone like any change.
 #[tauri::command]
 fn change_clause(
     state: State<'_, AppState>,
     uid: u32,
-    index: usize,
+    expected: Clause,
     amount: Option<u32>,
     condition: Option<u16>,
 ) -> Result<LoggedChange, Failure> {
     let mut guard = state.0.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
-    let plan = connection.session.plan_clause_change(player, index, amount, condition)?;
+    let plan = connection.session.plan_clause_change(player, expected.index, amount, condition)?;
+    plan.expect_clause(&expected)?;
     let done = connection.session.apply_clause(&plan)?;
     Ok(connection.log_clause(done))
 }
 
-/// Takes the clause `index` out of the contract of the player `uid`. Logged and undone like any change.
+/// Takes the clause shown as `expected` out of the contract of the player `uid`. Logged and undone like any change.
 #[tauri::command]
-fn remove_clause(state: State<'_, AppState>, uid: u32, index: usize) -> Result<LoggedChange, Failure> {
+fn remove_clause(state: State<'_, AppState>, uid: u32, expected: Clause) -> Result<LoggedChange, Failure> {
     let mut guard = state.0.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
-    let plan = connection.session.plan_clause_removal(player, index)?;
+    let plan = connection.session.plan_clause_removal(player, expected.index)?;
+    plan.expect_clause(&expected)?;
     let done = connection.session.apply_clause(&plan)?;
     Ok(connection.log_clause(done))
 }
@@ -6768,6 +6856,7 @@ pub fn run() {
             search_clubs,
             search_nations,
             search_stadiums,
+            stadium_clubs,
             search_officials,
             search_competitions,
             competition_rules,
@@ -7077,13 +7166,30 @@ mod tests {
         let mut field = signing(7, 42);
         field.undo = None;
         let mut log = vec![signing(7, 42), signing(7, 43), signing(8, 42), earlier, undone, field];
-        let retired = retire_cancelled_signing(&mut log, 7, 42);
+        let transfer = FutureTransfer {
+            offer: 42,
+            club: None,
+            club_uid: Some(617),
+            joins: Some(FmDate { year: 2028, month: 1, day: 1 }),
+        };
+        let preview = CancelPreview {
+            uid: 7,
+            id: 5,
+            transfers: vec![PlannedCancel { transfer: transfer.clone(), undoable: true }],
+        };
+        assert!(preview.clone().confirmed(4, 7, &log).is_err());
+        assert!(preview.clone().confirmed(5, 8, &log).is_err());
+        assert!(preview.clone().confirmed(5, 7, &log).is_ok());
+        assert!(!live_signing(&log[0], 7, &FutureTransfer { club_uid: Some(618), ..transfer.clone() }));
+        assert!(!live_signing(&log[0], 7, &FutureTransfer { joins: None, ..transfer.clone() }));
+        let retired = retire_cancelled_signing(&mut log, 7, &transfer);
+        assert!(preview.confirmed(5, 7, &log).is_err());
         assert!(matches!(retired, Some((1, AgreedSigning { player: 7, offer: 42, .. }))));
         assert!(!is_undoable(&log[0].undo));
         assert!(log[0].undone_at.is_none(), "cancellation is not an Undo of the historical signing");
         assert_eq!(serde_json::to_value(&log[0]).unwrap()["permanent"], true);
         assert!(log[1..].iter().all(|entry| is_undoable(&entry.undo)));
-        assert!(retire_cancelled_signing(&mut log, 7, 42).is_none(), "nothing live is left to retire");
+        assert!(retire_cancelled_signing(&mut log, 7, &transfer).is_none(), "nothing live is left to retire");
         assert!(!is_undoable(&log[0].undo), "retiring an undo is idempotent");
     }
 

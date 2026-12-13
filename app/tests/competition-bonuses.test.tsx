@@ -38,3 +38,29 @@ test('the Change dialog leaves competition bonuses out: they are read, not chang
   expect(within(dialog).queryByText(/Premier League/)).toBeNull();
   expect(within(dialog).getByText('Appearance fee')).toBeTruthy();
 });
+
+test('league conditions distinguish the target competition and fall back when unresolved', () => {
+  const league = { key: 7, competition: 'Premier League', amount: 416562 };
+  group([], [
+    { ...league, index: 0, condition: 'win' },
+    { ...league, index: 1, condition: 'avoidRelegation' },
+    { ...league, index: 2, condition: 'qualify', qualification: 'UEFA Champions League' },
+    { ...league, index: 3, condition: 'qualify' },
+  ]);
+  expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual([
+    'Win Premier League', 'Avoid relegation from Premier League',
+    'Qualify for UEFA Champions League via Premier League', 'Premier League bonus',
+  ]);
+});
+
+test('reaching the league phase is distinct from winning the cup', () => {
+  group([], [{ index: 0, key: 2945, competition: 'UEFA Conference League', condition: 'leaguePhase', amount: 107378 }]);
+  const row = screen.getByText('Reach the UEFA Conference League league phase').closest('div')!;
+  expect(within(row).getByRole('definition').textContent).toBe('£107,378');
+});
+
+test('promotion names the source league', () => {
+  group([], [{ index: 0, key: 8, competition: 'Sky Bet Championship', condition: 'promotion', amount: 300000 }]);
+  const row = screen.getByText('Promotion from Sky Bet Championship').closest('div')!;
+  expect(within(row).getByRole('definition').textContent).toBe('£300,000');
+});

@@ -8,7 +8,7 @@ import { countFilters, NO_PLAYER_FILTERS, toPlayerFilter } from '../src/PlayerFi
 import { readFields, readOrder } from '../src/savedFilters';
 import { mockInvoke } from '../src/dev/mock';
 import { call } from '../src/api';
-import type { PlayerPage } from '../src/types';
+import type { PlayerPage, StadiumPage } from '../src/types';
 
 vi.mock('../src/api', () => ({ inTauri: false, call: vi.fn(), watchCommands: vi.fn() }));
 beforeEach(() => {
@@ -140,4 +140,40 @@ test('a stadium no club plays at is listed, with no club, and opens', async () =
   await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
   await userEvent.selectOptions(screen.getAllByRole('combobox')[0], 'men');
   await waitFor(() => expect(within(table).queryByText('Old Riverside Ground')).toBeNull());
+});
+
+test('shared grounds are found by either club and the shared filter can be saved and cleared', async () => {
+  const { StadiumBrowser } = await import('../src/StadiumBrowser');
+  const page = await mockInvoke<StadiumPage>('search_stadiums', { query: 'Northbridge Park' });
+  const ground = page.rows[0]!;
+  expect(ground.clubs.length).toBeGreaterThan(1);
+  render(<StadiumBrowser version={1} active />);
+  const table = await screen.findByRole('grid');
+  await within(table).findByText('Old Riverside Ground');
+  await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Shared stadiums only' }));
+  await within(table).findByText('Northbridge Park');
+  expect(within(table).queryByText('Old Riverside Ground')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await userEvent.type(screen.getByRole('textbox', { name: 'Name of the saved filter' }), 'Shared{Enter}');
+  await userEvent.click(screen.getByRole('button', { name: 'Remove Shared stadiums only' }));
+  await within(table).findByText('Old Riverside Ground');
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Saved filters' }), 'Shared');
+  await waitFor(() => expect(lastSearch('search_stadiums')?.filter).toMatchObject({ sharedOnly: true }));
+  await userEvent.type(screen.getByRole('textbox', { name: /Search stadiums/ }), String(ground.clubs[1]!.uid));
+  await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(2));
+  expect(within(table).getByText('Northbridge Park')).toBeTruthy();
+});
+
+test('renaming a tenant to match another club keeps the original ground and its clubs', async () => {
+  const uid = 2_000_100_000;
+  const rename = await mockInvoke<{ id: number }>('rename_club', { uid, shortName: 'Kuzey' });
+  try {
+    const page = await mockInvoke<StadiumPage>('search_stadiums', { query: String(uid), filter: { sharedOnly: true } });
+    expect(page.rows).toHaveLength(1);
+    expect(page.rows[0]?.name).toBe('Northbridge Park');
+    expect(page.rows[0]?.clubs.map((club) => club.uid)).toEqual([500, uid]);
+  } finally {
+    await mockInvoke('undo_change', { id: rename.id });
+  }
 });

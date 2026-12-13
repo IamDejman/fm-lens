@@ -200,6 +200,9 @@ enum Place {
     Loan,
     /// The entry a member of staff has for the tendency of this id: its id, then its value. Missing where he has none.
     Tendency(u8),
+    /// An existing scouting entry, identified by the nation's actual UID.
+    Knowledge(u32),
+    FutureSigningAge(u32),
     /// The buy-back clause a club holds on a player (see [`crate::Session::buy_back`]).
     BuyBack,
     /// The nth fee still being paid for a player (see [`crate::Session::instalments`]).
@@ -1177,8 +1180,50 @@ impl Session {
         out
     }
 
+    /// Knowledge fields are single-person only. Resolve the nation again for each read, write and undo.
+    pub fn knowledge_field(&self, nation: u32) -> Option<Field> {
+        if !self.profile.as_ref()?.staff_knowledge_levels || nation == 0 || nation == u32::MAX {
+            return None;
+        }
+        let k = self.layout.knowledge.as_ref()?;
+        Some(
+            Field::new(Entity::Staff, format!("knowledge.{nation}"), k.level, Kind::U8, 1..=100)
+                .in_record(Place::Knowledge(nation))
+                .single(),
+        )
+    }
+
+    /// Only an existing objective in the human manager's current board plan.
+    pub(crate) fn future_signing_field(&self, start: u32) -> Option<Field> {
+        let profile = self.profile.as_ref()?;
+        profile.club_vision?;
+        if !profile.edit_future_signing_age {
+            return None;
+        }
+        FmDate::from_number(start.into())?;
+        Some(
+            Field::new(Entity::Club, format!("vision.future.{start}"), 0x28, Kind::U32, 18..=23)
+                .in_record(Place::FutureSigningAge(start))
+                .single(),
+        )
+    }
+
     /// The field of `entity` called `key`.
     pub fn field(&self, entity: Entity, key: &str) -> Result<Field, EditError> {
+        if entity == Entity::Club
+            && let Some(start) = key.strip_prefix("vision.future.").and_then(|v| v.parse().ok())
+            && let Some(field) = self.future_signing_field(start)
+            && field.key == key
+        {
+            return Ok(field);
+        }
+        if entity == Entity::Staff
+            && let Some(id) = key.strip_prefix("knowledge.").and_then(|suffix| suffix.parse::<u32>().ok())
+            && let Some(field) = self.knowledge_field(id)
+            && field.key == key
+        {
+            return Ok(field);
+        }
         self.fields(entity)
             .into_iter()
             .find(|f| f.key == key)
@@ -1267,6 +1312,12 @@ impl Session {
         expected: Option<i64>,
         restoring: bool,
     ) -> Result<Change, EditError> {
+        if matches!(field.place, Place::FutureSigningAge(_)) && expected.is_none() {
+            return Err(EditError::Unsupported {
+                field: field.key.clone(),
+                reason: "a board objective requires a current value",
+            });
+        }
         // Undo may restore the game's original range, but never bypass build or career identity.
         if (!restoring || !self.writes_allowed())
             && let Some(lock) = self.field_lock(field)
@@ -1526,6 +1577,11 @@ impl Session {
                 let class = crate::rtti::class_of(&self.process, &self.plugin, target.address + layout.class_at);
                 human_manager_flags(Some(layout), target, class.as_deref()).map(|flags| target.address + flags)
             }
+            (Place::FutureSigningAge(start), Entity::Club) => {
+                let Some(team) = self.record(target, Place::SeniorTeam)? else { return Ok(None) };
+                self.future_signing_record(team, target.address, start)
+            }
+            (Place::Knowledge(id), Entity::Staff) if target.shift == 0 => self.knowledge_entry(target.address, id),
             (Place::Tendency(id), Entity::Staff) => {
                 let Some(offset) = self.layout.staff.tendencies else {
                     return Ok(None);

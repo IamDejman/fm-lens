@@ -1,3 +1,4 @@
+import { ClubLink } from "./ClubLink";
 import { Fragment, useState } from "react";
 import {
   chipLabel,
@@ -35,7 +36,7 @@ const SORT: SortStart<StadiumSort> = {
 };
 
 /** The inputs of the filter bar, empty: what a saved filter holds. */
-const NO_FIELDS = { kind: "all", minCapacity: "", maxCapacity: "" };
+const NO_FIELDS = { kind: "all", sharedOnly: false, minCapacity: "", maxCapacity: "" };
 type StadiumFields = typeof NO_FIELDS;
 
 const SAVED = savedKind<StadiumFields, StadiumSort>("stadiums", (value) => readPlain(value, NO_FIELDS), SORT.sorts);
@@ -46,16 +47,19 @@ const SAVED = savedKind<StadiumFields, StadiumSort>("stadiums", (value) => readP
  */
 export function StadiumBrowser({ version, active }: { version: number; active: boolean }) {
   const [kind, setKind] = useState(() => restored("stadiumKind", readKind));
+  const [sharedOnly, setSharedOnly] = useState(() => restored("stadiumSharedOnly", (v) => v === true));
   const [minCapacity, setMinCapacity] = useState(() => restored("stadiumMin", readText));
   const [maxCapacity, setMaxCapacity] = useState(() => restored("stadiumMax", readText));
   useSnapshot("stadiumKind", () => kind);
+  useSnapshot("stadiumSharedOnly", () => sharedOnly);
   useSnapshot("stadiumMin", () => minCapacity);
   useSnapshot("stadiumMax", () => maxCapacity);
   const sort = useListSort("stadiumOrder", SORT);
   // What a saved filter keeps of the bar, and how one is brought back.
-  const fields: StadiumFields = { kind, minCapacity, maxCapacity };
+  const fields: StadiumFields = { kind, sharedOnly, minCapacity, maxCapacity };
   const applySaved = (saved: StadiumFields, order: ListOrder<StadiumSort> | null) => {
     setKind(readKind(saved.kind));
+    setSharedOnly(saved.sharedOnly);
     setMinCapacity(saved.minCapacity);
     setMaxCapacity(saved.maxCapacity);
     sort.set(order);
@@ -63,9 +67,9 @@ export function StadiumBrowser({ version, active }: { version: number; active: b
   const min = whole(minCapacity, CAPACITY_RANGE);
   const max = whole(maxCapacity, CAPACITY_RANGE);
   const filter: StadiumFilter | undefined =
-    kind === "all" && min === undefined && max === undefined
+    kind === "all" && !sharedOnly && min === undefined && max === undefined
       ? undefined
-      : { women: womenOnly(kind), minCapacity: min, maxCapacity: max };
+      : { women: womenOnly(kind), sharedOnly: sharedOnly || undefined, minCapacity: min, maxCapacity: max };
   const capacity = rangeText(min, max, formatNumber);
   const clearCapacity = () => {
     setMinCapacity("");
@@ -73,9 +77,13 @@ export function StadiumBrowser({ version, active }: { version: number; active: b
   };
   const clearAll = () => {
     setKind("all");
+    setSharedOnly(false);
     clearCapacity();
   };
   const chips: FilterChip[] = kindChip(kind, filters, () => setKind("all"));
+  if (sharedOnly) {
+    chips.push({ key: "sharedOnly", label: filters.sharedOnly, remove: () => setSharedOnly(false) });
+  }
   if (capacity !== null) {
     chips.push({ key: "capacity", label: chipLabel(filters.capacity, capacity), remove: clearCapacity });
   }
@@ -116,6 +124,10 @@ export function StadiumBrowser({ version, active }: { version: number; active: b
             onMax={setMaxCapacity}
             wide
           />
+          <label className="filter-field">
+            <input type="checkbox" checked={sharedOnly} onChange={(e) => setSharedOnly(e.currentTarget.checked)} />
+            <span>{filters.sharedOnly}</span>
+          </label>
         </FilterBar>
       }
       tableClass="stadium-grid"
@@ -139,9 +151,20 @@ export function StadiumBrowser({ version, active }: { version: number; active: b
  * between clubs and never parts a club from its tag. The comma goes with the name, or after the tag, so a name cut
  * short leaves no gap before it.
  */
-function ClubNames({ clubs }: { clubs: readonly StadiumClub[] }) {
+function ClubNames({ clubs, linked = false }: { clubs: readonly StadiumClub[]; linked?: boolean }) {
   return clubs.map((club, index) => {
     const comma = index < clubs.length - 1 ? "," : null;
+    if (linked) {
+      return (
+        <Fragment key={club.uid}>
+          {index > 0 && " "}
+          <ClubLink uid={club.uid}>
+            {club.name} {club.women && <span className="tag women">{clubListText.women}</span>}
+          </ClubLink>
+          {comma}
+        </Fragment>
+      );
+    }
     return (
       <Fragment key={club.uid}>
         {index > 0 && " "}
@@ -213,7 +236,7 @@ function StadiumProfile({ stadium, onClose }: { stadium: StadiumSummary; onClose
     >
       <dl className="stats stadium-stats">
         <Fact label={stadium.clubs.length > 1 ? stadiumListText.clubs : columns.club}>
-          {club ? <ClubNames clubs={stadium.clubs} /> : profileText.none}
+          {club ? <ClubNames clubs={stadium.clubs} linked /> : profileText.none}
         </Fact>
         <Fact label={clubProfileText.capacity}>{formatNumber(stadium.capacity)}</Fact>
         <Fact label={clubProfileText.seating}>{formatNumber(stadium.seating)}</Fact>
@@ -223,7 +246,7 @@ function StadiumProfile({ stadium, onClose }: { stadium: StadiumSummary; onClose
         <Fact label={clubProfileText.expansion}>{formatNumber(stadium.expansion)}</Fact>
         {stadium.owner && (
           <Fact label={clubProfileText.owner}>
-            <ClubNames clubs={[stadium.owner]} />
+            <ClubNames clubs={[stadium.owner]} linked />
           </Fact>
         )}
       </dl>

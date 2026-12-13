@@ -313,6 +313,9 @@ export interface ClubDetails extends ClubSummary {
   finances: Finances | null;
   /** What the club earned by source, in FM's order; empty when this build does not read it. Read-only. */
   income: Income[];
+  vision: { kind: number; value: number; start: number }[] | null;
+  loans: { kind: number; principal: number; monthly: number | null; start: FmDate; expires: FmDate }[] | null;
+  sponsorships: { kind: number; annual: number; total: number; expires: FmDate | null }[] | null;
   /** The colours of its outfield kits, home first; empty when this build does not read them. Read-only. */
   kits: KitPart[];
   /** The stadium the senior team plays at; null when it could not be read. */
@@ -320,7 +323,7 @@ export interface ClubDetails extends ClubSummary {
   /** Its rivals, strongest first. Read-only. */
   rivals: Related[];
   /** The clubs it is affiliated with. Read-only. */
-  links: Related[];
+  links: Affiliation[];
 }
 
 /** A stadium's name and capacities, as stored. */
@@ -598,6 +601,7 @@ export interface StadiumPage {
 
 /** Filters for `search_stadiums`. */
 export interface StadiumFilter {
+  sharedOnly?: boolean;
   /** true: stadiums a women's club plays at; false: those a men's club plays at. */
   women?: boolean;
   minCapacity?: number;
@@ -957,10 +961,11 @@ export interface Concern {
 
 /** One of a contract's clauses or bonuses: a release clause, an appearance fee, a yearly wage rise... */
 /**
- * A bonus a contract pays for a competition. What it is paid for (a title, a round reached) is not read, so only the
- * competition and the amount are known.
+ * A read-only bonus. Qualification can name a different competition from the league.
  */
 export interface CompetitionBonus {
+  condition?: "win" | "avoidRelegation" | "leaguePhase" | "promotion" | "qualify";
+  qualification?: string;
   /** Its place in the contract's list. */
   index: number;
   /** What it names: the competition's place in the game's table, or the award's UID for an award bonus. */
@@ -1084,6 +1089,12 @@ export interface FutureTransfer {
 }
 
 /** A move that Cancel transfer would cancel, and whether undoing brings it back: only a signing FM Lens agreed does. */
+export interface CancelPreview {
+  id: number;
+  uid: number;
+  transfers: PlannedCancel[];
+}
+
 export interface PlannedCancel extends FutureTransfer {
   undoable: boolean;
 }
@@ -1113,6 +1124,25 @@ export interface WorkPermit {
 }
 
 /** A loan's terms; the club the player plays for is the borrower. */
+export type LoanCondition =
+  | { kind: "optional" | "mandatory" }
+  | { kind: "matches"; required: number; played: number }
+  | { kind: "win" | "avoidRelegation" | "qualify"; competition: { name: string | null } };
+
+export interface LoanAgreement {
+  monthlyPlaying: number;
+  monthlyUnused: number;
+  position: string | null;
+  role: number | null;
+  recall: boolean | null;
+  cups: boolean | null;
+  againstParent: boolean | null;
+  againstReserves: boolean;
+  barredAgainstParentInCups: boolean | null;
+  cannotTerminate: boolean;
+  condition: LoanCondition | null;
+}
+
 export interface LoanTerms {
   /** The club he is on loan from: the one his own contract is with. */
   parent: string | null;
@@ -1123,6 +1153,7 @@ export interface LoanTerms {
   ends: FmDate | null;
   /** The fee agreed for a permanent move when the loan ends, mandatory or an option. */
   futureFee: number | null;
+  agreement: LoanAgreement | null;
 }
 
 /** A person or club a player favours or dislikes. */
@@ -1237,6 +1268,14 @@ export interface NationalTeam {
 export interface NamedPerson {
   uid: number;
   name: string;
+}
+
+export interface Affiliation {
+  uid: number;
+  name: string | null;
+  women: boolean;
+  annualFee: number | null;
+  start: FmDate | null;
 }
 
 export interface Related {

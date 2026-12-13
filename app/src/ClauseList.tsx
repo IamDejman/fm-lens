@@ -55,6 +55,17 @@ function wholeNumber(typed: string, max: number): number | null {
   return typed.trim() !== "" && Number.isInteger(value) && value >= 0 && value <= max ? value : null;
 }
 
+function bonusLabel({ competition, condition, qualification }: CompetitionBonus) {
+  if (competition) {
+    if (condition === "promotion") return profileText.bonusPromotion(competition);
+    if (condition === "leaguePhase") return profileText.bonusLeaguePhase(competition);
+    if (condition === "win") return profileText.bonusWin(competition);
+    if (condition === "avoidRelegation") return profileText.bonusStay(competition);
+    if (condition === "qualify" && qualification) return profileText.bonusQualify(qualification, competition);
+  }
+  return profileText.competitionBonus(competition);
+}
+
 interface ClauseListProps {
   uid: number;
   /** The player's name, for the dialog's heading. */
@@ -109,7 +120,7 @@ export function ClauseList({ uid, name, clauses, room, bonuses }: ClauseGroupPro
             </Fact>
           ))}
           {bonuses.map((bonus) => (
-            <Fact key={`competition-${bonus.index}`} label={profileText.competitionBonus(bonus.competition)}>
+            <Fact key={`competition-${bonus.index}`} label={bonusLabel(bonus)}>
               {bonus.amount === null ? "✓" : formatMoney(bonus.amount)}
             </Fact>
           ))}
@@ -256,7 +267,7 @@ function ClauseDialog({ uid, name, clauses, room, onClose }: ClauseDialogProps) 
                   : text.outOfRange(formatNumber(MOST_CONDITION))
                 : undefined
             }
-            onClick={() => void write(() => changeClause(uid, clause.index, change))}
+            onClick={() => void write(() => changeClause(uid, clause, change))}
           >
             {text.save}
           </button>
@@ -265,7 +276,7 @@ function ClauseDialog({ uid, name, clauses, room, onClose }: ClauseDialogProps) 
           type="button"
           disabled={busy}
           title={text.removeTitle(label)}
-          onClick={() => void write(() => removeClause(uid, clause.index))}
+          onClick={() => void write(() => removeClause(uid, clause))}
         >
           {text.remove}
         </button>

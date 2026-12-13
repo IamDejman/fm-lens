@@ -524,6 +524,13 @@ function App() {
       }),
     [],
   );
+  const [revealClub, setRevealClub] = useState<(Reveal & { overview?: boolean }) | null>(null);
+  const openClubOverview = useCallback((uid: number) => {
+    askToLeave(() => {
+      setView("clubs");
+      setRevealClub({ uid, query: String(uid), overview: true });
+    });
+  }, []);
   const editor = useMemo(
     () => ({
       editable,
@@ -534,9 +541,10 @@ function App() {
       gameDate,
       openPlayer,
       openStaff,
+      openClubOverview,
       findSimilar,
     }),
-    [editable, note, edited, gameActions, loadInjuryKinds, gameDate, openPlayer, openStaff, findSimilar],
+    [editable, note, edited, gameActions, loadInjuryKinds, gameDate, openPlayer, openStaff, openClubOverview, findSimilar],
   );
 
   // With edits pending in the open profile, leaving for another view asks first.
@@ -572,7 +580,6 @@ function App() {
       setRevealStaff({ uid: career.uid, query: career.manager });
     });
   // The user's own club, which opens on its squad.
-  const [revealClub, setRevealClub] = useState<Reveal | null>(null);
   const openClub = ({ club, clubUid }: Career) => {
     if (club !== null && clubUid !== null) {
       askToLeave(() => {

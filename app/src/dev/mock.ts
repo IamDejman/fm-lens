@@ -63,6 +63,7 @@ import type {
   Clause,
   CompetitionBonus,
   TieKind,
+  CancelPreview,
   PlannedCancel,
   PlayerDetails,
   PlayerFilter,
@@ -381,6 +382,7 @@ function loanOf(player: PlayerSummary): LoanTerms | null {
       starts: GAME_DATE,
       ends: started.ends,
       futureFee: null,
+      agreement: null,
     };
   }
   if (!player.club || player.uid % 11 !== 0) {
@@ -394,6 +396,7 @@ function loanOf(player: PlayerSummary): LoanTerms | null {
     starts: { year: 2026, month: 8, day: 10 },
     ends: { year: 2027, month: 6, day: 29 },
     // Every other one has a future fee, which End loan drops.
+    agreement: null,
     futureFee: player.uid % 2 === 0 ? 25_000_000 : null,
   };
 }
@@ -427,7 +430,16 @@ function futureTransfersOf(player: PlayerSummary): FutureTransfer[] {
 }
 
 /** `plan_cancel_future_transfers`: the fixture player's agreed moves, or why there are none to cancel. */
-function planCancelFutureTransfers(uid: number): PlannedCancel[] {
+let cancellation: CancelPreview | null = null;
+let nextCancellation = 1;
+
+function planCancelFutureTransfers(uid: number): CancelPreview {
+  cancellation = null;
+  cancellation = { id: nextCancellation++, uid, transfers: pendingTransfers(uid) };
+  return structuredClone(cancellation);
+}
+
+function pendingTransfers(uid: number): PlannedCancel[] {
   const player = players.find((p) => p.uid === uid);
   if (!player) {
     throw notFound("player", uid);
@@ -443,8 +455,13 @@ function planCancelFutureTransfers(uid: number): PlannedCancel[] {
  * `cancel_future_transfers`: the game cancels them all; each is logged as a change nothing undoes, but for a signing
  * the editor agreed, which undoing agrees again.
  */
-function cancelFutureTransfers(uid: number): LoggedChange[] {
-  const agreed = planCancelFutureTransfers(uid);
+function cancelFutureTransfers(uid: number, preview: number): LoggedChange[] {
+  const expected = cancellation;
+  cancellation = null;
+  const agreed = pendingTransfers(uid);
+  if (expected?.id !== preview || expected.uid !== uid || JSON.stringify(expected.transfers) !== JSON.stringify(agreed)) {
+    throw failure("app.dataChanged", "This data has changed in the game; reload and try again.");
+  }
   const name = players.find((p) => p.uid === uid)?.name ?? "";
   futureTransfers.set(uid, []);
   return agreed.map(({ offer, club, clubUid, joins }) => {
@@ -934,17 +951,18 @@ function languagesOf(uid: number): Language[] {
 
 /** A fixture club's rivals, strongest first, and an affiliate for the men's clubs. */
 function clubTiesOf(club: ClubSummary): Pick<ClubDetails, "rivals" | "links"> {
-  const i = CLUBS.indexOf(club.name);
+  const i = clubs.findIndex((row) => row.uid === club.uid);
   const other = (step: number) => {
-    const n = (i + step) % CLUBS.length;
-    return { uid: (club.women ? 2_000_100_000 + n : 500 + n * 7), name: CLUBS[n] };
+    // Fixture clubs are paired by gender. Renaming a club must not change its links.
+    const { uid, name } = clubs[(i + 2 * step) % clubs.length]!;
+    return { uid, name };
   };
   return {
     rivals: [
       { ...other(1), strength: 100 },
       { ...other(2), strength: 60 },
     ],
-    links: club.women ? [] : [{ ...other(4), strength: null }],
+    links: club.women ? [] : [{ ...other(4), women: false, annualFee: 100000, start: { year: 2024, month: 5, day: 18 } }],
   };
 }
 
@@ -1370,7 +1388,7 @@ function promisesOf(uid: number): PlayerPromise[] {
 
 /** The fixture players' contract clauses as changed through the editor, by UID, and as they were before each change. */
 const clausesSet = new Map<number, Clause[]>();
-const clauseUndo = new Map<number, Clause[]>();
+const clauseUndo = new Map<number, { before: Clause[]; after: Clause[] }>();
 /** How many clauses each fixture contract's list holds: every third one has room for one more. */
 const clauseCapacity = new Map<number, number>();
 
@@ -1411,8 +1429,9 @@ function clausesAt(uid: number): [PlayerSummary, Clause[]] {
 /** Logs a change to a fixture contract's clauses, which then are `clauses`. */
 function logClause(player: PlayerSummary, before: Clause | null, after: Clause | null, clauses: Clause[]): LoggedChange {
   const id = changes.length + 1;
-  clauseUndo.set(id, clausesAt(player.uid)[1]);
-  clausesSet.set(player.uid, clauses.map((clause, index) => ({ ...clause, index })));
+  const updated = clauses.map((clause, index) => ({ ...clause, index }));
+  clauseUndo.set(id, { before: clausesAt(player.uid)[1], after: updated });
+  clausesSet.set(player.uid, updated);
   const logged: LoggedChange = {
     id,
     at: Date.now(),
@@ -1430,13 +1449,19 @@ function logClause(player: PlayerSummary, before: Clause | null, after: Clause |
   return { ...logged };
 }
 
-/** `change_clause`: a new amount or condition for one of a fixture contract's clauses. */
-function changeClause(uid: number, index: number, amount?: number, condition?: number): LoggedChange {
-  const [player, clauses] = clausesAt(uid);
-  const clause = clauses[index];
-  if (!clause) {
-    throw failure("clause.missing", `the contract has no clause number ${index}`, { index });
+function expectedClause(clauses: Clause[], expected: Clause) {
+  const current = clauses[expected.index];
+  if (!current || current.kind !== expected.kind || current.amount !== expected.amount || current.condition !== expected.condition) {
+    throw failure("move.changed", "the game has changed this since; reload and try again");
   }
+  return current;
+}
+
+/** `change_clause`: a new amount or condition for one of a fixture contract's clauses. */
+function changeClause(uid: number, expected: Clause, amount?: number, condition?: number): LoggedChange {
+  const [player, clauses] = clausesAt(uid);
+  const clause = expectedClause(clauses, expected);
+  const index = expected.index;
   if ((amount !== undefined && clause.amount === null) || (condition !== undefined && clause.condition === null)) {
     const field = amount !== undefined && clause.amount === null ? "clause.amount" : "clause.condition";
     throw failure("clause.notInClause", "this clause has nothing of that kind to change", { field });
@@ -1449,12 +1474,10 @@ function changeClause(uid: number, index: number, amount?: number, condition?: n
 }
 
 /** `remove_clause`: takes one of a fixture contract's clauses out. */
-function removeClause(uid: number, index: number): LoggedChange {
+function removeClause(uid: number, expected: Clause): LoggedChange {
   const [player, clauses] = clausesAt(uid);
-  const clause = clauses[index];
-  if (!clause) {
-    throw failure("clause.missing", `the contract has no clause number ${index}`, { index });
-  }
+  const clause = expectedClause(clauses, expected);
+  const index = expected.index;
   return logClause(player, clause, null, clauses.filter((c) => c.index !== index));
 }
 
@@ -1772,6 +1795,7 @@ function fieldTable(entity: Entity): EditField[] {
     },
     { ...field("formation.out_of_possession", "u8", 1, 64), choices: [4, 7, 22, 27, 30, 32, 33, 35, 63, 64], mass: false },
     // The named ones of the tendencies the sample staff hold.
+    ...[765, 769].map((id) => ({ ...field(`knowledge.${id}`, "u8", 1, 100), mass: false })),
     ...[85, 82, 63, 96, 76, 51, 21].map((id) => ({ ...field(`tendency.${id}`, "u8", 1, 20), mass: false })),
     { ...field("manager.unsackable", "flag", 0, 1), mass: false },
     { ...field("manager.registration_anytime", "flag", 0, 1), mass: false },
@@ -1822,6 +1846,11 @@ function withWritten<D extends PlayerDetails | StaffDetails>(entity: Entity, d: 
         if (formations !== null) {
           formations[name === "out_of_possession" ? 1 : 0] = value;
         }
+        break;
+      }
+      case "knowledge": {
+        const known = (d as StaffDetails).knowledge.find((k) => k.nationUid === Number(name));
+        if (known) known.level = value;
         break;
       }
       case "tendency": {
@@ -2027,6 +2056,8 @@ function currentValues(entity: Entity, uid: number): FieldValues {
         return (person as StaffDetails).coachingLicence;
       case "formation":
         return (person as StaffDetails).formations?.[name === "out_of_possession" ? 1 : 0];
+      case "knowledge":
+        return (person as StaffDetails).knowledge.find((k) => k.nationUid === Number(name))?.level;
       case "tendency":
         return (person as StaffDetails).tendencies?.find((t) => t.id === Number(name))?.value;
       case "contract": {
@@ -2586,11 +2617,15 @@ function undoOne(id: number): LoggedChange {
     const joins = entry.moved.joins;
     const player = players.find((p) => p.uid === entry.uid);
     const agreed = player ? futureTransfersOf(player) : [];
-    const kept = agreed.filter((t) => !(t.clubUid === entry.new && t.joins && numberFromDate(t.joins) === joins));
-    if (kept.length === agreed.length) {
+    const [only] = agreed;
+    if (agreed.length > 1) {
+      throw failure("move.transferPending", "the player has a transfer agreed for a later day already");
+    }
+    if (!only || only.offer !== signingOffers.get(entry.id) || only.clubUid !== entry.new ||
+        !only.joins || numberFromDate(only.joins) !== joins) {
       throw failure("move.notPending", "the transfer is no longer waiting for its day: FM has made it or cancelled it");
     }
-    futureTransfers.set(entry.uid, kept);
+    futureTransfers.set(entry.uid, []);
     entry.undoneAt = Date.now();
     return { ...entry };
   }
@@ -2653,7 +2688,15 @@ function undoOne(id: number): LoggedChange {
     return { ...entry };
   }
   if (entry.clause) {
-    clausesSet.set(entry.uid, clauseUndo.get(entry.id)!);
+    const snapshot = clauseUndo.get(entry.id);
+    const current = clausesAt(entry.uid)[1];
+    if (!snapshot || current.length !== snapshot.after.length) {
+      throw failure("move.changed", "the game has changed this since; reload and try again");
+    }
+    for (const expected of snapshot.after) {
+      expectedClause(current, expected);
+    }
+    clausesSet.set(entry.uid, snapshot.before);
     entry.undoneAt = Date.now();
     return { ...entry };
   }
@@ -2910,6 +2953,9 @@ function signFreeAgentLater(uid: number, clubUid: number, joins: number): Logged
   if (player.clubUid !== null) {
     throw failure("move.hasClub", "the player has a club; only a free agent signs for one");
   }
+  if (futureTransfersOf(player).length > 0) {
+    throw failure("move.transferPending", "the player has a transfer agreed for a later day already");
+  }
   if (!(joins > numberFromDate(GAME_DATE) && joins <= 21001231)) {
     throw failure("move.outOfRange", "transfer.joins is out of range", {
       field: "transfer.joins",
@@ -2934,7 +2980,6 @@ function signFreeAgentLater(uid: number, clubUid: number, joins: number): Logged
   changes.push(logged);
   signingOffers.set(logged.id, 900 + logged.id);
   futureTransfers.set(uid, [
-    ...futureTransfersOf(player),
     { offer: 900 + logged.id, club: to.name, clubUid: to.uid, joins: dateFromNumber(joins) },
   ]);
   return { ...logged };
@@ -3769,13 +3814,20 @@ function undoMassBatch(batch: number): BatchUndo {
   return report;
 }
 
+// A fixture ground belongs to one pair of senior teams even when either club is renamed.
+const homeGround = new Map<number, { id: number; name: string; ownerUid: number; capacity: number }>();
 const clubs: ClubSummary[] = CLUBS.flatMap((name, i) => {
   // The men's club and its women's club are from the same nation.
   const place = { nation: NATIONS[i % NATIONS.length], nationUid: 1000 + (i % NATIONS.length) };
   const shortName = name.split(" ")[0];
+  const ownerUid = 500 + i * 7;
+  const womenUid = 2_000_100_000 + i;
+  const ground = { id: i, name: `${shortName} Park`, ownerUid, capacity: Math.round(8000 + random(ownerUid)() * 60000) };
+  homeGround.set(ownerUid, ground);
+  homeGround.set(womenUid, ground);
   return [
-    { uid: 500 + i * 7, name, shortName, women: false, reputation: 8200 - i * 900, founded: 1880 + i * 11, ...place },
-    { uid: 2_000_100_000 + i, name, shortName, women: true, reputation: 6100 - i * 700, founded: 1985 + i * 4, ...place },
+    { uid: ownerUid, name, shortName, women: false, reputation: 8200 - i * 900, founded: 1880 + i * 11, ...place },
+    { uid: womenUid, name, shortName, women: true, reputation: 6100 - i * 700, founded: 1985 + i * 4, ...place },
   ];
 });
 
@@ -3813,6 +3865,21 @@ function clubDetails(club: ClubSummary): ClubDetails {
         trim: ["#F8F8F8", "#E8C038", "#202830"][n],
       })),
     ),
+    vision: club.uid === 500 ? [
+      { kind: 0x69, value: 18, start: 20270608 },
+      { kind: 0x68, value: 23, start: 20270608 },
+    ] : null,
+    loans: club.women ? [
+      { kind: 1, principal: 900000, monthly: 8800, start: { year: 2026, month: 5, day: 1 }, expires: { year: 2036, month: 5, day: 1 } },
+      { kind: 8, principal: 110000, monthly: null, start: { year: 2025, month: 2, day: 2 }, expires: { year: 2031, month: 5, day: 1 } },
+    ] : null,
+    sponsorships: club.women ? [
+      { kind: 7, annual: 8300, total: 8300, expires: null },
+      { kind: 16, annual: 32000, total: 32000, expires: { year: 2028, month: 8, day: 31 } },
+      { kind: 19, annual: 24000, total: 72000, expires: { year: 2030, month: 6, day: 30 } },
+      { kind: 19, annual: 12000, total: 24000, expires: { year: 2029, month: 6, day: 30 } },
+      { kind: 254, annual: 5400, total: 5400, expires: { year: 2028, month: 6, day: 30 } },
+    ] : null,
     income: club.women
       ? []
       : ["gate_receipts", "season_tickets", "tv", "merchandising", "players_sold", "prize_money", "sponsorship"].map((source) => ({
@@ -3820,18 +3887,17 @@ function clubDetails(club: ClubSummary): ClubDetails {
           thisSeason: Math.round(next() * 40_000_000),
           lastSeason: Math.round(next() * 120_000_000),
         })),
-    stadium: stadiumOf(club, next),
+    stadium: stadiumOf(club),
     ...clubTiesOf(club),
   });
 }
 
 /** A made-up stadium for `club`: all seated, as in the top leagues, with room to grow. */
-function stadiumOf(club: ClubSummary, next: () => number): ClubDetails["stadium"] {
-  const capacity = Math.round(8000 + next() * 60000);
-  // The men's club owns the ground its women's club shares.
-  const owner = clubs.find((other) => other.shortName === club.shortName && !other.women) ?? club;
+function stadiumOf(club: ClubSummary): ClubDetails["stadium"] {
+  const { ownerUid, name, capacity } = homeGround.get(club.uid)!;
+  const owner = clubs.find((other) => other.uid === ownerUid)!;
   return {
-    name: `${club.shortName} Park`,
+    name,
     capacity,
     seating: capacity,
     used: 0,
@@ -4678,25 +4744,27 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       const nations: Nation[] = NATIONS.map((name) => ({ address: nationAddress(name), uid: 1000 + NATIONS.indexOf(name), name }));
       return nations.sort((a, b) => a.name.localeCompare(b.name)) as T;
     }
+    case "stadium_clubs":
     case "search_stadiums": {
       const raw = String(args?.query ?? "");
       const query = fold(raw);
       const limit = Number(args?.limit ?? 200);
       const filter = (args?.filter ?? {}) as StadiumFilter;
       // As in the game, a women's club often plays at its men's club's ground: one row each, its clubs best first.
-      const grounds = new Map<string, StadiumSummary>();
+      const grounds = new Map<number, StadiumSummary>();
       for (const club of [...clubs].sort((a, b) => (b.reputation ?? 0) - (a.reputation ?? 0))) {
         const stadium = clubDetails(club).stadium;
         if (!stadium) {
           continue;
         }
         const tenant = { uid: club.uid, name: club.name, women: club.women };
-        const ground = grounds.get(stadium.name ?? String(club.uid));
+        const id = homeGround.get(club.uid)!.id;
+        const ground = grounds.get(id);
         if (ground) {
           ground.clubs.push(tenant);
           continue;
         }
-        grounds.set(stadium.name ?? String(club.uid), {
+        grounds.set(id, {
           uid: club.uid,
           clubs: [tenant],
           name: stadium.name,
@@ -4707,9 +4775,13 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
           owner: stadium.owner,
         });
       }
+      if (command === "stadium_clubs") {
+        const ground = [...grounds.values()].find((row) => row.clubs.some((club) => club.uid === args?.uid));
+        return (ground?.clubs ?? null) as T;
+      }
       // Grounds of the game's table that no club of the save plays at, as a build that places the table lists them.
       UNPLAYED_GROUNDS.forEach(([name, capacity], index) => {
-        grounds.set(name, {
+        grounds.set(0xf000_0000 + index, {
           uid: 0xf000_0000 + index,
           clubs: [],
           name,
@@ -4723,9 +4795,12 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       const words = query.split(/\s+/).filter(Boolean);
       const rows = [...grounds.values()].filter((row) => {
         const haystack = fold(`${row.name ?? ""} ${row.clubs.map((c) => c.name).join(" ")}`);
-        const named = raw.trim() === String(row.uid) || words.every((word) => haystack.includes(word));
+        const id = raw.trim();
+        const named = id === String(row.uid) || row.clubs.some((club) => id === String(club.uid))
+          || words.every((word) => haystack.includes(word));
         return (
           named &&
+          (!filter.sharedOnly || row.clubs.length > 1) &&
           (filter.women === undefined || row.clubs.some((c) => c.women === filter.women)) &&
           (filter.minCapacity === undefined || row.capacity >= filter.minCapacity) &&
           (filter.maxCapacity === undefined || row.capacity <= filter.maxCapacity)
@@ -4963,7 +5038,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
     case "plan_cancel_future_transfers":
       return planCancelFutureTransfers(Number(args?.uid)) as T;
     case "cancel_future_transfers":
-      return cancelFutureTransfers(Number(args?.uid)) as T;
+      return cancelFutureTransfers(Number(args?.uid), Number(args?.preview)) as T;
     case "sign_free_agent_later":
       return signFreeAgentLater(Number(args?.uid), Number(args?.club), Number(args?.joins)) as T;
     case "lift_bans":
@@ -4975,12 +5050,12 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
     case "change_clause":
       return changeClause(
         Number(args?.uid),
-        Number(args?.index),
+        args?.expected as Clause,
         args?.amount as number | undefined,
         args?.condition as number | undefined,
       ) as T;
     case "remove_clause":
-      return removeClause(Number(args?.uid), Number(args?.index)) as T;
+      return removeClause(Number(args?.uid), args?.expected as Clause) as T;
     case "add_release_clause":
       return addReleaseClause(Number(args?.uid), Number(args?.amount)) as T;
     case "keep_playing":

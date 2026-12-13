@@ -11,6 +11,7 @@ use serde::Serialize;
 use crate::date::FmDate;
 use crate::edit::{Change, EditError, Entity};
 use crate::players::{PlayerSummary, club_of_team, club_uid_of_team};
+use crate::profile::LoanAgreementLayout;
 use crate::session::Session;
 
 /// The terms of a player's loan, as the profile shows them; the club he plays for is the borrower.
@@ -26,6 +27,114 @@ pub struct LoanTerms {
     pub ends: Option<FmDate>,
     /// The fee agreed for a permanent move when the loan ends, mandatory or an option.
     pub future_fee: Option<u32>,
+    pub agreement: Option<LoanAgreement>,
+}
+
+/// Extra terms on supported Steam loan records. See docs/recon/fm27-contracts.md section 3.1.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LoanAgreement {
+    pub monthly_playing: u32,
+    pub monthly_unused: u32,
+    pub position: Option<&'static str>,
+    pub role: Option<u16>,
+    pub recall: Option<bool>,
+    pub cups: Option<bool>,
+    pub against_parent: Option<bool>,
+    pub against_reserves: bool,
+    pub barred_against_parent_in_cups: Option<bool>,
+    pub cannot_terminate: bool,
+    pub condition: Option<FeeCondition>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum FeeCondition {
+    Optional,
+    Mandatory,
+    Matches { required: u8, played: u8 },
+    Win { competition: LoanCompetition },
+    AvoidRelegation { competition: LoanCompetition },
+    Qualify { competition: LoanCompetition },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LoanCompetition {
+    /// Place in the competition table, never a UID.
+    #[serde(skip)]
+    pub index: u32,
+    pub name: Option<String>,
+}
+
+impl LoanAgreement {
+    pub fn competition_mut(&mut self) -> Option<&mut LoanCompetition> {
+        match self.condition.as_mut()? {
+            FeeCondition::Win { competition }
+            | FeeCondition::AvoidRelegation { competition }
+            | FeeCondition::Qualify { competition } => Some(competition),
+            _ => None,
+        }
+    }
+
+    fn decode(bytes: &[u8], future_fee: Option<u32>, layout: LoanAgreementLayout) -> Option<Self> {
+        if bytes.len() < 0xf9 {
+            return None;
+        }
+        let number = |at: usize| i32::from_le_bytes(bytes[at..at + 4].try_into().expect("four bytes"));
+        // The extra read must describe the same fee as the base summary.
+        if number(0xc0) != future_fee.map_or(-1, |fee| fee as i32) || number(0xc0) < -1 {
+            return None;
+        }
+        let extended = layout == LoanAgreementLayout::Extended;
+        let competition = |index: i32| LoanCompetition { index: index as u32, name: None };
+        // A competition condition can also have the optional sentinel. Check both table references first.
+        let condition = future_fee.and_then(|_| match (bytes[0x9c], number(0xc4), number(0x90), bytes[0xf7]) {
+            (0, league @ 0.., -1, 254 | 255) => Some(FeeCondition::Win { competition: competition(league) }),
+            (6, league @ 0.., -1, 254 | 255) => {
+                Some(FeeCondition::AvoidRelegation { competition: competition(league) })
+            }
+            (10, 0.., target @ 0.., 254 | 255) => Some(FeeCondition::Qualify { competition: competition(target) }),
+            (255, -1, -1, 254) => Some(FeeCondition::Optional),
+            (255, -1, -1, 100) => Some(FeeCondition::Mandatory),
+            (255, -1, -1, required @ 1..=99) => Some(FeeCondition::Matches { required, played: bytes[0xf8] }),
+            _ => None,
+        });
+        let condition =
+            condition.filter(|kind| extended || matches!(kind, FeeCondition::Optional | FeeCondition::Mandatory));
+        let preferred = u16::from_le_bytes([bytes[0xa0], bytes[0xa1]]);
+        let position = match preferred & 63 {
+            49 => Some("gk"),
+            51 => Some("dr"),
+            53 => Some("dc"),
+            55 => Some("dl"),
+            56 => Some("wbr"),
+            58 => Some("dm"),
+            60 => Some("wbl"),
+            61 => Some("mr"),
+            63 => Some("mc"),
+            1 => Some("ml"),
+            2 => Some("amr"),
+            4 => Some("amc"),
+            6 => Some("aml"),
+            9 => Some("st"),
+            _ => None,
+        };
+        let position = position.filter(|_| extended);
+        let role = preferred >> 6;
+        Some(Self {
+            monthly_playing: number(0xcc).try_into().ok()?,
+            monthly_unused: number(0xd0).try_into().ok()?,
+            position,
+            role: position.and((role != 50).then_some(role)),
+            recall: extended.then_some(bytes[0xb0] & 4 != 0),
+            cups: extended.then_some(bytes[0xb0] & 2 != 0),
+            against_parent: extended.then_some(bytes[0xb0] & 1 != 0),
+            against_reserves: bytes[0xb1] & 128 != 0,
+            barred_against_parent_in_cups: extended.then_some(bytes[0xb4] & 32 != 0),
+            cannot_terminate: bytes[0xb1] & 16 != 0,
+            condition,
+        })
+    }
 }
 
 impl Session {
@@ -65,18 +174,21 @@ impl Session {
         let u16_at = |at: u64| u16::from_le_bytes([bytes[at as usize], bytes[at as usize + 1]]);
         let date = |at: u64| FmDate::from_raw(u16_at(at), u16_at(at + 2));
         let team = self.contract_team(player).unwrap_or(0);
+        let layout = self.layout.loan.as_ref()?;
+        let future_fee = self.process.read_u32(loan + layout.future_fee).ok().filter(|&fee| fee != u32::MAX);
+        let agreement = self.profile.as_ref().and_then(|profile| {
+            let layout = profile.loan_agreement?;
+            let terms = self.process.read_bytes(loan, 0xf9).ok()?;
+            LoanAgreement::decode(&terms, future_fee, layout)
+        });
         Some(LoanTerms {
             parent: (team != 0).then(|| club_of_team(&self.process, &self.layout, team)).flatten(),
             parent_uid: club_uid_of_team(&self.process, &self.layout, team),
             wage: i32::from_le_bytes(bytes[c.wage as usize..c.wage as usize + 4].try_into().expect("4 bytes")),
             starts: date(c.joined),
             ends: date(c.expires),
-            future_fee: self
-                .layout
-                .loan
-                .as_ref()
-                .and_then(|l| self.process.read_u32(loan + l.future_fee).ok())
-                .filter(|&fee| fee != u32::MAX),
+            future_fee,
+            agreement,
         })
     }
 
@@ -88,5 +200,92 @@ impl Session {
             return Err(EditError::Unsupported { field: field.key, reason: "the game's date could not be read" });
         };
         self.write_field(&player.target(), &field, today.to_number())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn agreement() -> [u8; 0xf9] {
+        let mut bytes = [0; 0xf9];
+        bytes[0x90..0x94].fill(255);
+        bytes[0x9c] = 255;
+        bytes[0xc0..0xc4].copy_from_slice(&427440i32.to_le_bytes());
+        bytes[0xc4..0xc8].fill(255);
+        bytes[0xf7] = 254;
+        bytes
+    }
+
+    #[test]
+    fn limited_terms_hide_unverified_flags_roles_and_complex_conditions() {
+        let mut bytes = agreement();
+        bytes[0xcc..0xd0].copy_from_slice(&66649i32.to_le_bytes());
+        bytes[0xd0..0xd4].copy_from_slice(&106069i32.to_le_bytes());
+        bytes[0xa0..0xa2].copy_from_slice(&0x1871u16.to_le_bytes());
+        bytes[0xb0] = 7;
+        bytes[0xb1] = 0x91;
+        bytes[0xb4] = 32;
+        for (marker, expected) in
+            [(100, Some(FeeCondition::Mandatory)), (254, Some(FeeCondition::Optional)), (10, None)]
+        {
+            bytes[0xf7] = marker;
+            let a = LoanAgreement::decode(&bytes, Some(427440), LoanAgreementLayout::MonthlyFees).unwrap();
+            assert_eq!(a.condition, expected);
+            assert_eq!((a.monthly_playing, a.monthly_unused), (66649, 106069));
+            assert!(a.cannot_terminate && a.against_reserves);
+            assert_eq!((a.position, a.role), (None, None));
+            assert_eq!([a.cups, a.against_parent, a.recall, a.barred_against_parent_in_cups], [None; 4]);
+        }
+    }
+
+    #[test]
+    fn distinguishes_monthly_costs_and_packed_preferences() {
+        let mut bytes = agreement();
+        bytes[0xcc..0xd0].copy_from_slice(&7725i32.to_le_bytes());
+        bytes[0xd0..0xd4].copy_from_slice(&15450i32.to_le_bytes());
+        bytes[0xa0..0xa2].copy_from_slice(&6662u16.to_le_bytes());
+        bytes[0xb0..0xb5].copy_from_slice(&[7, 0x20, 0x11, 9, 0x20]);
+        let a = LoanAgreement::decode(&bytes, Some(427440), LoanAgreementLayout::Extended).unwrap();
+        assert_eq!((a.monthly_playing, a.monthly_unused), (7725, 15450));
+        assert_eq!((a.position, a.role), (Some("aml"), Some(104)));
+        assert_eq!([a.cups, a.against_parent, a.recall, a.barred_against_parent_in_cups], [Some(true); 4]);
+        assert!(!a.cannot_terminate && !a.against_reserves);
+        assert_eq!(a.condition, Some(FeeCondition::Optional));
+        bytes[0xa0..0xa2].copy_from_slice(&3248u16.to_le_bytes());
+        let none = LoanAgreement::decode(&bytes, Some(427440), LoanAgreementLayout::Extended).unwrap();
+        assert_eq!((none.position, none.role), (None, None));
+    }
+
+    #[test]
+    fn qualification_uses_target_competition_and_never_falls_back_to_optional() {
+        let mut bytes = agreement();
+        bytes[0xc4..0xc8].copy_from_slice(&7i32.to_le_bytes());
+        bytes[0x9c] = 10;
+        assert_eq!(LoanAgreement::decode(&bytes, Some(427440), LoanAgreementLayout::Extended).unwrap().condition, None);
+        bytes[0x90..0x94].copy_from_slice(&639i32.to_le_bytes());
+        let mut a = LoanAgreement::decode(&bytes, Some(427440), LoanAgreementLayout::Extended).unwrap();
+        let target = a.competition_mut().unwrap();
+        assert_eq!(target.index, 639);
+        target.name = Some("Europa League".into());
+        let json = serde_json::to_value(a).unwrap();
+        assert_eq!(json["condition"], serde_json::json!({"kind":"qualify","competition":{"name":"Europa League"}}));
+    }
+
+    #[test]
+    fn handles_matches_past_threshold_and_absent_or_inconsistent_fees() {
+        let mut bytes = agreement();
+        bytes[0xf7] = 10;
+        bytes[0xf8] = 16;
+        assert_eq!(
+            LoanAgreement::decode(&bytes, Some(427440), LoanAgreementLayout::Extended).unwrap().condition,
+            Some(FeeCondition::Matches { required: 10, played: 16 })
+        );
+        assert!(LoanAgreement::decode(&bytes[..0xf8], Some(427440), LoanAgreementLayout::Extended).is_none());
+        assert!(LoanAgreement::decode(&bytes, Some(1), LoanAgreementLayout::Extended).is_none());
+        bytes[0xc0..0xc4].fill(255);
+        assert_eq!(LoanAgreement::decode(&bytes, None, LoanAgreementLayout::Extended).unwrap().condition, None);
+        bytes[0xcc..0xd0].fill(255);
+        assert!(LoanAgreement::decode(&bytes, None, LoanAgreementLayout::Extended).is_none());
     }
 }
