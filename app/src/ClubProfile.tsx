@@ -425,7 +425,7 @@ function StadiumGroup({ club, stadium }: { club: number; stadium: Stadium | null
   const renames = editable && gameActions.renameClub && stadium?.name;
   return (
     <section className="profile-group">
-      <h3>{stadium?.name ? `${text.stadium} · ${stadium.name}` : text.stadium}</h3>
+      <h3>{stadium?.name ? `${text.stadium}: ${stadium.name}` : text.stadium}</h3>
       {stadium ? (
         <dl className="stats">
           {renames && (

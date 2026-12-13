@@ -130,7 +130,7 @@ test('a template goes onto only the players ticked', async () => {
   await userEvent.click(within(dialog).getByRole('button', { name: 'Preview' }));
   await within(dialog).findByRole('region', { name: 'Changes to apply' });
   expect(lastCall('plan_player_template')).toMatchObject({ query: '', filters: {}, selected: [first.uid, second.uid] });
-  expect(within(dialog).getByText(/^2 players · /)).toBeTruthy();
+  expect(within(dialog).getByText(/^2 players, /)).toBeTruthy();
 });
 
 test('the header box ticks the rows on show, Shift+Space the row the keyboard is on, and Clear none', async () => {

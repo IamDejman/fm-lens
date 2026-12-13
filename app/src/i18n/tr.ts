@@ -1158,8 +1158,8 @@ export const tr: Strings = {
         return count;
       }
       return sorted === null
-        ? `${count} · mevcut yeteneğe göre ilk ${shown} gösteriliyor`
-        : `${count} · ilk ${shown} gösteriliyor, sıralama: ${sorted.by} (${sorted.ascending ? "artan" : "azalan"})`;
+        ? `${count}, mevcut yeteneğe göre ilk ${shown} gösteriliyor`
+        : `${count}, ilk ${shown} gösteriliyor, sıralama: ${sorted.by} (${sorted.ascending ? "artan" : "azalan"})`;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1417,7 +1417,7 @@ export const tr: Strings = {
     search: "İsim veya ID ile personel ara",
     summary: (total, shown) =>
       total > shown
-        ? `${format(total)} personel · mevcut yeteneğe göre ilk ${shown} gösteriliyor`
+        ? `${format(total)} personel, mevcut yeteneğe göre ilk ${shown} gösteriliyor`
         : `${format(total)} personel`,
     empty: (query, filtered) => {
       if (query === "") {
@@ -1545,7 +1545,7 @@ export const tr: Strings = {
     search: "İsim veya UID ile kulüp ara",
     summary: (total, shown) =>
       total > shown
-        ? `${format(total)} kulüp · itibara göre ilk ${shown} gösteriliyor`
+        ? `${format(total)} kulüp, itibara göre ilk ${shown} gösteriliyor`
         : `${format(total)} kulüp`,
     empty: (query, filtered) => {
       if (query === "") {
@@ -1583,7 +1583,7 @@ export const tr: Strings = {
     nav: "Hakemler",
     search: "Hakemleri isim veya UID ile ara",
     summary: (total, shown) =>
-      total > shown ? `${format(total)} hakem · en iyi ${shown}` : `${format(total)} hakem`,
+      total > shown ? `${format(total)} hakem, en iyi ${shown}` : `${format(total)} hakem`,
     empty: (query, filtered) => {
       if (query === "" && !filtered) {
         return "FM'in bu sürümünde hakemler okunamadı.";
@@ -1619,7 +1619,7 @@ export const tr: Strings = {
     nav: "Turnuvalar",
     search: "Turnuvaları isim veya UID ile ara",
     summary: (total, shown) =>
-      total > shown ? `${format(total)} turnuva · itibarı en yüksek ${shown}` : `${format(total)} turnuva`,
+      total > shown ? `${format(total)} turnuva, itibarı en yüksek ${shown}` : `${format(total)} turnuva`,
     empty: (query, filtered) => {
       if (query === "" && !filtered) {
         return "FM'in bu sürümünde turnuvalar okunamadı.";
@@ -1674,7 +1674,7 @@ export const tr: Strings = {
     nav: "Ödüller",
     search: "Ödülleri isim, turnuva veya UID ile ara",
     summary: (total, shown) =>
-      total > shown ? `${format(total)} ödül · prestiji en yüksek ${shown}` : `${format(total)} ödül`,
+      total > shown ? `${format(total)} ödül, prestiji en yüksek ${shown}` : `${format(total)} ödül`,
     empty: (query, filtered) => {
       if (query === "" && !filtered) {
         return "FM'in bu sürümünde ödüller okunamadı.";
@@ -1725,7 +1725,7 @@ export const tr: Strings = {
     search: "İsim veya kulüple stadyum ara",
     summary: (total, shown) =>
       total > shown
-        ? `${format(total)} stadyum · kapasiteye göre ilk ${shown} gösteriliyor`
+        ? `${format(total)} stadyum, kapasiteye göre ilk ${shown} gösteriliyor`
         : `${format(total)} stadyum`,
     empty: (query, filtered) => {
       if (query === "" && !filtered) {
@@ -1764,7 +1764,7 @@ export const tr: Strings = {
     nav: "Ülkeler",
     search: "İsimle ülke ara",
     summary: (total, shown) =>
-      total > shown ? `${format(total)} ülke · ilk ${shown} gösteriliyor` : `${format(total)} ülke`,
+      total > shown ? `${format(total)} ülke, ilk ${shown} gösteriliyor` : `${format(total)} ülke`,
     empty: (query, filtered) => {
       if (query === "") {
         return filtered ? "Bu filtrelere uyan ülke yok." : "Ülke bulunamadı.";
@@ -1873,7 +1873,7 @@ export const tr: Strings = {
     wishlist: "İstek listesi",
     more: "Daha fazla",
     debugTag: "DEBUG",
-    previewTag: "tarayıcı önizlemesi · örnek veriler",
+    previewTag: "Tarayıcı önizlemesi, örnek veriler",
     noDate: "Oyun içi tarih yok",
     noDateTitle: "Oyun içi tarih okunamadı, bu yüzden yaşlar gizli.",
     reload: "Verileri yeniden oku",
@@ -2256,7 +2256,7 @@ export const tr: Strings = {
     keptPlaying: (date) => (date === null ? "Oynamaya devam edecek" : `${date} tarihli emeklilik engellendi`),
     count: (total, undone) => {
       const count = changeCount(total);
-      return undone === 0 ? count : `${count} · ${undone} geri alındı`;
+      return undone === 0 ? count : `${count}, ${undone} geri alındı`;
     },
     empty: "Henüz değişiklik yok.",
     columns: {
@@ -2276,8 +2276,8 @@ export const tr: Strings = {
     batch: "Toplu düzenleme",
     batchCount: (total, remaining) =>
       remaining === 0
-        ? `${changes(total)} · hepsi geri alındı`
-        : `${changes(total)} · ${format(remaining)} tanesi geri alınmadı`,
+        ? `${changes(total)}, hepsi geri alındı`
+        : `${changes(total)}, ${format(remaining)} tanesi geri alınmadı`,
     showChanges: "Değişiklikleri göster",
     hideChanges: "Değişiklikleri gizle",
     undoBatch: "Toplu düzenlemeyi geri al",
@@ -2424,7 +2424,7 @@ export const tr: Strings = {
     preview: "Önizle",
     previewing: "Önizleniyor…",
     previewBlocked: "Önizlemek için her alanı geçerli bir değerle doldurun",
-    // "237 oyuncunun 140 tanesi için 312 değişiklik · 97 oyuncuda bu değerler zaten var · 12 değere dokunulmadı";
+    // "237 oyuncunun 140 tanesi için 312 değişiklik, 97 oyuncuda bu değerler zaten var, 12 değere dokunulmadı";
     // with every target changed: "237 oyuncu için 312 değişiklik".
     summary: (entity: MassEntity, preview: MassPreview) => {
       const noun = nouns[entity];
@@ -2440,7 +2440,7 @@ export const tr: Strings = {
         !!preview.freeze?.count && toFreeze(preview.freeze.frozen, preview.freeze.count),
       ]
         .filter(Boolean)
-        .join(" · ");
+        .join(", ");
     },
     tableLabel: "Toplu düzenlemenin yapacağı değişiklikler",
     columns: { name: "İsim", field: "Alan", change: "Değişiklik", reason: "Neden" },
@@ -2455,7 +2455,7 @@ export const tr: Strings = {
     applyFirst: "Önce toplu düzenlemeyi önizleyin",
     applyNothing: "Önizlemede yazılacak değişiklik yok",
     applied: (count) => (count === 0 ? "Hiçbir değişiklik yazılmadı" : `${changes(count)} uygulandı`),
-    failure: (name, label, reason) => `${name} · ${label}: ${reason}`,
+    failure: (name, label, reason) => `${name}, ${label}: ${reason}`,
     undo: "Bu toplu düzenlemeyi geri al",
     undoing: "Geri alınıyor…",
     undoTitle: "Bu toplu düzenlemenin eski değerlerini oyuna geri yaz",
@@ -2722,7 +2722,7 @@ export const tr: Strings = {
     preview: "Önizle",
     previewLabel: "Şablon önizlemesi",
     summary: (targets, changes, skipped, unchanged) =>
-      `${format(targets)} oyuncu · ${changeCount(changes)} · ${format(skipped)} atlandı · ` +
+      `${format(targets)} oyuncu, ${changeCount(changes)}, ${format(skipped)} atlandı, ` +
       `${format(unchanged)} zaten aynı`,
     tableLabel: "Uygulanacak değişiklikler",
     columns: { player: "Oyuncu", uid: "Kimlik", field: "Alan", change: "Değişiklik" },
@@ -2852,7 +2852,7 @@ export const tr: Strings = {
     // Above the table
     players: (count) => `${format(count)} oyuncu`,
     averageAge: (age) => `yaş ortalaması ${age}`,
-    captains: (captain, viceCaptain) => `Kaptan: ${captain} · Yardımcı kaptan: ${viceCaptain}`,
+    captains: (captain, viceCaptain) => `Kaptan: ${captain}, yardımcı kaptan: ${viceCaptain}`,
 
     // The actions on the whole team
     actionsLabel: "Takımın tamamına yönelik işlemler",

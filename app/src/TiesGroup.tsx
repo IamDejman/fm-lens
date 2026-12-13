@@ -40,7 +40,7 @@ function TieLine({ tie, rule = true }: { tie: Tie; rule?: boolean }) {
   return (
     <WithPicture inline picture={picture}>
       {tieName(tie)}
-      {rule && tie.rule !== null && <span className="tie-rule">{` · ${ruleLabel(tie.rule)}`}</span>}
+      {rule && tie.rule !== null && <span className="tie-rule">{`, ${ruleLabel(tie.rule)}`}</span>}
     </WithPicture>
   );
 }

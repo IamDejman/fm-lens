@@ -135,13 +135,13 @@ function employerLine(member: StaffSummary): ReactNode {
   );
 }
 
-/** The parts that are there, with a dot between them. */
+/** The parts that are there, with a comma between them. */
 function dotted(parts: ReactNode[]): ReactNode {
   return parts
     .filter((part) => part !== null && part !== undefined && part !== false && part !== "")
     .map((part, index) => (
       <Fragment key={index}>
-        {index > 0 && " · "}
+        {index > 0 && ", "}
         {part}
       </Fragment>
     ));

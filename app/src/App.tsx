@@ -708,8 +708,8 @@ function App() {
               </button>
               {career.club !== null && career.clubUid !== null && (
                 <>
-                  <span className="career-dot" aria-hidden="true">
-                    ·
+                  <span className="career-comma" aria-hidden="true">
+                    ,
                   </span>
                   <button type="button" className="career-club" onClick={() => openClub(career)}>
                     {career.club}
@@ -718,8 +718,8 @@ function App() {
               )}
               {career.saveName !== null && (
                 <>
-                  <span className="career-dot" aria-hidden="true">
-                    ·
+                  <span className="career-comma" aria-hidden="true">
+                    ,
                   </span>
                   <span className="career-save" title={career.saveName}>
                     {career.saveName}

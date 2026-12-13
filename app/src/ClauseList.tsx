@@ -32,7 +32,7 @@ const RELEASE_CLAUSE = 0;
  */
 const KNOWN_CONDITIONS = new Set([...PERCENT_CLAUSES, 10, 11, 13, 19, 22, 40, 41]);
 
-/** What a clause depends on and its amount, as one line: "10 goals · £848,768"; ✓ for one with neither. */
+/** What a clause depends on and its amount, as one line: "10 goals, £848,768"; ✓ for one with neither. */
 export function clauseDetail(clause: Clause): string {
   return (
     [
@@ -40,13 +40,13 @@ export function clauseDetail(clause: Clause): string {
       clause.amount === null ? null : formatMoney(clause.amount),
     ]
       .filter((part) => part !== null)
-      .join(" · ") || "✓"
+      .join(", ") || "✓"
   );
 }
 
 /** A clause as the change log names it: its name, what it depends on and its amount. */
 export function clauseLine(clause: Clause): string {
-  return `${profileText.clauseName(clause.kind)} · ${clauseDetail(clause)}`;
+  return `${profileText.clauseName(clause.kind)}: ${clauseDetail(clause)}`;
 }
 
 /** A whole number typed in an input, when it lies from 0 to `max`; null otherwise. */
@@ -213,7 +213,7 @@ function ClauseDialog({ uid, name, clauses, room, onClose }: ClauseDialogProps) 
       <li key={clause.index} className="tie-row clause-row">
         <span className="tie-target">
           {label}
-          {shownCondition !== null && !conditionChanges && <span className="tie-rule">{` · ${shownCondition}`}</span>}
+          {shownCondition !== null && !conditionChanges && <span className="tie-rule">{`, ${shownCondition}`}</span>}
         </span>
         {clause.amount !== null && (
           <input

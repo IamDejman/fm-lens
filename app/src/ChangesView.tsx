@@ -529,9 +529,9 @@ function tieEnd(end: TieEnd | null): string {
   }
   const name = named(end.name);
   if (end.rule !== null) {
-    return `${name} · ${ruleLabel(end.rule)}`;
+    return `${name}, ${ruleLabel(end.rule)}`;
   }
-  return end.value === undefined ? name : `${name} · ${formatNumber(end.value)}`;
+  return end.value === undefined ? name : `${name}, ${formatNumber(end.value)}`;
 }
 
 /** A name the log has; a plain word where the game's lists had none, and `absent` where there is nobody. */

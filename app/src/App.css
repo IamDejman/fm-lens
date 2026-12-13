@@ -15,11 +15,11 @@
   /* Alternate rows of a table or a group, faintly. */
   --zebra: rgb(88 97 116 / 0.055);
   --border: #d5d9e4;
-  --border-strong: #858da1;
+  --border-strong: #7f879c;
   --text: #191b28;
   --muted: #586174;
 
-  /* Violet: the main action, and what is picked. */
+  /* Violet: the main action, the row whose profile is open, and a link. What is picked in a control is ink. */
   --accent: #8338c4;
   --accent-hover: #6f25b0;
   --accent-soft: rgb(131 56 196 / 0.1);
@@ -28,8 +28,7 @@
   /* The masthead is dark plum in both lightings. */
   --strip: #251b37;
   --on-strip: #ffffff;
-  /* On the masthead, in both lightings: the line under the open tab, and the keyboard's focus ring. */
-  --strip-mark: #c86ee6;
+  /* On the masthead, in both lightings: the keyboard's focus ring. */
   --strip-focus: #8fb1ff;
   /* Blue is for the keyboard's focus only. */
   --accent-text: #2457c5;
@@ -67,8 +66,7 @@
   --badge-saturation: 28%;
   --badge-lightness: 32%;
 
-  /* The type scale: every font size in the app is one of these. 11px is the floor. */
-  --type-xs: 11px;
+  /* The type scale: every font size in the app is one of these. 12px is the floor. */
   --type-sm: 12px;
   --type-base: 13px;
   --type-md: 14px;
@@ -77,7 +75,14 @@
   --type-2xl: 24px;
   --type-3xl: 28px;
 
+  /* Corners: a small mark (a tag, a swatch), a control or a panel, a dialog. A circle is 50%. */
+  --radius-sm: 2px;
   --radius: 4px;
+  --radius-lg: 8px;
+  /* Three weights: text, what is stressed, and names, headings and figures. */
+  --weight-regular: 400;
+  --weight-medium: 600;
+  --weight-bold: 800;
   /* The spacing scale: every margin, padding and gap is one of these. Under 4px is an optical nudge inside a control
      (a chip, a table cell, a border's width), not spacing. */
   --space-1: 4px;
@@ -178,7 +183,7 @@ body {
 
 ::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--scroll) padding-box;
 }
 
@@ -201,7 +206,7 @@ button {
   font: inherit;
   font-size: var(--type-base);
   font-stretch: 94%;
-  font-weight: 650;
+  font-weight: var(--weight-medium);
   line-height: 1.3;
   cursor: pointer;
   transition:
@@ -306,13 +311,13 @@ dd,
   width: 40px;
   height: 40px;
   background: var(--on-strip);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 
 .brand-word {
   font-size: var(--type-xl);
   font-stretch: 72%;
-  font-weight: 850;
+  font-weight: var(--weight-bold);
   line-height: 1;
   letter-spacing: 0.5px;
 }
@@ -337,7 +342,7 @@ dd,
   color: color-mix(in srgb, var(--on-strip) 70%, transparent);
   font-size: var(--type-md);
   font-stretch: 88%;
-  font-weight: 750;
+  font-weight: var(--weight-bold);
 }
 
 .tab:hover:not(:disabled, .active) {
@@ -348,7 +353,7 @@ dd,
 }
 
 .tab.active {
-  box-shadow: inset 0 -3px 0 var(--strip-mark);
+  box-shadow: inset 0 -3px 0 var(--on-strip);
   color: var(--on-strip);
 }
 
@@ -361,9 +366,9 @@ dd,
 .tab-count {
   min-width: 18px;
   padding: 0 var(--space-1);
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--on-strip) 16%, transparent);
-  font-size: var(--type-xs);
+  font-size: var(--type-sm);
   font-stretch: 100%;
   font-variant-numeric: tabular-nums;
   line-height: 18px;
@@ -386,7 +391,7 @@ dd,
 }
 
 /* The connected career, before its date: the user's own manager, which opens their profile, and club, which opens its
-   squad, each quiet until pointed at. The manager gives way first when the masthead is short of room; the club keeps
+   squad, each underlined as a link is. The manager gives way first when the masthead is short of room; the club keeps
    its whole name. */
 .career {
   display: flex;
@@ -395,17 +400,21 @@ dd,
   min-width: 0;
 }
 
-.career-dot {
-  color: color-mix(in srgb, var(--on-strip) 50%, transparent);
+.career-comma {
+  margin-right: var(--space-2);
+  color: color-mix(in srgb, var(--on-strip) 65%, transparent);
 }
 
 .masthead .career button {
   min-height: 28px;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) 2px;
   border-color: transparent;
   color: color-mix(in srgb, var(--on-strip) 80%, transparent);
   font-size: var(--type-base);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--on-strip) 45%, transparent);
+  text-underline-offset: 3px;
   white-space: nowrap;
 }
 
@@ -422,7 +431,7 @@ dd,
   flex: 0 4 auto;
   min-width: 2rem;
   max-width: 16rem;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) 2px;
   overflow: hidden;
   color: color-mix(in srgb, var(--on-strip) 65%, transparent);
   font-size: var(--type-base);
@@ -431,9 +440,9 @@ dd,
 }
 
 .masthead .career button:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--on-strip) 35%, transparent);
   background: color-mix(in srgb, var(--on-strip) 8%, transparent);
   color: var(--on-strip);
+  text-decoration-color: currentColor;
 }
 
 /* The game's date. */
@@ -441,14 +450,14 @@ dd,
   flex: none;
   font-size: var(--type-lg);
   font-stretch: 85%;
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   white-space: nowrap;
 }
 
 /* When the date could not be read: a quieter line, with the reason on hover. */
 .game-date.missing {
   font-size: var(--type-base);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   opacity: 0.7;
   cursor: help;
 }
@@ -534,7 +543,7 @@ dd,
   flex: none;
   width: 21px;
   height: 14px;
-  border-radius: 1px;
+  border-radius: var(--radius-sm);
   outline: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
   outline-offset: -1px;
 }
@@ -565,7 +574,7 @@ dd,
   background: transparent;
   color: var(--muted);
   font-size: var(--type-sm);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
   letter-spacing: 0.3px;
 }
 
@@ -588,8 +597,8 @@ dd,
 .squad-teams button[aria-pressed="true"],
 .segmented button[aria-pressed="true"],
 .settings-switch button[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--text);
+  color: var(--panel);
 }
 
 .move-mode button:focus-visible,
@@ -597,6 +606,16 @@ dd,
 .segmented button:focus-visible,
 .settings-switch button:focus-visible {
   outline-offset: -2px;
+}
+
+/* On the ink of a picked segment the ring takes the panel colour, which the blue does not stand out from. */
+:is(.move-mode, .squad-teams, .segmented, .settings-switch) button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--panel);
+}
+
+/* The hairline too, so a white edge still ends on the light fill dark gives a picked segment. */
+[aria-pressed="true"] .language-flag {
+  outline-color: color-mix(in srgb, var(--panel) 45%, transparent);
 }
 
 /* The page under the masthead: whatever the open tab holds. */
@@ -693,14 +712,14 @@ dd,
   flex: none;
   color: var(--text);
   font-stretch: 88%;
-  font-weight: 750;
+  font-weight: var(--weight-bold);
 }
 
 .colophon-version {
   color: var(--muted);
   font-stretch: 100%;
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .status {
@@ -732,18 +751,16 @@ dd,
   background: var(--ok);
 }
 
-/* A label beside a value: small capitals in a hairline frame. */
+/* A label beside a value: small, in a hairline frame. */
 .tag {
   display: inline-block;
   padding: 0 var(--space-1);
   border: 1px solid var(--border-strong);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   color: var(--muted);
-  font-size: var(--type-xs);
-  font-weight: 750;
-  letter-spacing: 0.3px;
+  font-size: var(--type-sm);
+  font-weight: var(--weight-bold);
   line-height: 16px;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -780,7 +797,7 @@ dd,
 
 .update-progress {
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .update-error {
@@ -846,7 +863,7 @@ dd,
   margin: 0 0 var(--space-2);
   font-size: var(--type-3xl);
   font-stretch: 78%;
-  font-weight: 850;
+  font-weight: var(--weight-bold);
   line-height: 1.1;
 }
 
@@ -879,7 +896,7 @@ dd,
 
 .facts dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .facts :is(dt, dd):nth-of-type(even) {
@@ -1197,11 +1214,11 @@ input::placeholder {
 .filter-count {
   min-width: 18px;
   padding: 0 var(--space-1);
-  border-radius: 2px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: var(--type-xs);
-  font-weight: 800;
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  color: var(--panel);
+  font-size: var(--type-sm);
+  font-weight: var(--weight-bold);
   line-height: 18px;
   text-align: center;
 }
@@ -1269,6 +1286,12 @@ input::placeholder {
   grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
   align-items: end;
   gap: var(--space-3) var(--space-4);
+  /* No taller than half the window: the form scrolls and the list under it stays in view. The padding keeps the
+     focus ring of a control at the edge from being cut. */
+  max-height: calc(50vh / var(--ui-scale, 1));
+  margin: -3px;
+  padding: 3px;
+  overflow-y: auto;
   font-size: var(--type-base);
 }
 
@@ -1348,7 +1371,7 @@ input::placeholder {
   margin: var(--space-1) var(--space-2) var(--space-2);
   color: var(--text);
   font-size: var(--type-base);
-  font-weight: 650;
+  font-weight: var(--weight-medium);
 }
 
 .freeze-toggle input {
@@ -1481,14 +1504,17 @@ input::placeholder {
   margin: 0;
 }
 
-/* Bounds on attributes, across the whole panel: a row each (the attribute, least – most, and a button that takes the
-   row away), then a button for one more row. */
+/* Bounds on attributes: a row each (the attribute, least – most, and a button that takes the row away), then a button
+   for one more row. With no row yet it is a cell like the other filters; with rows it runs across the whole panel. */
 .filter-attributes {
   display: grid;
-  grid-column: 1 / -1;
   justify-items: start;
   gap: var(--space-2);
   color: var(--muted);
+}
+
+.filter-attributes:has(.attribute-bound) {
+  grid-column: 1 / -1;
 }
 
 .attribute-bound {
@@ -1524,20 +1550,20 @@ input::placeholder {
 }
 
 .position-toggle:hover:not([aria-pressed="true"]) {
-  border-color: var(--accent);
+  border-color: var(--text);
 }
 
 .position-toggle[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 650;
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--panel);
+  font-weight: var(--weight-medium);
 }
 
 .position-toggle[aria-pressed="true"]:hover:not(:disabled) {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
-  color: var(--on-accent);
+  border-color: var(--muted);
+  background: var(--muted);
+  color: var(--panel);
 }
 
 .bound-remove {
@@ -1575,9 +1601,9 @@ input::placeholder {
   border-bottom: 1px solid var(--border-strong);
   background: var(--raised);
   color: var(--muted);
-  font-size: var(--type-xs);
+  font-size: var(--type-sm);
   font-stretch: 88%;
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   text-align: left;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -1586,20 +1612,22 @@ input::placeholder {
 
 /* A header that sorts the list: a button that looks like the header, with an arrow once its column is the sort. */
 .grid th .sort {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--space-1);
+  width: 100%;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: none;
   color: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
 }
 
+/* As tall as the header, so the whole cell sorts. */
 .grid th .sort {
-  min-height: 0;
+  min-height: 31px;
   font-size: inherit;
   font-weight: inherit;
 }
@@ -1609,9 +1637,10 @@ input::placeholder {
   color: var(--text);
 }
 
+/* Inside the head, which clips what falls outside it. */
 .grid th .sort:focus-visible {
   outline: 2px solid var(--accent-text);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 /* A number is right-aligned: its arrow goes before the label, so the label stays above the digits. */
@@ -1669,13 +1698,9 @@ input::placeholder {
   background: var(--hover);
 }
 
-/* The row whose profile is open: a violet tint and a bar on its left edge, so the profile beside it keeps the eye. */
+/* The row whose profile is open: a violet tint, so the profile beside it keeps the eye. */
 .grid tbody tr.selected td {
   background: color-mix(in srgb, var(--accent) 14%, var(--panel));
-}
-
-.grid tbody tr.selected td:first-child {
-  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .grid tbody tr:focus-visible {
@@ -1715,8 +1740,8 @@ input::placeholder {
   }
 }
 
-/* What a picked row holds besides its cells, under it, as a competition's rules: on the row's bar and a lighter tint
- * so the two read as one, its facts in columns across the table. */
+/* What a picked row holds besides its cells, under it, as a competition's rules: a lighter tint of the row's, so the
+ * two read as one, its facts in columns across the table. */
 .grid tbody tr.row-detail {
   cursor: default;
 }
@@ -1726,7 +1751,6 @@ input::placeholder {
   height: auto;
   padding: var(--space-2) var(--space-4) var(--space-4);
   background: color-mix(in srgb, var(--accent) 6%, var(--panel));
-  box-shadow: inset 3px 0 0 var(--accent);
   white-space: normal;
 }
 
@@ -1925,7 +1949,8 @@ input::placeholder {
   position: fixed;
   z-index: 70;
   right: 16px;
-  bottom: 16px;
+  /* Above the status line, whose links stay in reach. */
+  bottom: 44px;
   width: min(22rem, calc(100% - 32px));
   padding: var(--space-4) var(--space-4);
   border: 1px solid var(--border-strong);
@@ -1944,7 +1969,6 @@ input::placeholder {
    status line. */
 .tour.side {
   right: auto;
-  bottom: 44px;
   left: 16px;
 }
 
@@ -2146,7 +2170,7 @@ input::placeholder {
 .grid .name {
   font-size: var(--type-md);
   font-stretch: 86%;
-  font-weight: 750;
+  font-weight: var(--weight-bold);
 }
 
 .grid .sub {
@@ -2172,13 +2196,13 @@ input::placeholder {
   font-size: var(--type-lg);
   font-stretch: 82%;
   font-variant-numeric: tabular-nums;
-  font-weight: 850;
+  font-weight: var(--weight-bold);
   text-align: right;
 }
 
 .ability.range {
   color: var(--muted);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 /* A reputation reaches 10,000: room for its five digits and the separator. */
@@ -2219,7 +2243,7 @@ input::placeholder {
 }
 
 .picture.face {
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--raised);
 }
 
@@ -2234,12 +2258,13 @@ input::placeholder {
   place-items: center;
   width: 100%;
   height: 100%;
-  border-radius: 22%;
+  border-radius: var(--radius);
   background: hsl(var(--hue) var(--badge-saturation) var(--badge-lightness));
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
   color: #fff;
-  font-size: max(8px, calc(var(--picture-h) * 0.48));
-  font-weight: 700;
+  font-size: max(12px, calc(var(--picture-h) * 0.48));
+  font-stretch: 62%;
+  font-weight: var(--weight-bold);
   line-height: 1;
   user-select: none;
 }
@@ -2251,11 +2276,11 @@ input::placeholder {
   width: 100%;
   height: 100%;
   border: 1px solid var(--border-strong);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--raised);
   color: var(--muted);
-  font-size: calc(var(--picture-h) * 0.36);
-  font-weight: 600;
+  font-size: max(12px, calc(var(--picture-h) * 0.36));
+  font-weight: var(--weight-medium);
   line-height: 1;
   user-select: none;
 }
@@ -2348,7 +2373,7 @@ input::placeholder {
   width: 5px;
   height: 32px;
   border: 1px solid var(--border-strong);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--panel);
   transform: translateY(-50%);
   transition: border-color 120ms, background-color 120ms;
@@ -2415,7 +2440,7 @@ input::placeholder {
   margin: 0;
   font-size: var(--type-3xl);
   font-stretch: 75%;
-  font-weight: 850;
+  font-weight: var(--weight-bold);
   line-height: 1.05;
 }
 
@@ -2543,7 +2568,7 @@ input::placeholder {
   min-height: 24px;
   padding: 1px var(--space-2);
   border-color: var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--raised);
   font-size: var(--type-sm);
   font-variant-numeric: tabular-nums;
@@ -2621,10 +2646,8 @@ input::placeholder {
 .move-abilities abbr {
   color: var(--muted);
   font-size: var(--type-sm);
-  font-weight: 700;
-  letter-spacing: 0.5px;
+  font-weight: var(--weight-bold);
   text-decoration: none;
-  text-transform: uppercase;
   cursor: help;
 }
 
@@ -2633,7 +2656,7 @@ input::placeholder {
   min-width: 0;
   font-size: var(--type-3xl);
   font-stretch: 76%;
-  font-weight: 850;
+  font-weight: var(--weight-bold);
   line-height: 1;
   text-align: left;
 }
@@ -2666,12 +2689,12 @@ input::placeholder {
   margin: var(--space-5) 0;
   color: var(--muted);
   text-align: center;
-  animation: profile-pulse 1.4s ease-in-out infinite;
+  animation: profile-status-in 0.3s ease-out both;
 }
 
-@keyframes profile-pulse {
-  50% {
-    opacity: 0.45;
+@keyframes profile-status-in {
+  from {
+    opacity: 0;
   }
 }
 
@@ -2712,8 +2735,10 @@ input::placeholder {
   align-items: start;
 }
 
+/* The column is as wide as its half of the panel, whatever it holds: a long select gives way and nothing is cut off. */
 .profile-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
@@ -2731,18 +2756,16 @@ input::placeholder {
   }
 }
 
-/* A group's name heads it as FM heads a panel: small capitals over a thin divider. */
+/* A group's name heads it: bold and condensed over a thin divider. */
 .profile-group h3,
 .profile-group h4 {
   margin: 0 0 2px;
   padding: var(--space-1) 2px var(--space-1);
   border-bottom: 1px solid var(--border-strong);
   color: var(--muted);
-  font-size: var(--type-sm);
+  font-size: var(--type-base);
   font-stretch: 85%;
-  font-weight: 850;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-weight: var(--weight-bold);
 }
 
 /* A heading with the buttons for its group at its end, on the same divider. */
@@ -2784,15 +2807,10 @@ input::placeholder {
   gap: var(--space-2);
   min-height: 29px;
   padding: 2px var(--space-2);
-  border-bottom: 1px solid var(--border);
 }
 
 .stat:nth-child(even) {
   background: var(--zebra);
-}
-
-.stat:hover {
-  background: var(--hover);
 }
 
 .stat dt {
@@ -2808,9 +2826,15 @@ input::placeholder {
 }
 
 .stat dd {
+  min-width: 0;
   margin: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* Beside a select the label keeps its whole width, and the select is what gives way. */
+.stat:has(select.edit-input) dt {
+  flex: none;
 }
 
 .ratings .stat dt {
@@ -2830,7 +2854,7 @@ input::placeholder {
   color: var(--text);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
   font-size: var(--type-base);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   line-height: 1.4;
   text-align: left;
   pointer-events: none;
@@ -2863,7 +2887,7 @@ input::placeholder {
   color: var(--muted);
   font-size: var(--type-lg);
   font-stretch: 85%;
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   text-align: right;
 }
 
@@ -2926,7 +2950,7 @@ input::placeholder {
 /* Marks a women's club, beside the name. */
 .tag.women {
   margin-left: var(--space-2);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   white-space: nowrap;
   vertical-align: middle;
 }
@@ -2947,7 +2971,7 @@ input::placeholder {
   position: relative;
   flex: 1;
   height: 6px;
-  border-radius: 1px;
+  border-radius: var(--radius-sm);
   background: var(--border);
 }
 
@@ -2962,7 +2986,7 @@ input::placeholder {
 
 .figure {
   min-width: 40px;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   text-align: right;
 }
 
@@ -2971,7 +2995,7 @@ input::placeholder {
 .pitch {
   display: block;
   width: 100%;
-  max-width: 190px;
+  max-width: 240px;
   height: auto;
   margin: 0 auto;
 }
@@ -2994,10 +3018,12 @@ input::placeholder {
   fill: var(--pos);
 }
 
+/* 11 units a side and condensed, so name and rating read at 12px in the narrowest column and still fit the marker. */
 .pitch-marker text {
   fill: var(--on-tier);
-  font-size: 9px;
-  font-weight: 700;
+  font-size: 11px;
+  font-stretch: 75%;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   text-anchor: middle;
   dominant-baseline: central;
@@ -3005,9 +3031,7 @@ input::placeholder {
 }
 
 .pitch-pos {
-  font-size: 7.5px;
-  font-weight: 600;
-  opacity: 0.85;
+  font-weight: var(--weight-medium);
 }
 
 .pos-natural {
@@ -3067,7 +3091,7 @@ input::placeholder {
   flex: none;
   width: 14px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--pos);
 }
 
@@ -3114,7 +3138,7 @@ input::placeholder {
   height: 12px;
   margin: var(--space-2) var(--space-2) 0;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
 }
 
 /* A segment grows by its percent (flex-grow is set on it), so the bar is full even when they do not add up to 100. */
@@ -3155,11 +3179,11 @@ input::placeholder {
   min-width: 18px;
   margin-left: var(--space-2);
   padding: 0 var(--space-1);
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   background: color-mix(in srgb, currentColor 14%, transparent);
-  font-size: var(--type-xs);
+  font-size: var(--type-sm);
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   line-height: 18px;
   text-align: center;
 }
@@ -3237,6 +3261,7 @@ input::placeholder {
 .edit-input {
   flex: none;
   width: calc(var(--digits, 2) * 1ch + 1.2rem);
+  min-height: 24px;
   padding: 2px var(--space-2);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
@@ -3244,7 +3269,7 @@ input::placeholder {
   color: var(--text);
   font: inherit;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   text-align: right;
   appearance: textfield;
 }
@@ -3447,7 +3472,7 @@ select.edit-input {
 
 .edit-unit {
   color: var(--muted);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 /* A number input over the least and the most it takes, said while its value is out of them. */
@@ -3464,8 +3489,8 @@ select.edit-input {
   justify-content: flex-end;
   gap: 0 var(--space-3);
   color: var(--muted);
-  font-size: var(--type-xs);
-  font-weight: 400;
+  font-size: var(--type-sm);
+  font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
 }
@@ -3494,7 +3519,7 @@ select.edit-input {
   align-items: center;
   gap: var(--space-2);
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* In the header, the inputs take the place of the values they change: the abilities stay big, and the nationality,
@@ -3504,7 +3529,7 @@ select.edit-input {
   padding: 0 2px;
   font-size: var(--type-2xl);
   font-stretch: 82%;
-  font-weight: 850;
+  font-weight: var(--weight-bold);
   line-height: 1;
 }
 
@@ -3562,7 +3587,7 @@ select.edit-input {
 
 .edit-report p {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .edit-problems {
@@ -3602,7 +3627,7 @@ select.edit-input {
 
 .edit-delta {
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 /* What waits to be applied, and the buttons that review, apply or drop it: a raised bar under the profile. */
@@ -3620,7 +3645,7 @@ select.edit-input {
   flex: 1;
   min-width: 7rem;
   color: var(--muted);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* Changes wait to be applied: the count is marked as the values themselves are. */
@@ -3635,7 +3660,7 @@ select.edit-input {
   width: 11px;
   height: 11px;
   margin-right: var(--space-2);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--pending-soft);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pending-soft), black 35%);
   vertical-align: -1px;
@@ -3662,7 +3687,7 @@ button.danger:hover:not(:disabled) {
   margin: 0;
   font-size: var(--type-2xl);
   font-stretch: 78%;
-  font-weight: 850;
+  font-weight: var(--weight-bold);
 }
 
 /* A row is not picked, only undone. */
@@ -3676,13 +3701,13 @@ button.danger:hover:not(:disabled) {
 
 .changes-grid .tag.kind {
   margin-left: var(--space-2);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   vertical-align: middle;
 }
 
 .changes-grid .change-value {
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 /* The one cell that may be tall: an undo that failed says why under its button. */
@@ -3710,7 +3735,7 @@ button.danger:hover:not(:disabled) {
 }
 
 .changes-grid tr.undone .change-value {
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 /* Mass edit */
@@ -3760,7 +3785,7 @@ button.danger:hover:not(:disabled) {
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   text-align: left;
 }
 
@@ -3836,7 +3861,7 @@ button.danger:hover:not(:disabled) {
 .export-formats legend {
   margin-bottom: var(--space-2);
   padding: 0;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .export-format {
@@ -3852,14 +3877,14 @@ button.danger:hover:not(:disabled) {
 
 .export-format-name {
   display: block;
-  font-weight: 650;
+  font-weight: var(--weight-medium);
 }
 
 .export-contents,
 .mass-result .export-folder {
   color: var(--muted);
   font-size: var(--type-base);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 .export-contents {
@@ -3961,7 +3986,7 @@ button.danger:hover:not(:disabled) {
   margin: 0 0 var(--space-1);
   font-size: var(--type-2xl);
   font-stretch: 78%;
-  font-weight: 850;
+  font-weight: var(--weight-bold);
 }
 
 .modal-body {
@@ -4092,7 +4117,7 @@ button.danger:hover:not(:disabled) {
   width: max(6.5rem, calc(var(--digits, 2) * 1ch + 2.4rem));
   max-width: 100%;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   appearance: textfield;
 }
 
@@ -4118,7 +4143,7 @@ button.danger:hover:not(:disabled) {
 /* The pound sign before an amount of money, and "% of current" after a percent. */
 .mass-unit {
   color: var(--muted);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   white-space: nowrap;
 }
 
@@ -4181,7 +4206,7 @@ button.danger:hover:not(:disabled) {
 /* The live region of the preview: it is always there, so that it is read out when it fills, and out of the layout while empty. */
 .mass-summary {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .mass-summary:empty {
@@ -4210,7 +4235,7 @@ button.danger:hover:not(:disabled) {
 
 .mass-grid .change-value {
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .mass-grid td.reason {
@@ -4227,7 +4252,7 @@ button.danger:hover:not(:disabled) {
 
 .mass-skipped summary {
   color: var(--muted);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -4237,7 +4262,7 @@ button.danger:hover:not(:disabled) {
 }
 
 .mass-skipped summary:focus-visible {
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
@@ -4257,7 +4282,7 @@ button.danger:hover:not(:disabled) {
 
 .mass-result p {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .mass-result p:not(:first-child) {
@@ -4320,7 +4345,7 @@ button.danger:hover:not(:disabled) {
 
 .changes-grid .row-note p {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .changes-grid .row-note .edit-problems {
@@ -4469,7 +4494,7 @@ button.danger:hover:not(:disabled) {
   max-width: 100%;
   padding: 1px 2px 1px var(--space-3);
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--panel);
   font-size: var(--type-base);
 }
@@ -4485,7 +4510,7 @@ button.danger:hover:not(:disabled) {
 .compare-chip .icon-button {
   width: 24px;
   height: 24px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 
 .compare-chip .icon-button svg {
@@ -4571,7 +4596,7 @@ button.danger:hover:not(:disabled) {
   left: 0;
   z-index: 1;
   background: var(--panel);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   text-align: left;
 }
 
@@ -4586,17 +4611,15 @@ button.danger:hover:not(:disabled) {
   border-bottom: 1px solid var(--border);
   background: var(--panel);
   color: var(--text);
-  font-size: var(--type-sm);
+  font-size: var(--type-base);
   font-stretch: 85%;
-  font-weight: 850;
-  letter-spacing: 0.5px;
+  font-weight: var(--weight-bold);
   text-align: left;
-  text-transform: uppercase;
 }
 
 .compare-grid .compare-head {
   padding: var(--space-3) var(--space-3);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   vertical-align: top;
 }
 
@@ -4610,7 +4633,7 @@ button.danger:hover:not(:disabled) {
 
 .compare-name {
   font-size: var(--type-md);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -4651,8 +4674,8 @@ button.danger:hover:not(:disabled) {
 .compare-figure {
   display: inline-block;
   padding: 1px var(--space-2);
-  border-radius: 3px;
-  font-weight: 600;
+  border-radius: var(--radius-sm);
+  font-weight: var(--weight-medium);
 }
 
 /* The best value of a row: its cell has a faint ink wash (faint, to keep the contrast of the chip on it), and the chip
@@ -4685,14 +4708,14 @@ button.danger:hover:not(:disabled) {
 .compare-positions li {
   padding: 1px var(--space-2);
   border: 1px solid var(--pos);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   color: var(--pos);
   font-size: var(--type-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .compare-rating {
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   opacity: 0.85;
 }
 
@@ -4712,7 +4735,7 @@ button.danger:hover:not(:disabled) {
 
 .move-player {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   overflow-wrap: anywhere;
 }
 
@@ -4722,11 +4745,9 @@ button.danger:hover:not(:disabled) {
   padding: var(--space-1) 2px 0;
   border-top: 3px solid var(--text);
   color: var(--text);
-  font-size: var(--type-sm);
+  font-size: var(--type-base);
   font-stretch: 85%;
-  font-weight: 850;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-weight: var(--weight-bold);
 }
 
 /* The names in the dialog that renames a club: text, as wide as the dialog. */
@@ -4763,7 +4784,7 @@ button.danger:hover:not(:disabled) {
 .move-club-name {
   min-width: 0;
   overflow: hidden;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -4914,7 +4935,7 @@ button.danger:hover:not(:disabled) {
 
 .move-unit {
   color: var(--muted);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .move-input {
@@ -4927,7 +4948,7 @@ button.danger:hover:not(:disabled) {
   color: var(--text);
   font: inherit;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 /* The wage input is wide enough for ten million, and has no spin buttons, which would eat the room of the digits; the
@@ -5039,7 +5060,7 @@ button.danger:hover:not(:disabled) {
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.25);
   color: var(--text);
   font-size: var(--type-sm);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   line-height: 1.3;
   text-align: center;
   cursor: default;
@@ -5054,7 +5075,7 @@ button.danger:hover:not(:disabled) {
 .date-calendar-month {
   flex: 1;
   font-size: var(--type-base);
-  font-weight: 650;
+  font-weight: var(--weight-medium);
 }
 
 /* Six weeks tall whatever the month, so that it does not move as the months go by. */
@@ -5069,7 +5090,7 @@ button.danger:hover:not(:disabled) {
 .date-weekday {
   align-self: center;
   color: var(--muted);
-  font-size: var(--type-xs);
+  font-size: var(--type-sm);
 }
 
 .date-day,
@@ -5082,7 +5103,7 @@ button.danger:hover:not(:disabled) {
   border-radius: var(--radius);
   background: transparent;
   font-size: var(--type-sm);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 .date-step {
@@ -5114,15 +5135,15 @@ button.danger:hover:not(:disabled) {
 /* The day of the game. */
 .date-day[aria-current="date"] {
   box-shadow: inset 0 0 0 1px var(--border-strong);
-  font-weight: 650;
+  font-weight: var(--weight-medium);
 }
 
 /* The date of the field. */
 .date-day[aria-pressed="true"],
 .date-day[aria-pressed="true"]:hover {
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 650;
+  background: var(--text);
+  color: var(--panel);
+  font-weight: var(--weight-medium);
 }
 
 .date-day:focus-visible {
@@ -5157,7 +5178,7 @@ button.danger:hover:not(:disabled) {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--raised);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
@@ -5165,7 +5186,7 @@ button.danger:hover:not(:disabled) {
 /* Nothing to say yet: a hint, or the wait for the game's answer. */
 .move-plan.pending {
   color: var(--muted);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 .move-plan.ok {
@@ -5216,7 +5237,7 @@ button.danger:hover:not(:disabled) {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .report-what textarea {
@@ -5227,7 +5248,7 @@ button.danger:hover:not(:disabled) {
   background: var(--field);
   color: var(--text);
   font: inherit;
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   resize: vertical;
 }
 
@@ -5336,7 +5357,7 @@ button.danger:hover:not(:disabled) {
 
 .injury-name {
   display: block;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 /* A promise: its number and dates, and at the end of its row the button that closes it. */
@@ -5397,7 +5418,7 @@ button.danger:hover:not(:disabled) {
 .tie-note {
   display: block;
   color: var(--muted);
-  font-size: var(--type-xs);
+  font-size: var(--type-sm);
 }
 
 /* A clause's amount, up to ten digits of pounds, and its condition, a few digits. */
@@ -5496,7 +5517,7 @@ button.danger:hover:not(:disabled) {
   color: var(--muted);
   font-size: var(--type-md);
   font-stretch: 88%;
-  font-weight: 750;
+  font-weight: var(--weight-bold);
 }
 
 .profile-tab:hover:not(:disabled, [aria-selected="true"]) {
@@ -5610,7 +5631,7 @@ button.danger:hover:not(:disabled) {
 
 .squad-result p {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .squad-result p.error {
@@ -5635,7 +5656,7 @@ button.danger:hover:not(:disabled) {
   min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   color: inherit;
   text-align: left;
 }
@@ -5678,7 +5699,7 @@ button.danger:hover:not(:disabled) {
 
 .squad-name .tag {
   padding: 0 var(--space-2);
-  font-size: var(--type-xs);
+  font-size: var(--type-sm);
   line-height: 1.6;
   white-space: nowrap;
 }
@@ -5697,10 +5718,10 @@ button.danger:hover:not(:disabled) {
 .role-badge {
   padding: 0 var(--space-1);
   border: 1px solid var(--text);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   color: var(--text);
-  font-size: var(--type-xs);
-  font-weight: 800;
+  font-size: var(--type-sm);
+  font-weight: var(--weight-bold);
   line-height: 1.6;
   text-decoration: none;
   cursor: help;
@@ -5747,7 +5768,7 @@ button.danger:hover:not(:disabled) {
 .squad-menu button {
   padding: var(--space-2) var(--space-3);
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: transparent;
   text-align: left;
 }
@@ -5803,9 +5824,22 @@ button.danger:hover:not(:disabled) {
   font-size: var(--type-sm);
 }
 
+/* The picked item of a choice has a tick before it; the others keep its room, so the labels line up. */
+.drop-menu [role="menuitemradio"]::before {
+  width: 1em;
+  margin-right: calc(var(--space-2) - var(--space-4));
+  content: "✓";
+  /* Not read aloud where the engine takes alt text: the item says it is checked. */
+  content: "✓" / "";
+  visibility: hidden;
+}
+
 .drop-menu [aria-checked="true"] {
-  font-weight: 750;
-  box-shadow: inset 3px 0 0 var(--accent);
+  font-weight: var(--weight-bold);
+}
+
+.drop-menu [aria-checked="true"]::before {
+  visibility: visible;
 }
 
 .menu-separator {
@@ -5841,10 +5875,8 @@ button.danger:hover:not(:disabled) {
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--border);
   color: var(--muted);
-  font-size: var(--type-sm);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--type-base);
+  font-weight: var(--weight-medium);
 }
 
 .settings-row {
@@ -5912,7 +5944,7 @@ button.danger:hover:not(:disabled) {
 
 .national-squad summary {
   color: var(--muted);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -5946,7 +5978,7 @@ button.danger:hover:not(:disabled) {
   background: transparent;
   color: var(--muted);
   font-size: var(--type-sm);
-  font-weight: 650;
+  font-weight: var(--weight-medium);
 }
 
 .section-jump button:hover:not(:disabled) {
@@ -5974,7 +6006,7 @@ button.danger:hover:not(:disabled) {
 }
 
 .grid td.col-fit {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -6011,7 +6043,7 @@ button.danger:hover:not(:disabled) {
 }
 
 .best-fits .stat dd {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* FM Lens's scouting estimates: the score columns of the player lists, the bar of a comparison, the lists of top
@@ -6019,13 +6051,14 @@ button.danger:hover:not(:disabled) {
 .stars {
   position: relative;
   display: inline-block;
-  color: var(--border-strong);
+  color: var(--muted);
   letter-spacing: 1px;
   white-space: nowrap;
 }
 
+/* An empty star is an outline and a filled one solid, so the two differ in shape and not only in colour. */
 .stars::before {
-  content: "★★★★★";
+  content: "☆☆☆☆☆";
 }
 
 .stars-on {
@@ -6033,7 +6066,7 @@ button.danger:hover:not(:disabled) {
   inset: 0;
   width: var(--stars);
   overflow: hidden;
-  color: var(--accent);
+  color: var(--text);
 }
 
 .stars-on::before {
@@ -6050,7 +6083,7 @@ button.danger:hover:not(:disabled) {
 }
 
 .player-grid td.col-like {
-  font-weight: 750;
+  font-weight: var(--weight-bold);
 }
 
 .player-grid td.col-rank {
@@ -6086,7 +6119,7 @@ button.danger:hover:not(:disabled) {
 }
 
 .similar-name {
-  font-weight: 750;
+  font-weight: var(--weight-bold);
 }
 
 .scout-actions {
@@ -6117,7 +6150,7 @@ button.danger:hover:not(:disabled) {
 .scout-table th {
   color: var(--muted);
   font-size: var(--type-sm);
-  font-weight: 650;
+  font-weight: var(--weight-medium);
 }
 
 .scout-table .num {
@@ -6137,8 +6170,8 @@ button.danger:hover:not(:disabled) {
 .scout-gain {
   margin-left: var(--space-1);
   color: var(--ok);
-  font-size: var(--type-xs);
-  font-weight: 650;
+  font-size: var(--type-sm);
+  font-weight: var(--weight-medium);
 }
 
 /* A club's kits from the user's kit packs. */
@@ -6208,7 +6241,7 @@ button.danger:hover:not(:disabled) {
   min-width: 0;
   padding: 2px 6px;
   border: 1px solid var(--border-strong);
-  border-radius: 4px;
+  border-radius: var(--radius);
   background: none;
   color: inherit;
   font: inherit;
@@ -6247,7 +6280,7 @@ button.danger:hover:not(:disabled) {
 .scout-card-who h1 {
   margin: 0;
   font-size: var(--type-md);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   line-height: 1.2;
 }
 
@@ -6263,7 +6296,7 @@ button.danger:hover:not(:disabled) {
   min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -6294,8 +6327,8 @@ button.danger:hover:not(:disabled) {
 
 .scout-card-abilities abbr {
   color: var(--muted);
-  font-size: var(--type-xs);
-  font-weight: 700;
+  font-size: var(--type-sm);
+  font-weight: var(--weight-bold);
   text-decoration: none;
 }
 
@@ -6308,10 +6341,8 @@ button.danger:hover:not(:disabled) {
 .scout-card h2 {
   margin: 0 0 var(--space-1);
   color: var(--muted);
-  font-size: var(--type-xs);
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-size: var(--type-sm);
+  font-weight: var(--weight-bold);
 }
 
 .scout-card dl {
@@ -6329,5 +6360,5 @@ button.danger:hover:not(:disabled) {
 .scout-card dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }

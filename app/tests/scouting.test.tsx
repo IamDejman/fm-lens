@@ -171,10 +171,10 @@ test('league selection filters all players by division UID and the chip clears i
   render(<PlayerBrowser version={0} game={0} active reveal={null} />);
   await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
   const league = await screen.findByRole('combobox', { name: 'League' });
-  await userEvent.selectOptions(league, 'Premier League · England');
+  await userEvent.selectOptions(league, 'Premier League, England');
   const latest = () => calls.filter(({ command }) => command === 'search_players').at(-1)?.args;
   await waitFor(() => expect(latest()?.filter).toMatchObject({ division: 12 }));
-  await userEvent.click(screen.getByRole('button', { name: /League: Premier League · England/ }));
+  await userEvent.click(screen.getByRole('button', { name: /League: Premier League, England/ }));
   await waitFor(() => expect(latest()?.filter).toBeUndefined());
   expect(toPlayerFilter(readFields({ division: '13' }))).toMatchObject({ division: 13 });
   expect(toPlayerFilter(readFields({ division: '4294967296' }))).toBeUndefined();

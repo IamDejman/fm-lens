@@ -329,7 +329,7 @@ function TemplatesDialog({
                       >
                         <span>{player.name}</span>
                         <span>
-                          {player.club ?? text.freeAgent} · {player.uid}
+                          {player.club ?? text.freeAgent}, {player.uid}
                         </span>
                       </button>
                     ))}
@@ -436,7 +436,7 @@ function TemplatesDialog({
                 <p className="live-region" role="status">
                   {template && (
                     <>
-                      <strong>{template.name}</strong> · {text.fieldCount(Object.keys(template.values).length)}
+                      <strong>{template.name}</strong>, {text.fieldCount(Object.keys(template.values).length)}
                     </>
                   )}
                 </p>
@@ -567,7 +567,7 @@ function TemplatesDialog({
                   <ul>
                     {preview.skipped.map((row, i) => (
                       <li key={i}>
-                        {row.name} · {fieldLabel("player", row.field)}:{" "}
+                        {row.name}, {fieldLabel("player", row.field)}:{" "}
                         {row.reason}
                       </li>
                     ))}

@@ -155,7 +155,7 @@ function injuryDates({ started, backSoonest, backLatest }: Injury): string {
     (backSoonest || backLatest) && profileText.injuryBack(formatDateRange(backSoonest, backLatest)),
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(". ");
 }
 
 /**

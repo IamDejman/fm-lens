@@ -1173,8 +1173,8 @@ export const es: Strings = {
         return count;
       }
       return sorted === null
-        ? `${count} · se muestran los ${shown} mejores por habilidad actual`
-        : `${count} · se muestran los ${shown} primeros por ${sorted.by}, en orden ` +
+        ? `${count}, se muestran los ${shown} mejores por habilidad actual`
+        : `${count}, se muestran los ${shown} primeros por ${sorted.by}, en orden ` +
             (sorted.ascending ? "ascendente" : "descendente");
     },
     empty: (query, filtered) => {
@@ -1431,7 +1431,7 @@ export const es: Strings = {
     search: "Buscar personal por nombre o ID",
     summary: (total, shown) =>
       total > shown
-        ? `${entityCount("staff", total)} · se muestran los ${shown} mejores por habilidad actual`
+        ? `${entityCount("staff", total)}, se muestran los ${shown} mejores por habilidad actual`
         : entityCount("staff", total),
     empty: (query, filtered) => {
       if (query === "") {
@@ -1564,7 +1564,7 @@ export const es: Strings = {
     search: "Buscar clubes por nombre o UID",
     summary: (total, shown) =>
       total > shown
-        ? `${entityCount("club", total)} · se muestran los ${shown} primeros por reputación`
+        ? `${entityCount("club", total)}, se muestran los ${shown} primeros por reputación`
         : entityCount("club", total),
     empty: (query, filtered) => {
       if (query === "") {
@@ -1603,7 +1603,7 @@ export const es: Strings = {
     search: "Buscar árbitros por nombre o UID",
     summary: (total, shown) => {
       const count = total === 1 ? "1 árbitro" : `${format(total)} árbitros`;
-      return total > shown ? `${count} · los ${shown} de más calidad` : count;
+      return total > shown ? `${count}, los ${shown} de más calidad` : count;
     },
     empty: (query, filtered) => {
       if (query === "" && !filtered) {
@@ -1641,7 +1641,7 @@ export const es: Strings = {
     search: "Buscar competiciones por nombre o UID",
     summary: (total, shown) => {
       const count = total === 1 ? "1 competición" : `${format(total)} competiciones`;
-      return total > shown ? `${count} · las ${shown} de más reputación` : count;
+      return total > shown ? `${count}, las ${shown} de más reputación` : count;
     },
     empty: (query, filtered) => {
       if (query === "" && !filtered) {
@@ -1698,7 +1698,7 @@ export const es: Strings = {
     search: "Buscar premios por nombre, competición o UID",
     summary: (total, shown) => {
       const count = total === 1 ? "1 premio" : `${format(total)} premios`;
-      return total > shown ? `${count} · los ${shown} de más prestigio` : count;
+      return total > shown ? `${count}, los ${shown} de más prestigio` : count;
     },
     empty: (query, filtered) => {
       if (query === "" && !filtered) {
@@ -1750,7 +1750,7 @@ export const es: Strings = {
     search: "Buscar estadios por nombre o club",
     summary: (total, shown) => {
       const count = total === 1 ? "1 estadio" : `${format(total)} estadios`;
-      return total > shown ? `${count} · se muestran los primeros ${shown} por aforo` : count;
+      return total > shown ? `${count}, se muestran los primeros ${shown} por aforo` : count;
     },
     empty: (query, filtered) => {
       if (query === "" && !filtered) {
@@ -1790,7 +1790,7 @@ export const es: Strings = {
     search: "Buscar países por nombre",
     summary: (total, shown) => {
       const count = total === 1 ? "1 país" : `${format(total)} países`;
-      return total > shown ? `${count} · se muestran los primeros ${shown}` : count;
+      return total > shown ? `${count}, se muestran los primeros ${shown}` : count;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1900,7 +1900,7 @@ export const es: Strings = {
     wishlist: "Lista de deseos",
     more: "Más",
     debugTag: "DEBUG",
-    previewTag: "vista previa en el navegador · datos de ejemplo",
+    previewTag: "Vista previa en el navegador, datos de ejemplo",
     noDate: "Sin fecha del juego",
     noDateTitle: "No se pudo leer la fecha del juego, así que no hay edades.",
     reload: "Recargar datos",
@@ -2294,7 +2294,7 @@ export const es: Strings = {
       if (undone === 0) {
         return count;
       }
-      return `${count} · ${undone === 1 ? "1 deshecho" : `${format(undone)} deshechos`}`;
+      return `${count}, ${undone === 1 ? "1 deshecho" : `${format(undone)} deshechos`}`;
     },
     empty: "Aún no hay cambios.",
     columns: {
@@ -2313,7 +2313,7 @@ export const es: Strings = {
     undoLaterFirst: (label) => `${label} se volvió a cambiar después. Deshaz primero el cambio posterior.`,
     batch: "Edición masiva",
     batchCount: (total, remaining) =>
-      remaining === 0 ? `${changes(total)} · todos deshechos` : `${changes(total)} · ${format(remaining)} sin deshacer`,
+      remaining === 0 ? `${changes(total)}, todos deshechos` : `${changes(total)}, ${format(remaining)} sin deshacer`,
     showChanges: "Mostrar cambios",
     hideChanges: "Ocultar cambios",
     undoBatch: "Deshacer edición masiva",
@@ -2485,7 +2485,7 @@ export const es: Strings = {
         !!preview.freeze?.count && toFreeze(preview.freeze.frozen, preview.freeze.count),
       ]
         .filter(Boolean)
-        .join(" · "),
+        .join(", "),
     tableLabel: "Cambios que haría la edición masiva",
     columns: { name: "Nombre", field: "Campo", change: "Cambio", reason: "Motivo" },
     more: (count) => `y ${format(count)} más`,
@@ -2504,7 +2504,7 @@ export const es: Strings = {
         : count === 1
           ? "1 cambio aplicado"
           : `${format(count)} cambios aplicados`,
-    failure: (name, label, reason) => `${name} · ${label}: ${reason}`,
+    failure: (name, label, reason) => `${name}, ${label}: ${reason}`,
     undo: "Deshacer esta edición masiva",
     undoing: "Deshaciendo…",
     undoTitle: "Volver a escribir en el juego los valores anteriores de esta edición masiva",
@@ -2777,8 +2777,8 @@ export const es: Strings = {
     preview: "Vista previa",
     previewLabel: "Vista previa de la plantilla",
     summary: (targets, changes, skipped, unchanged) =>
-      `${targets === 1 ? "1 jugador" : `${format(targets)} jugadores`} · ${changeCount(changes)} · ` +
-      `${format(skipped)} omitidos · ${format(unchanged)} ya puestos`,
+      `${targets === 1 ? "1 jugador" : `${format(targets)} jugadores`}, ${changeCount(changes)}, ` +
+      `${format(skipped)} omitidos, ${format(unchanged)} ya puestos`,
     tableLabel: "Cambios que se aplicarán",
     columns: { player: "Jugador", uid: "ID", field: "Campo", change: "Cambio" },
     firstRows: (count) => `Se muestran los primeros ${format(count)} cambios.`,
@@ -2905,7 +2905,7 @@ export const es: Strings = {
     // Sobre la tabla
     players: (count) => entityCount("player", count),
     averageAge: (age) => `edad media ${age}`,
-    captains: (captain, viceCaptain) => `Capitán: ${captain} · Vicecapitán: ${viceCaptain}`,
+    captains: (captain, viceCaptain) => `Capitán: ${captain}, vicecapitán: ${viceCaptain}`,
 
     // Las acciones sobre todo el equipo
     actionsLabel: "Acciones sobre todo el equipo",
