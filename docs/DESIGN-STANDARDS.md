@@ -16,7 +16,7 @@ change a value, go back to FM. The app has to be quick to scan, quick to search,
 | `--text`, `--muted` | Body text; secondary text (still 4.5:1 on every surface) |
 | `--border` | Dividers only (decorative) |
 | `--border-strong` | Field and control edges (3:1 on `--field` in both themes) |
-| `--accent` | The main action and what is picked. One primary button per area |
+| `--accent` | The main action and the row whose profile is open. One primary button per area. A choice picked inside a control is ink (`--text` fill, `--panel` on it) |
 | `--accent-text` | Keyboard focus only |
 | `--pending`, `--pending-soft`, `--on-pending` | An edit not yet applied |
 | `--danger`, `--ok` | Errors and destructive actions; success |
@@ -31,12 +31,11 @@ Rules:
 
 ## Type
 
-One family: Archivo (variable). The scale is fixed; 11px is the floor.
+One family: Archivo (variable). The scale is fixed; 12px is the floor. Weights are `--weight-regular` (400), `--weight-medium` (600) and `--weight-bold` (800). Headings are sentence case; only table column heads are uppercase.
 
 | Token | Size | Use |
 |---|---|---|
-| `--type-xs` | 11px | Tags, small labels, units |
-| `--type-sm` | 12px | Secondary lines, table IDs, group headings |
+| `--type-sm` | 12px | Secondary lines, table IDs, tags, units |
 | `--type-base` | 13px | Body, tables, controls |
 | `--type-md` | 14px | Tabs, names in lists |
 | `--type-lg` | 16px | Section titles, key numbers |
@@ -52,7 +51,7 @@ One family: Archivo (variable). The scale is fixed; 11px is the floor.
 
 - Spacing steps: 2, 4, 6, 8, 12, 16, 24px. Prefer 4, 8, 12.
 - Controls are at least 30px tall; icon buttons 30px; nothing clickable under 24px.
-- Corners: `--radius` (4px) for controls and panels, 2-3px for tags and chips, 50% only for dots.
+- Corners: `--radius` (4px) for controls and panels, `--radius-sm` (2px) for tags and chips, `--radius-lg` (8px) for the brand tile, 50% only for dots.
 - Shadows only on things that float: menus, dialogs, the tour.
 
 ## Layout

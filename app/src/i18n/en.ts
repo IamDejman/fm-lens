@@ -1175,8 +1175,8 @@ export const en = {
         return count;
       }
       return sorted === null
-        ? `${count} · Top ${shown} by ability`
-        : `${count} · ${shown} shown · ${sorted.by} ${sorted.ascending ? "↑" : "↓"}`;
+        ? `${count}, top ${shown} by ability`
+        : `${count}, ${shown} shown, ${sorted.by} ${sorted.ascending ? "↑" : "↓"}`;
     },
     /** The message under an empty table; `filtered` is whether any filter is in effect. */
     empty: (query: string, filtered: boolean) => {
@@ -1467,7 +1467,7 @@ export const en = {
     search: "Search staff by name or ID",
     summary: (total: number, shown: number) =>
       total > shown
-        ? `${format(total)} staff · Top ${shown} by ability`
+        ? `${format(total)} staff, top ${shown} by ability`
         : `${format(total)} staff`,
     /** The message under an empty table; `filtered` is whether any filter is in effect. */
     empty: (query: string, filtered: boolean) => {
@@ -1617,7 +1617,7 @@ export const en = {
     search: "Search clubs by name or ID",
     summary: (total: number, shown: number) => {
       const count = total === 1 ? "1 club" : `${format(total)} clubs`;
-      return total > shown ? `${count} · Top ${shown} by reputation` : count;
+      return total > shown ? `${count}, top ${shown} by reputation` : count;
     },
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query: string, filtered: boolean) => {
@@ -1658,7 +1658,7 @@ export const en = {
     search: "Search officials by name or ID",
     summary: (total: number, shown: number) => {
       const count = total === 1 ? "1 official" : `${format(total)} officials`;
-      return total > shown ? `${count} · Top ${shown} by ability` : count;
+      return total > shown ? `${count}, top ${shown} by ability` : count;
     },
     empty: (query: string, filtered: boolean) => {
       if (query === "" && !filtered) {
@@ -1696,7 +1696,7 @@ export const en = {
     search: "Search competitions by name or ID",
     summary: (total: number, shown: number) => {
       const count = total === 1 ? "1 competition" : `${format(total)} competitions`;
-      return total > shown ? `${count} · Top ${shown} by reputation` : count;
+      return total > shown ? `${count}, top ${shown} by reputation` : count;
     },
     empty: (query: string, filtered: boolean) => {
       if (query === "" && !filtered) {
@@ -1755,7 +1755,7 @@ export const en = {
     search: "Search awards by name, competition or ID",
     summary: (total: number, shown: number) => {
       const count = total === 1 ? "1 award" : `${format(total)} awards`;
-      return total > shown ? `${count} · Top ${shown} by prestige` : count;
+      return total > shown ? `${count}, top ${shown} by prestige` : count;
     },
     empty: (query: string, filtered: boolean) => {
       if (query === "" && !filtered) {
@@ -1810,7 +1810,7 @@ export const en = {
     search: "Search stadiums by name or club",
     summary: (total: number, shown: number) => {
       const count = total === 1 ? "1 stadium" : `${format(total)} stadiums`;
-      return total > shown ? `${count} · Top ${shown} by capacity` : count;
+      return total > shown ? `${count}, top ${shown} by capacity` : count;
     },
     empty: (query: string, filtered: boolean) => {
       if (query === "" && !filtered) {
@@ -1849,7 +1849,7 @@ export const en = {
     search: "Search nations by name",
     summary: (total: number, shown: number) => {
       const count = total === 1 ? "1 nation" : `${format(total)} nations`;
-      return total > shown ? `${count} · ${shown} shown` : count;
+      return total > shown ? `${count}, ${shown} shown` : count;
     },
     empty: (query: string, filtered: boolean) => {
       if (query === "") {
@@ -1978,7 +1978,7 @@ export const en = {
     /** Beside the version in a debug build, which cannot update itself: never a release. */
     debugTag: "DEBUG",
     /** Beside the status line in a plain browser, where fixtures stand in for the game. */
-    previewTag: "browser preview · sample data",
+    previewTag: "Browser preview, sample data",
     /** In place of the game's date when it could not be read, and the note it shows on hover. */
     noDate: "No in-game date",
     noDateTitle: "Couldn't read the in-game date, so ages are hidden.",
@@ -2457,7 +2457,7 @@ export const en = {
     /** The line beside the title; `undone` of the `total` changes were undone. */
     count: (total: number, undone: number) => {
       const count = changeCount(total);
-      return undone === 0 ? count : `${count} · ${undone} undone`;
+      return undone === 0 ? count : `${count}, ${undone} undone`;
     },
     empty: "No changes yet.",
     columns: {
@@ -2485,8 +2485,8 @@ export const en = {
     /** Under those fields: how many changes the mass edit made, and how many of them are not undone. */
     batchCount: (total: number, remaining: number) =>
       remaining === 0
-        ? `${changeCount(total)} · all undone`
-        : `${changeCount(total)} · ${format(remaining)} not undone`,
+        ? `${changeCount(total)}, all undone`
+        : `${changeCount(total)}, ${format(remaining)} not undone`,
     /** Opens the list of the changes of a mass edit under its row, and closes it again. */
     showChanges: "Show changes",
     hideChanges: "Hide changes",
@@ -2665,7 +2665,7 @@ export const en = {
     previewing: "Previewing…",
     /** Beside Preview while it cannot be pressed. */
     previewBlocked: "Fill in every field to preview",
-    /** "312 changes for 140 of 237 players · 97 already have these values · 12 values left alone · 58 to freeze". */
+    /** "312 changes for 140 of 237 players, 97 already have these values, 12 values left alone, 58 to freeze". */
     summary: (entity: MassEntity, preview: MassPreview) =>
       [
         preview.changes === 0
@@ -2680,7 +2680,7 @@ export const en = {
         !!preview.freeze?.count && toFreeze(preview.freeze.frozen, preview.freeze.count),
       ]
         .filter(Boolean)
-        .join(" · "),
+        .join(", "),
     tableLabel: "Changes the mass edit would make",
     columns: { name: "Name", field: "Field", change: "Change", reason: "Reason" },
     /** Under a table or a list that shows only the first rows; `count` is how many more there are. */
@@ -2698,7 +2698,7 @@ export const en = {
     applyNothing: "Nothing to apply",
     applied: (count: number) => (count === 0 ? "Nothing changed" : `${changeCount(count)} applied`),
     /** A change the game refused: who, which field (see `fieldLabel`) and the game's answer. */
-    failure: (name: string, label: string, reason: string) => `${name} · ${label}: ${reason}`,
+    failure: (name: string, label: string, reason: string) => `${name}, ${label}: ${reason}`,
     undo: "Undo this mass edit",
     undoing: "Undoing…",
     undoTitle: "Put back the old values",
@@ -3040,7 +3040,7 @@ export const en = {
     preview: "Preview",
     previewLabel: "Template preview",
     summary: (targets: number, changes: number, skipped: number, unchanged: number) =>
-      `${entityCount.player(targets)} · ${changeCount(changes)} · ${format(skipped)} skipped · ` +
+      `${entityCount.player(targets)}, ${changeCount(changes)}, ${format(skipped)} skipped, ` +
       `${format(unchanged)} already set`,
     tableLabel: "Changes to apply",
     columns: { player: "Player", uid: "ID", field: "Field", change: "Change" },
@@ -3201,7 +3201,7 @@ export const en = {
     /** `age` is written out already, with one decimal. */
     averageAge: (age: string) => `average age ${age}`,
     /** `captain` and `viceCaptain` are names, or `profile.none` for nobody. */
-    captains: (captain: string, viceCaptain: string) => `Captain: ${captain} · Vice-captain: ${viceCaptain}`,
+    captains: (captain: string, viceCaptain: string) => `Captain: ${captain}, vice-captain: ${viceCaptain}`,
 
     // The actions on the whole team
     /** The name of the group of buttons for assistive technology. */

@@ -106,7 +106,7 @@ export function PlayerProfile({ player, version, tab, onTab, onClose, comparison
           )}
           {info.nation && (
             <>
-              {" · "}
+              {", "}
               <EditableValue field="nation">
                 <WithPicture inline picture={<NationFlag uid={info.nationUid} />}>
                   {info.nation}
@@ -114,8 +114,8 @@ export function PlayerProfile({ player, version, tab, onTab, onClose, comparison
               </EditableValue>
             </>
           )}
-          {info.age !== null && ` · ${profileText.age(info.age)}`}
-          {info.positions.length > 0 && ` · ${positionLabel(info.positions[0])}`}
+          {info.age !== null && `, ${profileText.age(info.age)}`}
+          {info.positions.length > 0 && `, ${positionLabel(info.positions[0])}`}
         </>
       }
       status={details && <StatusChips details={details} onTab={select} />}
@@ -861,7 +861,7 @@ function ConcernList({ uid, concerns }: { uid: number; concerns: Concern[] }) {
             <Fact key={i} label={profileText.concernMotive(concern.motive)}>
               {[profileText.concernKind(concern.kind), concern.started && profileText.concernSince(formatDate(concern.started))]
                 .filter(Boolean)
-                .join(" · ")}
+                .join(", ")}
             </Fact>
           ))}
         </dl>

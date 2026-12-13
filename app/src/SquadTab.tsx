@@ -171,7 +171,7 @@ function refusalLines(failed: MassReport["failed"]): string[] {
 /** What a captaincy came to: who took the role and, when the two captains swapped, what became of the other. */
 function captainMessage(role: CaptainRole, player: string, captaincy: LoggedChange["captaincy"]): string {
   const taken = (role === "captain" ? text.nowCaptain : text.nowViceCaptain)(captaincy?.to ?? player);
-  return captaincy?.swapped ? `${taken} · ${swapNote(role, captaincy.from)}` : taken;
+  return captaincy?.swapped ? `${taken}. ${swapNote(role, captaincy.from)}` : taken;
 }
 
 interface SquadTabProps {
@@ -389,7 +389,7 @@ function TeamSummary({ teams, team, onTeam }: TeamSummaryProps) {
     average !== null && text.averageAge(formatNumber(average, { minimumFractionDigits: 1, maximumFractionDigits: 1 })),
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   // A captain the team's list does not have (the game may name one who has left).
   const nameOf = (uid: number | null) =>
     uid === null

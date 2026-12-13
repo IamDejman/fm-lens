@@ -15,7 +15,7 @@ function promiseDates({ made, due, closed }: PlayerPromise): string {
     due && (closed ? profileText.promiseEnded(formatDate(due)) : profileText.promiseDue(formatDate(due))),
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(". ");
 }
 
 /**

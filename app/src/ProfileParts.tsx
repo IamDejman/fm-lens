@@ -221,10 +221,10 @@ export function ProfileFrame(props: ProfileFrameProps) {
                 )}
                 {shownVitals.length > 0 && (
                   <p className="profile-vitals">
-                    {/* The dot stays at the end of a line, with the part before it. */}
+                    {/* The comma stays at the end of a line, with the part before it. */}
                     {shownVitals.map((part, i) => (
                       <Fragment key={i}>
-                        {i > 0 && " · "}
+                        {i > 0 && ", "}
                         <span className="vital">{part}</span>
                       </Fragment>
                     ))}

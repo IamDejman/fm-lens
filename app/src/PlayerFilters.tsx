@@ -350,7 +350,7 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
     const countries = new Map(places?.nations?.map((country) => [country.uid, country.name]));
     return (places?.divisions ?? []).map(({ uid, name, nation, women }) => ({
       id: String(uid),
-      label: [name, nation === null ? null : countries.get(nation), women && scoutText.top.women].filter(Boolean).join(" · "),
+      label: [name, nation === null ? null : countries.get(nation), women && scoutText.top.women].filter(Boolean).join(", "),
     }));
   }, [places]);
   const selected = leagues.find((league) => league.id === fields.division);

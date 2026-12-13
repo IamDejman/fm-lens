@@ -362,7 +362,7 @@ function PlayerLine({ player }: { player: PlayerSummary }) {
     player.age !== null && profileText.age(player.age),
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   return (
     <WithPicture picture={<PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.rowFace} />}>
       <span className="move-player-text">

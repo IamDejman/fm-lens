@@ -14,10 +14,10 @@ export function describeBuild(game: GameInfo): string {
   return `${STOREFRONTS[game.storefront]}${version}`;
 }
 
-/** "FM27 · Game Pass 0.9.2355.0", "FM27 · Steam build 26227640" */
+/** "FM27 Game Pass 0.9.2355.0", "FM27 Steam build 26227640" */
 export function describeGame(game: GameInfo): string {
   const edition = game.edition ? `FM${game.edition}` : strings.game.name;
-  return `${edition} · ${describeBuild(game)}`;
+  return `${edition} ${describeBuild(game)}`;
 }
 
 const integers = new Intl.NumberFormat(intlLocale);

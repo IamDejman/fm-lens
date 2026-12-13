@@ -281,7 +281,7 @@ export function undoFailureLines(
     if (change === undefined) {
       return massEditText.undoFailure(massEditText.changeNumber(id), describeError(error));
     }
-    const who = `${change.name} · ${fieldLabel(change.entity, change.field)}`;
+    const who = `${change.name}, ${fieldLabel(change.entity, change.field)}`;
     const field = fields?.get(fieldIndexKey(change.entity, change.field));
     return massEditText.undoFailure(who, undoFailureText(change, error, log, field));
   });
