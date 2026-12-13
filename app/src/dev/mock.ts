@@ -2,6 +2,7 @@
 // (`npm run dev`) without the game or Tauri. Every player here is made up.
 
 import { dateFromNumber, numberFromDate } from "../editing";
+import { conditionMaximum, editableClause } from "../clauseKinds";
 import { fold } from "../format";
 import { BOARD_JOBS, fitOf } from "../recipes";
 import { version as appVersion } from "../../package.json";
@@ -1454,6 +1455,7 @@ function expectedClause(clauses: Clause[], expected: Clause) {
   if (!current || current.kind !== expected.kind || current.amount !== expected.amount || current.condition !== expected.condition) {
     throw failure("move.changed", "the game has changed this since; reload and try again");
   }
+  if (!editableClause(current.kind)) throw failure("call.unavailable", "This clause is read-only.");
   return current;
 }
 
@@ -1465,6 +1467,13 @@ function changeClause(uid: number, expected: Clause, amount?: number, condition?
   if ((amount !== undefined && clause.amount === null) || (condition !== undefined && clause.condition === null)) {
     const field = amount !== undefined && clause.amount === null ? "clause.amount" : "clause.condition";
     throw failure("clause.notInClause", "this clause has nothing of that kind to change", { field });
+  }
+  if (condition !== undefined) {
+    const max = conditionMaximum(clause.kind);
+    if (max === null) throw failure("clause.notInClause", "Unknown condition", { field: "clause.condition" });
+    if (!Number.isInteger(condition) || condition < 1 || condition > max) {
+      throw failure("move.outOfRange", "Invalid condition", { field: "clause.condition", value: condition, min: 1, max });
+    }
   }
   const after: Clause = { ...clause, ...(amount !== undefined && { amount }), ...(condition !== undefined && { condition }) };
   if (after.amount === clause.amount && after.condition === clause.condition) {

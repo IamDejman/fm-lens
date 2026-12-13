@@ -5616,3 +5616,17 @@ Final checks passed for the production frontend build, 8 Node and 212 Vitest tes
 On the disposable FM-Lens-Knowledge-Dec13 (v03) copy on Apple Silicon Steam 27154886, confirmed 12 health checks, the 20 May 2028 date and Arsenal UID 602. Club → Staff → Overview showed six of six physios, four of four sports scientists and 14 of 14 medical staff. In Club → Overview → Board Request → Staff → Physios Allowed selected Arsenal, then advanced on holiday for three days. FM reported an increase. On 23 May there were still six physios but eight allowed, with 14 of 16 medical staff. Coaching remained 22/27 and recruitment 17/36. No hire or FM Lens edit was made.
 
 Comparing candidate values before and after the board decision produced no verified limit field. The changes from six to seven during processing did not match the final limit. The apparent six-to-eight changes were inside a pointer or overlapping views of a repeating 24-byte record whose nearby values also changed. Do not expose them as staff limits. Next compare a different role and test whether the board stores an adjustment rather than the absolute count. The changed copy has not been saved or reloaded.
+
+### Contract condition limits, 13 December 2026
+
+On 23 May 2028 in the same disposable Apple Silicon career, a read-only count of contract rows found 11,157 entries of kind 22 with one to three years. Kind 3 had 6,056 rows from 5 to 100 percent. Kind 15 had 3,259 from 20 to 45 percent. Kind 20 had seven, all 100 percent. The six mapped milestone kinds spanned 5 to 100 in this sample. Of 6,303 release clauses of kind 0, 192 had a condition whose meaning remains unknown. Preserve it. Kinds 54, 56, 58, 59 and 63 were present and remain unidentified.
+
+To reproduce individual comparisons, run `scripts/scout clauses --kind 22`, then repeat with the desired kind and optionally `--club 602`. Compare the player's current contract in FM. A stored amount does not establish a clause's purpose. The editor now accepts whole percentages from 1 to 100, extensions from 1 to 3 years and milestone counts from 1 to 1,000. These are editor limits. The sample does not establish the full set of values FM permits. Unnamed kinds cannot be changed or removed. No clause was written or saved during this comparison.
+
+The example of kind 56 belonged to Bournemouth's Raúl Asencio, UID 2000126407. FM showed Scouting Required for clauses. The £36,312,892 entry is distinct from his £48,761,200 kind 17 row. Check the scouted contract before assigning a name.
+
+### Signed youth contracts, 13 December 2026
+
+On 23 May 2028 in the disposable Apple Silicon copy, `scripts/scout teams 602` returned the same 17 U18 UIDs as on 8 April. Team kind 22 remained empty. Tracking the 16 UIDs 2002085017 through 2002085032 with `scripts/scout teams 602 --track` and a comma-separated list returned team kind 12 and current club 602 for all 16. All had a signing date of 21 March 2028 and an expiry of 30 June 2030. The joining date was absent. Ten earned £90 per week and six earned £320.
+
+In FM, search for Daniel Silk-Walker (2002085019) and Scott Barnes (2002085017). Open Contract → Contract on each Arsenal U18 profile. Both showed Youth Contract with the same start and expiry as the probe and gross wages of £90 and £320 respectively. A higher wage alone does not distinguish a professional contract. These two checks cover signed players only. No signing or release was performed. Repeat on a pre-intake copy and track the same players through decisions, advancement and a full reload.

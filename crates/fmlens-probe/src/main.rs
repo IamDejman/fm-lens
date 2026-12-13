@@ -719,12 +719,15 @@ enum Command {
     Clauses {
         /// A player's UID.
         uid: Option<u32>,
-        /// Compare competition bonuses for players at this club UID.
+        /// Limit bonus or clause comparisons to this club UID.
         #[arg(long, conflicts_with = "uid")]
         club: Option<u32>,
         /// Compare bonuses for one competition table index (different from its UID).
         #[arg(long, conflicts_with = "uid")]
         competition_index: Option<u32>,
+        /// Show individual clause amounts and conditions for this kind.
+        #[arg(long, conflicts_with_all = ["uid", "competition_index"])]
+        kind: Option<u16>,
     },
     /// Give one of a player's contract clauses another amount or condition.
     ClauseSet {
@@ -1143,8 +1146,8 @@ fn run(cli: Cli) -> Result<()> {
             let holds = holds.map(|bytes| parse_bytes(&bytes)).transpose()?;
             instances(&process, &modules, &class, max, holds.as_deref(), parse_hex(&span)?)
         }
-        Command::Clauses { uid, club, competition_index } => {
-            clauses(&connect(process, ArraySource::ProfileFirst)?, uid, club, competition_index)
+        Command::Clauses { uid, club, competition_index, kind } => {
+            clauses(&connect(process, ArraySource::ProfileFirst)?, uid, club, competition_index, kind)
         }
         Command::ClauseSet { uid, index, amount, condition, restore } => {
             let session = connect(process, ArraySource::ProfileFirst)?;
@@ -2220,7 +2223,13 @@ fn bonus_amount(value: Option<u32>) -> String {
     value.map_or_else(|| "unset".to_owned(), |v| format!("£{v}"))
 }
 
-fn clauses(session: &Session, uid: Option<u32>, club: Option<u32>, competition_index: Option<u32>) -> Result<()> {
+fn clauses(
+    session: &Session,
+    uid: Option<u32>,
+    club: Option<u32>,
+    competition_index: Option<u32>,
+    kind: Option<u16>,
+) -> Result<()> {
     let process = &session.process;
     let (pl, c) = (&session.layout.player, &session.layout.contract);
     let players = session.players()?;
@@ -2250,6 +2259,29 @@ fn clauses(session: &Session, uid: Option<u32>, club: Option<u32>, competition_i
         }
         for (award, uid, amount) in award_bonus_entries(session, contract) {
             println!("  award bonus  award {award:#x}  UID {uid:?}  amount {amount}");
+        }
+        return Ok(());
+    }
+    if let Some(kind) = kind {
+        let mut rows = Vec::new();
+        for player in &players {
+            if club.is_some() && player.club_uid != club {
+                continue;
+            }
+            let Some(contract) = contract_of(player) else { continue };
+            for entry in list_entries(process, contract + c.clauses, 8) {
+                let (amount, condition, found) = clause(&entry);
+                if found == kind {
+                    rows.push((condition, amount, player.uid, &player.name));
+                }
+            }
+        }
+        rows.sort_unstable();
+        println!("{} entries for clause kind {kind}", rows.len());
+        for (condition, amount, uid, name) in rows {
+            let amount = bonus_amount((amount != u32::MAX).then_some(amount));
+            let condition = if condition == u16::MAX { "unset".to_owned() } else { condition.to_string() };
+            println!("  {name} ({uid})  amount {amount}  condition {condition}");
         }
         return Ok(());
     }

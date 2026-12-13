@@ -30,7 +30,7 @@ separates local checks from game evidence. [Staff nation knowledge](../EDITING-V
 | Nations | Twelve style ratings per side already exist. [FA settings, tactics and transfer preferences](../recon/fm27-nations.md) need distinct records and examples for men's and women's teams. Verify team selection and recruitment after a window. |
 | Competitions | Compare `scripts/scout competitions NAME --season` with FM before and after the next stage and season rollover. Profile substitutions already use agreeing league stages where possible. Cup and group-stage substitutions, active rules, level changes, VAR and goal-line technology need match and schedule evidence. |
 | Awards | Compare `scripts/scout awards NAME` with the [award rules](../recon/fm27-competitions-awards-2.md) and actual shortlist. Test age boundaries, position, competition, period and winner selection over an award cycle before offering writes. |
-| Youth intake | The [Windows check](../EDITING-VALIDATION.md#youth-intake-on-windows-15-november-2026) found new players in U18s, with team kind 22 empty. Compare the preview, evaluation, trial expiry, signing, release and reload using the same UIDs. Do not infer a candidate from age or a missing contract. |
+| Youth intake | The [Windows check](../EDITING-VALIDATION.md#youth-intake-on-windows-15-november-2026) found new players in U18s, with team kind 22 empty. On Apple Silicon, [two signed youth contracts](../EDITING-VALIDATION.md#signed-youth-contracts-13-december-2026) matched both wage bands and dates. Compare the preview, evaluation, trial expiry, signing, release and reload using the same UIDs. Do not infer a candidate from age or a missing contract. |
 
 ## Shared development records
 

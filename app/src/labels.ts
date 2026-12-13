@@ -305,7 +305,7 @@ export function fieldLabel(entity: Entity, key: string): string {
     case "vision":
       return clubProfileText.vision.future;
     case "knowledge":
-      return `${profileText.scoutingKnowledge} · ${NATION_UID_NAMES.get(Number(name)) ?? name}`;
+      return `${profileText.scoutingKnowledge}, ${NATION_UID_NAMES.get(Number(name)) ?? name}`;
     case "tendency":
       return profileText.tendencyName(Number(name));
     case "instalment":

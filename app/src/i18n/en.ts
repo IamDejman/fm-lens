@@ -3098,7 +3098,7 @@ export const en = {
     add: "Add",
     /** When an amount or condition typed is not a whole number in range: `max` is the most it may be. */
     /** `max` is written out already: an amount as amounts are shown, or a number. */
-    outOfRange: (max: string) => `Enter a whole number from 0 to ${max}.`,
+    outOfRange: (max: string, min = 0) => `Enter a whole number from ${min} to ${max}.`,
     working: "Saving…",
     close: "Close",
   },

@@ -2782,7 +2782,7 @@ export const tr: Strings = {
     addRelease: "Serbest kalma maddesi ekle",
     releaseAmount: "Yeni serbest kalma maddesinin tutarı",
     add: "Ekle",
-    outOfRange: (max) => `0 ile ${max} arasında bir tam sayı girin.`,
+    outOfRange: (max, min = 0) => `${min} ile ${max} arasında bir tam sayı girin.`,
     working: "Oyuna yazılıyor…",
     close: "Kapat",
   },

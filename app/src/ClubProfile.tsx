@@ -383,7 +383,7 @@ function ClubLoans({ loans }: { loans: ClubDetails["loans"] }) {
       <h3>{labels.title}</h3>
       {loans.map(({ kind, principal, monthly, start, expires }, index) => (
         <details className="club-agreement" key={`${kind}-${principal}-${formatDate(expires)}-${index}`}>
-          <summary>{kind === 1 ? labels.bank : labels.other} · {labels.principal} {formatMoney(principal)}</summary>
+          <summary>{kind === 1 ? labels.bank : labels.other}, {labels.principal} {formatMoney(principal)}</summary>
           <dl className="stats" title={converts ? profileText.converted : undefined}>
             {monthly !== null && <Fact label={labels.monthly}>{formatMoney(monthly)}</Fact>}
             <Fact label={labels.start}>{formatDate(start)}</Fact>
@@ -407,7 +407,7 @@ function Sponsorships({ deals }: { deals: ClubDetails["sponsorships"] }) {
         <details className="club-agreement" key={`${kind}-${annual}-${total}-${formatDate(expires)}-${index}`}>
           <summary>
             {kinds[kind] ?? labels.other}
-            {expires && ` · ${labels.expires} ${formatDate(expires)}`}
+            {expires && `, ${labels.expires} ${formatDate(expires)}`}
           </summary>
           <dl className="stats" title={converts ? profileText.converted : undefined}>
             <Fact label={labels.annual}>{formatMoney(annual)}</Fact>

@@ -2834,7 +2834,7 @@ export const es: Strings = {
     addRelease: "Añadir una cláusula de rescisión",
     releaseAmount: "Importe de la nueva cláusula de rescisión",
     add: "Añadir",
-    outOfRange: (max) => `Escribe un número entero de 0 a ${max}.`,
+    outOfRange: (max, min = 0) => `Escribe un número entero de ${min} a ${max}.`,
     working: "Escribiendo en el juego…",
     close: "Cerrar",
   },
