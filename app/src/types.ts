@@ -137,6 +137,8 @@ export interface GameActions {
   addLanguage: boolean;
   /** Renames a club (`rename_club`). */
   renameClub: boolean;
+  /** Removes, adds and settles objectives of a club's vision (`remove_objective`, `add_objective`, `settle_objective`). */
+  objectives: boolean;
 }
 
 /** A kind of injury the game knows, as a choice for `add_injury`. */
@@ -313,7 +315,20 @@ export interface ClubDetails extends ClubSummary {
   finances: Finances | null;
   /** What the club earned by source, in FM's order; empty when this build does not read it. Read-only. */
   income: Income[];
-  vision: { kind: number; value: number; start: number }[] | null;
+  staffPlaces?: { key: string; extra: number }[] | null;
+  board?: {
+    name: string;
+    priority: number;
+    priorityKey: string;
+    goal: number | null;
+    goalKey: string | null;
+    expires: number | null;
+    /** Names the objective to the game's own actions, where they can act on it. */
+    objective?: string;
+  }[] | null;
+  vision: { kind: number; value: number; start: number; key?: string; objective?: string }[] | null;
+  /** The kinds of policy the vision can be given now. */
+  visionAddable?: number[];
   loans: { kind: number; principal: number; monthly: number | null; start: FmDate; expires: FmDate }[] | null;
   sponsorships: { kind: number; annual: number; total: number; expires: FmDate | null }[] | null;
   /** The colours of its outfield kits, home first; empty when this build does not read them. Read-only. */

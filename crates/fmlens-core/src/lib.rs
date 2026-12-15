@@ -5,12 +5,18 @@
 
 pub mod best;
 mod board;
+mod board_objectives;
 #[cfg(target_os = "macos")]
 pub mod bridge_setup;
 mod calibrate;
 mod clauses;
 mod club_names;
+pub use board_objectives::BoardItem;
 mod club_vision;
+mod objective_actions;
+pub use objective_actions::{ACHIEVED, FAILED, PlanObjective};
+mod staff_places;
+pub use staff_places::StaffPlace;
 mod clubs;
 mod coded;
 mod cohesion;
@@ -48,6 +54,8 @@ mod save_system;
 mod scan;
 mod scouting;
 mod session;
+mod signing_report;
+pub use signing_report::SigningReport;
 mod squad;
 mod staff;
 mod staff_move;
@@ -62,7 +70,7 @@ pub use board::{BoardPlan, BoardSeat, BoardSwap, SEAT_JOBS};
 pub use calibrate::{ArrayRef, EntityArrays, calibrate};
 pub use clauses::{ClausePlan, ClauseSet, MOST_CLAUSE_AMOUNT, MOST_CLAUSE_CONDITION, RELEASE_CLAUSE};
 pub use club_names::{ClubRenamed, GameNames, MOST_NAME_CHARS, StadiumRenamed, as_name};
-pub use club_vision::VisionTarget;
+pub use club_vision::{BoardAudit, BoardComparison, BoardLookup, VisionTarget};
 pub use clubs::{
     ClubDetails, ClubIndex, ClubLoan, ClubSummary, Finances, INCOME_SOURCES, Income, KITS, KitPart, KitPlan, OWNERSHIP,
     SUPPORTER_MIX, SUPPORTER_TRAITS, Sponsorship, StadiumClub, StadiumFilter, StadiumSummary, read_club_details,

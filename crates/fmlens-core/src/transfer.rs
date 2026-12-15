@@ -304,6 +304,10 @@ pub enum MoveError {
     /// The game has changed a player's familiarity with his team's tactic since FM Lens had it raised, so undoing it
     /// would put back values over the game's own.
     TacticsChanged,
+    /// The club's objectives are not as they were listed, or the game would act on a different one.
+    ObjectiveChanged,
+    /// The plan cannot take this objective: it has one of the kind, or the value is outside what the game uses.
+    ObjectiveNotAllowed,
     /// This build of the game, or this system, has no traced function of the game's for the change.
     CallUnavailable,
     /// The game ran its function and did not make the change.
@@ -436,6 +440,8 @@ impl fmt::Display for MoveError {
             MoveError::TacticsChanged => {
                 f.write_str("the game has since changed the player's familiarity with the tactic, so it was left alone")
             }
+            MoveError::ObjectiveChanged => f.write_str("the club's objectives have changed, so they were left alone"),
+            MoveError::ObjectiveNotAllowed => f.write_str("the club's vision cannot take that objective"),
             MoveError::CallUnavailable => f.write_str("the game cannot make this change from FM Lens on this build"),
             MoveError::CallDeclined => f.write_str("the game did not make the change"),
             MoveError::AlreadyInjured => f.write_str("the player is injured already"),
@@ -512,6 +518,8 @@ impl Coded for MoveError {
             MoveError::NoFamiliarity => "cohesion.none",
             MoveError::FamiliarityChanged { .. } => "cohesion.changed",
             MoveError::TacticsChanged => "tactics.changed",
+            MoveError::ObjectiveChanged => "objective.changed",
+            MoveError::ObjectiveNotAllowed => "objective.notAllowed",
             MoveError::CallUnavailable => "call.unavailable",
             MoveError::CallDeclined => "call.declined",
             MoveError::AlreadyInjured => "injury.already",

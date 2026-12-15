@@ -33,8 +33,8 @@ const MOST_ENTRIES: u64 = 64;
 
 /// The key under which the game's editor actions find the entity they act on ('dref'), and the type of a team in a
 /// packed reference (the top byte; the low 23 bits are its id).
-const REFERENCE_KEY: u64 = 0x6472_6566;
-const TEAM_REFERENCE: u32 = 0x18 << 24;
+pub(crate) const REFERENCE_KEY: u64 = 0x6472_6566;
+pub(crate) const TEAM_REFERENCE: u32 = 0x18 << 24;
 const MOST_TEAM_ID: u32 = (1 << 23) - 1;
 
 /// Where the action's arguments sit in the call's scratch memory: the inner map and the outer one (three qwords each),
@@ -262,7 +262,7 @@ impl Session {
         Ok(is_user_pointer(club).then_some(club))
     }
 
-    fn tactics_layout(&self) -> Result<(&TacticsLayout, &EditorRvas), MoveError> {
+    pub(crate) fn tactics_layout(&self) -> Result<(&TacticsLayout, &EditorRvas), MoveError> {
         let layout = self.layout.tactics.as_ref().ok_or(MoveError::CallUnavailable)?;
         let editor = self.profile.as_ref().and_then(|p| p.editor.as_ref()).ok_or(MoveError::CallUnavailable)?;
         Ok((layout, editor))
@@ -270,7 +270,12 @@ impl Session {
 
     /// The id of the team `object` in the game's teams table, checked against the table. `None` when the table does
     /// not have it there.
-    fn team_id(&self, object: u64, layout: &TacticsLayout, editor: &EditorRvas) -> Result<Option<u32>, MoveError> {
+    pub(crate) fn team_id(
+        &self,
+        object: u64,
+        layout: &TacticsLayout,
+        editor: &EditorRvas,
+    ) -> Result<Option<u32>, MoveError> {
         let id = self.process.read_u32(object + layout.team_id)?;
         let table = self.process.read_u64(self.plugin.base + editor.teams)?;
         if id > MOST_TEAM_ID || !is_user_pointer(table) {

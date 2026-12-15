@@ -7,10 +7,13 @@ import type { EditField, Entity } from "./types";
 const tables = new Map<Entity, Promise<EditField[]>>();
 
 /**
- * The editable fields of players, of staff or of clubs. The table is fetched once and kept until the game is read
+ * The editable fields of players, of staff or of clubs. Except for clubs, the table is fetched once and kept until the game is read
  * again: the nation choices are addresses, which another save moves.
  */
 export function fieldTable(entity: Entity): Promise<EditField[]> {
+  // Board objectives can open or close on Continue without a new connection.
+  // Read their current keys alongside the current values, including on entry to Edit.
+  if (entity === "club") return editFields(entity).then(withNations);
   let table = tables.get(entity);
   if (table === undefined) {
     const fetched = editFields(entity).then(withNations);

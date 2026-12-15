@@ -197,7 +197,12 @@ pub struct ClubDetails {
     pub sponsorships: Option<Vec<Sponsorship>>,
     /// Loan agreements, not the current outstanding balance or transfer debt.
     pub loans: Option<Vec<ClubLoan>>,
+    pub staff_places: Option<Vec<crate::StaffPlace>>,
     pub vision: Option<Vec<crate::VisionTarget>>,
+    /// The kinds of policy the game's add action can give the vision now: those its plan holds no objective of.
+    #[serde(default)]
+    pub vision_addable: Vec<u8>,
+    pub board: Option<Vec<crate::BoardItem>>,
     /// The colours of its outfield kits; empty where the layout does not place them. Read-only.
     pub kits: Vec<KitPart>,
     /// The stadium the senior team plays at, when the layout knows where it is and it looks real.
@@ -804,7 +809,10 @@ pub fn read_club_details(
         income: Vec::new(),
         sponsorships: None,
         loans: None,
+        staff_places: None,
         vision: None,
+        vision_addable: Vec::new(),
+        board: None,
         kits: layout.club_kits.as_ref().map_or_else(Vec::new, |k| read_kits(process, k, club.address)),
         stadium: None,
         rivals: Vec::new(),

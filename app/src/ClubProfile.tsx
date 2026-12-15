@@ -2,12 +2,15 @@ import { useContext, useEffect, useId, useState } from "react";
 import { ClubLink } from "./ClubLink";
 import { EditableValue } from "./EditControls";
 import {
+  addObjective,
   freezeMoney,
   frozenClubs,
   protectedClubs,
   protectSquad,
+  removeObjective,
   renameStadium,
   setKitColour,
+  settleObjective,
   watchMassFreeze,
 } from "./editing";
 import { converts, inCurrency } from "./currency";
@@ -16,6 +19,8 @@ import {
   CLUB_FACILITY_LABELS,
   clubListText,
   clubProfileText,
+  choiceLabel,
+  fieldLabel,
   profileText,
   SUPPORTER_MIX_LABELS,
   SUPPORTER_TRAIT_LABELS,
@@ -155,7 +160,19 @@ function ClubBody({ details, panel, version }: { details: ClubDetails; panel: Pa
         <StadiumGroup club={details.uid} stadium={details.stadium} version={version} />
       </div>
       <div className="profile-stack">
-        <ClubVision targets={details.vision} />
+        {details.staffPlaces?.length ? (
+          <section className="profile-group">
+            <h3>{text.staffPlaces.title}</h3>
+            <dl className="stats">
+              {details.staffPlaces.map(({ key, extra }) => (
+                <Fact key={key} label={fieldLabel("club", key)}>
+                  <EditableValue field={key}>+{extra}</EditableValue>
+                </Fact>
+              ))}
+            </dl>
+          </section>
+        ) : null}
+        <ClubVision club={details.uid} targets={details.vision} board={details.board} addable={details.visionAddable} />
         <Supporters traits={details.supporterTraits} mix={details.supporterMix} />
         <ClubInfo details={details} />
         <ClubTiesGroups club={details} rivals={details.rivals} links={details.links} />
@@ -345,32 +362,129 @@ function SupporterMix({ segments }: { segments: MixSegment[] }) {
   );
 }
 
-function ClubVision({ targets }: { targets: ClubDetails["vision"] }) {
-  if (!targets?.length) return null;
+/** What the confirmation line of the club vision is about to do: settle or remove one objective. */
+interface ObjectiveStep {
+  id: string;
+  /** What the change is listed under: a policy's name or a competition's. */
+  name: string;
+  label: string;
+  what: "achieved" | "failed" | "remove";
+}
+
+function ClubVision({ club, targets, board, addable }: { club: number; targets: ClubDetails["vision"]; board: ClubDetails["board"]; addable: ClubDetails["visionAddable"] }) {
+  const { editable, onEdited, gameActions } = useContext(EditorContext);
+  const [step, setStep] = useState<ObjectiveStep | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const competitions = board?.filter((item) => item.goal !== null);
+  if (!targets?.length && !competitions?.length) return null;
+  const priority = (item: NonNullable<ClubDetails["board"]>[number]) => (
+    <EditableValue field={item.priorityKey}>{choiceLabel(item.priorityKey, item.priority)}</EditableValue>
+  );
   const labels = text.vision;
+  // Each policy with the value a new one starts at: the loosest FM uses, which the two contract ages can share.
   const rows = [
-    [0x69, labels.future],
-    [0x68, labels.firstTeam],
-    [0x51, labels.oneYear],
-    [0x52, labels.twoYears],
-    [0x54, labels.minimum],
+    [0x69, "future", 23],
+    [0x68, "firstTeam", 23],
+    [0x51, "oneYear", 34],
+    [0x52, "twoYears", 30],
+    [0x54, "minimum", 2],
   ] as const;
+  const acts = editable && gameActions.objectives;
+  const change = (done: Promise<unknown>) => {
+    setError(null);
+    setStep(null);
+    done.then(onEdited).catch((e: unknown) => setError(describeError(e)));
+  };
+  const actions = (id: string | undefined, name: string, label: string) =>
+    acts && id && (
+      <select
+        className="edit-input objective-action"
+        aria-label={`${labels.change}: ${label}`}
+        value=""
+        onChange={(event) => setStep({ id, name, label, what: event.target.value as ObjectiveStep["what"] })}
+      >
+        <option value="">{labels.change}</option>
+        <option value="achieved">{labels.achieved}</option>
+        <option value="failed">{labels.failed}</option>
+        <option value="remove">{labels.remove}</option>
+      </select>
+    );
+  const missing = acts ? rows.filter(([kind]) => addable?.includes(kind)) : [];
   return (
     <section className="profile-group">
       <h3>{labels.title}</h3>
       <dl className="stats">
-        {rows.map(([kind, label]) => {
-          const target = targets.find((t) => t.kind === kind);
+        {rows.map(([kind, name]) => {
+          const target = targets?.find((t) => t.kind === kind);
+          const item = board?.find((row) => row.priorityKey === target?.key?.replace("vision.", "importance."));
           if (!target) return null;
           return (
-            <Fact key={kind} label={label}>
-              {kind === 0x69 ? (
-                <EditableValue field={`vision.future.${target.start}`}>{target.value}</EditableValue>
+            <Fact key={kind} label={labels[name]}>
+              {target.key ? (
+                <EditableValue field={target.key}>{target.value}</EditableValue>
               ) : target.value}
+              {item && <> {priority(item)}</>}
+              {actions(target.objective, name, labels[name])}
             </Fact>
           );
         })}
       </dl>
+      {missing.length > 0 && (
+        <select
+          className="edit-input objective-action"
+          aria-label={labels.add}
+          value=""
+          onChange={(event) => {
+            const row = rows.find(([kind]) => kind === Number(event.target.value));
+            if (row) change(addObjective(club, row[0], row[2], 5, row[1]));
+          }}
+        >
+          <option value="">{labels.add}</option>
+          {missing.map(([kind, name]) => (
+            <option key={kind} value={kind}>{labels[name]}</option>
+          ))}
+        </select>
+      )}
+      {!!competitions?.length && (
+        <>
+          <h3>{labels.competitions}</h3>
+          <dl className="stats">
+            {competitions.map((item) => {
+              const goal = choiceLabel(item.goalKey ?? "goal.", item.goal!);
+              return (
+                <Fact key={item.priorityKey} label={item.name}>
+                  {item.goalKey ? <EditableValue field={item.goalKey}>{goal}</EditableValue> : goal}
+                  {" "}{priority(item)}
+                  {actions(item.objective, item.name, item.name)}
+                </Fact>
+              );
+            })}
+          </dl>
+        </>
+      )}
+      {step && (
+        <p className="note objective-confirm" role="alert">
+          {labels.confirm(step.what === "remove" ? labels.remove : labels[step.what], step.label)}{" "}
+          <button
+            type="button"
+            onClick={() =>
+              change(
+                step.what === "remove"
+                  ? removeObjective(club, step.id, step.name)
+                  : settleObjective(club, step.id, step.what === "achieved" ? 1 : 2, step.name),
+              )
+            }
+          >
+            {labels.go}
+          </button>{" "}
+          <button type="button" onClick={() => setStep(null)}>{labels.cancel}</button>
+        </p>
+      )}
+      {error !== null && (
+        <p className="note error" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

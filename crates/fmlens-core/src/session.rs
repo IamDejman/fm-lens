@@ -312,7 +312,15 @@ impl Session {
         let Some(mut details) = read_club_details(&self.process, &self.layout, club)? else {
             return Ok(None);
         };
+        details.staff_places = self.staff_places_record(club.address).map(|(_, _, places)| places);
         details.vision = self.club_vision(club);
+        details.vision_addable = self.addable_objectives(club);
+        let ids = self.objective_ids(club);
+        details.board = self.board_items(club.address).map(|rows| {
+            rows.into_iter()
+                .map(|(row, item)| crate::board_objectives::BoardItem { objective: ids.get(&row).cloned(), ..item })
+                .collect()
+        });
         details.loans = self.club_loans(club);
         details.sponsorships = self.club_sponsorships(club);
         details.rivals = self.club_rivals(club).unwrap_or_default();

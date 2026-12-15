@@ -163,6 +163,9 @@ enum Command {
         /// List senior teams sharing the ground and check which linked clubs also list this club.
         #[arg(long)]
         sharing: bool,
+        /// Inspect objective lookup collisions and confidence report presence for a human manager.
+        #[arg(long)]
+        board: bool,
     },
     /// Show everything FM Lens reads for the member of staff with this id.
     StaffMember {
@@ -936,7 +939,9 @@ fn run(cli: Cli) -> Result<()> {
         Command::Staff { text, limit } => staff(&connect(process, ArraySource::ProfileFirst)?, text.as_deref(), limit),
         Command::StaffMember { uid } => staff_member(&connect(process, ArraySource::ProfileFirst)?, uid),
         Command::Clubs { text, limit } => clubs(&connect(process, ArraySource::ProfileFirst)?, text.as_deref(), limit),
-        Command::Club { uid, sharing } => club(&connect(process, ArraySource::ProfileFirst)?, uid, sharing),
+        Command::Club { uid, sharing, board } => {
+            club(&connect(process, ArraySource::ProfileFirst)?, uid, sharing, board)
+        }
         Command::Nation { uid } => nation(&connect(process, ArraySource::ProfileFirst)?, uid),
         Command::Cohesion { uid } => cohesion(&connect(process, ArraySource::ProfileFirst)?, uid),
         Command::Tactics { uid, team } => tactics(&connect(process, ArraySource::ProfileFirst)?, uid, team),
@@ -4552,12 +4557,38 @@ fn print_national_teams(label: &str, teams: &[fmlens_core::NationalTeam]) {
     }
 }
 
-fn club(session: &Session, uid: u32, sharing: bool) -> Result<()> {
+fn club(session: &Session, uid: u32, sharing: bool, board: bool) -> Result<()> {
     let index = ClubIndex::new(session.clubs()?);
     let summary = index.get(uid).with_context(|| format!("no club with UID {uid}"))?;
     let d = session.club_details(summary)?.context("the club's data changed while reading; try again")?;
     let c = &d.summary;
     println!("{} (UID {}){}", c.name, c.uid, if c.women { ", women's club" } else { "" });
+    if board {
+        let audit =
+            session.board_audit(summary).context("board diagnostics unavailable for this club, career or build")?;
+        println!("  removal dispatcher flag {}", audit.dispatch_flag);
+        match audit.confidence_entries {
+            None => println!("  confidence report absent"),
+            Some(count) => println!("  confidence report present, {count} entries"),
+        }
+        for c in audit.comparisons {
+            println!(
+                "  kind {:#x} target (plan/report) {}/{} priority (plan/report) {}/{}",
+                c.kind, c.plan_target, c.report_target, c.plan_priority, c.report_priority
+            );
+            if let Some(s) = c.signing {
+                let score = s.base_score.map_or_else(|| "deferred".to_owned(), |v| v.to_string());
+                println!(
+                    "    cached signing sample {}/{} over {} days, base score {score}",
+                    s.matches, s.total, s.days
+                );
+            }
+        }
+        println!("  {} objectives, {} ambiguous lookups", audit.rows, audit.collisions.len());
+        for key in audit.collisions {
+            println!("  kind {:#x} scope {} subject {:#x}", key.kind, key.scope, key.subject);
+        }
+    }
     let teams = session.process.read_u64(summary.address + session.layout.club.teams).unwrap_or(0);
     println!("  addresses      object {:#x}, teams {teams:#x}", summary.address);
     println!("  short name     {}", c.short_name.as_deref().unwrap_or("-"));

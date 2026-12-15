@@ -1218,6 +1218,9 @@ pub struct BuildProfile {
     /// Individual staff knowledge levels verified on this build.
     #[serde(default)]
     pub staff_knowledge_levels: bool,
+    /// Human manager board record and its first additional coaching slot.
+    #[serde(default)]
+    pub staff_places: Option<[u64; 2]>,
     /// Competition bonus terms checked against the contract screen.
     #[serde(default)]
     pub bonus_conditions: bool,
@@ -1233,9 +1236,24 @@ pub struct BuildProfile {
     /// Senior team to management, manager details and club vision.
     #[serde(default)]
     pub club_vision: Option<[u64; 3]>,
-    /// Independent of reading the objectives. No build qualifies after the post-Continue reload failure.
+    /// Only objective kinds independently verified through board review and reload.
     #[serde(default)]
-    pub edit_future_signing_age: bool,
+    pub editable_vision: Vec<u8>,
+    #[serde(default)]
+    pub board_priorities: bool,
+    #[serde(default)]
+    pub board_goals: bool,
+    #[serde(default)]
+    pub board_competition_targets: bool,
+    /// Team competition and its management record fallback used in cup assessments.
+    #[serde(default)]
+    pub board_stage_competition: Option<[u64; 2]>,
+    /// Read-only diagnostics: removal dispatcher flag RVA, confidence report and list offsets, game mode RVA.
+    #[serde(default)]
+    pub board_diagnostics: Option<[u64; 4]>,
+    /// The static pointer to the service the game's review sets an objective's status through.
+    #[serde(default)]
+    pub objective_service: Option<u64>,
     pub package_version: Option<String>,
     pub plugin: PluginFingerprint,
     pub arrays: ArrayRvas,
@@ -1447,6 +1465,21 @@ pub struct CallRvas {
     /// the contract itself, and does nothing for a human manager the game does not let manage the nation. Of the
     /// editor it reads only what [`EditorStandIn`] names. Returns nothing.
     pub appoint_staff: Option<u64>,
+    /// The game's editor action that removes an objective from a club's vision: `(map*)`, the map holding under
+    /// 'dref' a struct whose own map holds the senior team's reference under 'dref', under 'eoid' the objective's
+    /// kind, under 'eost' whose it is (1 the board's, 2 the supporters') and, for an objective about something, under
+    /// 'eolr' a struct whose map holds that reference under 'dref'. It takes the first objective of the plan that
+    /// matches, records it as removed so the board does not bring it back, and destroys it. Returns nothing.
+    pub remove_objective: Option<u64>,
+    /// `(objective)`, the result through `x8`: makes a new plain objective holding what the given one does, and puts
+    /// its pointer in the slot.
+    pub clone_objective: Option<u64>,
+    /// `(plan, slot*)`: gives the plan the objective the slot owns, as the game does when it builds a club's vision.
+    /// The game refuses one that clashes with what the plan holds, and destroys it.
+    pub add_objective: Option<u64>,
+    /// `(service, plan, status, objective, 0)`: marks the objective achieved (1) or failed (2) as the game's review
+    /// does, telling the board's confidence and stamping the day. It does nothing for 0, so it cannot reopen one.
+    pub set_objective_status: Option<u64>,
 }
 
 impl CallRvas {
@@ -1483,6 +1516,10 @@ impl CallRvas {
             self.add_relation,
             self.add_language,
             self.appoint_staff,
+            self.remove_objective,
+            self.clone_objective,
+            self.add_objective,
+            self.set_objective_status,
         ]
         .into_iter()
         .flatten()
@@ -1781,10 +1818,21 @@ mod tests {
     }
 
     #[test]
-    fn reading_board_targets_does_not_authorise_edits() {
+    fn only_the_verified_apple_silicon_build_can_edit_board_targets() {
         let builds: Vec<BuildProfile> = BUILDS.iter().map(|text| parse(text)).collect();
         assert_eq!(builds.iter().filter(|p| p.club_vision.is_some()).count(), 1);
-        assert!(builds.iter().all(|p| !p.edit_future_signing_age));
+        let enabled: Vec<_> = builds.iter().filter(|p| !p.editable_vision.is_empty()).collect();
+        assert_eq!(enabled.len(), 1);
+        assert!(enabled[0].name.contains("27154886 (27.2.0, macOS, Apple silicon)"));
+        assert_eq!(enabled[0].club_vision, Some([0xa0, 0xc8, 0x78]));
+        assert_eq!(enabled[0].editable_vision, [0x69, 0x68, 0x51, 0x52, 0x54]);
+        for profile in &builds {
+            assert_eq!(profile.board_priorities, profile.club_vision.is_some());
+            assert_eq!(profile.board_goals, profile.club_vision.is_some());
+            assert_eq!(profile.board_competition_targets, profile.club_vision.is_some());
+            assert_eq!(profile.board_diagnostics, profile.club_vision.map(|_| [0x5810ca4, 0x2e0, 0x78, 0x5810c40]));
+            assert_eq!(profile.board_stage_competition, profile.club_vision.map(|_| [0x98, 0xe0]));
+        }
     }
 
     #[test]
@@ -2259,7 +2307,9 @@ mod tests {
             assert_eq!(new.editor.is_some(), old.editor.is_some());
             assert_eq!(new.work_permit_check.is_some(), old.work_permit_check.is_some());
             let (new, old) = (new.calls.expect("27.2.0's calls"), old.calls.expect("27.1.1's calls"));
-            assert_eq!(new.all().len(), old.all().len());
+            // The club vision's actions were traced on 27.2.0 only.
+            let vision = [new.remove_objective, new.clone_objective, new.add_objective, new.set_objective_status];
+            assert_eq!(new.all().len(), old.all().len() + vision.iter().flatten().count());
             assert_eq!(new.add_relation.is_some(), old.add_relation.is_some());
             assert_eq!(new.add_language.is_some(), old.add_language.is_some());
         }
@@ -2434,6 +2484,10 @@ mod tests {
                 add_relation: None,
                 add_language: None,
                 appoint_staff: None,
+                remove_objective: None,
+                clone_objective: None,
+                add_objective: None,
+                set_objective_status: None,
             }
         );
         assert_eq!(calls.all().len(), 26);
