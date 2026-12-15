@@ -5868,3 +5868,52 @@ Limits. A settled objective cannot be reopened. A kind removed in FM Lens cannot
 App. The Apple Silicon debug bundle, connected to Judged15 (9 April 2028): Club vision showed a Change list on each open objective and Add objective under the policies. Change, Remove on First-team signings asked "Remove: First-team signings under. This can't be undone." and Confirm removed the row; Change, Failed on the UEFA Champions League goal did the same and FM's panel showed Failed. Changes listed both with no Undo, and the plan differed from before by that row and that status byte only. Those two edits were not saved. On Removed15, Add objective offered only One-year contracts over age, the one policy the plan lacked; choosing it added one 0x51 row (value 34, priority 5), shown in the profile at once, and was not saved. After loading the other copy the earlier changes read Earlier game. Cancel on the confirm line was checked on sample data in a browser. The first build offered every policy without an open row and the game declined the ones with a settled row, so the list now comes from the plan itself. A policy removed through FM Lens is still offered, and the game's refusal shows as "FM can't take that objective here."
 
 SHA-256 of the main career, (v02), (v03) and the earlier test files matched the hashes taken before the run. Removed15 on disk was not overwritten. Passed the workspace tests, strict workspace Clippy, rustfmt, the app tests, the debug bundle build and a browser check on sample data. Not run: Rosetta, Windows, relay tests, a quit and reload of Judged15.
+
+## Club debts on Apple Silicon (15 December 2026)
+
+Debug build of this branch, Steam build 27154886 (27.2.0), native ARM64, on the
+disposable copy FM-Lens-Debt-Dec15 dated 8 April 2028. Layout and reader are in
+[recon/fm27-club-debts.md](recon/fm27-club-debts.md).
+
+1. `fmlens-probe club 602` listed one debt: bank loan, £177,411,740 borrowed,
+   £811,947 a month (£220,575 interest), 8 June 2027 to 1 June 2052. FM's
+   Debts And Loans page for Arsenal showed the same loan.
+2. In FM Lens open Arsenal, Overview, Debts. Monthly payment 811,947 to
+   900,000: logged in Changes, and the probe read £900,000.
+3. Interest a month 950,000 was refused (above the monthly payment). Nothing
+   was written.
+4. Monthly payment 900,000 to 950,000, then Undo of the older change: refused,
+   FM has changed this since. Undo of the newer change restored £900,000.
+5. Borrowed to 150,000,000, Interest a month to 300,000 and Ends to
+   1 June 2040: each logged, and the probe read all three.
+
+In FM, month end and reload, the same day, with the debug bundle of the branch
+rebased on main:
+
+6. Baseline on FM's Debts And Loans page: Original £177M 08/06/2027, Remaining
+   £173M (£64.84M interest), Payable £811K, Until 01/06/2052, Net Debt
+   £308,577,177.
+7. In FM Lens: Monthly payment to 900,000, Interest a month 950,000 refused,
+   Interest a month to 300,000, Borrowed to 150,000,000, Ends to 1 June 2040.
+   Changes listed four rows with Undo. The probe read £150,000,000, £900,000
+   a month (£300,000 interest), 8 June 2027 to 1 June 2040.
+8. FM's page, reopened: £150M 08/06/2027, Remaining £88.2M (£44.1M interest),
+   Payable £900K, Until 01/06/2040, Net Debt £263,465,437.
+9. A 25-day holiday to 3 May 2028. The probe read the same loan. FM's
+   Expenditure breakdown showed Loan Repayments and Interest £900,000 this
+   month and £811,947 last month, so FM charged the edited payment. FM's
+   Remaining still read £88.2M (£44.1M) after that payment; how FM derives it
+   is not established.
+10. Save Game As FM-Lens-Debt-Saved15, Quit Game and Exit, process gone,
+    relaunch through Steam, load FM-Lens-Debt-Saved15 (the probe's save name
+    agreed). The probe read the same edited loan, and FM's page showed £150M
+    08/06/2027, £88.2M (£44.1M), £900K, 01/06/2040.
+
+Not done: Undo and the stale Undo were not repeated in the second run. FM
+shows Finances only for your own club, so no other club's debts were compared
+with FM. Kinds other than a bank loan, the Intel half under Rosetta and
+Windows were not checked; debts are not mapped there. SHA-256 of the main
+career, (v02), (v03) and the earlier test files matched the hashes taken
+before the run. Passed the app tests, the workspace tests, strict workspace
+and app Clippy, rustfmt, the no-default-features memory test and the debug
+bundle build. Relay tests were not run.

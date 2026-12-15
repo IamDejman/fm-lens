@@ -596,6 +596,10 @@ function ChangeRow({ change, field, failure, undoing, onUndo, inBatch }: ChangeR
             ? change.new < 0 ? text.objectiveRemoved : text.objectiveAdded
           : change.field.startsWith("settled.")
             ? change.new === 1 ? text.objectiveAchieved : text.objectiveFailed
+          : change.field.startsWith("debt.")
+            ? change.field.endsWith(".ends")
+              ? valueChange(formatDate(dateFromNumber(change.old)), formatDate(dateFromNumber(change.new)))
+              : valueChange(formatMoney(change.old), formatMoney(change.new))
           : change.field === "contract.job"
             ? valueChange(jobLabel(change.old), jobLabel(change.new))
             : valueChange(valueText(field, shown(change.old)), valueText(field, shown(change.new)));

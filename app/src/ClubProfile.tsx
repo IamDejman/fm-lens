@@ -8,13 +8,15 @@ import {
   protectedClubs,
   protectSquad,
   removeObjective,
+  numberFromDate,
   renameStadium,
+  setClubDebt,
   setKitColour,
   settleObjective,
   watchMassFreeze,
 } from "./editing";
-import { converts, inCurrency } from "./currency";
-import { describeError, formatDate, formatMoney, formatNumber } from "./format";
+import { converts, inCurrency, toPounds, toShown } from "./currency";
+import { currencySymbol, describeError, formatDate, formatMoney, formatNumber } from "./format";
 import {
   CLUB_FACILITY_LABELS,
   clubListText,
@@ -43,7 +45,7 @@ import { ClubStaffTab } from "./ClubStaffTab";
 import { ClubTiesGroups } from "./RelationGroups";
 import { RenameButton } from "./RenameClub";
 import { SquadTab } from "./SquadTab";
-import type { ClubDetails, ClubSummary, Finances, Income, KitPart, Stadium, StadiumClub } from "./types";
+import type { ClubDetails, ClubSummary, Debt, Finances, Income, KitPart, Stadium, StadiumClub } from "./types";
 import { EditorContext, useProfileEditing } from "./useProfileEditing";
 
 const text = clubProfileText;
@@ -153,7 +155,7 @@ function ClubBody({ details, panel, version }: { details: ClubDetails; panel: Pa
       <div className="profile-stack">
         <Facilities facilities={details.facilities} />
         <FinancesGroup club={details.uid} finances={details.finances} />
-        <ClubLoans loans={details.loans} />
+        {details.debts?.length ? <DebtsGroup club={details.uid} debts={details.debts} /> : <ClubLoans loans={details.loans} />}
         <Sponsorships deals={details.sponsorships} />
         <IncomeGroup title={text.incomeThisSeason} income={details.income} season="thisSeason" />
         <IncomeGroup title={text.incomeLastSeason} income={details.income} season="lastSeason" />
@@ -599,6 +601,122 @@ function FinancesGroup({ club, finances }: { club: number; finances: Finances | 
         </>
       ) : (
         <p className="note">{text.noFinances}</p>
+      )}
+    </section>
+  );
+}
+
+const pad = (part: number) => String(part).padStart(2, "0");
+
+/**
+ * The club's debts: what it borrowed, what it pays a month and how much of that is interest, and when it ends, each
+ * an input while the club is edited; nothing when it has none or this build does not read them.
+ */
+function DebtsGroup({ club, debts }: { club: number; debts: Debt[] | null }) {
+  const { editable, onEdited } = useContext(EditorContext);
+  const [error, setError] = useState<string | null>(null);
+  if (!debts || debts.length === 0) {
+    return null;
+  }
+  // A change the game refuses leaves the input showing what the debt still holds.
+  const save = (
+    input: HTMLInputElement,
+    debt: Debt,
+    field: "amount" | "monthly" | "interest" | "ends",
+    from: number,
+    value: number,
+  ) => {
+    const shown = input.defaultValue;
+    if (!Number.isFinite(value)) {
+      input.value = shown;
+      return;
+    }
+    if (value === from) {
+      return;
+    }
+    setError(null);
+    setClubDebt(club, debt.index, field, from, value)
+      .then(onEdited)
+      .catch((e: unknown) => {
+        input.value = shown;
+        setError(describeError(e));
+      });
+  };
+  const money = (debt: Debt, field: "amount" | "monthly" | "interest") => {
+    const pounds = debt[field];
+    return (
+      <Fact label={text.debtFields[field]}>
+        {editable ? (
+          <span className="edit-money">
+            <span className="edit-unit" aria-hidden="true">
+              {currencySymbol}
+            </span>
+            <input
+              key={pounds}
+              type="number"
+              className="debt-value debt-money"
+              defaultValue={toShown(pounds)}
+              min={0}
+              aria-label={text.debtFields[field]}
+              onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+              onWheel={(event) => event.currentTarget.blur()}
+              onBlur={(event) => {
+                const typed = event.currentTarget.valueAsNumber;
+                // What is shown again unchanged is no edit, though it may not be the pounds held to the last one.
+                if (typed !== toShown(pounds)) {
+                  save(event.currentTarget, debt, field, pounds, toPounds(typed));
+                }
+              }}
+            />
+          </span>
+        ) : (
+          formatMoney(pounds)
+        )}
+      </Fact>
+    );
+  };
+  return (
+    <section className="profile-group">
+      <h3>{text.debts}</h3>
+      {debts.map((debt) => {
+        const ends = numberFromDate(debt.ends);
+        return (
+          <dl key={debt.index} className="stats" title={converts ? profileText.converted : undefined}>
+            <Fact label={text.debtKinds[debt.kind] ?? text.debtOther}>
+              {text.debtStarted} {formatDate(debt.starts)}
+            </Fact>
+            {money(debt, "amount")}
+            {money(debt, "monthly")}
+            {money(debt, "interest")}
+            <Fact label={text.debtFields.ends}>
+              {editable ? (
+                <input
+                  key={ends}
+                  type="date"
+                  className="debt-value"
+                  defaultValue={`${debt.ends.year}-${pad(debt.ends.month)}-${pad(debt.ends.day)}`}
+                  aria-label={text.debtFields.ends}
+                  onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+                  onBlur={(event) => {
+                    const chosen = event.currentTarget.value;
+                    if (chosen === "") {
+                      event.currentTarget.value = event.currentTarget.defaultValue;
+                    } else {
+                      save(event.currentTarget, debt, "ends", ends, Number(chosen.split("-").join("")));
+                    }
+                  }}
+                />
+              ) : (
+                formatDate(debt.ends)
+              )}
+            </Fact>
+          </dl>
+        );
+      })}
+      {error !== null && (
+        <p className="note error" role="alert">
+          {error}
+        </p>
       )}
     </section>
   );

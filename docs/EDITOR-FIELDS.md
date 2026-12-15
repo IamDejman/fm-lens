@@ -306,6 +306,16 @@ Dates use YYYYMMDD. The current competition table, class, index and linked compe
 | `stadium.expansion` | u32 | plain | 0–250000 |
 | `stadium.name` | text | game text and name file | as a club's name |
 
+A club's debts are edited one record at a time, on macOS ARM64 only (build 27154886). They are not counted in the
+14 club fields above. See [recon/fm27-club-debts.md](recon/fm27-club-debts.md).
+
+| Field | Storage | Scale | Writable range |
+| --- | --- | --- | --- |
+| `debt.amount` | i32 | plain | 1–2000000000 |
+| `debt.monthly` | i32 | plain | the interest part–2000000000 |
+| `debt.interest` | i32 | plain | 0–the monthly payment |
+| `debt.ends` | date | game date | after today and the start date, to 31 December 2100 |
+
 ## Nations
 
 One nation at a time; none where the build's layout does not place nations.

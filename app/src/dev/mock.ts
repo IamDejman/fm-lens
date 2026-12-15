@@ -3965,6 +3965,19 @@ function clubDetails(club: ClubSummary): ClubDetails {
           totalWageBudget: Math.round(1_200_000 + next() * 3_200_000),
           ticketPrice: Math.round(20 + next() * 60),
         },
+    debts: club.women
+      ? []
+      : [
+          {
+            index: 0,
+            kind: 1,
+            amount: 177_411_740,
+            monthly: 811_947,
+            interest: 220_575,
+            starts: { year: 2027, month: 6, day: 8 },
+            ends: { year: 2052, month: 6, day: 1 },
+          },
+        ],
     ownership: 1 + (club.uid % 8),
     kits: (["home", "away", "third"] as const).flatMap((kit, n) =>
       (["shirt", "shorts", "socks"] as const).map((part, m) => ({

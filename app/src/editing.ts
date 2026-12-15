@@ -382,6 +382,18 @@ export const changeRival = (club: number, rival: number, strength: number | null
 export const setKitColour = (club: number, kit: string, part: string, trim: boolean, colour: string) =>
   call<LoggedChange>("set_kit_colour", { club, kit, part, trim, colour });
 
+/**
+ * Sets `field` of the debt at `index` in the list of the club `club` to `value`, pounds or for `ends` a date as a
+ * number; `from` is the value shown, and a debt that holds another by now is refused.
+ */
+export const setClubDebt = (
+  club: number,
+  index: number,
+  field: "amount" | "monthly" | "interest" | "ends",
+  from: number,
+  value: number,
+) => call<LoggedChange>("set_club_debt", { club, index, field, from, value });
+
 /** Gives the stadium the club `club` plays at the name `name`. */
 export const renameStadium = (club: number, name: string) => call<LoggedChange>("rename_stadium", { club, name });
 

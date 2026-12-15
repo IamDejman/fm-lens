@@ -1639,6 +1639,12 @@ export const en = {
     noStadium: "Couldn't read this club's stadium.",
     groundClubs: "Clubs playing here",
     stadiumName: "Name",
+    debts: "Debts",
+    /** By FM's code; the kinds it does not name are loans all the same. */
+    debtKinds: { 1: "Bank loan" } as Record<number, string>,
+    debtOther: "Loan",
+    debtFields: { amount: "Borrowed", monthly: "Monthly payment", interest: "Interest a month", ends: "Ends" },
+    debtStarted: "Started",
 
     // Club info
     info: "Club info",

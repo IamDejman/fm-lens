@@ -31,6 +31,9 @@ pub struct Layout {
     /// A club's kit colours; a layout that does not place them leaves them out.
     #[serde(default)]
     pub club_kits: Option<ClubKitsLayout>,
+    /// A club's loans and debts; only in the layouts they have been checked in.
+    #[serde(default)]
+    pub club_debts: Option<ClubDebtsLayout>,
     /// The retirements the game has planned; only in the layouts they have been checked in.
     #[serde(default)]
     pub retirement: Option<RetirementLayout>,
@@ -559,6 +562,25 @@ pub struct ClubKitsLayout {
     pub order: u64,
     /// `u8`: 1 on the outfield players' kit, 0 on the goalkeeper's.
     pub outfield: u64,
+}
+
+/// A club's loans and debts (`db::STARTING_CLUB_DEBT`): its info record holds a vector of pointers to them.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClubDebtsLayout {
+    /// In the club's info record: the vector of pointers to the debts.
+    pub list: u64,
+    /// Bytes a debt takes.
+    pub size: u64,
+    /// `i32` pounds: what was borrowed, what is paid each month, and how much of that payment is interest.
+    pub amount: u64,
+    pub monthly: u64,
+    pub interest: u64,
+    /// FM dates: the day the last payment is due and the day the debt began.
+    pub ends: u64,
+    pub starts: u64,
+    /// `u8`: the game's code for what the debt is; 1 is a bank loan.
+    pub kind: u64,
 }
 
 /// A stadium, which a club's senior team points at.
