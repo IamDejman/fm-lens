@@ -316,6 +316,15 @@ A club's debts are edited one record at a time, on macOS ARM64 only (build 27154
 | `debt.interest` | i32 | plain | 0–the monthly payment |
 | `debt.ends` | date | game date | after today and the start date, to 31 December 2100 |
 
+A club's sponsorship deals are edited the same way, on macOS ARM64 only (build 27154886), and are not counted
+in the 14 club fields either. Club membership is read-only.
+
+| Field | Storage | Scale | Writable range |
+| --- | --- | --- | --- |
+| `sponsorship.annual` | i32 | plain | 1–the total |
+| `sponsorship.total` | i32 | plain | the amount per season–2000000000 |
+| `sponsorship.expires` | date | game date | after today and the start date, to 31 December 2100 |
+
 ## Nations
 
 One nation at a time; none where the build's layout does not place nations.

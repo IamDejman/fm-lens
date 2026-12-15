@@ -11,6 +11,7 @@ import {
   numberFromDate,
   renameStadium,
   setClubDebt,
+  setClubSponsorship,
   setKitColour,
   settleObjective,
   watchMassFreeze,
@@ -156,7 +157,7 @@ function ClubBody({ details, panel, version }: { details: ClubDetails; panel: Pa
         <Facilities facilities={details.facilities} />
         <FinancesGroup club={details.uid} finances={details.finances} />
         {details.debts?.length ? <DebtsGroup club={details.uid} debts={details.debts} /> : <ClubLoans loans={details.loans} />}
-        <Sponsorships deals={details.sponsorships} />
+        <Sponsorships club={details.uid} deals={details.sponsorships} />
         <IncomeGroup title={text.incomeThisSeason} income={details.income} season="thisSeason" />
         <IncomeGroup title={text.incomeLastSeason} income={details.income} season="lastSeason" />
         <StadiumGroup club={details.uid} stadium={details.stadium} version={version} />
@@ -512,25 +513,110 @@ function ClubLoans({ loans }: { loans: ClubDetails["loans"] }) {
 }
 
 
-function Sponsorships({ deals }: { deals: ClubDetails["sponsorships"] }) {
+/** The club's sponsorships; the amounts and the expiry are inputs while the club is edited, the membership aside. */
+function Sponsorships({ club, deals }: { club: number; deals: ClubDetails["sponsorships"] }) {
+  const { editable, onEdited } = useContext(EditorContext);
+  const [error, setError] = useState<string | null>(null);
   if (!deals?.length) return null;
   const labels = text.sponsorships;
   const kinds: Record<number, string> = labels.kinds;
+  // A change the game refuses leaves the input showing what the agreement still holds.
+  const save = (
+    input: HTMLInputElement,
+    index: number,
+    field: "annual" | "total" | "expires",
+    from: number,
+    value: number,
+  ) => {
+    const shown = input.defaultValue;
+    if (!Number.isFinite(value)) {
+      input.value = shown;
+      return;
+    }
+    if (value === from) {
+      return;
+    }
+    setError(null);
+    setClubSponsorship(club, index, field, from, value)
+      .then(onEdited)
+      .catch((e: unknown) => {
+        input.value = shown;
+        setError(describeError(e));
+      });
+  };
+  const money = (index: number, field: "annual" | "total", pounds: number, edited: boolean) => (
+    <Fact label={labels[field]}>
+      {edited ? (
+        <span className="edit-money">
+          <span className="edit-unit" aria-hidden="true">
+            {currencySymbol}
+          </span>
+          <input
+            key={pounds}
+            type="number"
+            className="debt-value debt-money"
+            defaultValue={toShown(pounds)}
+            min={1}
+            aria-label={labels[field]}
+            onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+            onWheel={(event) => event.currentTarget.blur()}
+            onBlur={(event) => {
+              const typed = event.currentTarget.valueAsNumber;
+              if (typed !== toShown(pounds)) {
+                save(event.currentTarget, index, field, pounds, toPounds(typed));
+              }
+            }}
+          />
+        </span>
+      ) : (
+        formatMoney(pounds)
+      )}
+    </Fact>
+  );
   return (
     <section className="profile-group">
       <h3>{labels.title}</h3>
-      {deals.map(({ kind, annual, total, expires }, index) => (
-        <details className="club-agreement" key={`${kind}-${annual}-${total}-${formatDate(expires)}-${index}`}>
-          <summary>
-            {kinds[kind] ?? labels.other}
-            {expires && `, ${labels.expires} ${formatDate(expires)}`}
-          </summary>
-          <dl className="stats" title={converts ? profileText.converted : undefined}>
-            <Fact label={labels.annual}>{formatMoney(annual)}</Fact>
-            <Fact label={labels.total}>{formatMoney(total)}</Fact>
-          </dl>
-        </details>
-      ))}
+      {deals.map(({ index, kind, annual, total, expires }) => {
+        const edited = editable && expires !== null;
+        const ends = expires && numberFromDate(expires);
+        return (
+          <details className="club-agreement" key={index}>
+            <summary>
+              {kinds[kind] ?? labels.other}
+              {expires && `, ${labels.expires} ${formatDate(expires)}`}
+            </summary>
+            <dl className="stats" title={converts ? profileText.converted : undefined}>
+              {money(index, "annual", annual, edited)}
+              {money(index, "total", total, edited)}
+              {edited && expires && ends !== null && (
+                <Fact label={labels.expires}>
+                  <input
+                    key={ends}
+                    type="date"
+                    className="debt-value"
+                    defaultValue={`${expires.year}-${pad(expires.month)}-${pad(expires.day)}`}
+                    aria-label={labels.expires}
+                    onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+                    onBlur={(event) => {
+                      const chosen = event.currentTarget.value;
+                      if (chosen === "") {
+                        event.currentTarget.value = event.currentTarget.defaultValue;
+                      } else {
+                        save(event.currentTarget, index, "expires", ends, Number(chosen.split("-").join("")));
+                      }
+                    }}
+                  />
+                </Fact>
+              )}
+            </dl>
+          </details>
+        );
+      })}
+      {error && (
+        <p className="note error" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

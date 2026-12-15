@@ -20,10 +20,10 @@ use fmlens_core::{
     PersonRef, PersonTie, Picture, Planned, PlayerDetails, PlayerFilter, PlayerIndex, PlayerOrder, PlayerSummary,
     PlayerTemplate, Preference, PreferenceKind, PreferenceSet, PreferenceTarget, Promise, PromiseClosed, RelationSet,
     RetirementSet, RivalPlan, STAFF_JOBS, SearchIndex, Session, SessionError, SignedPlayer, Skipped, SortColumn,
-    StadiumFilter, StadiumRenamed, StadiumSort, StadiumSummary, StaffChange, StaffDetails, StaffFilter, StaffIndex,
-    StaffPlan, StaffSigning, StaffSort, StartedLoan, Target, TeamId, TemplateGroup, Tie, TieTarget, TransferPlan,
-    TransferredPlayer, find_game, nation_summaries, nations, read_player_details, read_stadiums, sort_players,
-    sort_rows, stadium_owner,
+    SponsorshipPlan, StadiumFilter, StadiumRenamed, StadiumSort, StadiumSummary, StaffChange, StaffDetails,
+    StaffFilter, StaffIndex, StaffPlan, StaffSigning, StaffSort, StartedLoan, Target, TeamId, TemplateGroup, Tie,
+    TieTarget, TransferPlan, TransferredPlayer, find_game, nation_summaries, nations, read_player_details,
+    read_stadiums, sort_players, sort_rows, stadium_owner,
 };
 use fmlens_core::{Likeness, PlayerSort, Scores, SimilarTo, scores, sort_by_likeness};
 use fmlens_mem::{Process, find_processes, is_current_process_elevated, list_modules};
@@ -1674,6 +1674,39 @@ impl Connection {
         logged
     }
 
+    /// Logs a change of one field of a club's sponsorship, as its `sponsorship.<index>.<field>`: pounds, or for
+    /// `expires` a date as a number.
+    fn log_sponsorship(&mut self, done: SponsorshipPlan) -> LoggedChange {
+        let change = Change {
+            entity: Entity::Club,
+            uid: done.club,
+            field: format!("sponsorship.{}.{}", done.index, done.field),
+            old: done.before,
+            new: done.after,
+            record: Vec::new(),
+        };
+        let logged = LoggedChange {
+            id: self.log.len() + 1,
+            at: now_ms(),
+            name: self.club_name(done.club),
+            change,
+            undone_at: None,
+            earlier_game: false,
+            team: None,
+            batch: None,
+            moved: None,
+            captaincy: None,
+            tie: None,
+            clause: None,
+            renamed: None,
+            holds: None,
+            undo: Some(Undo::Sponsorship(done)),
+        };
+        self.pending_refresh.push((logged.change.entity, logged.change.uid));
+        self.log.push(logged.clone());
+        logged
+    }
+
     /// Logs a change of the name of the stadium the club `club` plays at (`stadium.name`): the name before and after.
     fn log_stadium(&mut self, club: u32, field: &str, before: &str, after: &str, undo: Undo) -> LoggedChange {
         let end = |name: &str| Some(TieEnd { name: name.to_owned(), rule: None, value: None });
@@ -2536,6 +2569,7 @@ impl Connection {
             Some(Undo::Rival(rival)) => self.session.undo_rival(&rival)?,
             Some(Undo::Kit(kit)) => self.session.undo_kit_colour(&kit)?,
             Some(Undo::Debt(debt)) => self.session.undo_debt(&debt)?,
+            Some(Undo::Sponsorship(deal)) => self.session.undo_sponsorship(&deal)?,
             Some(Undo::StadiumName(done)) => {
                 self.session.undo_stadium_rename(&done)?;
                 self.stadiums = None;
@@ -3099,6 +3133,7 @@ enum Undo {
     Rival(RivalPlan),
     Kit(KitPlan),
     Debt(DebtPlan),
+    Sponsorship(SponsorshipPlan),
     StadiumName(StadiumRenamed),
     Preference(PreferenceSet),
     Language(LanguageSet),
@@ -6072,6 +6107,26 @@ fn set_club_debt(
     Ok(connection.log_debt(done))
 }
 
+/// Sets `field` (annual, total or expires) of the sponsorship at `index` in the list of the club `club` to `value`:
+/// pounds, or for `expires` a date as a number like 20300630. `from` is the value shown; an agreement that holds
+/// something else by now is refused. Logged and undone like any change.
+#[tauri::command]
+fn set_club_sponsorship(
+    state: State<'_, AppState>,
+    club: u32,
+    index: usize,
+    field: String,
+    from: i64,
+    value: i64,
+) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
+    let plan = connection.session.plan_sponsorship(summary, index, &field, from, value)?;
+    let done = connection.session.apply_sponsorship(&plan)?;
+    Ok(connection.log_sponsorship(done))
+}
+
 /// Gives the stadium the club `club` plays at the name `name`. Logged as a change of its `stadium.name`.
 #[tauri::command]
 fn rename_stadium(state: State<'_, AppState>, club: u32, name: String) -> Result<LoggedChange, Failure> {
@@ -7007,6 +7062,7 @@ pub fn run() {
             add_rival,
             set_kit_colour,
             set_club_debt,
+            set_club_sponsorship,
             protected_clubs,
             freeze_attributes,
             frozen_players,

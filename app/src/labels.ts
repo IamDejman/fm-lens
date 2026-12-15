@@ -347,6 +347,11 @@ export function fieldLabel(entity: Entity, key: string): string {
       const names = [labelIn(clubProfileText.kitNames, kit), labelIn(clubProfileText.kitParts, part)];
       return names.every((found) => found !== undefined) ? names.join(", ") : key;
     }
+    case "sponsorship": {
+      // "sponsorship.0.annual"
+      const name = key.split(".").pop();
+      return name === "annual" || name === "total" || name === "expires" ? clubProfileText.sponsorships[name] : key;
+    }
     case "debt": {
       // "debt.0.monthly"
       return labelIn(clubProfileText.debtFields, key.split(".").pop() ?? "") ?? key;

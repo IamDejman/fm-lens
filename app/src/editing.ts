@@ -394,6 +394,18 @@ export const setClubDebt = (
   value: number,
 ) => call<LoggedChange>("set_club_debt", { club, index, field, from, value });
 
+/**
+ * Sets `field` of the sponsorship at `index` in the list of the club `club` to `value`, pounds or for `expires` a
+ * date as a number; `from` is the value shown, and an agreement that holds another by now is refused.
+ */
+export const setClubSponsorship = (
+  club: number,
+  index: number,
+  field: "annual" | "total" | "expires",
+  from: number,
+  value: number,
+) => call<LoggedChange>("set_club_sponsorship", { club, index, field, from, value });
+
 /** Gives the stadium the club `club` plays at the name `name`. */
 export const renameStadium = (club: number, name: string) => call<LoggedChange>("rename_stadium", { club, name });
 

@@ -314,6 +314,18 @@ export interface Debt {
   ends: FmDate;
 }
 
+/** One sponsorship agreement. Amounts are in pounds. */
+export interface Sponsorship {
+  /** Its place in the club's list, which names it in an edit. */
+  index: number;
+  /** FM's code; 7 is the club membership record, which is not edited. */
+  kind: number;
+  annual: number;
+  total: number;
+  /** Not given for the club membership. */
+  expires: FmDate | null;
+}
+
 export interface ClubDetails extends ClubSummary {
   seasonTickets: number | null;
   socialMedia: number | null;
@@ -346,7 +358,7 @@ export interface ClubDetails extends ClubSummary {
   /** The kinds of policy the vision can be given now. */
   visionAddable?: number[];
   loans: { kind: number; principal: number; monthly: number | null; start: FmDate; expires: FmDate }[] | null;
-  sponsorships: { kind: number; annual: number; total: number; expires: FmDate | null }[] | null;
+  sponsorships: Sponsorship[] | null;
   /** The colours of its outfield kits, home first; empty when this build does not read them. Read-only. */
   kits: KitPart[];
   /** The stadium the senior team plays at; null when it could not be read. */

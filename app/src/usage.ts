@@ -38,6 +38,7 @@ export const EDITS = new Set([
   "add_rival",
   "set_kit_colour",
   "set_club_debt",
+  "set_club_sponsorship",
   "rename_stadium",
   "add_tie",
   "apply_edits",

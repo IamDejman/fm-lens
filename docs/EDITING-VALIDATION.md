@@ -5917,3 +5917,51 @@ career, (v02), (v03) and the earlier test files matched the hashes taken
 before the run. Passed the app tests, the workspace tests, strict workspace
 and app Clippy, rustfmt, the no-default-features memory test and the debug
 bundle build. Relay tests were not run.
+
+## Club sponsorship edits on Apple Silicon (15 December 2026)
+
+Debug build of this branch, Steam build 27154886 (27.2.0), native ARM64, on the
+disposable copy FM-Lens-Sponsor-Dec15 dated 3 May 2028. The records are the
+ones read in [Club sponsorships, 13 December 2026](#club-sponsorships-13-december-2026).
+
+1. Load FM-Lens-Sponsor-Dec15 from FM's Load Game dialog (the probe's save
+   name agreed). `fmlens-probe club 602` listed eight deals; the General deal
+   read £666,540 a season, £1,999,620 in total, until 1 July 2030. FM's
+   Sponsorship page showed General £666K, 1/7/2030, 3 Years, £1.99M and a
+   total of £158,669,426.
+2. In FM Lens open Arsenal, Overview, Sponsorships. Club membership shows its
+   values without inputs; the other deals are editable.
+3. General, Per season 2,500,000 was refused (above the total). Nothing was
+   written and the field went back.
+4. General: Per season to 700,000, Total to 2,800,000, Expires to 30 June
+   2031. Each was logged in Changes and the probe read all three. FM's page,
+   reopened without Continue: General £700K, 30/6/2031, 4 Years, £2.8M.
+5. Stadium, Per season 4,000,000 to 5,000,000, then to 6,000,000. Undo of the
+   older change was refused, FM has changed this since. Undo of the newer
+   change restored 5,000,000 and Undo of the older then restored 4,000,000.
+6. A 30-day holiday to 2 June 2028. FM renewed the Main kit, Stadium and
+   Continental competition deals and reordered the list, so General moved
+   from position 6 to 7 with its edited values intact. FM's new season
+   sponsorship income, £166,925,623, is the sum of the six sponsor deals
+   including the edited £700,000. FM's page showed the same total and General
+   £700K, 30/6/2031, 4 Years, £2.8M. The profile followed the new order.
+7. Undo of the expiry change, made before the reorder, restored 1 July 2030
+   on the General deal at its new position. Expires was then set to 30 June
+   2031 again from the profile.
+8. Save Game As FM-Lens-Sponsor-Saved15, Quit Game and Exit, process gone,
+   relaunch through Steam, load FM-Lens-Sponsor-Saved15 (the probe's save name
+   agreed). The probe read General £700,000 a season, £2,800,000 in total,
+   until 30 June 2031, and FM's page showed £700K, 30/6/2031, 4 Years, £2.8M.
+
+A deal is found by its position in the club's list and the value it held, so
+an edit aimed at a position FM has since given to a deal with another value
+is refused; two deals with the same value are not told apart. Undo goes by
+the stored record and its bytes. Changes rows read Per season,
+Total and Expires and do not name the deal. Not done: a deal reaching its
+edited expiry, FM's renewal of an edited deal, relegation clauses, kinds
+other than General and Stadium, any club but Arsenal, the Intel half under
+Rosetta and Windows; sponsorship edits are not mapped there. Club membership
+is not editable. SHA-256 of the main career, (v02) and (v03) matched the
+hashes taken before the run. Passed the app tests, the workspace tests, strict
+workspace and app Clippy, rustfmt, the no-default-features memory test and
+the debug bundle build. Relay tests were not run.

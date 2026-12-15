@@ -27,6 +27,11 @@ export function fieldName(dict: Strings, key: string): string {
     }
     case "style":
       return own(dict.nationStyle, name) ?? key;
+    case "sponsorship": {
+      // "sponsorship.annual" from a refusal, "sponsorship.0.annual" from the log.
+      const name = own(dict.clubProfile.sponsorships, key.split(".").pop() ?? "");
+      return typeof name === "string" ? name : key;
+    }
     case "debt":
       // "debt.monthly" from a refusal, "debt.0.monthly" from the log.
       return own(dict.clubProfile.debtFields, key.split(".").pop() ?? "") ?? key;

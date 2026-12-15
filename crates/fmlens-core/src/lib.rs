@@ -73,8 +73,8 @@ pub use club_names::{ClubRenamed, GameNames, MOST_NAME_CHARS, StadiumRenamed, as
 pub use club_vision::{BoardAudit, BoardComparison, BoardLookup, VisionTarget};
 pub use clubs::{
     ClubDetails, ClubIndex, ClubLoan, ClubSummary, DEBT_FIELDS, Debt, DebtPlan, Finances, INCOME_SOURCES, Income, KITS,
-    KitPart, KitPlan, OWNERSHIP, SUPPORTER_MIX, SUPPORTER_TRAITS, Sponsorship, StadiumClub, StadiumFilter,
-    StadiumSummary, read_club_details, read_clubs, read_stadiums, stadium_owner,
+    KitPart, KitPlan, OWNERSHIP, SPONSORSHIP_FIELDS, SUPPORTER_MIX, SUPPORTER_TRAITS, Sponsorship, SponsorshipPlan,
+    StadiumClub, StadiumFilter, StadiumSummary, read_club_details, read_clubs, read_stadiums, stadium_owner,
 };
 pub use coded::Coded;
 pub use cohesion::{Cohered, CohesionPlan, MOST_FAMILIARITY};

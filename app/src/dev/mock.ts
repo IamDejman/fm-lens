@@ -4006,11 +4006,11 @@ function clubDetails(club: ClubSummary): ClubDetails {
       { kind: 8, principal: 110000, monthly: null, start: { year: 2025, month: 2, day: 2 }, expires: { year: 2031, month: 5, day: 1 } },
     ] : null,
     sponsorships: club.women ? [
-      { kind: 7, annual: 8300, total: 8300, expires: null },
-      { kind: 16, annual: 32000, total: 32000, expires: { year: 2028, month: 8, day: 31 } },
-      { kind: 19, annual: 24000, total: 72000, expires: { year: 2030, month: 6, day: 30 } },
-      { kind: 19, annual: 12000, total: 24000, expires: { year: 2029, month: 6, day: 30 } },
-      { kind: 254, annual: 5400, total: 5400, expires: { year: 2028, month: 6, day: 30 } },
+      { index: 0, kind: 7, annual: 8300, total: 8300, expires: null },
+      { index: 1, kind: 16, annual: 32000, total: 32000, expires: { year: 2028, month: 8, day: 31 } },
+      { index: 2, kind: 19, annual: 24000, total: 72000, expires: { year: 2030, month: 6, day: 30 } },
+      { index: 3, kind: 19, annual: 12000, total: 24000, expires: { year: 2029, month: 6, day: 30 } },
+      { index: 4, kind: 254, annual: 5400, total: 5400, expires: { year: 2028, month: 6, day: 30 } },
     ] : null,
     income: club.women
       ? []
