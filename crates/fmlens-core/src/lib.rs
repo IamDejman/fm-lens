@@ -15,6 +15,8 @@ pub use board_objectives::BoardItem;
 mod club_vision;
 mod objective_actions;
 pub use objective_actions::{ACHIEVED, FAILED, PlanObjective};
+pub use sponsorship_actions::{SPONSORSHIP_KINDS, SponsorshipDeal};
+mod sponsorship_actions;
 mod staff_places;
 pub use staff_places::StaffPlace;
 mod clubs;

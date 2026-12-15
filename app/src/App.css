@@ -6556,3 +6556,8 @@ button.club-link:focus-visible {
 .objective-confirm button {
   margin-left: 4px;
 }
+
+/* Remove, under an agreement's terms. */
+.agreement-remove {
+  margin: var(--space-1) var(--space-2) var(--space-2);
+}

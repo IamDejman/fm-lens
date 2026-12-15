@@ -352,7 +352,11 @@ export function fieldLabel(entity: Entity, key: string): string {
     }
     case "sponsorship": {
       // "sponsorship.0.annual"
-      const name = key.split(".").pop();
+      const [, way, name = way] = key.split(".");
+      if (way === "added" || way === "removed") {
+        // "sponsorship.added.19": the kind of agreement.
+        return labelIn(clubProfileText.sponsorships.kinds, name) ?? clubProfileText.sponsorships.other;
+      }
       return name === "annual" || name === "total" || name === "expires" ? clubProfileText.sponsorships[name] : key;
     }
     case "debt": {

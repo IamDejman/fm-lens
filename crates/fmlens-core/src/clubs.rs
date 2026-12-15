@@ -726,7 +726,7 @@ fn sponsorship(bytes: &[u8]) -> Option<Sponsorship> {
 impl crate::Session {
     /// The club's sponsorships, each with the address of its record; `None` when the build does not place the
     /// list or any record in it does not check out. Only reads memory.
-    fn sponsorship_records(&self, club: &ClubSummary) -> Option<Vec<(u64, Sponsorship)>> {
+    pub(crate) fn sponsorship_records(&self, club: &ClubSummary) -> Option<Vec<(u64, Sponsorship)>> {
         let offset = self.profile.as_ref()?.sponsorships?;
         let header = self.process.read_u64(club.address.checked_add(offset)?).ok()?;
         if !is_user_pointer(header) {
@@ -746,11 +746,26 @@ impl crate::Session {
             .collect()
     }
 
-    pub(crate) fn club_sponsorships(&self, club: &ClubSummary) -> Option<Vec<Sponsorship>> {
-        Some(self.sponsorship_records(club)?.into_iter().map(|(_, deal)| deal).collect())
+    /// The club's agreements, each numbered by where its record comes among them in memory. The game sorts its
+    /// list by amount a moment after an agreement is added, so a place in that list does not name an agreement
+    /// for long; the order of the records does until one is added or removed.
+    pub(crate) fn numbered_sponsorships(&self, club: &ClubSummary) -> Option<Vec<(u64, Sponsorship)>> {
+        let mut deals = self.sponsorship_records(club)?;
+        deals.sort_by_key(|&(record, _)| record);
+        for (index, (_, deal)) in deals.iter_mut().enumerate() {
+            deal.index = index;
+        }
+        Some(deals)
     }
 
-    /// Works out setting `field` (one of [`SPONSORSHIP_FIELDS`]) of the agreement at `index` in the list of `club`
+    /// The club's agreements, the largest per season first, as the game lists them.
+    pub(crate) fn club_sponsorships(&self, club: &ClubSummary) -> Option<Vec<Sponsorship>> {
+        let mut deals: Vec<_> = self.numbered_sponsorships(club)?.into_iter().map(|(_, deal)| deal).collect();
+        deals.sort_by_key(|deal| std::cmp::Reverse(deal.annual));
+        Some(deals)
+    }
+
+    /// Works out setting `field` (one of [`SPONSORSHIP_FIELDS`]) of the agreement numbered `index` among those of `club`
     /// to `value`: pounds, or for `expires` a date as a number like 20300630. `from` is what the field was shown
     /// as; an agreement that holds something else by now is refused. The amount per season has to fit in the
     /// total, and an expiry has to come after today and after the agreement began. The club membership record is
@@ -768,7 +783,7 @@ impl crate::Session {
         if self.process.read_u32(club.address + self.layout.club.uid)? != club.uid {
             return Err(MoveError::NotAClub { uid: club.uid });
         }
-        let deals = self.sponsorship_records(club).ok_or(MoveError::NotListed)?;
+        let deals = self.numbered_sponsorships(club).ok_or(MoveError::NotListed)?;
         let (record, deal) = deals.get(index).ok_or(MoveError::NotInList { index })?;
         let record = *record;
         if deal.kind == MEMBERSHIP {
@@ -823,7 +838,7 @@ impl crate::Session {
         if patches.0.is_empty() {
             return Err(MoveError::SameRelation);
         }
-        Ok(SponsorshipPlan { club: club.uid, index, field, before: held, after: value, patches: patches.0 })
+        Ok(SponsorshipPlan { club: club.uid, index, field, before: held, after: value, record, patches: patches.0 })
     }
 
     /// Writes a planned change of a sponsorship over the bytes it expects.
@@ -832,8 +847,12 @@ impl crate::Session {
         Ok(plan.clone())
     }
 
-    /// Puts the agreement back as it was, provided the record still holds what the change wrote.
-    pub fn undo_sponsorship(&self, done: &SponsorshipPlan) -> Result<(), crate::MoveError> {
+    /// Puts the agreement back as it was, provided the club still holds it and the record still holds what the
+    /// change wrote. One the game has removed since is left alone: its record is no longer an agreement.
+    pub fn undo_sponsorship(&self, club: &ClubSummary, done: &SponsorshipPlan) -> Result<(), crate::MoveError> {
+        if club.uid != done.club || !self.in_sponsorship(club, done.record) {
+            return Err(crate::MoveError::Changed { address: done.record });
+        }
         self.undo_patches(&done.patches)
     }
 }
@@ -841,7 +860,7 @@ impl crate::Session {
 /// The fields of a sponsorship that can be changed.
 pub const SPONSORSHIP_FIELDS: [&str; 3] = ["annual", "total", "expires"];
 /// The game's code for the club membership record, which is kept with the sponsorships.
-const MEMBERSHIP: u8 = 7;
+pub(crate) const MEMBERSHIP: u8 = 7;
 
 /// A change of one field of one of a club's sponsorships, worked out from the game as it is now, and what undoing
 /// it takes once written.
@@ -854,6 +873,7 @@ pub struct SponsorshipPlan {
     /// Pounds, or for `expires` a date as a number like 20300630.
     pub before: i64,
     pub after: i64,
+    record: u64,
     patches: Vec<crate::transfer::Patch>,
 }
 

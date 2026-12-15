@@ -406,6 +406,13 @@ export const setClubSponsorship = (
   value: number,
 ) => call<LoggedChange>("set_club_sponsorship", { club, index, field, from, value });
 
+/** Has FM add a sponsorship of `kind` to the club, on starting terms for the profile's inputs to change. */
+export const addSponsorship = (club: number, kind: number) => call<LoggedChange>("add_sponsorship", { club, kind });
+
+/** Has FM remove the sponsorship at `index` in the club's list, shown as worth `annual` a season and `total`. */
+export const removeSponsorship = (club: number, index: number, annual: number, total: number) =>
+  call<LoggedChange>("remove_sponsorship", { club, index, annual, total });
+
 /** Gives the stadium the club `club` plays at the name `name`. */
 export const renameStadium = (club: number, name: string) => call<LoggedChange>("rename_stadium", { club, name });
 
