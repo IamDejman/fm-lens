@@ -6007,3 +6007,27 @@ kit, Stadium or Kit manufacturer, any club but Arsenal, the Intel half under
 Rosetta and Windows; neither action is offered there. Club membership cannot
 be removed. SHA-256 of the main career, (v02) and (v03) matched the hashes
 taken before the run.
+
+## Club benefactor on Apple Silicon (15 December 2026)
+
+Debug build of this branch, Steam build 27154886 (27.2.0), native ARM64, on
+the disposable copy FM-Lens-Sponsor-Added15 dated 2 June 2028. The byte is
+described in [recon/fm27-club-benefactor.md](recon/fm27-club-benefactor.md).
+FM has no screen that shows a club's benefactor kind, so every reading below
+is the probe's.
+
+1. `fmlens-probe save-name` agreed with the loaded copy. `fmlens-probe club
+   602` read benefactor 1 (foreground) for Arsenal.
+2. In FM Lens open Arsenal, Edit, Club info, Benefactor, Background, Apply.
+   The probe read 2. Changes listed Foreground to Background.
+3. Undo in Changes: the probe read 1 again.
+4. Benefactor, Underwriter, Apply: the probe read 3.
+5. Save Game As FM-Lens-Benefactor-Dec15, Quit Game and Exit, process gone,
+   relaunch through Steam, load FM-Lens-Benefactor-Dec15 from the Load Game
+   dialog (the probe's save name agreed). The probe still read 3.
+
+Not done: Continue or a season end after a change, so no effect on budgets,
+losses or the funding news is observed; None and a club holding the unnamed
+value 4; any club but Arsenal; the Intel half under Rosetta; Windows, where
+the field is not placed. SHA-256 of the main career, (v02) and (v03) matched
+the hashes taken before the run.

@@ -696,6 +696,17 @@ fn club_fields(layout: &Layout) -> Vec<Field> {
                 .single(),
         );
     }
+    // The club's benefactor (see `crate::BENEFACTORS`), where the layout places it: none or one of FM's three kinds.
+    // A club may hold a fourth code FM Lens has no name for; it can be replaced and Undo puts it back.
+    if let Some(benefactor) = f.benefactor {
+        let kinds: Vec<i64> = (0..=crate::BENEFACTORS.len() as i64).collect();
+        fields.push(
+            field("finance.benefactor", benefactor, Kind::U8, 0..=crate::BENEFACTORS.len() as i64, Place::ClubFinance)
+                .plausible(0..=4)
+                .choices(&kinds)
+                .single(),
+        );
+    }
     // Capacities, as stored. The biggest stadium of the test save held 115,109.
     if let Some(s) = &layout.stadium {
         let seats = |key: &str, offset: u64| {
@@ -1966,7 +1977,9 @@ mod tests {
         let clubs = fields(&layout, Entity::Club);
         // Reputation, the 5 facilities, the 3 amounts of money, the ticket price and the season tickets; and the kind
         // of ownership and the 4 capacities of the stadium where the layout knows them (Windows so far). The wage budget used is the game's to work out.
-        let placed = usize::from(layout.club_info.ownership.is_some()) + if layout.stadium.is_some() { 4 } else { 0 };
+        let placed = usize::from(layout.club_info.ownership.is_some())
+            + usize::from(layout.club_finance.benefactor.is_some())
+            + if layout.stadium.is_some() { 4 } else { 0 };
         assert_eq!(clubs.len(), 11 + placed);
         // A price in pounds with its pence, from 1 to 1,000, one club at a time.
         let price = key(&clubs, "finance.ticket_price");

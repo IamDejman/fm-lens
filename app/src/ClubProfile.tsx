@@ -1058,6 +1058,13 @@ function ClubInfo({ details }: { details: ClubDetails }) {
             <EditableValue field="info.ownership">{kind}</EditableValue>
           </Fact>
         )}
+        {details.benefactor !== null && (
+          <Fact label={text.benefactor}>
+            <EditableValue field="finance.benefactor">
+              {text.benefactorKinds[details.benefactor] ?? formatNumber(details.benefactor)}
+            </EditableValue>
+          </Fact>
+        )}
       </dl>
     </section>
   );

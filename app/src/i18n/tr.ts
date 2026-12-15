@@ -829,6 +829,7 @@ export const tr: Strings = {
     "stadium.name": "Stadyum adı",
     "info.season_tickets": "Sezonluk biletler",
     "info.ownership": "Sahiplik",
+    "finance.benefactor": "Hami",
     population: "Nüfus",
     dual_nationality: "Çifte vatandaşlık",
     naturalisation: "Vatandaşlık için yıl",
@@ -1583,6 +1584,14 @@ export const tr: Strings = {
     info: "Kulüp bilgisi",
     seasonTickets: "Sezonluk biletler",
     socialMedia: "Sosyal medya takipçileri",
+    benefactor: "Hami",
+    /** By FM's code, from 0. */
+    benefactorKinds: [
+      "Yok",
+      "Ön planda: harcanacak para",
+      "Arka planda: seviyesinde güçlü",
+      "Güvence: zararı karşılar",
+    ] as readonly string[],
     ownership: "Sahiplik",
     ownershipKinds: [
       "Özel şirket",

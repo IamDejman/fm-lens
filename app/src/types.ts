@@ -339,6 +339,8 @@ export interface ClubDetails extends ClubSummary {
   facilities: Record<string, number>;
   /** How the club is owned, FM's code from 1; 0 when FM gives none, null when this build does not read it. */
   ownership: number | null;
+  /** The club's benefactor: 0 none, 1 foreground, 2 background, 3 underwriter, 4 unnamed; null where not read. */
+  benefactor: number | null;
   /** Only clubs in the leagues being played have finances. */
   finances: Finances | null;
   /** Its debts; null when this build does not read them. */

@@ -34,8 +34,9 @@ six; no club was checked against an outside source for them. FM's Club Info
 page shows "Owner Status" (how the owner feels about the club), not the type,
 so there is no label in the running game to compare with.
 
-Not traced: the benefactor (ongoing funding, starting-finance flags), the
-setter, and whether FM reads the byte anywhere after a takeover.
+Not traced: the setter, and whether FM reads the byte anywhere after a
+takeover. The benefactor is a separate byte in the finance record; see
+[fm27-club-benefactor.md](fm27-club-benefactor.md).
 
 ## 2. Income by source (read)
 

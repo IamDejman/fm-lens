@@ -369,6 +369,8 @@ enum Command {
     },
     /// Count how clubs are owned: each ownership code, how many clubs hold it and the best known of them.
     Owners,
+    /// Count the benefactor code clubs hold in their finance record, with the best known of each.
+    Backers,
     /// Count the tendencies staff hold: how many lists read, how often each value comes, and who holds VALUE.
     Tendencies {
         /// List the ablest staff who hold a tendency at this value.
@@ -1037,6 +1039,7 @@ fn run(cli: Cli) -> Result<()> {
         }
         Command::Registered { club, values } => registered(&connect(process, ArraySource::ProfileFirst)?, club, values),
         Command::Owners => owners(&connect(process, ArraySource::ProfileFirst)?),
+        Command::Backers => backers(&connect(process, ArraySource::ProfileFirst)?),
         Command::Tendencies { value } => tendencies(&connect(process, ArraySource::ProfileFirst)?, value),
         Command::Ties { uid } => {
             let session = connect(process, ArraySource::ProfileFirst)?;
@@ -2978,6 +2981,23 @@ fn owners(session: &Session) -> Result<()> {
     Ok(())
 }
 
+fn backers(session: &Session) -> Result<()> {
+    let (c, f) = (&session.layout.club, &session.layout.club_finance);
+    let offset = f.benefactor.context("this build's layout does not place a club's benefactor")?;
+    let mut codes: BTreeMap<u8, Vec<(u16, String)>> = BTreeMap::new();
+    for club in session.clubs()? {
+        let finance = session.process.read_u64(club.address + c.finance).unwrap_or(0);
+        let Some(code) = session.process.read_bytes(finance + offset, 1).ok().map(|bytes| bytes[0]) else { continue };
+        codes.entry(code).or_default().push((club.reputation.unwrap_or(0), club.name));
+    }
+    for (code, mut clubs) in codes {
+        clubs.sort_by_key(|club| std::cmp::Reverse(club.0));
+        let best: Vec<&str> = clubs.iter().take(12).map(|(_, name)| name.as_str()).collect();
+        println!("{code}: {} clubs: {}", clubs.len(), best.join(", "));
+    }
+    Ok(())
+}
+
 fn registered(session: &Session, club: u32, values: bool) -> Result<()> {
     let players = session.players()?;
     if values {
@@ -4612,6 +4632,10 @@ fn club(session: &Session, uid: u32, sharing: bool, board: bool) -> Result<()> {
         },
     );
     println!("  ownership      {ownership}");
+    if let Some(code) = d.benefactor {
+        let name = usize::from(code).checked_sub(1).map_or(Some("none"), |n| fmlens_core::BENEFACTORS.get(n).copied());
+        println!("  benefactor     {code} {}", name.unwrap_or("unnamed"));
+    }
     match &d.finances {
         Some(f) => println!(
             "  finances       balance £{}, transfer budget £{}, wage budget £{} p/w (total £{}), ticket £{:.0}",

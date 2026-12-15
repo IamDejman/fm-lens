@@ -842,6 +842,7 @@ export const es: Strings = {
     "stadium.name": "Nombre del estadio",
     "info.season_tickets": "Abonos de temporada",
     "info.ownership": "Propiedad",
+    "finance.benefactor": "Benefactor",
     population: "Población",
     dual_nationality: "Doble nacionalidad",
     naturalisation: "Años para nacionalizarse",
@@ -1600,6 +1601,14 @@ export const es: Strings = {
     info: "Datos del club",
     seasonTickets: "Abonos de temporada",
     socialMedia: "Seguidores en redes sociales",
+    benefactor: "Benefactor",
+    /** By FM's code, from 0. */
+    benefactorKinds: [
+      "Ninguno",
+      "Principal: dinero para gastar",
+      "Discreto: fuerte en su nivel",
+      "Garante: cubre las pérdidas",
+    ] as readonly string[],
     ownership: "Propiedad",
     ownershipKinds: [
       "Sociedad privada",
