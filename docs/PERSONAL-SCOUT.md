@@ -29,7 +29,9 @@ Staff and club filters cover additional decoded values.
 
 FM Lens ships a universal Mac app and, from 0.6.2, a Windows installer. The
 verified game build is FM27 27.2.0, Steam build 27154886, checked on 10
-December on Apple Silicon, under Rosetta and on Windows. Most of the evidence
+December on Apple Silicon, under Rosetta and on Windows. FM27 27.2.1, Steam
+build 27314995, works on the Mac after a shorter check on 15 December; on
+Windows it opens read-only for now. Most of the evidence
 is from 27.0.0, Steam build 26340721. ARM64 has the broadest local
 validation; Intel checks used Rosetta and cover selected reads/actions.
 Windows app edits and undo were exercised on Windows Server 2022, including
