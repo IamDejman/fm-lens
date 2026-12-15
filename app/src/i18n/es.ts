@@ -1677,6 +1677,8 @@ export const es: Strings = {
       total: "Total",
       expires: "Vencimiento",
       other: "Otro",
+      add: "Añadir patrocinio",
+      remove: "Quitar",
       kinds: {
         1: "Camiseta principal",
         3: "Estadio",

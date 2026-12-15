@@ -70,6 +70,8 @@ pub struct GameActions {
     pub rename_club: bool,
     /// An objective of a club's vision removed, added or settled, by the game's own routines.
     pub objectives: bool,
+    /// A sponsorship agreement added to a club or removed from it, by the game's own routines.
+    pub sponsorships: bool,
 }
 
 /// An FM date as the game's functions take it: the day of the year, then the year.
@@ -413,6 +415,7 @@ impl Session {
             add_language: available(calls.add_language) && self.layout.language.is_some(),
             rename_club: none.rename_club,
             objectives: self.objective_actions(),
+            sponsorships: self.sponsorship_actions(),
         }
     }
 

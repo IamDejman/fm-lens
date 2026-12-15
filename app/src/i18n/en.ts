@@ -1728,6 +1728,8 @@ export const en = {
       total: "Total",
       expires: "Expires",
       other: "Other",
+      add: "Add sponsorship",
+      remove: "Remove",
       kinds: {
         1: "Main kit",
         3: "Stadium",

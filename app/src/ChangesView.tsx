@@ -596,6 +596,10 @@ function ChangeRow({ change, field, failure, undoing, onUndo, inBatch }: ChangeR
             ? change.new < 0 ? text.objectiveRemoved : text.objectiveAdded
           : change.field.startsWith("settled.")
             ? change.new === 1 ? text.objectiveAchieved : text.objectiveFailed
+          : change.field.startsWith("sponsorship.added.")
+            ? text.objectiveAdded
+          : change.field.startsWith("sponsorship.removed.")
+            ? text.objectiveRemoved
           : change.field.startsWith("debt.") || change.field.startsWith("sponsorship.")
             ? change.field.endsWith(".ends") || change.field.endsWith(".expires")
               ? valueChange(formatDate(dateFromNumber(change.old)), formatDate(dateFromNumber(change.new)))

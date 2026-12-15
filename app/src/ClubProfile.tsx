@@ -12,6 +12,8 @@ import {
   renameStadium,
   setClubDebt,
   setClubSponsorship,
+  addSponsorship,
+  removeSponsorship,
   setKitColour,
   settleObjective,
   watchMassFreeze,
@@ -567,13 +569,29 @@ function ClubLoans({ loans }: { loans: ClubDetails["loans"] }) {
 }
 
 
-/** The club's sponsorships; the amounts and the expiry are inputs while the club is edited, the membership aside. */
+/** The kinds FM Lens can have FM add: main kit, stadium, general, shirt sleeve and kit manufacturer. */
+const ADDABLE_SPONSORSHIPS = [1, 3, 4, 19, 22];
+
+/**
+ * The club's sponsorships; the amounts and the expiry are inputs while the club is edited, the membership aside,
+ * and where the build allows it one can be added or removed.
+ */
 function Sponsorships({ club, deals }: { club: number; deals: ClubDetails["sponsorships"] }) {
-  const { editable, onEdited } = useContext(EditorContext);
+  const { editable, onEdited, gameActions } = useContext(EditorContext);
   const editing = useEditSession() !== null;
   const [error, setError] = useState<string | null>(null);
-  if (!deals?.length) return null;
+  const acts = editing && editable && gameActions.sponsorships && deals !== null;
+  if (!deals?.length && !acts) return null;
   const labels = text.sponsorships;
+  const [busy, setBusy] = useState(false);
+  const change = (done: Promise<unknown>) => {
+    setError(null);
+    setBusy(true);
+    done
+      .then(onEdited)
+      .catch((e: unknown) => setError(describeError(e)))
+      .finally(() => setBusy(false));
+  };
   const kinds: Record<number, string> = labels.kinds;
   const save = (index: number, field: "annual" | "total" | "expires", from: number): Save =>
     (input, value) =>
@@ -581,7 +599,7 @@ function Sponsorships({ club, deals }: { club: number; deals: ClubDetails["spons
   return (
     <section className="profile-group">
       <h3>{labels.title}</h3>
-      {deals.map(({ index, kind, annual, total, expires }) => {
+      {deals?.map(({ index, kind, annual, total, expires }) => {
         const edited = editing && editable && expires !== null;
         const ends = expires && numberFromDate(expires);
         return (
@@ -609,9 +627,33 @@ function Sponsorships({ club, deals }: { club: number; deals: ClubDetails["spons
                 </Fact>
               )}
             </dl>
+            {acts && edited && (
+              <button
+                type="button"
+                className="agreement-remove"
+                disabled={busy}
+                onClick={() => change(removeSponsorship(club, index, annual, total))}
+              >
+                {labels.remove}
+              </button>
+            )}
           </details>
         );
       })}
+      {acts && (
+        <select
+          className="edit-input objective-add"
+          aria-label={labels.add}
+          value=""
+          disabled={busy}
+          onChange={(event) => event.target.value && change(addSponsorship(club, Number(event.target.value)))}
+        >
+          <option value="">{labels.add}</option>
+          {ADDABLE_SPONSORSHIPS.map((kind) => (
+            <option key={kind} value={kind}>{kinds[kind]}</option>
+          ))}
+        </select>
+      )}
       {error && (
         <p className="note error" role="alert">
           {error}

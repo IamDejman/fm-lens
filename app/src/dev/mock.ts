@@ -13,6 +13,7 @@ import type {
   BoardMember,
   BestFor,
   Fit,
+  Sponsorship,
   Yours,
   ClubMoney,
   FeePlan,
@@ -763,6 +764,28 @@ function addObjective(uid: number, kind: number, name: string): LoggedChange {
     throw failure("objective.notAllowed", "the club's vision cannot take that objective");
   }
   return objectiveChange(uid, `objective.${name}`, -1, row.value);
+}
+
+/** The sponsorships every fixture women's club shows, as the add and remove actions leave them. */
+const sampleDeals: Omit<Sponsorship, "index">[] = [
+  { kind: 7, annual: 8300, total: 8300, expires: null },
+  { kind: 16, annual: 32000, total: 32000, expires: { year: 2028, month: 8, day: 31 } },
+  { kind: 19, annual: 24000, total: 72000, expires: { year: 2030, month: 6, day: 30 } },
+  { kind: 19, annual: 12000, total: 24000, expires: { year: 2029, month: 6, day: 30 } },
+  { kind: 254, annual: 5400, total: 5400, expires: { year: 2028, month: 6, day: 30 } },
+];
+
+function addSponsorship(club: number, kind: number): LoggedChange {
+  sampleDeals.push({ kind, annual: 1_000_000, total: 3_000_000, expires: { year: 2029, month: 6, day: 30 } });
+  return objectiveChange(club, `sponsorship.added.${kind}`, 0, 1_000_000);
+}
+
+function removeSponsorship(club: number, index: number): LoggedChange {
+  const [gone] = sampleDeals.splice(index, 1);
+  if (!gone) {
+    throw failure("call.declined", "the game did not make the change");
+  }
+  return objectiveChange(club, `sponsorship.removed.${gone.kind}`, gone.annual, 0);
 }
 
 /** The fixture players healed through the editor, by UID, while the healing is not undone. */
@@ -4005,13 +4028,7 @@ function clubDetails(club: ClubSummary): ClubDetails {
       { kind: 1, principal: 900000, monthly: 8800, start: { year: 2026, month: 5, day: 1 }, expires: { year: 2036, month: 5, day: 1 } },
       { kind: 8, principal: 110000, monthly: null, start: { year: 2025, month: 2, day: 2 }, expires: { year: 2031, month: 5, day: 1 } },
     ] : null,
-    sponsorships: club.women ? [
-      { index: 0, kind: 7, annual: 8300, total: 8300, expires: null },
-      { index: 1, kind: 16, annual: 32000, total: 32000, expires: { year: 2028, month: 8, day: 31 } },
-      { index: 2, kind: 19, annual: 24000, total: 72000, expires: { year: 2030, month: 6, day: 30 } },
-      { index: 3, kind: 19, annual: 12000, total: 24000, expires: { year: 2029, month: 6, day: 30 } },
-      { index: 4, kind: 254, annual: 5400, total: 5400, expires: { year: 2028, month: 6, day: 30 } },
-    ] : null,
+    sponsorships: club.women ? sampleDeals.map((deal, index) => ({ ...deal, index })) : null,
     income: club.women
       ? []
       : ["gate_receipts", "season_tickets", "tv", "merchandising", "players_sold", "prize_money", "sponsorship"].map((source) => ({
@@ -4532,7 +4549,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         knownBuild: !unknownBuild,
         health: mockHealth(),
         career: mockCareer(),
-        gameActions: { addInjury: true, workPermit: true, startLoan: true, signFreeAgent: true, transfer: true, endLoan: true, release: true, futureTransfer: true, maxTactics: true, moveManager: true, moveToNation: true, signStaff: true, addPreference: true, addLanguage: true, renameClub: true, objectives: true },
+        gameActions: { addInjury: true, workPermit: true, startLoan: true, signFreeAgent: true, transfer: true, endLoan: true, release: true, futureTransfer: true, maxTactics: true, moveManager: true, moveToNation: true, signStaff: true, addPreference: true, addLanguage: true, renameClub: true, objectives: true, sponsorships: true },
       };
       if (restarted && changes.length === 0) {
         changes.push(...earlierChanges());
@@ -5157,6 +5174,10 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return closeObjective(Number(args?.uid), String(args?.id), String(args?.name), null) as T;
     case "settle_objective":
       return closeObjective(Number(args?.uid), String(args?.id), String(args?.name), Number(args?.status)) as T;
+    case "add_sponsorship":
+      return addSponsorship(Number(args?.club), Number(args?.kind)) as T;
+    case "remove_sponsorship":
+      return removeSponsorship(Number(args?.club), Number(args?.index)) as T;
     case "add_objective":
       return addObjective(Number(args?.uid), Number(args?.kind), String(args?.name)) as T;
     case "rename_club":
