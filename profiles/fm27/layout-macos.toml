@@ -558,6 +558,20 @@ youth_facilities = 0x12B
 youth_coaching = 0x12C
 youth_recruitment = 0x12D
 
+# A club's loans and debts (db::STARTING_CLUB_DEBT), which FM lists on Club > Finances > Debts And Loans: the info
+# record holds a vector of pointers to them. Read on Steam 27154886 (arm64): Arsenal's one bank loan as FM shows it
+# (see docs/recon/fm27-club-debts.md). What is paid off each month is `monthly - interest`. The byte at 0x19 was 1 on
+# every debt read and the bytes at 0x0C to 0x0F zero; neither is named.
+[club_debts]
+list = 0x50               # in the info record: begin, end of pointers
+size = 0x1C
+amount = 0x00             # i32 pounds borrowed
+monthly = 0x04            # i32 pounds paid each month
+interest = 0x08           # i32 pounds of each payment that are interest
+ends = 0x10               # FM date
+starts = 0x14             # FM date
+kind = 0x18               # u8: 1 bank loan
+
 [club_finance]
 income = [0x544, 0x65C]   # as on Windows
 balance = 0x0C

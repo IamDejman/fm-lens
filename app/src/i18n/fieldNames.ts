@@ -27,6 +27,9 @@ export function fieldName(dict: Strings, key: string): string {
     }
     case "style":
       return own(dict.nationStyle, name) ?? key;
+    case "debt":
+      // "debt.monthly" from a refusal, "debt.0.monthly" from the log.
+      return own(dict.clubProfile.debtFields, key.split(".").pop() ?? "") ?? key;
     case "women": {
       const [, part, style = ""] = key.split(".");
       const label = part === "style" ? own(dict.nationStyle, style) : undefined;

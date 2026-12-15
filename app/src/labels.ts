@@ -347,6 +347,10 @@ export function fieldLabel(entity: Entity, key: string): string {
       const names = [labelIn(clubProfileText.kitNames, kit), labelIn(clubProfileText.kitParts, part)];
       return names.every((found) => found !== undefined) ? names.join(", ") : key;
     }
+    case "debt": {
+      // "debt.0.monthly"
+      return labelIn(clubProfileText.debtFields, key.split(".").pop() ?? "") ?? key;
+    }
     case "women": {
       // "women.style.tempo"; the women's other fields are named in FIELD_LABELS.
       const [, part, style = ""] = key.split(".");

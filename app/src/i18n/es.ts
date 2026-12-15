@@ -1590,6 +1590,11 @@ export const es: Strings = {
     noStadium: "No se ha podido leer el estadio de este club.",
     groundClubs: "Clubes que juegan aquí",
     stadiumName: "Nombre",
+    debts: "Deudas",
+    debtKinds: { 1: "Préstamo bancario" } as Record<number, string>,
+    debtOther: "Préstamo",
+    debtFields: { amount: "Prestado", monthly: "Pago mensual", interest: "Interés al mes", ends: "Termina" },
+    debtStarted: "Inicio",
 
     // Datos del club
     info: "Datos del club",

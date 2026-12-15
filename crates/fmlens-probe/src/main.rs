@@ -4655,6 +4655,25 @@ fn club(session: &Session, uid: u32, sharing: bool, board: bool) -> Result<()> {
             println!("  {label:<14} {}", sources.join(", "));
         }
     }
+    match &d.debts {
+        Some(debts) if debts.is_empty() => println!("  debts          none"),
+        Some(debts) => {
+            for debt in debts {
+                let day = |date: fmlens_core::FmDate| format!("{:04}-{:02}-{:02}", date.year, date.month, date.day);
+                println!(
+                    "  debt {:<9} kind {}, £{} borrowed, £{} a month (£{} interest), {} to {}",
+                    debt.index,
+                    debt.kind,
+                    debt.amount,
+                    debt.monthly,
+                    debt.interest,
+                    day(debt.starts),
+                    day(debt.ends),
+                );
+            }
+        }
+        None => {}
+    }
     if !d.kits.is_empty() {
         let kits: Vec<String> =
             d.kits.iter().map(|k| format!("{} {} {} on {}", k.kit, k.part, k.trim, k.main)).collect();

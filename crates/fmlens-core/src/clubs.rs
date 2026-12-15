@@ -5,9 +5,10 @@ use fmlens_mem::{Module, Process, is_user_pointer};
 use serde::{Deserialize, Serialize};
 
 use crate::calibrate::ArrayRef;
+use crate::date::FmDate;
 use crate::index::{Listed, SearchIndex};
 use crate::players::{nation_name, nation_uid};
-use crate::profile::{ClubFinanceLayout, Layout, StadiumLayout};
+use crate::profile::{ClubDebtsLayout, ClubFinanceLayout, Layout, StadiumLayout};
 use crate::relations::Related;
 use crate::text::{Memo, read_fm_string};
 
@@ -205,6 +206,9 @@ pub struct ClubDetails {
     pub board: Option<Vec<crate::BoardItem>>,
     /// The colours of its outfield kits; empty where the layout does not place them. Read-only.
     pub kits: Vec<KitPart>,
+    /// Its loans and debts, in the game's order; none where the layout does not place them or the list does not
+    /// check out, which is not the same as a club that owes nothing.
+    pub debts: Option<Vec<Debt>>,
     /// The stadium the senior team plays at, when the layout knows where it is and it looks real.
     pub stadium: Option<Stadium>,
     /// Its rivals, strongest first (see [`crate::Session::club_rivals`]). Read-only.
@@ -757,6 +761,180 @@ fn sponsorship_preserves_unknown_kinds_and_checks_dates_and_amounts() {
     }
 }
 
+/// One of a club's loans or debts, as the game stores it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Debt {
+    /// Its place in the club's list.
+    pub index: usize,
+    /// The game's code for what it is; 1 is a bank loan. The others are not named.
+    pub kind: u8,
+    /// What was borrowed, pounds.
+    pub amount: i32,
+    /// What the club pays each month, pounds; 0 where nothing is paid monthly.
+    pub monthly: i32,
+    /// How much of each monthly payment is interest, pounds.
+    pub interest: i32,
+    pub starts: FmDate,
+    /// The day the last payment is due.
+    pub ends: FmDate,
+}
+
+/// The fields of a debt that can be changed.
+pub const DEBT_FIELDS: [&str; 4] = ["amount", "monthly", "interest", "ends"];
+/// The most a debt or its monthly payment can be set to, pounds.
+pub const MAX_DEBT: i64 = 2_000_000_000;
+
+/// The debt in the bytes of one record, when they look like one: amounts that are not negative, interest that fits
+/// in the payment, and a start before its end.
+fn decode_debt(bytes: &[u8], d: &ClubDebtsLayout, index: usize) -> Option<Debt> {
+    let i32_at =
+        |offset: u64| i32::from_le_bytes(bytes[offset as usize..offset as usize + 4].try_into().expect("4 bytes"));
+    let date = |offset: u64| {
+        let u16_at = |at: usize| u16::from_le_bytes([bytes[at], bytes[at + 1]]);
+        FmDate::from_raw(u16_at(offset as usize), u16_at(offset as usize + 2))
+    };
+    let debt = Debt {
+        index,
+        kind: bytes[d.kind as usize],
+        amount: i32_at(d.amount),
+        monthly: i32_at(d.monthly),
+        interest: i32_at(d.interest),
+        starts: date(d.starts)?,
+        ends: date(d.ends)?,
+    };
+    let sane = debt.amount >= 0
+        && debt.monthly >= 0
+        && (0..=debt.monthly).contains(&debt.interest)
+        && debt.kind != 0
+        && debt.starts < debt.ends;
+    sane.then_some(debt)
+}
+
+/// The debts of the club whose info record is at `info`, each with the address of its record; `None` when the list
+/// or any record in it does not check out. Only reads memory.
+fn read_debts(process: &Process, d: &ClubDebtsLayout, info: u64) -> Option<Vec<(u64, Debt)>> {
+    let (begin, end) = (process.read_u64(info + d.list).ok()?, process.read_u64(info + d.list + 8).ok()?);
+    if begin == end {
+        return Some(Vec::new());
+    }
+    let count = end.checked_sub(begin)? / 8;
+    if !is_user_pointer(begin) || !is_user_pointer(end) || count > 64 || (end - begin) % 8 != 0 {
+        return None;
+    }
+    let pointers = process.read_bytes(begin, (count * 8) as usize).ok()?;
+    let mut debts = Vec::new();
+    for (index, chunk) in pointers.as_chunks::<8>().0.iter().enumerate() {
+        let record = u64::from_le_bytes(*chunk);
+        // The game keeps these 0x1C-byte records in a pool, four-byte aligned, so not every one is on an eight.
+        let placed = record.is_multiple_of(4) && is_user_pointer(record & !7);
+        let bytes = placed.then(|| process.read_bytes(record, d.size as usize).ok()).flatten()?;
+        debts.push((record, decode_debt(&bytes, d, index)?));
+    }
+    Some(debts)
+}
+
+/// A change of one field of one of a club's debts, worked out from the game as it is now, and what undoing it takes
+/// once written.
+#[derive(Debug, Clone)]
+pub struct DebtPlan {
+    pub club: u32,
+    pub index: usize,
+    /// One of [`DEBT_FIELDS`].
+    pub field: &'static str,
+    /// Pounds, or for `ends` a date as a number like 20520601.
+    pub before: i64,
+    pub after: i64,
+    patches: Vec<crate::transfer::Patch>,
+}
+
+impl crate::Session {
+    /// Works out setting `field` (one of [`DEBT_FIELDS`]) of the debt at `index` in the list of `club` to `value`:
+    /// pounds, or for `ends` a date as a number like 20520601. `from` is what the field was shown as; a debt that
+    /// holds something else by now is refused. Interest has to fit in the monthly payment, and an end date has to
+    /// come after today and after the debt began. Nothing is written.
+    pub fn plan_debt(
+        &self,
+        club: &ClubSummary,
+        index: usize,
+        field: &str,
+        from: i64,
+        value: i64,
+    ) -> Result<DebtPlan, crate::MoveError> {
+        use crate::MoveError;
+        let d = self.layout.club_debts.as_ref().ok_or(MoveError::NotListed)?;
+        let field = *DEBT_FIELDS.iter().find(|&&name| name == field).ok_or(MoveError::NotListed)?;
+        if self.process.read_u32(club.address + self.layout.club.uid)? != club.uid {
+            return Err(MoveError::NotAClub { uid: club.uid });
+        }
+        let info = self.process.read_u64(club.address + self.layout.club.info)?;
+        let debts = is_user_pointer(info).then(|| read_debts(&self.process, d, info)).flatten();
+        let debts = debts.ok_or(MoveError::NotListed)?;
+        let &(record, debt) = debts.get(index).ok_or(MoveError::NotInList { index })?;
+        let (offset, held) = match field {
+            "amount" => (d.amount, i64::from(debt.amount)),
+            "monthly" => (d.monthly, i64::from(debt.monthly)),
+            "interest" => (d.interest, i64::from(debt.interest)),
+            _ => (d.ends, debt.ends.to_number()),
+        };
+        if held != from {
+            return Err(MoveError::Changed { address: record + offset });
+        }
+        let within = |name: &'static str, min: i64, max: i64| {
+            if (min..=max).contains(&value) {
+                Ok(())
+            } else {
+                Err(MoveError::OutOfRange { field: name, value, min, max })
+            }
+        };
+        let before = self.process.read_bytes(record + offset, 4)?;
+        let after = match field {
+            "amount" => {
+                within("debt.amount", 1, MAX_DEBT)?;
+                (value as i32).to_le_bytes().to_vec()
+            }
+            "monthly" => {
+                within("debt.monthly", i64::from(debt.interest), MAX_DEBT)?;
+                (value as i32).to_le_bytes().to_vec()
+            }
+            "interest" => {
+                within("debt.interest", 0, i64::from(debt.monthly))?;
+                (value as i32).to_le_bytes().to_vec()
+            }
+            _ => {
+                let earliest = self.game_date().map_or(debt.starts, |today| today.max(debt.starts)).plus_days(1);
+                within("debt.ends", earliest.to_number(), 21_001_231)?;
+                let date = FmDate::from_number(value).ok_or(MoveError::OutOfRange {
+                    field: "debt.ends",
+                    value,
+                    min: earliest.to_number(),
+                    max: 21_001_231,
+                })?;
+                // The bits above the day are the game's own and stay.
+                let flags = u16::from_le_bytes([before[0], before[1]]) & !0x1FF;
+                [(flags | date.day_of_year()).to_le_bytes(), date.year.to_le_bytes()].concat()
+            }
+        };
+        let mut patches = crate::transfer::Patches::default();
+        patches.push(record + offset, before, after);
+        if patches.0.is_empty() {
+            return Err(MoveError::SameRelation);
+        }
+        Ok(DebtPlan { club: club.uid, index, field, before: held, after: value, patches: patches.0 })
+    }
+
+    /// Writes a planned change of a debt over the bytes it expects.
+    pub fn apply_debt(&self, plan: &DebtPlan) -> Result<DebtPlan, crate::MoveError> {
+        self.apply_patches(&plan.patches)?;
+        Ok(plan.clone())
+    }
+
+    /// Puts the debt back as it was, provided the record still holds what the change wrote.
+    pub fn undo_debt(&self, done: &DebtPlan) -> Result<(), crate::MoveError> {
+        self.undo_patches(&done.patches)
+    }
+}
+
 /// One source of a club's income, in pounds.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -814,6 +992,7 @@ pub fn read_club_details(
         vision_addable: Vec::new(),
         board: None,
         kits: layout.club_kits.as_ref().map_or_else(Vec::new, |k| read_kits(process, k, club.address)),
+        debts: None,
         stadium: None,
         rivals: Vec::new(),
         links: Vec::new(),
@@ -835,6 +1014,9 @@ pub fn read_club_details(
 
     let i = &layout.club_info;
     let info = u64_at(c.info);
+    if let (Some(d), true) = (layout.club_debts.as_ref(), is_user_pointer(info)) {
+        details.debts = read_debts(process, d, info).map(|debts| debts.into_iter().map(|(_, debt)| debt).collect());
+    }
     if let Some(info) = is_user_pointer(info).then(|| process.read_bytes(info, i.end() as usize).ok()).flatten() {
         let u32_at =
             |offset: u64| u32::from_le_bytes(info[offset as usize..offset as usize + 4].try_into().expect("4 bytes"));
@@ -937,6 +1119,41 @@ pub(crate) fn full_finance_class(process: &Process, module: &Module, array: &Arr
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn debts_layout() -> ClubDebtsLayout {
+        ClubDebtsLayout {
+            list: 0x50,
+            size: 0x1C,
+            amount: 0x00,
+            monthly: 0x04,
+            interest: 0x08,
+            ends: 0x10,
+            starts: 0x14,
+            kind: 0x18,
+        }
+    }
+
+    /// Arsenal's bank loan as read from Steam 27154886, which FM lists as from 08/06/2027 until 01/06/2052.
+    #[test]
+    fn decodes_a_debt_and_refuses_what_is_not_one() {
+        let bytes: [u8; 0x1C] = [
+            0x9C, 0x16, 0x93, 0x0A, 0xAB, 0x63, 0x0C, 0x00, 0x9F, 0x5D, 0x03, 0x00, 0, 0, 0, 0, 0x99, 0x22, 0x04, 0x08,
+            0x9F, 0x22, 0xEB, 0x07, 1, 1, 0, 0,
+        ];
+        let d = debts_layout();
+        let debt = decode_debt(&bytes, &d, 0).expect("a debt");
+        assert_eq!((debt.amount, debt.monthly, debt.interest, debt.kind), (177_411_740, 811_947, 220_575, 1));
+        assert_eq!(debt.starts.to_number(), 20_270_608);
+        assert_eq!(debt.ends.to_number(), 20_520_601);
+
+        let mut ends_first = bytes;
+        ends_first[0x12..0x14].copy_from_slice(&2020u16.to_le_bytes());
+        assert_eq!(decode_debt(&ends_first, &d, 0), None);
+        let mut more_interest_than_payment = bytes;
+        more_interest_than_payment[0x08..0x0C].copy_from_slice(&900_000i32.to_le_bytes());
+        assert_eq!(decode_debt(&more_interest_than_payment, &d, 0), None);
+        assert_eq!(decode_debt(&[0; 0x1C], &d, 0), None);
+    }
 
     fn stadium(name: Option<&str>, capacity: u32) -> StadiumSummary {
         StadiumSummary {

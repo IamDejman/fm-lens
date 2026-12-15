@@ -6322,7 +6322,8 @@ button.club-link:focus-visible {
   border-radius: 0;
 }
 
-.stadium-name {
+.stadium-name,
+.debt-value {
   width: 100%;
   min-width: 0;
   padding: 2px 6px;
@@ -6331,6 +6332,11 @@ button.club-link:focus-visible {
   background: none;
   color: inherit;
   font: inherit;
+}
+
+.debt-money {
+  width: 14ch;
+  text-align: right;
 }
 
 /* The in-game scout card (see ScoutCard.tsx): its window is see-through and sized to the card. */

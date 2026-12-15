@@ -300,6 +300,20 @@ export interface Income {
   lastSeason: number;
 }
 
+/** One of a club's debts: what it borrowed and how it pays it back. Amounts are in pounds. */
+export interface Debt {
+  /** Its place in the club's list, which names it in an edit. */
+  index: number;
+  /** FM's code: 1 is a bank loan. */
+  kind: number;
+  amount: number;
+  monthly: number;
+  /** The part of each monthly payment that is interest. */
+  interest: number;
+  starts: FmDate;
+  ends: FmDate;
+}
+
 export interface ClubDetails extends ClubSummary {
   seasonTickets: number | null;
   socialMedia: number | null;
@@ -313,6 +327,8 @@ export interface ClubDetails extends ClubSummary {
   ownership: number | null;
   /** Only clubs in the leagues being played have finances. */
   finances: Finances | null;
+  /** Its debts; null when this build does not read them. */
+  debts: Debt[] | null;
   /** What the club earned by source, in FM's order; empty when this build does not read it. Read-only. */
   income: Income[];
   staffPlaces?: { key: string; extra: number }[] | null;
