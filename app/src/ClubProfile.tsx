@@ -450,7 +450,10 @@ function ClubVision({ club, targets, board, addable }: { club: number; targets: 
     setStep(null);
     done.then(onEdited).catch((e: unknown) => setError(describeError(e)));
   };
-  const actions = (id: string | undefined, name: string, label: string) =>
+  // A settled objective keeps its row: FM still holds it, and it can only be removed.
+  const outcome = (status?: number) =>
+    !!status && <span className="objective-outcome">{status === 1 ? labels.achieved : labels.failed}</span>;
+  const actions = (id: string | undefined, name: string, label: string, status?: number) =>
     acts && id && (
       <select
         className="edit-input objective-action"
@@ -460,8 +463,8 @@ function ClubVision({ club, targets, board, addable }: { club: number; targets: 
         onChange={(event) => setStep({ id, name, label, what: event.target.value as ObjectiveStep["what"] })}
       >
         <option value="">⋯</option>
-        <option value="achieved">{labels.achieved}</option>
-        <option value="failed">{labels.failed}</option>
+        {!status && <option value="achieved">{labels.achieved}</option>}
+        {!status && <option value="failed">{labels.failed}</option>}
         <option value="remove">{labels.remove}</option>
       </select>
     );
@@ -477,8 +480,8 @@ function ClubVision({ club, targets, board, addable }: { club: number; targets: 
           return (
             <Fact key={kind} label={labels[name]}>
               <span>{target.key ? <EditableValue field={target.key}>{target.value}</EditableValue> : target.value}</span>
-              {item && priority(item)}
-              {actions(target.objective, name, labels[name])}
+              {target.status ? outcome(target.status) : item && priority(item)}
+              {actions(target.objective, name, labels[name], target.status)}
             </Fact>
           );
         })}
@@ -508,8 +511,8 @@ function ClubVision({ club, targets, board, addable }: { club: number; targets: 
               return (
                 <Fact key={item.priorityKey} label={item.name}>
                   <span>{item.goalKey ? <EditableValue field={item.goalKey}>{goal}</EditableValue> : goal}</span>
-                  {priority(item)}
-                  {actions(item.objective, item.name, item.name)}
+                  {item.status ? outcome(item.status) : priority(item)}
+                  {actions(item.objective, item.name, item.name, item.status)}
                 </Fact>
               );
             })}

@@ -347,6 +347,8 @@ export interface ClubDetails extends ClubSummary {
   board?: {
     name: string;
     priority: number;
+    /** 1 once marked achieved, 2 failed: listed, no longer editable. */
+    status?: number;
     priorityKey: string;
     goal: number | null;
     goalKey: string | null;
@@ -354,7 +356,7 @@ export interface ClubDetails extends ClubSummary {
     /** Names the objective to the game's own actions, where they can act on it. */
     objective?: string;
   }[] | null;
-  vision: { kind: number; value: number; start: number; key?: string; objective?: string }[] | null;
+  vision: { kind: number; value: number; start: number; key?: string; objective?: string; status?: number }[] | null;
   /** The kinds of policy the vision can be given now. */
   visionAddable?: number[];
   loans: { kind: number; principal: number; monthly: number | null; start: FmDate; expires: FmDate }[] | null;

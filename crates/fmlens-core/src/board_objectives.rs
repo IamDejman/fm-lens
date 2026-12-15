@@ -15,6 +15,9 @@ pub struct BoardItem {
     /// Names the objective to the game's own actions, where they can act on it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub objective: Option<String>,
+    /// 1 once the objective is marked achieved, 2 failed. A settled objective is listed and can no longer be edited.
+    #[serde(skip_serializing_if = "open")]
+    pub status: u8,
 }
 
 fn date(bytes: &[u8], at: usize) -> Option<u32> {
@@ -23,6 +26,23 @@ fn date(bytes: &[u8], at: usize) -> Option<u32> {
 }
 fn word(bytes: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?))
+}
+
+pub(crate) fn open(status: &u8) -> bool {
+    *status == 0
+}
+
+/// Clears a settled row's outcome and the day the game stamped on it, in this copy of the row, and returns that
+/// outcome (1 achieved, 2 failed), so the row can be listed by the checks an open one passes. 0 leaves the copy
+/// alone. Writes read the row itself, never this copy.
+pub(crate) fn settled(bytes: &mut [u8]) -> u8 {
+    let Some(&status @ (1 | 2)) = bytes.get(0x39) else { return 0 };
+    if date(bytes, 0x2e).is_none() {
+        return 0;
+    }
+    bytes[0x39] = 0;
+    bytes[0x2e..0x32].copy_from_slice(&0x076c0001u32.to_le_bytes());
+    status
 }
 
 pub(crate) fn active(bytes: &[u8]) -> bool {
@@ -204,7 +224,13 @@ impl Session {
         )
     }
 
+    /// The open objectives: the only ones an edit may name.
     pub(crate) fn board_items(&self, club: u64) -> Option<Vec<(u64, BoardItem)>> {
+        Some(self.listed_items(club)?.into_iter().filter(|(_, item)| item.status == 0).collect())
+    }
+
+    /// The open objectives and the settled ones, which are read as they were when open and carry no goal to edit.
+    pub(crate) fn listed_items(&self, club: u64) -> Option<Vec<(u64, BoardItem)>> {
         let profile = self.profile.as_ref()?;
         if !profile.board_priorities {
             return None;
@@ -216,7 +242,8 @@ impl Session {
         let mut seen = std::collections::BTreeSet::new();
         for row in self.board_rows(team, club)? {
             let class = crate::rtti::class_of(&self.process, &self.plugin, row)?;
-            let b = self.process.read_bytes(row, 0x40).ok()?;
+            let mut b = self.process.read_bytes(row, 0x40).ok()?;
+            let status = settled(&mut b);
             if !active(&b) {
                 continue;
             }
@@ -273,7 +300,16 @@ impl Session {
             }
             result.push((
                 row,
-                BoardItem { name, priority: b[0x2d], priority_key, goal, goal_key, expires, objective: None },
+                BoardItem {
+                    name,
+                    priority: b[0x2d],
+                    priority_key,
+                    goal,
+                    goal_key: goal_key.filter(|_| status == 0),
+                    expires,
+                    objective: None,
+                    status,
+                },
             ));
         }
         Some(result)
@@ -414,4 +450,26 @@ fn fa_stage_pair_rejects_title_qualification_and_other_positions() {
         assert_eq!(fa_league_matches(&stale, true), Some(false));
     }
     assert_eq!(fa_league_matches(&league[..47], true), None);
+}
+
+#[test]
+fn a_settled_row_lists_as_it_was_when_open_and_keeps_its_outcome() {
+    let mut row = [0u8; 0x40];
+    row[0x38] = 1;
+    row[0x2d] = 5;
+    row[0x2e..0x32].copy_from_slice(&0x076c0001u32.to_le_bytes());
+    for outcome in [1, 2] {
+        let mut copy = row;
+        copy[0x39] = outcome;
+        copy[0x2e..0x32].copy_from_slice(&0x07ec009au32.to_le_bytes());
+        assert!(!active(&copy));
+        assert_eq!(settled(&mut copy), outcome);
+        assert!(active(&copy));
+    }
+    let mut open_row = row;
+    assert_eq!(settled(&mut open_row), 0);
+    let mut unknown = row;
+    unknown[0x39] = 3;
+    assert_eq!(settled(&mut unknown), 0);
+    assert!(!active(&unknown));
 }

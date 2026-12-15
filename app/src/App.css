@@ -6548,7 +6548,8 @@ button.club-link:focus-visible {
 }
 
 /* How much an objective matters, read after its value. */
-.objective-weight {
+.objective-weight,
+.objective-outcome {
   color: var(--muted);
 }
 
