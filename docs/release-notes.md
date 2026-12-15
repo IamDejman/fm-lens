@@ -14,7 +14,7 @@ These tools are on Apple silicon Macs for now. Windows and Intel Macs keep every
 - **Club vision:** for the club you manage, edit the signing and contract age targets and the minimum first-team deal. Tired of a board that only wants players under 23? Change the number.
 - **Board objectives:** set how much each objective matters and change the competition goals. You can also remove an objective, add a policy the plan lacks, or mark an open objective achieved or failed. These run the game’s own routines and have no Undo, so try them on a copy first. A settled objective stays in the list with its outcome.
 - **Debts:** edit a loan’s amount, monthly payment, interest and end date. Pay a stadium loan down faster or stretch it out, and FM’s Debts And Loans page follows.
-- **Sponsorships:** edit a deal’s amount per season, total and expiry, and FM counts the new figure in next season’s income. On game version 27.2.0 you can also add a new deal or remove one, each with Undo. Adding and removing is not on 27.2.1 yet.
+- **Sponsorships:** edit a deal’s amount per season, total and expiry, and FM counts the new figure in next season’s income. You can also add a new deal or remove one, each with Undo.
 - **Benefactor:** see whether a club has a backer and what kind, and change it from Club info.
 - **Extra staff places:** raise the number of first-team staff your club may hire, with a count of who holds each role today.
 - **Staff knowledge:** edit how well a member of staff knows a nation they already know.
