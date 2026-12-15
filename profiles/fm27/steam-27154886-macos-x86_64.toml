@@ -8,6 +8,26 @@
 name = "FM27 Steam build 27154886 (27.2.0, macOS, Intel)"
 edition = 27
 storefront = "steam"
+# What the arm64 half's profile reads of the game's own objects, which the two halves lay out alike.
+staff_knowledge_levels = true
+staff_places = [0x388, 0x116c]
+bonus_conditions = true
+loan_agreement = "monthly_fees"
+affiliation_terms = true
+sponsorships = 0x130
+club_loans = 0x50
+club_vision = [0xA0, 0xC8, 0x78]
+editable_vision = [0x69, 0x68, 0x51, 0x52, 0x54]
+board_priorities = true
+board_goals = true
+board_competition_targets = true
+board_stage_competition = [0x98, 0xE0]
+# The removal dispatcher's flag and the game mode byte, which remove_objective reads at 0x25B6566 and 0x25B656F where
+# the arm64 half reads 0x5810CA4 and 0x5810C40; the two offsets are the arm64 half's.
+board_diagnostics = [0x5DBF094, 0x2E0, 0x78, 0x5DBF030]
+# The static pointer to the objective service, which add_objective loads at 0xFD88D8 before it calls slot +0x70, where
+# the arm64 half loads 0x580EDC0.
+objective_service = 0x5DBD190
 
 # The in-game date.
 current_date = 0x5D9D7C0
@@ -74,6 +94,17 @@ class = "N2db16HUMAN_NON_PLAYERE"
 # half's arguments (see docs/recon/fm27-steam-26340721-macos-x86_64.md); the refresh calls are traced from GAME_UI's
 # vtable (see docs/recon/fm27-intel-refresh.md).
 [calls]
+# Club vision objectives, the twins of the arm64 0x23D89EC, 0xF1F630, 0xF09608 and 0x2054EC0; see
+# docs/recon/fm27-club-vision.md. remove_objective is the one other function that reads the keys 'eoid', 'eost' and
+# 'eolr'; the other three sit where the arm64 half has them among their neighbours, call for call. Static mapping.
+remove_objective = 0x25B6070
+clone_objective = 0xFF0200
+add_objective = 0xFD8640
+set_objective_status = 0x21F58B0
+# Sponsorship agreements, the twins of the arm64 0xE468E8 and 0xE45614; see docs/recon/fm27-sponsorships.md. Found by
+# their place among their neighbours, call for call: (club, total, years, flag) and (list, position). Static mapping.
+add_sponsorship = 0xF08900
+remove_sponsorship = 0xF07560
 # GAME_UI virtual slot +0xA0, the twin of the arm64 0x30CF8: (ui, the person's identity). It makes the identity's
 # reference vector (0x6844E0) and hands it to the rfui notifier (0x2FBD0), which calls refresh_views.
 entity_changed = 0x330C0

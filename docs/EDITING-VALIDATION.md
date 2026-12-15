@@ -3361,6 +3361,14 @@ Notes:
 - Adding and removing a sponsorship on Apple silicon: the two calls are at
   their build 27154886 addresses, compared word for word in the file with
   only operands differing. Neither was run on this build.
+- The Intel profiles of builds 27154886 and 27314995 carry what the Apple
+  silicon ones do from 15 December: staff places and knowledge, loan terms,
+  bonus conditions, affiliation terms, sponsorships, club loans, the club
+  vision and its four objective calls, and the two sponsorship calls. The
+  offsets are the Mac layout both halves share. The six calls and three
+  statics were matched in the game file (docs/recon/fm27-club-vision.md,
+  docs/recon/fm27-sponsorships.md). None of it was read or run against a
+  game under Rosetta or on an Intel Mac.
 - Windows also ran Add injury, Heal and Max tactics. `add_injury` and
   `start_loan` are among the Windows functions matched in pieces, not whole,
   and both ran. Transfers, release, signing, future transfers and the squad

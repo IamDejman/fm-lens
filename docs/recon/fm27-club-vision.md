@@ -1,7 +1,8 @@
 # FM27 club vision: removing, adding and settling objectives
 
 Build 27154886 (27.2.0), macOS ARM64 slice (UUID ACF6B30F-5992-3577-A193-257A78A01735). All addresses are RVAs
-(game_plugin+0xRVA) and hold for this slice only. They cannot be copied to the Intel slice or to Windows. Static
+(game_plugin+0xRVA) and hold for this slice only. The Intel slice's own addresses are under "The Intel slice"
+below; Windows has none. Static
 analysis and read-only inspection of a running copy came first. All three routines were then run on disposable
 copies on 15 December 2026; the results are in docs/EDITING-VALIDATION.md, "Removing, adding and settling objectives".
 
@@ -86,4 +87,25 @@ after the next day was processed (Passed or Failed). The contract policies stay 
   comparing the plan with what the request named. None has an Undo.
 - The board's judgement (Pleased, Disappointed, Not Judging and so on) is not stored on the objective. It is not
   editable.
-- The Intel slice and Windows have no addresses for these routines, so the actions stay off there.
+- The Intel slice has its own addresses from 15 December 2026, matched in the file and not run. Windows has no
+  addresses for these routines, so the actions stay off there.
+
+## The Intel slice
+
+Matched in the game file on 15 December 2026, builds 27154886 and 27314995; none of it was run against a game on
+Intel. The values are the same in both builds.
+
+| Item | arm64 | Intel | How it was matched |
+| --- | --- | --- | --- |
+| `remove_objective` | 0x23D89EC | 0x25B6070 | The only function that loads the map keys `eoid`, `eost` and `eolr`; 34 calls, as on arm64 |
+| `clone_objective` | 0xF1F630 | 0xFF0200 | Same place among its neighbours; allocates 0x40 and copies +0x8 to +0x3D |
+| `add_objective` | 0xF09608 | 0xFD8640 | Same place among its neighbours; tests plan +0x3C and club +0x163, calls the service's slot +0x70 |
+| `set_objective_status` | 0x2054EC0 | 0x21F58B0 | Same place among its neighbours; writes the status at objective +0x39 |
+| `objective_service` | 0x580EDC0 | 0x5DBD190 | Loaded in `add_objective` before the call through slot +0x70 |
+| `board_diagnostics` flag and mode | 0x5810CA4, 0x5810C40 | 0x5DBF094, 0x5DBF030 | Read in `remove_objective`; the offsets 0x2E0 and 0x78 are the same |
+
+The arguments arrive as the code passes them: `clone_objective` takes the place for its result in rdi and the
+template in rsi, `add_objective` the plan and the slot, `set_objective_status` the service, the plan, the status
+and the objective. The plan, objective and club offsets are the Mac layout both halves share. `clone_objective`,
+`add_objective` and `set_objective_status` are byte for byte the same in the two Intel builds, `remove_objective`
+the same once calls and rip-relative operands are masked.
