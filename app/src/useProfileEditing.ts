@@ -61,6 +61,7 @@ export const NO_GAME_ACTIONS: GameActions = {
   addPreference: false,
   addLanguage: false,
   renameClub: false,
+  objectives: false,
 };
 
 export const EditorContext = createContext<EditorState>({

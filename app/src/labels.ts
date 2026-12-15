@@ -111,6 +111,18 @@ export function blankLabel(key: string): string {
  * shows them as numbers. A code the game holds that the field does not offer is named the same way.
  */
 export function choiceLabel(key: string, code: number): string {
+  const v = clubProfileText.vision;
+  if (key.startsWith("goal.")) {
+    const goals: Record<number, string> = {
+      1: v.win, 7: v.topHalf, 9: key.startsWith("goal.1301426.") ? v.challengeFA : v.challenge, 10: v.latter,
+      29: v.attempt, 32: v.midTable, 33: v.compete, 36: v.avoid,
+    };
+    return goals[code] ?? formatNumber(code);
+  }
+  if (key.startsWith("importance.") && code >= 1 && code <= 10) {
+    const level = code >= 9 ? v.required : code >= 7 ? v.desired : code >= 4 ? v.preferred : v.favoured;
+    return `${level} (${code})`;
+  }
   return CHOICE_NAMES.get(key)?.(code) ?? formatNumber(code);
 }
 
@@ -302,8 +314,21 @@ export function fieldLabel(entity: Entity, key: string): string {
       return labelIn(PERSONALITY_LABELS, name) ?? key;
     case "trait":
       return profileText.traitName(Number(name));
+    case "places":
+      return labelIn(clubProfileText.staffPlaces.roles, name) ?? key;
+    case "goal":
+    case "importance": {
+      const v = clubProfileText.vision;
+      const subject = labelIn(v, name) ?? `#${name}`;
+      return `${subject} · ${group === "goal" ? v.goal : v.priority}`;
+    }
     case "vision":
-      return clubProfileText.vision.future;
+      return labelIn(clubProfileText.vision, name) ?? key;
+    case "objective":
+    case "settled": {
+      const subject = key.slice(group.length + 1);
+      return labelIn(clubProfileText.vision, subject) ?? subject;
+    }
     case "knowledge":
       return `${profileText.scoutingKnowledge}, ${NATION_UID_NAMES.get(Number(name)) ?? name}`;
     case "tendency":

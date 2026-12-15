@@ -8,12 +8,20 @@ name = "FM27 Steam build 27154886 (27.2.0, macOS, Apple silicon)"
 edition = 27
 storefront = "steam"
 staff_knowledge_levels = true
+staff_places = [0x388, 0x116c]
 bonus_conditions = true
 loan_agreement = "monthly_fees"
 affiliation_terms = true
 sponsorships = 0x130
 club_loans = 0x50
 club_vision = [0xA0, 0xC8, 0x78]
+editable_vision = [0x69, 0x68, 0x51, 0x52, 0x54]
+board_priorities = true
+board_goals = true
+board_competition_targets = true
+board_stage_competition = [0x98, 0xE0]
+board_diagnostics = [0x5810CA4, 0x2E0, 0x78, 0x5810C40]
+objective_service = 0x580EDC0
 
 # The in-game date, a variable of its own.
 current_date = 0x57EDE40
@@ -59,6 +67,12 @@ injury_manager = 0x57E4328
 # The game's own functions FM Lens has the game run on its main thread, through the bridge. The bridge runs these and
 # no others on this build. Traced statically; see docs/recon/fm27-player-extras.md.
 [calls]
+# Club vision objectives; see docs/recon/fm27-club-vision.md. The editor's "Remove Club Vision Objective" action, the
+# objective's copy constructor (result through x8), the plan's own insert, and the review's status setter.
+remove_objective = 0x23D89EC
+clone_objective = 0xF1F630
+add_objective = 0xF09608
+set_objective_status = 0x2054EC0
 # GAME_UI virtual slot +0xA0, used by FM's morale action with the person's identity.
 entity_changed = 0x32F74
 # Same rfui dispatcher; an empty reference vector requests an unfiltered view refresh.

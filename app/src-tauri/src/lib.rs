@@ -2228,6 +2228,30 @@ impl Connection {
 
     /// Logs a club's rename just written, as a change of its `name` (of its `short_name` when only that changed),
     /// under the name it had.
+    /// Logs what one of the game's own routines did to an objective of a club's vision. Nothing undoes it.
+    fn log_objective(&mut self, club: u32, field: String, old: i64, new: i64) -> LoggedChange {
+        let logged = LoggedChange {
+            id: self.log.len() + 1,
+            at: now_ms(),
+            name: self.club_name(club),
+            change: Change { entity: Entity::Club, uid: club, field, old, new, record: Vec::new() },
+            undone_at: None,
+            earlier_game: false,
+            team: None,
+            batch: None,
+            moved: None,
+            captaincy: None,
+            tie: None,
+            clause: None,
+            renamed: None,
+            holds: None,
+            undo: Some(Undo::Permanent),
+        };
+        self.pending_refresh.push((Entity::Club, club));
+        self.log.push(logged.clone());
+        logged
+    }
+
     fn log_rename(&mut self, done: ClubRenamed) -> LoggedChange {
         let change = Change {
             entity: Entity::Club,
@@ -5023,11 +5047,10 @@ fn edit_fields(state: State<'_, AppState>, entity: Entity) -> Result<Vec<Field>,
     let mut fields = connection.session.fields(entity);
     if entity == Entity::Club {
         for uid in &connection.human_clubs {
-            if let Some(club) = connection.clubs.get(*uid)
-                && let Some(field) = connection.session.vision_field(club)
-                && !fields.iter().any(|f| f.key == field.key)
-            {
-                fields.push(field);
+            if let Some(club) = connection.clubs.get(*uid) {
+                fields.extend(connection.session.staff_place_fields(club));
+                fields.extend(connection.session.vision_fields(club));
+                fields.extend(connection.session.board_fields(club));
             }
         }
     }
@@ -5059,7 +5082,9 @@ fn read_values(state: State<'_, AppState>, entity: Entity, uid: u32) -> Result<B
     if entity == Entity::Club
         && let Some(club) = connection.clubs.get(uid)
     {
-        available.extend(connection.session.vision_field(club));
+        available.extend(connection.session.staff_place_fields(club));
+        available.extend(connection.session.vision_fields(club));
+        available.extend(connection.session.board_fields(club));
     }
     let fields: Vec<Field> =
         available.into_iter().filter(|field| connection.session.field_lock(field).is_none()).collect();
@@ -5660,6 +5685,54 @@ fn rename_club(
     let club = connection.clubs.get(uid).ok_or_else(|| not_found(Entity::Club, uid))?;
     let done = connection.session.rename_club(club, name.as_deref(), short_name.as_deref())?;
     Ok(connection.log_rename(done))
+}
+
+/// Has the game remove the objective `id` from the vision of the club `uid`, as its editor does. `name` is what the
+/// app calls it. Logged as a change of the club's `objective.<name>` to none; nothing undoes it.
+#[tauri::command]
+fn remove_objective(state: State<'_, AppState>, uid: u32, id: String, name: String) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let club = connection.clubs.get(uid).ok_or_else(|| not_found(Entity::Club, uid))?;
+    let listed = connection.session.plan_objectives(club).unwrap_or_default();
+    let value = listed.iter().find(|row| row.id.as_deref() == Some(&id)).ok_or(MoveError::ObjectiveChanged)?.value;
+    connection.session.remove_objective(club, &id)?;
+    Ok(connection.log_objective(uid, format!("objective.{name}"), i64::from(value), -1))
+}
+
+/// Has the game add the age or contract policy `kind` to the board's part of the vision of the club `uid`, with the
+/// value and importance given. Logged as a change of the club's `objective.<name>` from none; removing it undoes it.
+#[tauri::command]
+fn add_objective(
+    state: State<'_, AppState>,
+    uid: u32,
+    kind: u8,
+    value: u32,
+    priority: u8,
+    name: String,
+) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let club = connection.clubs.get(uid).ok_or_else(|| not_found(Entity::Club, uid))?;
+    let added = connection.session.add_objective(club, kind, value, priority)?;
+    Ok(connection.log_objective(uid, format!("objective.{name}"), -1, i64::from(added.value)))
+}
+
+/// Has the game mark the open objective `id` of the club `uid` achieved (1) or failed (2), as its review does.
+/// Logged as a change of the club's `settled.<name>`; the game has no way back, so nothing undoes it.
+#[tauri::command]
+fn settle_objective(
+    state: State<'_, AppState>,
+    uid: u32,
+    id: String,
+    status: u8,
+    name: String,
+) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let club = connection.clubs.get(uid).ok_or_else(|| not_found(Entity::Club, uid))?;
+    connection.session.settle_objective(club, &id, status)?;
+    Ok(connection.log_objective(uid, format!("settled.{name}"), 0, i64::from(status)))
 }
 
 /// The names the game gives the club `uid` without FM Lens's file of club names, where the file gives it others;
@@ -6922,6 +6995,9 @@ pub fn run() {
             add_injury,
             set_work_permit,
             rename_club,
+            remove_objective,
+            add_objective,
+            settle_objective,
             rename_stadium,
             game_club_names,
             work_permit_needed,

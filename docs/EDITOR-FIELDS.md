@@ -253,7 +253,40 @@ records cannot be imported through a template.
 
 ## Clubs
 
-Club vision is read-only. The experimental future-signing threshold failed the full validation sequence. See [Club vision](EDITING-VALIDATION.md#club-vision-13-december-2026).
+The six dynamic `places.<role>.<manager UID>` fields set **additional first-team places** on Apple Silicon Steam 27154886. Enter 0 to return to the game's base allowance. The total refreshes after Continue. A human manager must still hold the senior job. These fields are excluded from mass edits and the static count.
+
+| Role key | Extra places |
+| --- | --- |
+| `coaches` | 0–10 |
+| `performance` | 0–5 |
+| `scouts` | 0–15 |
+| `recruitment` | 0–5 |
+| `physios` | 0–10 |
+| `sports` | 0–5 |
+
+[Club vision](EDITING-VALIDATION.md#club-vision-control-and-trial-14-december-2026) on Apple Silicon Steam 27154886 supports five existing board objectives for the managed senior team. Keys use `vision.<name>.<YYYYMMDD>.<manager UID>` with the objective start date. Each is a single-club u32 edit with an expected value. Only open objectives whose start date has arrived and whose assessment date is unset qualify. When both maximum-term policies exist, keep the one-year threshold above the two-year threshold.
+
+| Name | Board target | Range |
+| --- | --- | --- |
+| `future` | Future signings under | 18–23 |
+| `firstTeam` | First-team signings under | 21–23 |
+| `oneYear` | Maximum one-year contracts over | 30–34 |
+| `twoYears` | Maximum two-year contracts over | 30–32 |
+| `minimum` | Minimum first-team contract years | 2–4 |
+
+[Board priorities and competition goals](EDITING-VALIDATION.md#board-priorities-and-competition-goals-14-december-2026) use single-club u8 fields on the same build. Each requires an open board objective, the current senior human manager and an expected value.
+
+| Field | Values |
+| --- | --- |
+| `importance.<name>.<start>.<manager UID>` | 1–10 for the five targets above |
+| `importance.<competition UID>.<start>.<end>.<manager UID>` | 1–10 for mapped current-season competition objectives |
+| `goal.<competition UID>.<start>.<end>.<manager UID>` | English Community Shield (1301428) with no stage or position requirement offers Win (1) and Be competitive (33). The FA Cup and the two competitions below each require their own matching records. |
+
+[English FA Cup (1301426)](EDITING-VALIDATION.md#fa-cup-win-and-be-competitive-14-december-2026) offers Win (1) and Be competitive (33) after the start date when the linked league requirement is a Premier League title with no qualification condition. The first requirement uses stage 20 for Win and stage 8 for Be competitive. A separate [FA Cup stage goals](EDITING-VALIDATION.md#fa-cup-stage-eligibility-and-tottenham-trial-14-december-2026) field, `goal.1301426.<start>.<end>.<manager UID>.stage`, switches between Challenge for the FA Cup (9, stage 18) and Reach the latter stages (10, stage 17). It requires an existing matching stage goal, a Premier League position 7 requirement with no qualification condition and neither competing reference populated. The two pairs cannot be mixed.
+
+[Linked competition targets](EDITING-VALIDATION.md#linked-competition-targets-14-december-2026) use the same goal and priority keys for matching open board rows. Premier League (11) offers Win (1), Top half (7), Mid-table (32), Avoid relegation (36) and Attempt to avoid relegation (29). UEFA Champions League (1301394) offers Win (1), Challenge for the title (9) and Reach the latter stages (10). Only exact mapped requirements qualify. A populated third link blocks retargeting.
+
+Dates use YYYYMMDD. The current competition table, class, index and linked competition must agree. The board's judgement is not stored and not writable. The objective list changes only through three game actions on Apple Silicon Steam 27154886, none with an Undo: remove an objective, add one of the five numeric policies the plan lacks, and mark an open objective achieved or failed ([checks](EDITING-VALIDATION.md#removing-adding-and-settling-objectives-15-december-2026)).
 
 | Field | Storage | Scale | Writable range |
 | --- | --- | --- | --- |
@@ -341,7 +374,7 @@ Competition and award editing, making or editing a promise and youth-intake
 records do not yet have validated editing layouts in this fork. Moving your
 manager to a national team or out of a job, adding a ban, adding a
 like, dislike or language on the Macs, changing player registration or career plans, adding or removing staff knowledge entries, a tendency a member of staff does not hold, instalments
-and buy-backs, changing ownership, income or kit colours (shown on Windows, read-only), staff allowances, club vision edits
+and buy-backs, changing ownership, income or kit colours (shown on Windows, read-only), base staff limits, club vision edits beyond the mapped fields and actions
 and competition rule behavior also remain research work. These cannot be
 enabled by adding inputs or reusing a Windows offset on macOS. Transfers are
 made, but not every linked record (history, finances, registration) is

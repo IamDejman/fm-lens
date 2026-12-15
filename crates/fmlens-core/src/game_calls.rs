@@ -68,6 +68,8 @@ pub struct GameActions {
     pub add_language: bool,
     /// A club renamed. The editor's own write, listed here as it is offered per build like the rest.
     pub rename_club: bool,
+    /// An objective of a club's vision removed, added or settled, by the game's own routines.
+    pub objectives: bool,
 }
 
 /// An FM date as the game's functions take it: the day of the year, then the year.
@@ -410,6 +412,7 @@ impl Session {
             add_preference: available(calls.add_relation),
             add_language: available(calls.add_language) && self.layout.language.is_some(),
             rename_club: none.rename_club,
+            objectives: self.objective_actions(),
         }
     }
 

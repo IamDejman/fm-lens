@@ -6448,3 +6448,45 @@ button.club-link:focus-visible {
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-bold);
 }
+
+/* The actions on one objective of the club vision, after its value. */
+.objective-action {
+  width: auto;
+}
+
+/* Add objective, under the list. */
+.profile-group > .objective-action {
+  margin: var(--space-1) var(--space-2) 0;
+}
+
+/* With the actions on, an objective's controls take a line of their own under its name. */
+.stat:has(.objective-action) {
+  flex-wrap: wrap;
+}
+
+.stat:has(.objective-action) dd {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stat:has(.objective-action) dd .edit-input {
+  width: auto;
+  min-width: 0;
+}
+
+/* A competition's goal is a long choice: it takes the line, and its importance and actions the next. */
+.stat:has(.objective-action) dd:has(> select:first-child:not(.objective-action)) {
+  flex-wrap: wrap;
+}
+
+.stat:has(.objective-action) dd > select:first-child:not(.objective-action) {
+  flex: 1 0 100%;
+}
+
+.objective-confirm button {
+  margin-left: 4px;
+}

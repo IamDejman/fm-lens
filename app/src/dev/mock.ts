@@ -724,6 +724,47 @@ function renameClub(uid: number, name: string | null, shortName: string | null):
   return { ...logged };
 }
 
+/** The objectives of the fixture club's vision that were removed or settled, by the id the actions take. */
+const goneObjectives = new Set<string>();
+
+/** Logs what an objective action did; like the real ones, nothing undoes it. */
+function objectiveChange(uid: number, field: string, old: number, value: number): LoggedChange {
+  const logged: LoggedChange = {
+    id: changes.length + 1,
+    at: Date.now(),
+    name: clubs.find((c) => c.uid === uid)?.name ?? "",
+    entity: "club",
+    uid,
+    field,
+    old,
+    new: value,
+    undoneAt: null,
+    batch: null,
+    permanent: true,
+  };
+  changes.push(logged);
+  return { ...logged };
+}
+
+/** Removes (`status` null) or settles the objective `id` of the fixture club's vision. */
+function closeObjective(uid: number, id: string, name: string, status: number | null): LoggedChange {
+  const listed = BOARD_TARGETS.some((row) => row.key === id) || BOARD_COMPETITIONS.some((row) => row.priorityKey === id);
+  if (uid !== 500 || !listed || goneObjectives.has(id)) {
+    throw failure("objective.changed", "the club's objectives have changed, so they were left alone");
+  }
+  goneObjectives.add(id);
+  const value = BOARD_TARGETS.find((row) => row.key === id)?.value ?? 0;
+  return status === null ? objectiveChange(uid, `objective.${name}`, value, -1) : objectiveChange(uid, `settled.${name}`, 0, status);
+}
+
+function addObjective(uid: number, kind: number, name: string): LoggedChange {
+  const row = BOARD_TARGETS.find((target) => target.kind === kind);
+  if (uid !== 500 || !row || !goneObjectives.delete(row.key)) {
+    throw failure("objective.notAllowed", "the club's vision cannot take that objective");
+  }
+  return objectiveChange(uid, `objective.${name}`, -1, row.value);
+}
+
 /** The fixture players healed through the editor, by UID, while the healing is not undone. */
 const healedPlayers = new Set<number>();
 
@@ -1676,6 +1717,40 @@ const STAFF_ATTRIBUTE_ORDER = [
 /** The international fields' keys and the profile's names for them. */
 const INTERNATIONAL = { caps: "caps", goals: "goals", u21_caps: "u21Caps", u21_goals: "u21Goals" } as const;
 
+const BOARD_CUP = {
+  name: "Community Shield", priority: 1, goal: 33, expires: 20290530,
+  priorityKey: "importance.1301428.20280624.20290530.42",
+  goalKey: "goal.1301428.20280624.20290530.42",
+};
+const BOARD_COMPETITIONS = [
+  { ...BOARD_CUP, choices: [1, 33] },
+  {
+    name: "FA Cup", priority: 7, goal: 33, expires: 20290530,
+    priorityKey: "importance.1301426.20280916.20290530.42",
+    goalKey: "goal.1301426.20280916.20290530.42", choices: [1, 33],
+  },
+  {
+    name: "Premier League", priority: 10, goal: 1, expires: 20290530,
+    priorityKey: "importance.11.20280812.20290530.42",
+    goalKey: "goal.11.20280812.20290530.42", choices: [1, 7, 32, 36, 29],
+  },
+  {
+    name: "UEFA Champions League", priority: 9, goal: 1, expires: 20290530,
+    priorityKey: "importance.1301394.20280704.20290530.42",
+    goalKey: "goal.1301394.20280704.20290530.42", choices: [1, 9, 10],
+  },
+];
+const BOARD_TARGETS = [
+  { kind: 0x69, name: "future", value: 18, min: 18, max: 23 },
+  { kind: 0x68, name: "firstTeam", value: 23, min: 21, max: 23 },
+  { kind: 0x51, name: "oneYear", value: 32, min: 30, max: 34 },
+  { kind: 0x52, name: "twoYears", value: 30, min: 30, max: 32 },
+  { kind: 0x54, name: "minimum", value: 4, min: 2, max: 4 },
+].map(({ name, ...row }) => ({ ...row, start: 20270608, key: `vision.${name}.20270608.42` }));
+
+const STAFF_PLACES = Object.entries({ coaches: 10, performance: 5, scouts: 15, recruitment: 5, physios: 10, sports: 5 })
+  .map(([role, max]) => ({ key: `places.${role}.42`, max }));
+
 /** The editable fields, as the real `edit_fields` lists them. */
 function fieldTable(entity: Entity): EditField[] {
   const field = (
@@ -1748,6 +1823,14 @@ function fieldTable(entity: Entity): EditField[] {
   if (entity === "club") {
     return [
       field("reputation", "u16", 0, 10_000),
+      ...[...BOARD_COMPETITIONS.map((row) => row.priorityKey), ...BOARD_TARGETS.map((row) => row.key.replace("vision.", "importance."))].map(
+        (key) => ({ ...field(key, "u8", 1, 10), choices: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], mass: false }),
+      ),
+      ...BOARD_COMPETITIONS.map(({ goalKey, choices }) => ({
+        ...field(goalKey, "u8", 1, Math.max(...choices)), choices, mass: false,
+      })),
+      ...BOARD_TARGETS.map(({ key, min, max }) => ({ ...field(key, "u32", min, max), mass: false })),
+      ...STAFF_PLACES.map(({ key, max }) => ({ ...field(key, "u8", 0, max), mass: false })),
       ...CLUB_FACILITIES.map((key) => field(`facilities.${key}`, "u8", 1, 20)),
       field("finance.balance", "i32", -2_000_000_000, 2_000_000_000),
       field("finance.transfer_budget", "i32", 0, 2_000_000_000),
@@ -1960,7 +2043,16 @@ function withWritten<D extends PlayerDetails | StaffDetails>(entity: Entity, d: 
 function withWrittenClub(d: ClubDetails): ClubDetails {
   for (const [key, value] of Object.entries(written.get(`club:${d.uid}`) ?? {})) {
     const [group, name = ""] = key.split(".");
-    if (group === "facilities") {
+    if (group === "importance" || group === "goal") {
+      const row = d.board?.find((entry) => entry.priorityKey === key || entry.goalKey === key);
+      if (row) row[group === "importance" ? "priority" : "goal"] = value;
+    } else if (group === "vision") {
+      const row = d.vision?.find((entry) => entry.key === key);
+      if (row) row.value = value;
+    } else if (group === "places") {
+      const row = d.staffPlaces?.find((entry) => entry.key === key);
+      if (row) row.extra = value;
+    } else if (group === "facilities") {
       d.facilities[name] = value;
     } else if (group === "finance" && d.finances) {
       if (name === "ticket_price") {
@@ -2118,6 +2210,14 @@ function currentValues(entity: Entity, uid: number): FieldValues {
           const flag = name === "registration_anytime" ? person.registrationAnytime : person.unsackable;
           return flag === null || flag === undefined ? undefined : Number(flag);
         }
+      case "importance":
+        return club.board?.find((row) => row.priorityKey === key)?.priority;
+      case "goal":
+        return club.board?.find((row) => row.goalKey === key)?.goal ?? undefined;
+      case "vision":
+        return club.vision?.find((entry) => entry.key === key)?.value;
+      case "places":
+        return club.staffPlaces?.find((entry) => entry.key === key)?.extra;
       case "facilities":
         return club.facilities[name];
       case "finance":
@@ -3874,10 +3974,20 @@ function clubDetails(club: ClubSummary): ClubDetails {
         trim: ["#F8F8F8", "#E8C038", "#202830"][n],
       })),
     ),
-    vision: club.uid === 500 ? [
-      { kind: 0x69, value: 18, start: 20270608 },
-      { kind: 0x68, value: 23, start: 20270608 },
+    staffPlaces: club.uid === 500 ? STAFF_PLACES.map(({ key }) => ({ key, extra: 0 })) : null,
+    board: club.uid === 500 ? [
+      ...BOARD_TARGETS.filter(({ key }) => !goneObjectives.has(key)).map(({ key }) => ({
+        name: key.split(".")[1]!, priority: 7, priorityKey: key.replace("vision.", "importance."),
+        goal: null, goalKey: null, expires: null,
+      })),
+      ...BOARD_COMPETITIONS.filter((row) => !goneObjectives.has(row.priorityKey))
+        .map(({ choices: _, ...row }) => ({ ...row, objective: row.priorityKey })),
     ] : null,
+    vision: club.uid === 500
+      ? BOARD_TARGETS.filter(({ key }) => !goneObjectives.has(key))
+        .map(({ kind, value, start, key }) => ({ kind, value, start, key, objective: key }))
+      : null,
+    visionAddable: club.uid === 500 ? BOARD_TARGETS.filter(({ key }) => goneObjectives.has(key)).map(({ kind }) => kind) : [],
     loans: club.women ? [
       { kind: 1, principal: 900000, monthly: 8800, start: { year: 2026, month: 5, day: 1 }, expires: { year: 2036, month: 5, day: 1 } },
       { kind: 8, principal: 110000, monthly: null, start: { year: 2025, month: 2, day: 2 }, expires: { year: 2031, month: 5, day: 1 } },
@@ -4409,7 +4519,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         knownBuild: !unknownBuild,
         health: mockHealth(),
         career: mockCareer(),
-        gameActions: { addInjury: true, workPermit: true, startLoan: true, signFreeAgent: true, transfer: true, endLoan: true, release: true, futureTransfer: true, maxTactics: true, moveManager: true, moveToNation: true, signStaff: true, addPreference: true, addLanguage: true, renameClub: true },
+        gameActions: { addInjury: true, workPermit: true, startLoan: true, signFreeAgent: true, transfer: true, endLoan: true, release: true, futureTransfer: true, maxTactics: true, moveManager: true, moveToNation: true, signStaff: true, addPreference: true, addLanguage: true, renameClub: true, objectives: true },
       };
       if (restarted && changes.length === 0) {
         changes.push(...earlierChanges());
@@ -5030,6 +5140,12 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return addInjury(Number(args?.uid), Number(args?.kind)) as T;
     case "set_work_permit":
       return setWorkPermit(Number(args?.uid), Boolean(args?.granted)) as T;
+    case "remove_objective":
+      return closeObjective(Number(args?.uid), String(args?.id), String(args?.name), null) as T;
+    case "settle_objective":
+      return closeObjective(Number(args?.uid), String(args?.id), String(args?.name), Number(args?.status)) as T;
+    case "add_objective":
+      return addObjective(Number(args?.uid), Number(args?.kind), String(args?.name)) as T;
     case "rename_club":
       return renameClub(Number(args?.uid), (args?.name ?? null) as string | null, (args?.shortName ?? null) as string | null) as T;
     case "game_club_names":

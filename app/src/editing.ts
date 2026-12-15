@@ -520,6 +520,18 @@ export const injuryKinds = () => call<InjuryKind[]>("injury_kinds");
 /** Has the game give the player an injury of the kind with UID `kind`; it picks how long it lasts. */
 export const addInjury = (uid: number, kind: number) => call<LoggedChange>("add_injury", { uid, kind });
 
+/** Has FM remove the objective `id` from the club's vision; `name` is what the change is listed under. */
+export const removeObjective = (uid: number, id: string, name: string) =>
+  call<LoggedChange>("remove_objective", { uid, id, name });
+
+/** Has FM add the age or contract policy `kind` to the club's vision. */
+export const addObjective = (uid: number, kind: number, value: number, priority: number, name: string) =>
+  call<LoggedChange>("add_objective", { uid, kind, value, priority, name });
+
+/** Has FM mark the open objective `id` achieved (1) or failed (2). */
+export const settleObjective = (uid: number, id: string, status: 1 | 2, name: string) =>
+  call<LoggedChange>("settle_objective", { uid, id, status, name });
+
 /** Gives the club `uid` another name, another short name, or both; null leaves one as it is. */
 export const renameClub = (uid: number, name: string | null, shortName: string | null) =>
   call<LoggedChange>("rename_club", { uid, name, shortName });

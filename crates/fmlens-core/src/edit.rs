@@ -202,7 +202,13 @@ enum Place {
     Tendency(u8),
     /// An existing scouting entry, identified by the nation's actual UID.
     Knowledge(u32),
-    FutureSigningAge(u32),
+    Vision {
+        kind: u8,
+        start: u32,
+        manager: u32,
+    },
+    StaffPlaces(u32),
+    Board,
     /// The buy-back clause a club holds on a player (see [`crate::Session::buy_back`]).
     BuyBack,
     /// The nth fee still being paid for a player (see [`crate::Session::instalments`]).
@@ -1165,6 +1171,27 @@ impl From<fmlens_mem::Error> for EditError {
     }
 }
 
+#[test]
+fn board_field_scopes_permissions_by_kind_and_identity() {
+    let key = "vision.minimum.20270608.42";
+    assert!(Session::vision_field(&[], key).is_none());
+    assert!(Session::vision_field(&[0x69], key).is_none());
+    let f = Session::vision_field(&[0x54], key).unwrap();
+    assert_eq!((f.min, f.max, f.mass), (2, 4, false));
+    assert!(matches!(f.place, Place::Vision { kind: 0x54, start: 20270608, manager: 42 }));
+    for bad in [
+        "minimum.20270608.42",
+        "vision.minimum.20270229.42",
+        "vision.minimum.20270608.0",
+        "vision.minimum.20270608.042",
+        "vision.minimum.20270608.42.1",
+        "vision.minimum.20270608",
+        "vision.progress.20270608.42",
+    ] {
+        assert!(Session::vision_field(&[0x54], bad).is_none(), "{bad}");
+    }
+}
+
 impl Session {
     /// The fields of `entity` the editor can change.
     pub fn fields(&self, entity: Entity) -> Vec<Field> {
@@ -1194,26 +1221,92 @@ impl Session {
     }
 
     /// Only an existing objective in the human manager's current board plan.
-    pub(crate) fn future_signing_field(&self, start: u32) -> Option<Field> {
-        let profile = self.profile.as_ref()?;
-        profile.club_vision?;
-        if !profile.edit_future_signing_age {
+    fn vision_field(allowed: &[u8], key: &str) -> Option<Field> {
+        let (name, identity) = key.strip_prefix("vision.")?.split_once('.')?;
+        let (date, id) = identity.split_once('.')?;
+        let start = date.parse::<u32>().ok()?;
+        let manager = id.parse::<u32>().ok()?;
+        let &(kind, _, min, max) = crate::club_vision::OBJECTIVES.iter().find(|r| r.1 == name)?;
+        if !allowed.contains(&kind)
+            || matches!(manager, 0 | u32::MAX)
+            || date != start.to_string()
+            || id != manager.to_string()
+        {
             return None;
         }
         FmDate::from_number(start.into())?;
         Some(
-            Field::new(Entity::Club, format!("vision.future.{start}"), 0x28, Kind::U32, 18..=23)
-                .in_record(Place::FutureSigningAge(start))
+            Field::new(Entity::Club, key, 0x28, Kind::U32, i64::from(min)..=i64::from(max))
+                .in_record(Place::Vision { kind, start, manager })
                 .single(),
         )
+    }
+
+    fn board_field(allowed: &[u8], goals: bool, key: &str) -> Option<Field> {
+        let (group, id) = key.split_once('.')?;
+        let number = |part: &str| {
+            let n = part.parse::<u32>().ok()?;
+            (!matches!(n, 0 | u32::MAX) && n.to_string() == part).then_some(n)
+        };
+        let mut parts = id.split('.');
+        let subject = parts.next()?;
+        let start = number(parts.next()?)?;
+        FmDate::from_number(start.into())?;
+        let third = number(parts.next()?)?;
+        if let Some(manager) = parts.next() {
+            let competition = number(subject)?;
+            number(manager)?;
+            FmDate::from_number(third.into())?;
+            let suffix = parts.next();
+            if third < start || parts.next().is_some() || (suffix.is_some() && group != "goal") {
+                return None;
+            }
+            if group == "goal" && goals {
+                let choices = crate::board_objectives::goal_choices(competition, suffix)?;
+                return Some(
+                    Field::new(Entity::Club, key, 0x2c, Kind::U8, 1..=*choices.iter().max()?)
+                        .choices(choices)
+                        .listed_only()
+                        .in_record(Place::Board)
+                        .single(),
+                );
+            }
+        } else {
+            Self::vision_field(allowed, &format!("vision.{id}"))?;
+        }
+        (group == "importance").then(|| {
+            Field::new(Entity::Club, key, 0x2d, Kind::U8, 1..=10)
+                .choices(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+                .in_record(Place::Board)
+                .single()
+        })
     }
 
     /// The field of `entity` called `key`.
     pub fn field(&self, entity: Entity, key: &str) -> Result<Field, EditError> {
         if entity == Entity::Club
-            && let Some(start) = key.strip_prefix("vision.future.").and_then(|v| v.parse().ok())
-            && let Some(field) = self.future_signing_field(start)
-            && field.key == key
+            && let Some(profile) = self.profile.as_ref()
+            && profile.board_priorities
+            && let Some(field) = Self::board_field(&profile.editable_vision, profile.board_goals, key)
+        {
+            return Ok(field);
+        }
+        if entity == Entity::Club
+            && self.profile.as_ref().is_some_and(|p| p.staff_places.is_some())
+            && let Some((role, id)) = key.strip_prefix("places.").and_then(|s| s.split_once('.'))
+            && let Ok(uid) = id.parse::<u32>()
+            && !matches!(uid, 0 | u32::MAX)
+            && id == uid.to_string()
+            && let Some((_, offset, max)) = crate::staff_places::ROLES.iter().find(|r| r.0 == role)
+        {
+            return Ok(Field::new(Entity::Club, key, *offset, Kind::U8, 0..=i64::from(*max))
+                .in_record(Place::StaffPlaces(uid))
+                .single());
+        }
+        if entity == Entity::Club
+            && let Some(profile) = self.profile.as_ref()
+            && profile.club_vision.is_some()
+            && let Some(field) = Self::vision_field(&profile.editable_vision, key)
         {
             return Ok(field);
         }
@@ -1251,11 +1344,28 @@ impl Session {
         let local = |field: &Field| (field.address(target.address, target) - target.address) as usize;
         let len = fields.iter().filter(in_object).map(|field| local(field) + field.kind.size()).max().unwrap_or(0);
         let object = self.process.read_bytes(target.address, len)?;
+        let board = if target.entity == Entity::Club && fields.iter().any(|f| f.place == Place::Board) {
+            self.board_items(target.address).unwrap_or_default()
+        } else {
+            Vec::new()
+        };
         let mut records: Vec<(Place, Option<u64>)> = Vec::new();
         let mut out = Vec::with_capacity(fields.len());
         for field in fields {
             if field.place == Place::Object {
                 out.push(Some(field.decode(&object[local(field)..])));
+                continue;
+            }
+            if field.place == Place::Board {
+                out.push(board.iter().find_map(|(_, item)| {
+                    if item.priority_key == field.key {
+                        Some(i64::from(item.priority))
+                    } else if item.goal_key.as_deref() == Some(&field.key) {
+                        item.goal.map(i64::from)
+                    } else {
+                        None
+                    }
+                }));
                 continue;
             }
             let record = match records.iter().find(|(place, _)| *place == field.place) {
@@ -1312,7 +1422,13 @@ impl Session {
         expected: Option<i64>,
         restoring: bool,
     ) -> Result<Change, EditError> {
-        if matches!(field.place, Place::FutureSigningAge(_)) && expected.is_none() {
+        if matches!(field.place, Place::StaffPlaces(_)) && expected.is_none() {
+            return Err(EditError::Unsupported {
+                field: field.key.clone(),
+                reason: "staff places require a current value",
+            });
+        }
+        if matches!(field.place, Place::Board | Place::Vision { .. }) && expected.is_none() {
             return Err(EditError::Unsupported {
                 field: field.key.clone(),
                 reason: "a board objective requires a current value",
@@ -1335,7 +1451,14 @@ impl Session {
             return Err(EditError::NotADate { field: field.key.clone(), value });
         }
         self.check_target(target, field)?;
-        let address = self.locate(target, field)?.ok_or_else(|| EditError::NoRecord { field: field.key.clone() })?;
+        let address = if let Place::Vision { kind, start, manager } = field.place {
+            self.record(target, Place::SeniorTeam)?
+                .and_then(|team| self.vision_record(team, target.address, kind, start, manager, Some(value)))
+                .map(|base| field.address(base, target))
+        } else {
+            self.locate(target, field)?
+        }
+        .ok_or_else(|| EditError::NoRecord { field: field.key.clone() })?;
         let old_bytes = self.process.read_bytes(address, field.kind.size())?;
         let old = field.decode(&old_bytes);
         if let Some(expected) = expected
@@ -1361,6 +1484,39 @@ impl Session {
             record: Vec::new(),
         };
         if old == value {
+            return Ok(change);
+        }
+        if matches!(field.place, Place::Board | Place::Vision { .. }) {
+            // End Meeting replaces the entire plan. An identical value on a replacement
+            // row cannot validate a write to the previous allocation.
+            let missing = || EditError::NoRecord { field: field.key.clone() };
+            let patches = if field.place == Place::Board && field.key.starts_with("goal.") {
+                self.goal_patches(target.address, &field.key, address - 0x2c, old as u8, value as u8)
+                    .ok_or_else(missing)?
+            } else {
+                let mut patches = crate::transfer::Patches(Vec::new());
+                patches.push(address, old_bytes.clone(), field.encode(value, &old_bytes));
+                patches.0
+            };
+            let same_row = || {
+                self.current_career()
+                    && self.check_target(target, field).is_ok()
+                    && self.locate(target, field).ok().flatten() == Some(address)
+            };
+            if !same_row() {
+                return Err(missing());
+            }
+            self.write_patches(&patches).map_err(|err| record_error(field, err))?;
+            if !same_row() {
+                // A stale row may have been freed. Never roll back through its old address.
+                return Err(missing());
+            }
+            if self.read_field(target, field).ok() != Some(value) {
+                if same_row() {
+                    let _ = self.undo_patches(&patches);
+                }
+                return Err(missing());
+            }
             return Ok(change);
         }
         if field.kind == Kind::Pointer && !self.same_class(old, value)? {
@@ -1502,6 +1658,9 @@ impl Session {
 
     /// Where `field` of `target` is, or `None` when its record is missing or does not check out.
     fn locate(&self, target: &Target, field: &Field) -> Result<Option<u64>, EditError> {
+        if field.place == Place::Board && target.entity == Entity::Club {
+            return Ok(self.board_record(target.address, &field.key).map(|row| field.address(row, target)));
+        }
         Ok(self.record(target, field.place)?.map(|record| field.address(record, target)))
     }
 
@@ -1577,9 +1736,13 @@ impl Session {
                 let class = crate::rtti::class_of(&self.process, &self.plugin, target.address + layout.class_at);
                 human_manager_flags(Some(layout), target, class.as_deref()).map(|flags| target.address + flags)
             }
-            (Place::FutureSigningAge(start), Entity::Club) => {
+            (Place::StaffPlaces(uid), Entity::Club) => self
+                .staff_places_record(target.address)
+                .filter(|(_, current, _)| *current == uid)
+                .map(|(start, _, _)| start),
+            (Place::Vision { kind, start, manager }, Entity::Club) => {
                 let Some(team) = self.record(target, Place::SeniorTeam)? else { return Ok(None) };
-                self.future_signing_record(team, target.address, start)
+                self.vision_record(team, target.address, kind, start, manager, None)
             }
             (Place::Knowledge(id), Entity::Staff) if target.shift == 0 => self.knowledge_entry(target.address, id),
             (Place::Tendency(id), Entity::Staff) => {
@@ -2212,5 +2375,35 @@ mod tests {
             keys.dedup();
             assert_eq!(keys.len(), all, "{entity}");
         }
+    }
+}
+
+#[test]
+fn board_fields_require_a_complete_identity_and_supported_choice() {
+    let parse = |key| Session::board_field(&[0x69], true, key);
+    let goal = "goal.1301428.20280624.20290530.42";
+    assert!(Session::board_field(&[], false, goal).is_none());
+    let field = parse(goal).unwrap();
+    assert!(field.takes(1) && field.takes(33) && !field.takes(2) && !field.mass);
+    let fa = parse("goal.1301426.20280916.20290530.42").unwrap();
+    assert!(fa.takes(1) && fa.takes(33) && !fa.takes(9) && !fa.takes(10));
+    let stage = parse("goal.1301426.20280916.20290428.42.stage").unwrap();
+    assert!(stage.takes(9) && stage.takes(10) && !stage.takes(1) && !stage.takes(33) && !stage.mass);
+    let priority = parse("importance.future.20270608.42").unwrap();
+    assert!(priority.takes(1) && priority.takes(10) && !priority.takes(0) && !priority.takes(11));
+    for invalid in [
+        "goal.1301426.20280916.20290428.42.stage.extra",
+        "goal.1301426.20280916.20290428.42.other",
+        "goal.1301394.20280916.20290428.42.stage",
+        "importance.1301426.20280916.20290428.42.stage",
+        "goal.999.20280624.20290530.42",
+        "goal.future.20270608.42",
+        "importance.minimum.20270608.42",
+        "goal.1.20280624.20280530.42",
+        "goal.1.20280624.20290530.0",
+        "importance.1.20280624.20290530.42.1",
+        "importance.1.20280624.20290530.042",
+    ] {
+        assert!(parse(invalid).is_none(), "{invalid}");
     }
 }
