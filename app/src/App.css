@@ -6322,21 +6322,51 @@ button.club-link:focus-visible {
   border-radius: 0;
 }
 
-.stadium-name,
-.debt-value {
-  width: 100%;
-  min-width: 0;
-  padding: 2px 6px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: none;
-  color: inherit;
-  font: inherit;
+/* A stadium's name, typed where it is read. */
+.stadium-name {
+  width: 26ch;
+  max-width: 100%;
+  text-align: left;
 }
 
-.debt-money {
-  width: 14ch;
-  text-align: right;
+/* An amount or a date of a debt or a sponsorship: one width, so a column of them shares its edges. */
+.agreement-input {
+  width: 15ch;
+}
+
+/* One debt: what kind it is and when it began, over its figures. */
+.club-debt h4 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--text);
+}
+
+.club-debt h4 span,
+.staff-held {
+  color: var(--muted);
+  font-weight: var(--weight-regular);
+}
+
+.staff-places dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.staff-held,
+.staff-extra {
+  white-space: nowrap;
+}
+
+.staff-extra {
+  min-width: 9ch;
+}
+
+.staff-extra .edit-input {
+  margin-inline: 2px;
 }
 
 /* The in-game scout card (see ScoutCard.tsx): its window is see-through and sized to the card. */
@@ -6455,42 +6485,71 @@ button.club-link:focus-visible {
   font-weight: var(--weight-bold);
 }
 
-/* The actions on one objective of the club vision, after its value. */
-.objective-action {
+/* One objective of the club vision on a line: its value, how much it matters, and while editing its actions. Where
+   the panel is too narrow for that, they go under its name. */
+.objectives .stat {
+  flex-wrap: wrap;
+}
+
+.objectives dt {
+  flex: 1 1 12ch;
+}
+
+.objectives dd {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  margin-left: auto;
+}
+
+.objectives dd .edit-input {
   width: auto;
+  min-width: 0;
+}
+
+.objectives dd .edit-input[type="number"] {
+  width: calc(var(--digits, 2) * 1ch + 1.2rem);
+}
+
+/* The actions: a small menu button after the importance. */
+.objectives dd .objective-action {
+  width: 28px;
+  padding: 2px 0;
+  appearance: none;
+  background-image: none;
+  text-align: center;
+  text-align-last: center;
+  cursor: pointer;
 }
 
 /* Add objective, under the list. */
-.profile-group > .objective-action {
+.objective-add {
+  width: auto;
   margin: var(--space-1) var(--space-2) 0;
 }
 
-/* With the actions on, an objective's controls take a line of their own under its name. */
-.stat:has(.objective-action) {
-  flex-wrap: wrap;
+/* A competition's goal is a long choice: it takes what room the line has, or the line. */
+.objectives .stat:has(dd > span:first-child > select) dd {
+  flex: 0 1 36ch;
 }
 
-.stat:has(.objective-action) dd {
+.objectives dd > span:first-child:has(> select) {
   display: flex;
-  flex: 1 0 100%;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
+  flex: 1 1 14ch;
   min-width: 0;
 }
 
-.stat:has(.objective-action) dd .edit-input {
-  width: auto;
-  min-width: 0;
+.objectives dd > span:first-child > select {
+  flex: 1 1 auto;
 }
 
-/* A competition's goal is a long choice: it takes the line, and its importance and actions the next. */
-.stat:has(.objective-action) dd:has(> select:first-child:not(.objective-action)) {
-  flex-wrap: wrap;
-}
-
-.stat:has(.objective-action) dd > select:first-child:not(.objective-action) {
-  flex: 1 0 100%;
+/* How much an objective matters, read after its value. */
+.objective-weight {
+  color: var(--muted);
 }
 
 .objective-confirm button {
