@@ -23,6 +23,7 @@ import {
   clubListText,
   clubProfileText,
   choiceLabel,
+  importanceLevel,
   fieldLabel,
   profileText,
   SUPPORTER_MIX_LABELS,
@@ -46,8 +47,19 @@ import { ClubStaffTab } from "./ClubStaffTab";
 import { ClubTiesGroups } from "./RelationGroups";
 import { RenameButton } from "./RenameClub";
 import { SquadTab } from "./SquadTab";
-import type { ClubDetails, ClubSummary, Debt, Finances, Income, KitPart, Stadium, StadiumClub } from "./types";
-import { EditorContext, useProfileEditing } from "./useProfileEditing";
+import type {
+  ClubDetails,
+  ClubSummary,
+  Debt,
+  Finances,
+  FmDate,
+  Income,
+  KitPart,
+  Stadium,
+  StadiumClub,
+  StaffSummary,
+} from "./types";
+import { EditorContext, useEditSession, useProfileEditing } from "./useProfileEditing";
 
 const text = clubProfileText;
 
@@ -164,16 +176,7 @@ function ClubBody({ details, panel, version }: { details: ClubDetails; panel: Pa
       </div>
       <div className="profile-stack">
         {details.staffPlaces?.length ? (
-          <section className="profile-group">
-            <h3>{text.staffPlaces.title}</h3>
-            <dl className="stats">
-              {details.staffPlaces.map(({ key, extra }) => (
-                <Fact key={key} label={fieldLabel("club", key)}>
-                  <EditableValue field={key}>+{extra}</EditableValue>
-                </Fact>
-              ))}
-            </dl>
-          </section>
+          <StaffPlaces club={details.uid} places={details.staffPlaces} version={version} />
         ) : null}
         <ClubVision club={details.uid} targets={details.vision} board={details.board} addable={details.visionAddable} />
         <Supporters traits={details.supporterTraits} mix={details.supporterMix} />
@@ -374,14 +377,63 @@ interface ObjectiveStep {
   what: "achieved" | "failed" | "remove";
 }
 
+/** FM's job codes that fill each kind of first-team staff place. */
+const PLACE_JOBS: Record<string, readonly number[]> = {
+  coaches: [2, 22, 26, 34],
+  performance: [60],
+  scouts: [14],
+  recruitment: [58],
+  physios: [12],
+  sports: [48],
+};
+
+/**
+ * The first-team staff places the board has added, by role, after how many of the senior team's staff hold that job
+ * now. The count is FM Lens's own, from the staff list; the game's limit is not read.
+ */
+function StaffPlaces({
+  club,
+  places,
+  version,
+}: {
+  club: number;
+  places: NonNullable<ClubDetails["staffPlaces"]>;
+  version: number;
+}) {
+  const staff = useProfileDetails<StaffSummary[]>("club_staff", club, version)?.details;
+  const labels = text.staffPlaces;
+  return (
+    <section className="profile-group">
+      <h3>{labels.title}</h3>
+      <dl className="stats staff-places">
+        {places.map(({ key, extra }) => {
+          const jobs = PLACE_JOBS[key.split(".")[1]];
+          const held = staff?.filter((member) => (member.team?.index ?? 0) === 0 && jobs?.includes(member.job ?? 0)).length;
+          return (
+            <Fact key={key} label={fieldLabel("club", key)}>
+              {held !== undefined && <span className="staff-held">{labels.held(held)}</span>}
+              <span className="staff-extra">
+                +<EditableValue field={key}>{extra}</EditableValue> {labels.extra}
+              </span>
+            </Fact>
+          );
+        })}
+      </dl>
+    </section>
+  );
+}
+
 function ClubVision({ club, targets, board, addable }: { club: number; targets: ClubDetails["vision"]; board: ClubDetails["board"]; addable: ClubDetails["visionAddable"] }) {
   const { editable, onEdited, gameActions } = useContext(EditorContext);
+  const editing = useEditSession() !== null;
   const [step, setStep] = useState<ObjectiveStep | null>(null);
   const [error, setError] = useState<string | null>(null);
   const competitions = board?.filter((item) => item.goal !== null);
   if (!targets?.length && !competitions?.length) return null;
   const priority = (item: NonNullable<ClubDetails["board"]>[number]) => (
-    <EditableValue field={item.priorityKey}>{choiceLabel(item.priorityKey, item.priority)}</EditableValue>
+    <span className="objective-weight">
+      <EditableValue field={item.priorityKey}>{item.priority >= 1 && item.priority <= 10 ? importanceLevel(item.priority) : choiceLabel(item.priorityKey, item.priority)}</EditableValue>
+    </span>
   );
   const labels = text.vision;
   // Each policy with the value a new one starts at: the loosest FM uses, which the two contract ages can share.
@@ -392,7 +444,7 @@ function ClubVision({ club, targets, board, addable }: { club: number; targets: 
     [0x52, "twoYears", 30],
     [0x54, "minimum", 2],
   ] as const;
-  const acts = editable && gameActions.objectives;
+  const acts = editing && editable && gameActions.objectives;
   const change = (done: Promise<unknown>) => {
     setError(null);
     setStep(null);
@@ -403,10 +455,11 @@ function ClubVision({ club, targets, board, addable }: { club: number; targets: 
       <select
         className="edit-input objective-action"
         aria-label={`${labels.change}: ${label}`}
+        title={labels.change}
         value=""
         onChange={(event) => setStep({ id, name, label, what: event.target.value as ObjectiveStep["what"] })}
       >
-        <option value="">{labels.change}</option>
+        <option value="">⋯</option>
         <option value="achieved">{labels.achieved}</option>
         <option value="failed">{labels.failed}</option>
         <option value="remove">{labels.remove}</option>
@@ -416,17 +469,15 @@ function ClubVision({ club, targets, board, addable }: { club: number; targets: 
   return (
     <section className="profile-group">
       <h3>{labels.title}</h3>
-      <dl className="stats">
+      <dl className="stats objectives">
         {rows.map(([kind, name]) => {
           const target = targets?.find((t) => t.kind === kind);
           const item = board?.find((row) => row.priorityKey === target?.key?.replace("vision.", "importance."));
           if (!target) return null;
           return (
             <Fact key={kind} label={labels[name]}>
-              {target.key ? (
-                <EditableValue field={target.key}>{target.value}</EditableValue>
-              ) : target.value}
-              {item && <> {priority(item)}</>}
+              <span>{target.key ? <EditableValue field={target.key}>{target.value}</EditableValue> : target.value}</span>
+              {item && priority(item)}
               {actions(target.objective, name, labels[name])}
             </Fact>
           );
@@ -434,7 +485,7 @@ function ClubVision({ club, targets, board, addable }: { club: number; targets: 
       </dl>
       {missing.length > 0 && (
         <select
-          className="edit-input objective-action"
+          className="edit-input objective-add"
           aria-label={labels.add}
           value=""
           onChange={(event) => {
@@ -451,13 +502,13 @@ function ClubVision({ club, targets, board, addable }: { club: number; targets: 
       {!!competitions?.length && (
         <>
           <h3>{labels.competitions}</h3>
-          <dl className="stats">
+          <dl className="stats objectives">
             {competitions.map((item) => {
               const goal = choiceLabel(item.goalKey ?? "goal.", item.goal!);
               return (
                 <Fact key={item.priorityKey} label={item.name}>
-                  {item.goalKey ? <EditableValue field={item.goalKey}>{goal}</EditableValue> : goal}
-                  {" "}{priority(item)}
+                  <span>{item.goalKey ? <EditableValue field={item.goalKey}>{goal}</EditableValue> : goal}</span>
+                  {priority(item)}
                   {actions(item.objective, item.name, item.name)}
                 </Fact>
               );
@@ -516,96 +567,42 @@ function ClubLoans({ loans }: { loans: ClubDetails["loans"] }) {
 /** The club's sponsorships; the amounts and the expiry are inputs while the club is edited, the membership aside. */
 function Sponsorships({ club, deals }: { club: number; deals: ClubDetails["sponsorships"] }) {
   const { editable, onEdited } = useContext(EditorContext);
+  const editing = useEditSession() !== null;
   const [error, setError] = useState<string | null>(null);
   if (!deals?.length) return null;
   const labels = text.sponsorships;
   const kinds: Record<number, string> = labels.kinds;
-  // A change the game refuses leaves the input showing what the agreement still holds.
-  const save = (
-    input: HTMLInputElement,
-    index: number,
-    field: "annual" | "total" | "expires",
-    from: number,
-    value: number,
-  ) => {
-    const shown = input.defaultValue;
-    if (!Number.isFinite(value)) {
-      input.value = shown;
-      return;
-    }
-    if (value === from) {
-      return;
-    }
-    setError(null);
-    setClubSponsorship(club, index, field, from, value)
-      .then(onEdited)
-      .catch((e: unknown) => {
-        input.value = shown;
-        setError(describeError(e));
-      });
-  };
-  const money = (index: number, field: "annual" | "total", pounds: number, edited: boolean) => (
-    <Fact label={labels[field]}>
-      {edited ? (
-        <span className="edit-money">
-          <span className="edit-unit" aria-hidden="true">
-            {currencySymbol}
-          </span>
-          <input
-            key={pounds}
-            type="number"
-            className="debt-value debt-money"
-            defaultValue={toShown(pounds)}
-            min={1}
-            aria-label={labels[field]}
-            onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-            onWheel={(event) => event.currentTarget.blur()}
-            onBlur={(event) => {
-              const typed = event.currentTarget.valueAsNumber;
-              if (typed !== toShown(pounds)) {
-                save(event.currentTarget, index, field, pounds, toPounds(typed));
-              }
-            }}
-          />
-        </span>
-      ) : (
-        formatMoney(pounds)
-      )}
-    </Fact>
-  );
+  const save = (index: number, field: "annual" | "total" | "expires", from: number): Save =>
+    (input, value) =>
+      writeAgreement(input, from, value, () => setClubSponsorship(club, index, field, from, value), onEdited, setError);
   return (
     <section className="profile-group">
       <h3>{labels.title}</h3>
       {deals.map(({ index, kind, annual, total, expires }) => {
-        const edited = editable && expires !== null;
+        const edited = editing && editable && expires !== null;
         const ends = expires && numberFromDate(expires);
         return (
-          <details className="club-agreement" key={index}>
+          <details className="club-agreement" key={index} open={edited || undefined}>
             <summary>
               {kinds[kind] ?? labels.other}
               {expires && `, ${labels.expires} ${formatDate(expires)}`}
             </summary>
             <dl className="stats" title={converts ? profileText.converted : undefined}>
-              {money(index, "annual", annual, edited)}
-              {money(index, "total", total, edited)}
+              {(["annual", "total"] as const).map((field) => {
+                const pounds = field === "annual" ? annual : total;
+                return (
+                  <Fact key={field} label={labels[field]}>
+                    {edited ? (
+                      <MoneyInput pounds={pounds} min={1} label={labels[field]} onSave={save(index, field, pounds)} />
+                    ) : (
+                      formatMoney(pounds)
+                    )}
+                  </Fact>
+                );
+              })}
               {edited && expires && ends !== null && (
                 <Fact label={labels.expires}>
-                  <input
-                    key={ends}
-                    type="date"
-                    className="debt-value"
-                    defaultValue={`${expires.year}-${pad(expires.month)}-${pad(expires.day)}`}
-                    aria-label={labels.expires}
-                    onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-                    onBlur={(event) => {
-                      const chosen = event.currentTarget.value;
-                      if (chosen === "") {
-                        event.currentTarget.value = event.currentTarget.defaultValue;
-                      } else {
-                        save(event.currentTarget, index, "expires", ends, Number(chosen.split("-").join("")));
-                      }
-                    }}
-                  />
+                  <DateEdit date={expires} label={labels.expires} onSave={save(index, "expires", ends)} />
                 </Fact>
               )}
             </dl>
@@ -694,111 +691,152 @@ function FinancesGroup({ club, finances }: { club: number; finances: Finances | 
 
 const pad = (part: number) => String(part).padStart(2, "0");
 
+/** Takes what was typed in `input` as the new value of an agreement. */
+type Save = (input: HTMLInputElement, value: number) => void;
+
+/**
+ * Writes `value` over `from` in a debt or a sponsorship. A value that is no change, or one the game refuses, leaves
+ * the input showing what the agreement still holds.
+ */
+function writeAgreement(
+  input: HTMLInputElement,
+  from: number,
+  value: number,
+  write: () => Promise<unknown>,
+  onEdited: () => void,
+  setError: (error: string | null) => void,
+) {
+  const held = input.defaultValue;
+  if (!Number.isFinite(value) || value === from) {
+    input.value = held;
+    return;
+  }
+  setError(null);
+  write()
+    .then(onEdited)
+    .catch((e: unknown) => {
+      input.value = held;
+      setError(describeError(e));
+    });
+}
+
+/**
+ * An amount of a debt or a sponsorship, written when the input is left. It is typed as plain digits in the currency
+ * shown and grouped in thousands the rest of the time.
+ */
+function MoneyInput({ pounds, min, label, onSave }: { pounds: number; min: number; label: string; onSave: Save }) {
+  const shown = toShown(pounds);
+  return (
+    <span className="edit-money">
+      <span className="edit-unit" aria-hidden="true">
+        {currencySymbol}
+      </span>
+      <input
+        key={pounds}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        className="edit-input agreement-input"
+        defaultValue={formatNumber(shown)}
+        aria-label={label}
+        onFocus={(event) => {
+          event.currentTarget.value = String(shown);
+          event.currentTarget.select();
+        }}
+        onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+        onBlur={(event) => {
+          const input = event.currentTarget;
+          const digits = input.value.replace(/\D/g, "");
+          const typed = digits === "" ? Number.NaN : Number(digits);
+          // What is shown again unchanged is no edit, though it may not be the pounds held to the last one.
+          if (!(typed >= min) || typed === shown) {
+            input.value = input.defaultValue;
+          } else {
+            input.value = formatNumber(typed);
+            onSave(input, toPounds(typed));
+          }
+        }}
+      />
+    </span>
+  );
+}
+
+/** The date a debt or a sponsorship ends, written when the input is left. */
+function DateEdit({ date, label, onSave }: { date: FmDate; label: string; onSave: Save }) {
+  return (
+    <input
+      key={numberFromDate(date)}
+      type="date"
+      className="edit-input agreement-input"
+      defaultValue={`${date.year}-${pad(date.month)}-${pad(date.day)}`}
+      aria-label={label}
+      onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+      onBlur={(event) => {
+        const chosen = event.currentTarget.value;
+        if (chosen === "") {
+          event.currentTarget.value = event.currentTarget.defaultValue;
+        } else {
+          onSave(event.currentTarget, Number(chosen.split("-").join("")));
+        }
+      }}
+    />
+  );
+}
+
 /**
  * The club's debts: what it borrowed, what it pays a month and how much of that is interest, and when it ends, each
  * an input while the club is edited; nothing when it has none or this build does not read them.
  */
 function DebtsGroup({ club, debts }: { club: number; debts: Debt[] | null }) {
   const { editable, onEdited } = useContext(EditorContext);
+  const edited = useEditSession() !== null && editable;
   const [error, setError] = useState<string | null>(null);
   if (!debts || debts.length === 0) {
     return null;
   }
-  // A change the game refuses leaves the input showing what the debt still holds.
-  const save = (
-    input: HTMLInputElement,
-    debt: Debt,
-    field: "amount" | "monthly" | "interest" | "ends",
-    from: number,
-    value: number,
-  ) => {
-    const shown = input.defaultValue;
-    if (!Number.isFinite(value)) {
-      input.value = shown;
-      return;
-    }
-    if (value === from) {
-      return;
-    }
-    setError(null);
-    setClubDebt(club, debt.index, field, from, value)
-      .then(onEdited)
-      .catch((e: unknown) => {
-        input.value = shown;
-        setError(describeError(e));
-      });
-  };
-  const money = (debt: Debt, field: "amount" | "monthly" | "interest") => {
-    const pounds = debt[field];
-    return (
-      <Fact label={text.debtFields[field]}>
-        {editable ? (
-          <span className="edit-money">
-            <span className="edit-unit" aria-hidden="true">
-              {currencySymbol}
-            </span>
-            <input
-              key={pounds}
-              type="number"
-              className="debt-value debt-money"
-              defaultValue={toShown(pounds)}
-              min={0}
-              aria-label={text.debtFields[field]}
-              onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-              onWheel={(event) => event.currentTarget.blur()}
-              onBlur={(event) => {
-                const typed = event.currentTarget.valueAsNumber;
-                // What is shown again unchanged is no edit, though it may not be the pounds held to the last one.
-                if (typed !== toShown(pounds)) {
-                  save(event.currentTarget, debt, field, pounds, toPounds(typed));
-                }
-              }}
-            />
-          </span>
-        ) : (
-          formatMoney(pounds)
-        )}
-      </Fact>
-    );
-  };
+  const save = (debt: Debt, field: "amount" | "monthly" | "interest" | "ends", from: number): Save =>
+    (input, value) =>
+      writeAgreement(input, from, value, () => setClubDebt(club, debt.index, field, from, value), onEdited, setError);
   return (
     <section className="profile-group">
       <h3>{text.debts}</h3>
-      {debts.map((debt) => {
-        const ends = numberFromDate(debt.ends);
-        return (
-          <dl key={debt.index} className="stats" title={converts ? profileText.converted : undefined}>
-            <Fact label={text.debtKinds[debt.kind] ?? text.debtOther}>
+      {debts.map((debt) => (
+        <div key={debt.index} className="club-debt">
+          <h4>
+            {text.debtKinds[debt.kind] ?? text.debtOther}
+            <span>
               {text.debtStarted} {formatDate(debt.starts)}
-            </Fact>
-            {money(debt, "amount")}
-            {money(debt, "monthly")}
-            {money(debt, "interest")}
+            </span>
+          </h4>
+          <dl className="stats" title={converts ? profileText.converted : undefined}>
+            {(["amount", "monthly", "interest"] as const).map((field) => (
+              <Fact key={field} label={text.debtFields[field]}>
+                {edited ? (
+                  <MoneyInput
+                    pounds={debt[field]}
+                    min={0}
+                    label={text.debtFields[field]}
+                    onSave={save(debt, field, debt[field])}
+                  />
+                ) : (
+                  formatMoney(debt[field])
+                )}
+              </Fact>
+            ))}
             <Fact label={text.debtFields.ends}>
-              {editable ? (
-                <input
-                  key={ends}
-                  type="date"
-                  className="debt-value"
-                  defaultValue={`${debt.ends.year}-${pad(debt.ends.month)}-${pad(debt.ends.day)}`}
-                  aria-label={text.debtFields.ends}
-                  onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-                  onBlur={(event) => {
-                    const chosen = event.currentTarget.value;
-                    if (chosen === "") {
-                      event.currentTarget.value = event.currentTarget.defaultValue;
-                    } else {
-                      save(event.currentTarget, debt, "ends", ends, Number(chosen.split("-").join("")));
-                    }
-                  }}
+              {edited ? (
+                <DateEdit
+                  date={debt.ends}
+                  label={text.debtFields.ends}
+                  onSave={save(debt, "ends", numberFromDate(debt.ends))}
                 />
               ) : (
                 formatDate(debt.ends)
               )}
             </Fact>
           </dl>
-        );
-      })}
+        </div>
+      ))}
       {error !== null && (
         <p className="note error" role="alert">
           {error}
@@ -814,13 +852,14 @@ function DebtsGroup({ club, debts }: { club: number; debts: Debt[] | null }) {
  */
 function StadiumGroup({ club, stadium, version }: { club: number; stadium: Stadium | null; version: number }) {
   const { editable, onEdited, gameActions } = useContext(EditorContext);
+  const editing = useEditSession() !== null;
   const [error, setError] = useState<string | null>(null);
   const change = (done: Promise<unknown>) => {
     setError(null);
     done.then(onEdited).catch((e: unknown) => setError(describeError(e)));
   };
   const [showClubs, setShowClubs] = useState(false);
-  const renames = editable && gameActions.renameClub && stadium?.name;
+  const renames = editing && editable && gameActions.renameClub && stadium?.name;
   return (
     <section className="profile-group">
       <h3>{stadium?.name ? `${text.stadium}: ${stadium.name}` : text.stadium}</h3>
@@ -831,7 +870,7 @@ function StadiumGroup({ club, stadium, version }: { club: number; stadium: Stadi
               <input
                 key={stadium.name}
                 type="text"
-                className="stadium-name"
+                className="edit-input stadium-name"
                 defaultValue={stadium.name ?? ""}
                 maxLength={50}
                 aria-label={text.stadiumName}

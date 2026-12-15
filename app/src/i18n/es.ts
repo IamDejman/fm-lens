@@ -1614,7 +1614,9 @@ export const es: Strings = {
 
     // Ingresos
     staffPlaces: {
-      title: "Plazas adicionales del primer equipo",
+      title: "Plazas del primer equipo",
+      held: (count: number) => `${count} ahora`,
+      extra: "más",
       roles: {
         coaches: "Entrenadores",
         performance: "Analistas de rendimiento",

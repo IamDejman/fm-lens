@@ -1595,7 +1595,9 @@ export const tr: Strings = {
       "Üyelerin halka açık şirketi, seçimsiz",
     ],
     staffPlaces: {
-      title: "A takım ek personel kontenjanı",
+      title: "A takım personel kontenjanı",
+      held: (count: number) => `${count} şu an`,
+      extra: "ek",
       roles: {
         coaches: "Antrenörler",
         performance: "Performans analistleri",

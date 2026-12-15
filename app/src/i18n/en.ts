@@ -1665,7 +1665,9 @@ export const en = {
 
     // Income
     staffPlaces: {
-      title: "Extra first-team staff places",
+      title: "First-team staff places",
+      held: (count: number) => `${count} now`,
+      extra: "extra",
       roles: {
         coaches: "Coaches",
         performance: "Performance analysts",

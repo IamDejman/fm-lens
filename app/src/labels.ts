@@ -110,6 +110,12 @@ export function blankLabel(key: string): string {
  * The name of `code`, a value of the field `key` that holds codes from a list; a field whose codes have no names
  * shows them as numbers. A code the game holds that the field does not offer is named the same way.
  */
+/** The band FM shows for a board objective's importance (1 to 10). The edit menu adds the number, to tell them apart. */
+export function importanceLevel(code: number): string {
+  const v = clubProfileText.vision;
+  return code >= 9 ? v.required : code >= 7 ? v.desired : code >= 4 ? v.preferred : v.favoured;
+}
+
 export function choiceLabel(key: string, code: number): string {
   const v = clubProfileText.vision;
   if (key.startsWith("goal.")) {
@@ -119,10 +125,7 @@ export function choiceLabel(key: string, code: number): string {
     };
     return goals[code] ?? formatNumber(code);
   }
-  if (key.startsWith("importance.") && code >= 1 && code <= 10) {
-    const level = code >= 9 ? v.required : code >= 7 ? v.desired : code >= 4 ? v.preferred : v.favoured;
-    return `${level} (${code})`;
-  }
+  if (key.startsWith("importance.") && code >= 1 && code <= 10) return `${importanceLevel(code)} (${code})`;
   return CHOICE_NAMES.get(key)?.(code) ?? formatNumber(code);
 }
 
