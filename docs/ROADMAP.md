@@ -73,10 +73,10 @@ three on 10 December. It is the verified build. Profiles for Game Pass
 against a game here.
 
 Steam build 27314995 (15 December, 27.2.1) moved some arm64 functions by a few
-bytes and nothing else on the Mac. It has Apple Silicon and Intel profiles,
-which passed a shorter run on 15 December: field edits, undo, work permit,
-loan, save and reload. The other actions were not run on it. Windows has no
-profile for it yet and opens it read-only.
+bytes and nothing else on the Mac; on Windows every address moved a little.
+It has all three profiles, which passed a shorter run on 15 December: field
+edits, undo, work permit, loan, save and reload, plus an injury and Max
+tactics on Windows. The other actions were not run on it.
 
 Intel action parity (#164): all 24 ARM64 call keys, the injury and database statics, the editor tables and the STARTING_LOAN defaults have Intel values, and the Intel bridge passes an indirect result place the System V way. The actions switch on through profile and helper capability discovery. Run under Rosetta in the packaged app on 9 and 10 November: Add injury and Heal, work permit Revoke and Request, Loan and End loan, Transfer, Release, Sign, Sign later and Cancel transfer, Max tactics, Max attributes and Lift bans, with their undos where they have one (the 9 November entries and the FM27 27.0.1 entry in EDITING-VALIDATION.md). No Rosetta run saved an edited career, so Intel has no edited-save persistence of its own; on 10 November it loaded the copy edited and saved on Apple Silicon and read those edits back. See [the mapping and Rosetta handoff](recon/fm27-steam-26340721-macos-x86_64.md#intel-action-parity-mapping-8-november-2026).
 
