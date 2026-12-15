@@ -1666,6 +1666,7 @@ const BUILDS: &[&str] = &[
     include_str!("../../../profiles/fm27/steam-26620374.toml"),
     include_str!("../../../profiles/fm27/steam-26797085.toml"),
     include_str!("../../../profiles/fm27/steam-27154886.toml"),
+    include_str!("../../../profiles/fm27/steam-27314995.toml"),
     include_str!("../../../profiles/fm27/steam-26227640-macos-x86_64.toml"),
     include_str!("../../../profiles/fm27/steam-26227640-macos-arm64.toml"),
     include_str!("../../../profiles/fm27/steam-26340721-macos-x86_64.toml"),
@@ -1824,7 +1825,7 @@ mod tests {
             assert_eq!(profile.stadiums, Some(awards + 0x80), "{}", profile.name);
             placed += 1;
         }
-        assert_eq!(placed, 20);
+        assert_eq!(placed, 21);
         for (layout, items, nation, stadium) in [
             (parse::<Layout>(WINDOWS), 0x80, ".?AVNATION@db@@", ".?AVSTADIUM@db@@"),
             (parse::<Layout>(MACOS), 0x88, "N2db6NATIONE", "N2db7STADIUME"),
@@ -2102,10 +2103,17 @@ mod tests {
             profile_for(windows_5).expect("27.2.0 on Windows").human_manager,
             profile_for(windows).expect("27.0.0 on Windows").human_manager
         );
+        // 27.2.1 moved it 0x370 on, the same again.
+        let windows_6 = PluginFingerprint::Pe { size_of_image: 0x188F_F000, link_timestamp: 0x6B1B_D38E };
+        assert_eq!(
+            profile_for(windows_6).expect("27.2.1 on Windows").human_manager,
+            profile_for(windows).expect("27.0.0 on Windows").human_manager
+        );
         for text in BUILDS {
             let profile: BuildProfile = parse(text);
             if !traced.contains(&profile.plugin)
-                && ![windows, windows_1, windows_2, windows_3, windows_4, windows_5].contains(&profile.plugin)
+                && ![windows, windows_1, windows_2, windows_3, windows_4, windows_5, windows_6]
+                    .contains(&profile.plugin)
             {
                 assert!(profile.human_manager.is_none(), "{}", profile.name);
             }
@@ -2451,6 +2459,36 @@ mod tests {
         assert_eq!(new.all().len(), old.all().len());
         assert_ne!(new.entity_changed, old.entity_changed);
         assert_eq!(new.appoint_staff, Some(0x270_7210));
+    }
+
+    /// 27.2.1 on Windows (Steam build 27314995): a small update. Every static is 0x1000 on, the records and the calls
+    /// FM Lens knows are the same, and no function moved more than 0x440.
+    #[test]
+    fn steam_27_2_1_on_windows_keeps_every_value_of_27_2_0() {
+        let old = PluginFingerprint::Pe { size_of_image: 0x17FC_C000, link_timestamp: 0x6B13_2166 };
+        let new = PluginFingerprint::Pe { size_of_image: 0x188F_F000, link_timestamp: 0x6B1B_D38E };
+        let (old, new) = (profile_for(old).expect("27.2.0"), profile_for(new).expect("27.2.1"));
+        assert!(new.name.contains("27314995 (27.2.1)"), "{}", new.name);
+        let moved = 0x1000;
+        assert_eq!(
+            (new.arrays.players, new.arrays.staff, new.arrays.clubs),
+            (old.arrays.players + moved, old.arrays.staff + moved, old.arrays.clubs + moved)
+        );
+        assert_eq!(new.officials, old.officials.map(|rva| rva + moved));
+        assert_eq!(new.awards, old.awards.map(|rva| rva + moved));
+        assert_eq!(new.current_date, old.current_date.map(|rva| rva + moved));
+        assert_eq!(new.injury_manager, old.injury_manager.map(|rva| rva + moved));
+        assert_eq!(new.retirement_manager, old.retirement_manager.map(|rva| rva + moved));
+        assert_eq!(new.transfer_manager, old.transfer_manager.map(|rva| rva + moved));
+        assert_eq!(new.save_system, new.transfer_manager.map(|rva| rva + 0x1A8));
+        assert_eq!(new.club_finance_corporate, old.club_finance_corporate);
+        assert_eq!(new.human_manager, old.human_manager);
+        assert!(new.editor_stand_in.is_some());
+        let (old, new) = (old.calls.expect("27.2.0's calls"), new.calls.expect("27.2.1's calls"));
+        assert_eq!(new.all().len(), old.all().len());
+        assert_eq!(new.map_new, old.map_new);
+        assert_eq!(new.entity_changed, old.entity_changed.map(|rva| rva + 0x440));
+        assert_eq!(new.appoint_staff, Some(0x270_7650));
     }
 
     /// 27.0.1 on Windows: another DLL (size and link time), every static in the block of table pointers 0x11B040 further.
