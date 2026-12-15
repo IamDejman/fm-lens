@@ -3301,6 +3301,90 @@ Notes:
 - The main career on the Mac was not opened; its four files hash the same as
   before the run (`3dc9a2b7...`, `b12bbc02...`, `9bfa8ecf...`, `ea53c416...`).
 
+## FM27 Steam build 27314995, 27.2.1 (15 December 2026)
+
+Steam updated FM27 on 15 December to 27.2.1, build 27314995, and FM Lens
+opened it read-only. A small update: on the Mac no static moved, some arm64
+functions moved by 4 or 8 bytes and no Intel function moved. On Windows every
+static is 0x1000 on and the functions moved by up to 0x440. The object
+layouts hold. The three profiles are in `profiles/fm27/`; how they were made
+is in [recon/fm27-steam-27314995.md](recon/fm27-steam-27314995.md). This is the
+run of [PATCH-VALIDATION.md](PATCH-VALIDATION.md) on that build.
+
+A debug build of FM Lens 1.2.2 for Apple silicon, driven through the screen,
+with the bridge built for both architectures. Every edit was read back with
+`fmlens-probe` (the Intel build of it under Rosetta). The app, probe and bridge
+were built from the working tree of `Iamdejman/club-links`, which holds these
+two profiles and unmerged club work on top; the packaged universal app was not
+run, and under Rosetta only the game, the bridge and the probe were Intel.
+Copies of a career only: `FM-Lens-Build2721-Dec15` (Arsenal, 2 June 2028),
+saved under a new name at the end of each run.
+
+On Windows, a release build of FM Lens 1.2.2 made on the test box (Windows
+Server 2022) from this branch, not the installer, driven through UI
+Automation, with FM driven by clicks. Every edit was read back with
+`fmlens-probe`. A copy of a career only: `FM-Lens-27154886-Windows` (Arsenal,
+19 July 2028), saved under a new name at the end.
+
+What the run found: nothing to change. The profiles are as they were first
+written.
+
+| Check | Apple Silicon | Intel (Rosetta) | Windows |
+|---|---|---|---|
+| Profile matched, data loaded | Pass. "FM27 Steam build 27314995 (27.2.1, macOS, Apple silicon)", health 12 of 12, `scripts/check-build.sh` 15 of 15; the save's name read | Pass. "FM27 Steam build 27314995 (27.2.1, macOS, Intel)", health 12 of 12, `scripts/check-build.sh` 15 of 15; the save's name read | Pass. "FM27 Steam build 27314995 (27.2.1)", health 12 of 12; 30,998 players, 21,139 staff and 21,679 clubs decoded; the save's name read |
+| Player attribute | Pass. Bukayo Saka Finishing 19 to 18 | Pass. Saka Finishing 18 to 17 | Pass. Saka Finishing 15 to 16; Current ability went 188 to 189 with it |
+| Contract wage | Pass. Saka 325,000 to 330,000 | Pass. Saka 325,000 to 330,000 | Pass. Saka 330,000 to 335,000 |
+| Add injury, then Heal | Not run | Not run | Pass. Gabriel: abdominal strain from 19 Jul 2028, then none |
+| Work permit Revoke, then Request | Pass. Gabriel: none, then England | Pass. Gabriel: none, then England | Pass. Gabriel: none, then England |
+| Loan, then End loan | Pass. Gabriel to Barcelona to 30 Jun 2028; back at Arsenal | Pass. Gabriel to Barcelona to 30 Jun 2028; back at Arsenal | Pass. Gabriel to Barcelona to 30 Jun 2029; back at Arsenal |
+| Transfer club to club | Not run | Not run | Not run |
+| Release | Not run | Not run | Not run |
+| Sign later, then Cancel transfer | Not run | Not run | Not run |
+| Sign now | Not run | Not run | Not run |
+| Club balance | Pass. Arsenal 217,293,685 to 218,000,000; Sunderland's changed and undone | Pass. Arsenal 217,293,685 to 218,000,000 | Pass. Arsenal 340,000,000 to 341,000,000 |
+| Max tactics | Not run | Not run | Pass. First team (team 462), 1 change: Gabriel's entries, 9972 after the loan, up to 10000 |
+| Lift bans, Heal, Refresh fitness, Remove unhappiness | Not run | Not run | Not run |
+| Staff attribute | Pass. Nicolas Jover Fitness 7 to 8 | Pass. Jover Fitness 7 to 8 | Pass. Jover Fitness 12 to 13 |
+| Nation field | Pass. England men's reputation 9,113 to 9,100 | Pass. England men's reputation 9,113 to 9,100 | Pass. England youth rating 142 to 143 |
+| Undo in Changes | Pass. Jover Attacking 14 to 12, undone, 14 again | Pass. Jover Attacking 14 to 12, undone, 14 again | Pass. Jover Attacking 14 to 12, undone, 14 again |
+| FM shows it | Pass. Saka's profile shows Finishing 18 and £325K p/w, FM's rounding of 330,000 | Pass. Saka's profile shows Finishing 17 | Pass. Saka's profile shows Finishing 16 |
+| FM kept running | Pass. Running after the loan, Continue and the save | Pass. Running after Continue, the save and the loan | Pass. Running after the loan, the injury, Max tactics and the save |
+| Saved under a new name, reloaded | Pass. Saved as `FM-Lens-27314995-Mac-arm64`, FM quit and started natively, that save loaded: Finishing 18 (on FM's screen too), wage 330,000, Jover Fitness 8 and Attacking 14, balance 218,000,000, reputation 9,100, Gabriel at Arsenal with no loan; health passing | Pass. Saved as `FM-Lens-27314995-Mac-Intel`, FM quit and started under Rosetta, that save loaded: Finishing 17 (on FM's screen too), wage 330,000, Jover Fitness 8, balance 218,000,000, reputation 9,100 | Pass. Saved as `FM-Lens-27314995-Windows`, FM quit and started through Steam, that save loaded: Finishing 16 (on FM's screen too), wage 335,000, Jover Fitness 13 and Attacking 14, balance 341,000,000, youth rating 143, Gabriel at Arsenal with his permit and no loan or injury; health 12 of 12, and FM Lens connected to it |
+
+Notes:
+
+- The actions that go through the game's own calls were sampled, not run in
+  full: the work permit and loan calls ran on both, and they are among the
+  arm64 functions that moved. Injuries, transfers, release, signing, future
+  transfers, Max tactics and the squad actions were not run on the Mac.
+  Their functions matched whole, byte for byte with the operands masked.
+- Adding and removing a sponsorship on Apple silicon: the two calls are at
+  their build 27154886 addresses, compared word for word in the file with
+  only operands differing. Neither was run on this build.
+- Windows also ran Add injury, Heal and Max tactics. `add_injury` and
+  `start_loan` are among the Windows functions matched in pieces, not whole,
+  and both ran. Transfers, release, signing, future transfers and the squad
+  actions were not run there, and Continue was not pressed.
+- On Windows Max tactics on the U18s (team 28113) gave "No changes made":
+  their tactics in use were already at 10000 in this copy. The first team had
+  one player below, Gabriel, after his loan and its end.
+- The main career on the Windows box was not opened; its file hashes the same
+  before and after the run (`af20cbac...`).
+- Continue was pressed 5 times on Apple silicon and about 15 under Rosetta.
+  FM stepped through inbox items within 2 June 2028 and the date did not
+  move, so no value was checked across a day.
+- On Apple silicon the balance read 217,980,000 after the loan and its end,
+  20,000 under the edit made before them. It was set to 218,000,000 again and
+  read back before the save. Under Rosetta the loan ran after the reload and
+  that game was not saved.
+- An earlier save of the Apple silicon run, `FM-Lens-Build2721-Dec15`, was
+  reloaded after FM was started from Steam; the later starts were direct, with
+  the bridge library and Steam's app id, under `arch -arm64` or `arch -x86_64`.
+- The Intel run started from the Apple silicon run's first save, so its
+  starting Finishing is 18.
+- The main careers were not opened. The main career file on the Mac hashes
+  the same as before the run.
+
 ## FM27 Steam build 27154886, 27.2.0 (10 December 2026)
 
 Steam updated FM27 on 9 December to 27.2.0, build 27154886. A larger update

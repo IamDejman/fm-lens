@@ -1679,6 +1679,7 @@ const BUILDS: &[&str] = &[
     include_str!("../../../profiles/fm27/steam-26620374.toml"),
     include_str!("../../../profiles/fm27/steam-26797085.toml"),
     include_str!("../../../profiles/fm27/steam-27154886.toml"),
+    include_str!("../../../profiles/fm27/steam-27314995.toml"),
     include_str!("../../../profiles/fm27/steam-26227640-macos-x86_64.toml"),
     include_str!("../../../profiles/fm27/steam-26227640-macos-arm64.toml"),
     include_str!("../../../profiles/fm27/steam-26340721-macos-x86_64.toml"),
@@ -1693,6 +1694,8 @@ const BUILDS: &[&str] = &[
     include_str!("../../../profiles/fm27/steam-26797085-macos-arm64.toml"),
     include_str!("../../../profiles/fm27/steam-27154886-macos-x86_64.toml"),
     include_str!("../../../profiles/fm27/steam-27154886-macos-arm64.toml"),
+    include_str!("../../../profiles/fm27/steam-27314995-macos-x86_64.toml"),
+    include_str!("../../../profiles/fm27/steam-27314995-macos-arm64.toml"),
 ];
 
 /// The built-in object layout for `edition`, if there is one.
@@ -1835,7 +1838,7 @@ mod tests {
             assert_eq!(profile.stadiums, Some(awards + 0x80), "{}", profile.name);
             placed += 1;
         }
-        assert_eq!(placed, 18);
+        assert_eq!(placed, 21);
         for (layout, items, nation, stadium) in [
             (parse::<Layout>(WINDOWS), 0x80, ".?AVNATION@db@@", ".?AVSTADIUM@db@@"),
             (parse::<Layout>(MACOS), 0x88, "N2db6NATIONE", "N2db7STADIUME"),
@@ -1855,12 +1858,16 @@ mod tests {
     #[test]
     fn only_the_verified_apple_silicon_build_can_edit_board_targets() {
         let builds: Vec<BuildProfile> = BUILDS.iter().map(|text| parse(text)).collect();
-        assert_eq!(builds.iter().filter(|p| p.club_vision.is_some()).count(), 1);
+        // 27.2.1 kept every routine and static the board's targets use where 27.2.0 has them.
+        assert_eq!(builds.iter().filter(|p| p.club_vision.is_some()).count(), 2);
         let enabled: Vec<_> = builds.iter().filter(|p| !p.editable_vision.is_empty()).collect();
-        assert_eq!(enabled.len(), 1);
+        assert_eq!(enabled.len(), 2);
         assert!(enabled[0].name.contains("27154886 (27.2.0, macOS, Apple silicon)"));
-        assert_eq!(enabled[0].club_vision, Some([0xa0, 0xc8, 0x78]));
-        assert_eq!(enabled[0].editable_vision, [0x69, 0x68, 0x51, 0x52, 0x54]);
+        assert!(enabled[1].name.contains("27314995 (27.2.1, macOS, Apple silicon)"));
+        for profile in &enabled {
+            assert_eq!(profile.club_vision, Some([0xa0, 0xc8, 0x78]));
+            assert_eq!(profile.editable_vision, [0x69, 0x68, 0x51, 0x52, 0x54]);
+        }
         for profile in &builds {
             assert_eq!(profile.board_priorities, profile.club_vision.is_some());
             assert_eq!(profile.board_goals, profile.club_vision.is_some());
@@ -2051,9 +2058,14 @@ mod tests {
         // And 27.2.0.
         let arm64_5 = [0xAC, 0xF6, 0xB3, 0x0F, 0x59, 0x92, 0x35, 0x77, 0xA1, 0x93, 0x25, 0x7A, 0x78, 0xA0, 0x17, 0x35];
         let intel_5 = [0x52, 0x3F, 0x31, 0x9A, 0xC8, 0xDA, 0x3E, 0xCC, 0xAD, 0x7F, 0xBC, 0xCF, 0xAA, 0x17, 0xFE, 0x67];
-        let traced =
-            [arm64, intel, arm64_1, intel_1, arm64_2, intel_2, arm64_3, intel_3, arm64_4, intel_4, arm64_5, intel_5]
-                .map(|uuid| PluginFingerprint::MachO { uuid });
+        // And 27.2.1.
+        let arm64_6 = [0x82, 0x81, 0x8D, 0x44, 0x7C, 0x55, 0x3B, 0xFB, 0xA2, 0x6A, 0x8A, 0x1D, 0xCE, 0x78, 0x05, 0xC9];
+        let intel_6 = [0x0C, 0x3C, 0x14, 0x9C, 0x84, 0xF0, 0x3E, 0x0D, 0x92, 0xF7, 0x77, 0x39, 0x21, 0x57, 0x4D, 0x79];
+        let traced = [
+            arm64, intel, arm64_1, intel_1, arm64_2, intel_2, arm64_3, intel_3, arm64_4, intel_4, arm64_5, intel_5,
+            arm64_6, intel_6,
+        ]
+        .map(|uuid| PluginFingerprint::MachO { uuid });
         for plugin in &traced {
             let profile = profile_for(*plugin).expect("27.0.0 or 27.0.1 on macOS");
             assert_eq!(
@@ -2104,10 +2116,17 @@ mod tests {
             profile_for(windows_5).expect("27.2.0 on Windows").human_manager,
             profile_for(windows).expect("27.0.0 on Windows").human_manager
         );
+        // 27.2.1 moved it 0x370 on, the same again.
+        let windows_6 = PluginFingerprint::Pe { size_of_image: 0x188F_F000, link_timestamp: 0x6B1B_D38E };
+        assert_eq!(
+            profile_for(windows_6).expect("27.2.1 on Windows").human_manager,
+            profile_for(windows).expect("27.0.0 on Windows").human_manager
+        );
         for text in BUILDS {
             let profile: BuildProfile = parse(text);
             if !traced.contains(&profile.plugin)
-                && ![windows, windows_1, windows_2, windows_3, windows_4, windows_5].contains(&profile.plugin)
+                && ![windows, windows_1, windows_2, windows_3, windows_4, windows_5, windows_6]
+                    .contains(&profile.plugin)
             {
                 assert!(profile.human_manager.is_none(), "{}", profile.name);
             }
@@ -2357,6 +2376,55 @@ mod tests {
         }
     }
 
+    /// 27.2.1 (Steam build 27314995, 15 December 2026) on macOS: a small update. No static moved in either half, the
+    /// Intel half's functions are where they were and the arm64 half's are at most 8 bytes on, apart from `ref_drop`,
+    /// which is one of three functions with the same body. Only the two constants moved.
+    #[test]
+    fn steam_27_2_1_on_macos_keeps_every_value_of_27_2_0() {
+        let old_arm64 =
+            [0xAC, 0xF6, 0xB3, 0x0F, 0x59, 0x92, 0x35, 0x77, 0xA1, 0x93, 0x25, 0x7A, 0x78, 0xA0, 0x17, 0x35];
+        let old_intel =
+            [0x52, 0x3F, 0x31, 0x9A, 0xC8, 0xDA, 0x3E, 0xCC, 0xAD, 0x7F, 0xBC, 0xCF, 0xAA, 0x17, 0xFE, 0x67];
+        let arm64 = [0x82, 0x81, 0x8D, 0x44, 0x7C, 0x55, 0x3B, 0xFB, 0xA2, 0x6A, 0x8A, 0x1D, 0xCE, 0x78, 0x05, 0xC9];
+        let intel = [0x0C, 0x3C, 0x14, 0x9C, 0x84, 0xF0, 0x3E, 0x0D, 0x92, 0xF7, 0x77, 0x39, 0x21, 0x57, 0x4D, 0x79];
+        let profile = |uuid| profile_for(PluginFingerprint::MachO { uuid }).expect("a macOS build");
+        // How far a function moved at most, and how far the two constants did.
+        for ((new, old), (step, constants)) in
+            [(arm64, old_arm64), (intel, old_intel)].into_iter().zip([(8_u64, -0x10_i64), (0, 0xF0)])
+        {
+            let (mut new, mut old) = (profile(new), profile(old));
+            assert!(new.name.contains("27314995 (27.2.1"), "{}", new.name);
+            let (loan, was) = (new.starting_loan.take().expect("loan"), old.starting_loan.take().expect("loan"));
+            assert_eq!(loan.vtable, was.vtable);
+            assert_eq!(loan.defaults as i64, was.defaults as i64 + constants);
+            let (check, was) =
+                (new.work_permit_check.take().expect("check"), old.work_permit_check.take().expect("check"));
+            assert_eq!((check.enabled, check.rules), (was.enabled, was.rules));
+            assert_eq!(check.no_date as i64, was.no_date as i64 + constants);
+            let (calls, was) = (new.calls.take().expect("27.2.1's calls"), old.calls.take().expect("27.2.0's calls"));
+            assert_eq!(calls.all().len(), was.all().len());
+            for (at, was) in calls.all().into_iter().zip(was.all()) {
+                assert!((was..=was + step).contains(&at) || at == 0x4BF_0A70, "{was:#x} -> {at:#x}");
+            }
+            assert_eq!(
+                (new.arrays.players, new.arrays.staff, new.arrays.clubs),
+                (old.arrays.players, old.arrays.staff, old.arrays.clubs)
+            );
+            assert_eq!(
+                (new.officials, new.awards, new.competitions, new.nations, new.stadiums),
+                (old.officials, old.awards, old.competitions, old.nations, old.stadiums)
+            );
+            assert_eq!(
+                (new.injury_manager, new.retirement_manager, new.current_date),
+                (old.injury_manager, old.retirement_manager, old.current_date)
+            );
+            assert_eq!((new.transfer_manager, new.save_system), (old.transfer_manager, old.save_system));
+            assert_eq!(new.club_finance_corporate, old.club_finance_corporate);
+            assert_eq!(new.human_manager, old.human_manager);
+            assert_eq!(new.editor.is_some(), old.editor.is_some());
+        }
+    }
+
     /// 27.1.1 on Windows (Steam build 26797085): the functions moved, the statics hardly did. The arrays, the table
     /// pointers and the date are where 27.1.0 has them; the injury and retirement managers' pointers are 0x20 on.
     #[test]
@@ -2411,6 +2479,36 @@ mod tests {
         assert_eq!(new.all().len(), old.all().len());
         assert_ne!(new.entity_changed, old.entity_changed);
         assert_eq!(new.appoint_staff, Some(0x270_7210));
+    }
+
+    /// 27.2.1 on Windows (Steam build 27314995): a small update. Every static is 0x1000 on, the records and the calls
+    /// FM Lens knows are the same, and no function moved more than 0x440.
+    #[test]
+    fn steam_27_2_1_on_windows_keeps_every_value_of_27_2_0() {
+        let old = PluginFingerprint::Pe { size_of_image: 0x17FC_C000, link_timestamp: 0x6B13_2166 };
+        let new = PluginFingerprint::Pe { size_of_image: 0x188F_F000, link_timestamp: 0x6B1B_D38E };
+        let (old, new) = (profile_for(old).expect("27.2.0"), profile_for(new).expect("27.2.1"));
+        assert!(new.name.contains("27314995 (27.2.1)"), "{}", new.name);
+        let moved = 0x1000;
+        assert_eq!(
+            (new.arrays.players, new.arrays.staff, new.arrays.clubs),
+            (old.arrays.players + moved, old.arrays.staff + moved, old.arrays.clubs + moved)
+        );
+        assert_eq!(new.officials, old.officials.map(|rva| rva + moved));
+        assert_eq!(new.awards, old.awards.map(|rva| rva + moved));
+        assert_eq!(new.current_date, old.current_date.map(|rva| rva + moved));
+        assert_eq!(new.injury_manager, old.injury_manager.map(|rva| rva + moved));
+        assert_eq!(new.retirement_manager, old.retirement_manager.map(|rva| rva + moved));
+        assert_eq!(new.transfer_manager, old.transfer_manager.map(|rva| rva + moved));
+        assert_eq!(new.save_system, new.transfer_manager.map(|rva| rva + 0x1A8));
+        assert_eq!(new.club_finance_corporate, old.club_finance_corporate);
+        assert_eq!(new.human_manager, old.human_manager);
+        assert!(new.editor_stand_in.is_some());
+        let (old, new) = (old.calls.expect("27.2.0's calls"), new.calls.expect("27.2.1's calls"));
+        assert_eq!(new.all().len(), old.all().len());
+        assert_eq!(new.map_new, old.map_new);
+        assert_eq!(new.entity_changed, old.entity_changed.map(|rva| rva + 0x440));
+        assert_eq!(new.appoint_staff, Some(0x270_7650));
     }
 
     /// 27.0.1 on Windows: another DLL (size and link time), every static in the block of table pointers 0x11B040 further.

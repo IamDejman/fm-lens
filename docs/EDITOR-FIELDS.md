@@ -6,7 +6,7 @@ passed in-game save/reload validation. See ROADMAP.md and PERSONAL-SCOUT.md.
 The current FM27 layouts, macOS and Windows alike, define 171 player fields, 112 staff fields,
 14 static club fields, 37 nation fields and 11 official fields. The staff total excludes per-nation knowledge fields on Apple Silicon Steam 27154886. Two staff fields are manager-only bits of the human manager's
 flags word, located only on FM27 Steam builds 26340721 (27.0.0), 26385295 and
-26577676 (both 27.0.1), 26620374 (27.1.0), 26797085 (27.1.1) and 27154886 (27.2.0), on macOS ARM64, macOS Intel and Windows, for an object of class
+26577676 (both 27.0.1), 26620374 (27.1.0), 26797085 (27.1.1) 27154886 (27.2.0) and 27314995 (27.2.1), on macOS ARM64, macOS Intel and Windows, for an object of class
 `db::HUMAN_NON_PLAYER`; every other build and member of staff reads them as
 missing. The checks below ran on build 26340721, ARM64; Windows has apply,
 readback and undo only, and no check of either flag is recorded on 27.0.1.
