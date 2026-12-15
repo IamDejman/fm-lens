@@ -1862,6 +1862,7 @@ function fieldTable(entity: Entity): EditField[] {
       ...["capacity", "seating", "used", "expansion"].map((key) => field(`stadium.${key}`, "u32", 0, 250_000)),
       { ...field("info.season_tickets", "u32", 0, 250_000), mass: false },
       { ...field("info.ownership", "u8", 1, 8), choices: [1, 2, 3, 4, 5, 6, 7, 8], mass: false },
+      { ...field("finance.benefactor", "u8", 0, 3), choices: [0, 1, 2, 3], mass: false },
     ];
   }
   if (entity === "player") {
@@ -2078,7 +2079,9 @@ function withWrittenClub(d: ClubDetails): ClubDetails {
     } else if (group === "facilities") {
       d.facilities[name] = value;
     } else if (group === "finance" && d.finances) {
-      if (name === "ticket_price") {
+      if (name === "benefactor") {
+        d.benefactor = value;
+      } else if (name === "ticket_price") {
         d.finances.ticketPrice = floatOfBits(value);
       } else {
         d.finances[FINANCE[name as keyof typeof FINANCE]] = value;
@@ -2244,6 +2247,7 @@ function currentValues(entity: Entity, uid: number): FieldValues {
       case "facilities":
         return club.facilities[name];
       case "finance":
+        if (name === "benefactor") return club.benefactor ?? undefined;
         if (name === "ticket_price") {
           return club.finances ? floatBits(club.finances.ticketPrice) : undefined;
         }
@@ -4002,6 +4006,7 @@ function clubDetails(club: ClubSummary): ClubDetails {
           },
         ],
     ownership: 1 + (club.uid % 8),
+    benefactor: club.uid % 4,
     kits: (["home", "away", "third"] as const).flatMap((kit, n) =>
       (["shirt", "shorts", "socks"] as const).map((part, m) => ({
         kit,

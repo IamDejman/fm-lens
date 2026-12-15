@@ -306,6 +306,10 @@ Dates use YYYYMMDD. The current competition table, class, index and linked compe
 | `stadium.expansion` | u32 | plain | 0–250000 |
 | `stadium.name` | text | game text and name file | as a club's name |
 
+`finance.benefactor` (u8, 0–3: none, foreground, background, underwriter) is placed on macOS only and is not
+counted in the 14 club fields above. A club that holds the unnamed value 4 shows it as a number. See
+[recon/fm27-club-benefactor.md](recon/fm27-club-benefactor.md).
+
 A club's debts are edited one record at a time, on macOS ARM64 only (build 27154886). They are not counted in the
 14 club fields above. See [recon/fm27-club-debts.md](recon/fm27-club-debts.md).
 

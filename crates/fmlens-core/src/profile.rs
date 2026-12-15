@@ -1169,6 +1169,10 @@ pub struct ClubFinanceLayout {
     pub wage_budget: u64,
     pub ticket_price: u64,
     pub corporate: u64,
+    /// The club's benefactor, a code of [`crate::BENEFACTORS`] in a byte; a layout that does not place it leaves it
+    /// out.
+    #[serde(default)]
+    pub benefactor: Option<u64>,
     /// Gate receipts of this season and of last season, i32 pounds; the other sources follow by the steps of
     /// [`crate::INCOME_SOURCES`]. A layout that does not place them leaves income out.
     #[serde(default)]
@@ -1184,6 +1188,7 @@ impl ClubFinanceLayout {
             self.wage_budget + 4,
             self.ticket_price + 4,
             self.corporate + 1,
+            self.benefactor.map_or(0, |offset| offset + 1),
             self.income.map_or(0, |[this, last]| this.max(last) + crate::clubs::INCOME_SPAN),
         ]
         .into_iter()

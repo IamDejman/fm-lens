@@ -781,6 +781,7 @@ export const en = {
     "stadium.name": "Stadium name",
     "info.season_tickets": "Season tickets",
     "info.ownership": "Ownership",
+    "finance.benefactor": "Benefactor",
     // A nation's rules; its reputation is its senior team's.
     population: "Population",
     dual_nationality: "Dual nationality",
@@ -1650,6 +1651,14 @@ export const en = {
     info: "Club info",
     seasonTickets: "Season tickets",
     socialMedia: "Social media followers",
+    benefactor: "Benefactor",
+    /** By FM's code, from 0. */
+    benefactorKinds: [
+      "None",
+      "Foreground: money to spend",
+      "Background: strong at its level",
+      "Underwriter: covers losses",
+    ] as readonly string[],
     ownership: "Ownership",
     /** By FM's code, from 1. */
     ownershipKinds: [

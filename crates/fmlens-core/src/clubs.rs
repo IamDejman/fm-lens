@@ -26,6 +26,10 @@ pub const OWNERSHIP: [&str; 8] = [
     "members_public",
 ];
 
+/// A club's benefactor by the code FM keeps less one (0 is none), as FM's own data names them: one who gives the
+/// club money to spend, one who keeps it strong at its level, and one who covers its losses at the season's end.
+pub const BENEFACTORS: [&str; 3] = ["foreground", "background", "underwriter"];
+
 /// A club's sources of income as FM's Income page orders them, each with its step in i32s from gate receipts.
 /// Investments, affiliate club and solidarity payments are not placed.
 pub const INCOME_SOURCES: [(&str, u64); 14] = [
@@ -188,6 +192,9 @@ pub struct ClubDetails {
     pub facilities: BTreeMap<&'static str, u8>,
     /// How the club is owned, a code of [`OWNERSHIP`]; none where the layout does not place it. Read-only.
     pub ownership: Option<u8>,
+    /// The club's benefactor: 0 none, else a code of [`BENEFACTORS`] or one FM Lens has no name for. None without
+    /// the full finance record or where the layout does not place it.
+    pub benefactor: Option<u8>,
     /// Only clubs with the full finance record have these.
     pub finances: Option<Finances>,
     /// What the club earned by source, in the order of [`INCOME_SOURCES`]; empty where the layout does not place it
@@ -1121,6 +1128,7 @@ pub fn read_club_details(
         supporter_traits: BTreeMap::new(),
         facilities: BTreeMap::new(),
         ownership: None,
+        benefactor: None,
         finances: None,
         income: Vec::new(),
         sponsorships: None,
@@ -1183,6 +1191,7 @@ pub fn read_club_details(
         let i32_at =
             |offset: u64| i32::from_le_bytes(bytes[offset as usize..offset as usize + 4].try_into().expect("4 bytes"));
         details.facilities.insert("corporate", bytes[f.corporate as usize]);
+        details.benefactor = f.benefactor.map(|offset| bytes[offset as usize]);
         details.finances = Some(Finances {
             balance: i32_at(f.balance),
             transfer_budget: i32_at(f.transfer_budget),
@@ -1315,6 +1324,7 @@ mod tests {
             wage_budget: 20,
             ticket_price: 24,
             corporate: 28,
+            benefactor: None,
             income: None,
         };
         let record = |transfer_budget: i32, wage_budget: i32| {

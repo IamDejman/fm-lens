@@ -87,7 +87,7 @@ Fresh checks:
   kit colours are 0x28-byte records behind club +0xB0 (fm27-club-ownership-income-kits.md).
   Income matched FM's Income page and kits FM's Club Profile page (Ownership, income and kit
   colours in ../EDITING-VALIDATION.md). FM does not show the ownership type, and two of its
-  eight names rest on elimination. The benefactor, agreements, kit styles, national kits, the
+  eight names rest on elimination. The benefactor kind is mapped on macOS (fm27-club-benefactor.md). Agreements, kit styles, national kits, the
   Macs and Game Pass are not done.
 - Staff allowances (15 November 2026): not found; the leads are in
   fm27-club-ownership-income-kits.md. Nothing built.
