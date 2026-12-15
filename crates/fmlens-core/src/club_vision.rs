@@ -14,6 +14,9 @@ pub struct VisionTarget {
     /// Names the objective to the game's own actions, where they can act on it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub objective: Option<String>,
+    /// 1 once the objective is marked achieved, 2 failed. A settled objective is listed and can no longer be edited.
+    #[serde(skip_serializing_if = "crate::board_objectives::open")]
+    pub status: u8,
 }
 
 pub(crate) const OBJECTIVES: [(u8, &str, u32, u32); 5] = [
@@ -40,7 +43,7 @@ pub(crate) fn objective(bytes: &[u8], today: u32) -> Option<VisionTarget> {
     }
     let raw = word(0x20)?;
     let start = FmDate::from_raw(raw as u16, (raw >> 16) as u16)?.to_number().try_into().ok()?;
-    (start <= today).then_some(VisionTarget { kind, value, start, key: None, objective: None })
+    (start <= today).then_some(VisionTarget { kind, value, start, key: None, objective: None, status: 0 })
 }
 
 // Both maximum-term rules can coexist. The stricter term starts at the older age.
@@ -55,8 +58,8 @@ pub(crate) fn compatible_limit(kind: u8, value: i64, rows: &[(u64, VisionTarget)
 #[test]
 fn one_year_threshold_stays_above_two_year_threshold() {
     let rows = [
-        (0, VisionTarget { kind: 0x51, value: 32, start: 20270608, key: None, objective: None }),
-        (0, VisionTarget { kind: 0x52, value: 30, start: 20270608, key: None, objective: None }),
+        (0, VisionTarget { kind: 0x51, value: 32, start: 20270608, key: None, objective: None, status: 0 }),
+        (0, VisionTarget { kind: 0x52, value: 30, start: 20270608, key: None, objective: None, status: 0 }),
     ];
     assert!(compatible_limit(0x51, 33, &rows));
     assert!(compatible_limit(0x52, 31, &rows));
@@ -86,7 +89,13 @@ impl Session {
         let rows = self.pointer_list(plan, 128)?;
         rows.iter().all(|&row| is_user_pointer(row)).then_some(rows)
     }
+    /// The open targets: the only ones an edit may name.
     fn board_targets(&self, team: u64, club: u64) -> Option<Vec<(u64, VisionTarget)>> {
+        Some(self.listed_targets(team, club)?.into_iter().filter(|(_, target)| target.status == 0).collect())
+    }
+
+    /// The open targets and the settled ones, which are read as they were when open.
+    fn listed_targets(&self, team: u64, club: u64) -> Option<Vec<(u64, VisionTarget)>> {
         let today = u32::try_from(self.game_date()?.to_number()).ok()?;
         let mut found = Vec::new();
         let mut seen = [false; 256];
@@ -99,7 +108,8 @@ impl Session {
                 "N2db21CLUB_VISION_OBJECTIVEE" => {}
                 _ => return None,
             }
-            let bytes = self.process.read_bytes(row, 0x3a).ok()?;
+            let mut bytes = self.process.read_bytes(row, 0x3a).ok()?;
+            let status = crate::board_objectives::settled(&mut bytes);
             let kind = bytes[0x2c];
             if !OBJECTIVES.iter().any(|r| r.0 == kind) {
                 continue;
@@ -109,7 +119,7 @@ impl Session {
                 return None;
             }
             if let Some(target) = objective(&bytes, today) {
-                found.push((row, target))
+                found.push((row, VisionTarget { status, ..target }))
             }
         }
         Some(found)
@@ -121,7 +131,7 @@ impl Session {
         let team = self.senior_team(club).ok()?;
         let ids = self.objective_ids(club);
         let mut rows: Vec<_> = self
-            .board_targets(team, club.address)?
+            .listed_targets(team, club.address)?
             .into_iter()
             .map(|(row, target)| VisionTarget { objective: ids.get(&row).cloned(), ..target })
             .collect();
@@ -130,7 +140,7 @@ impl Session {
             && let Some((_, manager)) = self.senior_human_manager(club.address)
         {
             for target in &mut rows {
-                if allowed.contains(&target.kind) {
+                if target.status == 0 && allowed.contains(&target.kind) {
                     let &(_, name, _, _) = OBJECTIVES.iter().find(|r| r.0 == target.kind)?;
                     target.key = Some(format!("vision.{name}.{}.{manager}", target.start));
                 }

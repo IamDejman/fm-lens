@@ -316,7 +316,7 @@ impl Session {
         details.vision = self.club_vision(club);
         details.vision_addable = self.addable_objectives(club);
         let ids = self.objective_ids(club);
-        details.board = self.board_items(club.address).map(|rows| {
+        details.board = self.listed_items(club.address).map(|rows| {
             rows.into_iter()
                 .map(|(row, item)| crate::board_objectives::BoardItem { objective: ids.get(&row).cloned(), ..item })
                 .collect()

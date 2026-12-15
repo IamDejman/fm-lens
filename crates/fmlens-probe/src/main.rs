@@ -4620,7 +4620,15 @@ fn club(session: &Session, uid: u32, sharing: bool, board: bool) -> Result<()> {
         None => println!("  finances       not kept for this club"),
     }
     for target in d.vision.iter().flatten() {
-        println!("  board target   kind {:#x} value {} since {}", target.kind, target.value, target.start);
+        let outcome =
+            ["", ", achieved", ", failed"].get(usize::from(target.status)).copied().unwrap_or(", unknown outcome");
+        println!("  board target   kind {:#x} value {} since {}{outcome}", target.kind, target.value, target.start);
+    }
+    for item in d.board.iter().flatten().filter(|item| item.status != 0) {
+        println!("  settled        {} ({})", item.name, if item.status == 1 { "achieved" } else { "failed" });
+    }
+    for row in session.plan_objectives(summary).iter().flatten().filter(|row| row.status != 0) {
+        println!("  plan row       kind {:#x} scope {} value {} status {}", row.kind, row.scope, row.value, row.status);
     }
     if let Some(loans) = &d.loans {
         for loan in loans {
