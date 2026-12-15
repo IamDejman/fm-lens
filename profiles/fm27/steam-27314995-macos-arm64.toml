@@ -73,6 +73,10 @@ remove_objective = 0x23D89EC
 clone_objective = 0xF1F630
 add_objective = 0xF09608
 set_objective_status = 0x2054EC0
+# Sponsorship agreements; see docs/recon/fm27-sponsorships.md. The club's routine that makes an agreement and lists
+# it, and the list's own erase of the agreement at an index. Both are where build 27154886 has them.
+add_sponsorship = 0xE468E8
+remove_sponsorship = 0xE45614
 # GAME_UI virtual slot +0xA0, used by FM's morale action with the person's identity.
 entity_changed = 0x32F74
 # Same rfui dispatcher; an empty reference vector requests an unfiltered view refresh.

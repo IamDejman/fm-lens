@@ -3358,6 +3358,9 @@ Notes:
   arm64 functions that moved. Injuries, transfers, release, signing, future
   transfers, Max tactics and the squad actions were not run on the Mac.
   Their functions matched whole, byte for byte with the operands masked.
+- Adding and removing a sponsorship on Apple silicon: the two calls are at
+  their build 27154886 addresses, compared word for word in the file with
+  only operands differing. Neither was run on this build.
 - Windows also ran Add injury, Heal and Max tactics. `add_injury` and
   `start_loan` are among the Windows functions matched in pieces, not whole,
   and both ran. Transfers, release, signing, future transfers and the squad
