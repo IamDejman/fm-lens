@@ -19,7 +19,9 @@
 // whose first line ends with a colon, with more lines under it, shows that line as a bold title. A paragraph that is
 // only `![what it shows](https://address/of/image)` is a picture, as wide as the email; the plain text copy of the
 // email leaves it out. A paragraph that is only `[words](https://address)` is a button. The email sits on a card under
-// FM Lens's logo, in the site's colours. Every email ends with a link to unsubscribe, and carries the headers that let email apps show
+// FM Lens's logo, in the site's colours. When a file named <email file>.design.html sits beside the email file, it is
+// sent as the HTML in place of the card, with every `{{unsubscribe}}` in it replaced by the reader's unsubscribe link;
+// the email file still gives the subject and the plain text copy. Every email ends with a link to unsubscribe, and carries the headers that let email apps show
 // their own unsubscribe button. Addresses SES won't send to, after a bounce or a complaint, are skipped and marked
 // so on the list.
 
@@ -89,7 +91,12 @@ function readEmailFile(file) {
     throw new Error(`${file} needs the subject on its first line, a blank line, then the email.`);
   }
   const tag = basename(file).replace(/\.[^.]*$/, "").replace(/[^A-Za-z0-9_-]/g, "-");
-  return { subject: subject.trim(), paragraphs, tag };
+  const designFile = `${file}.design.html`;
+  const design = existsSync(designFile) ? readFileSync(designFile, "utf8") : null;
+  if (design && !design.includes("{{unsubscribe}}")) {
+    throw new Error(`${designFile} needs {{unsubscribe}} where its unsubscribe link goes.`);
+  }
+  return { subject: subject.trim(), paragraphs, tag, design };
 }
 
 /** A picture paragraph, `![what it shows](address)`: its two parts. */
@@ -121,12 +128,12 @@ function htmlOf(paragraph) {
 }
 
 /** The email for `to`, whose unsubscribe link carries `token`, as SES's SendEmail takes it. */
-function emailFor({ subject, paragraphs, tag }, to, token) {
+function emailFor({ subject, paragraphs, tag, design }, to, token) {
   const query = `email=${encodeURIComponent(to)}&token=${token}`;
   const unsubscribe = `https://getfmlens.com/unsubscribe/?${query}`;
   const text = `${paragraphs.filter((paragraph) => !PICTURE.test(paragraph)).map(plain).join("\n\n")}\n\n--\n${FREE} A star on GitHub encourages me: ${REPOSITORY}\nUnsubscribe: ${unsubscribe}\n`;
   const footer = `font-size:13px;line-height:1.5;color:${COLOUR.muted}`;
-  const html = [
+  const card = [
     '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
     `<meta name="color-scheme" content="light"><title>${escape(subject)}</title></head>`,
     `<body style="margin:0;padding:0;background:${COLOUR.page}">`,
@@ -141,6 +148,7 @@ function emailFor({ subject, paragraphs, tag }, to, token) {
     `<tr><td style="padding:20px 28px 0;${footer}">${FREE} A <a href="${REPOSITORY}" style="color:${COLOUR.muted}">star on GitHub</a> encourages me.<br><a href="${escape(unsubscribe)}" style="color:${COLOUR.muted}">Unsubscribe</a></td></tr>`,
     "</table></td></tr></table></body></html>",
   ].join("\n");
+  const html = design ? design.replaceAll("{{unsubscribe}}", escape(unsubscribe)) : card;
   const utf8 = (Data) => ({ Data, Charset: "UTF-8" });
   return {
     FromEmailAddress: FROM,

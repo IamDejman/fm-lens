@@ -339,7 +339,8 @@ own unsubscribe buttons, from the `List-Unsubscribe` headers of every email.
 eu-west-1, where the account may send to anyone. Run it with `AWS_PROFILE` set for the relay's account: with only the
 email file it sends nothing and prints the email and how many it would go to, `--test <address>` sends it to one
 address, and `--send` to everyone. The email file is plain text, the subject on the first line, a blank line, then
-paragraphs. It skips the addresses SES won't send to after a bounce or a complaint and marks them so on the list, and
+paragraphs. A file named `<email file>.design.html` beside it is sent as the HTML in its place, with `{{unsubscribe}}`
+where the unsubscribe link goes; its pictures live in `site/images/email/`. It skips the addresses SES won't send to after a bounce or a complaint and marks them so on the list, and
 keeps who it sent to in `<email file>.sent`, so running it again after it stops sends only to the rest.
 
 `--counts` prints how many of that email were sent, delivered, opened, clicked and bounced in the last 30 days. SES
