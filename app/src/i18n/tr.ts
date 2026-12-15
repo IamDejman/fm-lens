@@ -2129,6 +2129,11 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.2.3": [
+        "FM Lens artık Mac ve Windows’ta FM27 27.2.1 ile çalışıyor.",
+        "Apple Silicon Mac’lerde kulüp vizyonunu, yönetim hedeflerini, borçları ve sponsorluk anlaşmalarını düzenleyin.",
+        "Oyuncu filtreleri gruplandı; uygulama genelinde yazılar ve boşluklar daha net.",
+      ],
       "1.2.2": [
         "Oyuncuları kulüplerinin ligine göre bulmak için Oyuncular → Filtreler bölümünden Lig seçin.",
         "Ligi mevki, yaş veya maaş filtreleriyle birleştirin ve aramayı daha sonra kullanmak üzere kaydedin.",

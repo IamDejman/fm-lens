@@ -1,24 +1,45 @@
 ## What's new
 
-FM Lens 1.2.2 brings league searches to the full Players list. Looking for a young Premier League goalkeeper? You can now see every player who fits that search in your loaded career, then narrow the list until you have a shortlist worth scouting.
+FM Lens 1.2.3 is ready for FM27 27.2.1, the update Steam sent out on 15 December, and it brings the biggest set of club tools so far. Open your club and you can now reshape the board’s plan, the debts and the sponsorship deals, then check the result in FM.
 
-### Search a whole league
+### Ready for FM27 27.2.1
 
-- Open Players, choose Filters and pick a League. The list includes players based on their club’s senior division this season, so you can find prospects in the youth squads too.
-- Look for the country beside the league name to tell similar competitions apart. Women’s leagues have their own label. The choices come from the players in your career wherever FM Lens can read their division.
-- Add a position, age limit or wage range. Remove the League chip to see who fits the same brief elsewhere, or save the filters to run that search again later.
+- Steam updated the game and FM Lens went read-only. This release brings editing back on Apple silicon Macs, Intel Macs and Windows, so update FM Lens and carry on where you left off.
+- The update passed a run of edits on all three, each on a copy of a career: player attributes and wages, a staff attribute, a club balance, Undo, work permits and loans, then a save, a quit and a reload with every value still in place.
 
-### Updates in your inbox
+### Run your club your way
 
-- If you’re new to the mailing list, open the confirmation email and press Confirm on the page it opens to receive updates. Existing subscribers are already on the list.
-- Update emails now have clearer headings and buttons that take you straight to the links you need.
+These tools are on Apple silicon Macs for now. Windows and Intel Macs keep everything they had.
 
-### Sending a report
+- **Club vision:** for the club you manage, edit the signing and contract age targets and the minimum first-team deal. Tired of a board that only wants players under 23? Change the number.
+- **Board objectives:** set how much each objective matters and change the competition goals. You can also remove an objective, add a policy the plan lacks, or mark an open objective achieved or failed. These run the game’s own routines and have no Undo, so try them on a copy first. A settled objective stays in the list with its outcome.
+- **Debts:** edit a loan’s amount, monthly payment, interest and end date. Pay a stadium loan down faster or stretch it out, and FM’s Debts And Loans page follows.
+- **Sponsorships:** edit a deal’s amount per season, total and expiry, and FM counts the new figure in next season’s income. On game version 27.2.0 you can also add a new deal or remove one, each with Undo. Adding and removing is not on 27.2.1 yet.
+- **Benefactor:** see whether a club has a backer and what kind, and change it from Club info.
+- **Extra staff places:** raise the number of first-team staff your club may hire, with a count of who holds each role today.
+- **Staff knowledge:** edit how well a member of staff knows a nation they already know.
 
-- FM Lens checks that an attachment matches its file type before accepting a report. If a file is rejected, export the picture or video again in a supported format and retry.
+### A clearer club page
+
+- Debts, sponsorships and the stadium name are plain values until you press Edit, so the page reads like a profile and not a form.
+- Money fields group their digits, so 150,000,000 is easy to read while you type.
+- A club now links to the clubs it shares a stadium or an affiliation with.
+- More of a club’s finances, loan terms and competition bonus conditions show where FM Lens can read them.
+
+### Easier on the eyes
+
+- The smallest text is larger, so tags, units and pitch labels read at every window size.
+- Player filters are grouped, so the one you want is quicker to find.
+- Colour now marks the main action and links only. Your picks inside a control are shown in plain ink, and a checked menu item has a tick.
+- Narrow windows no longer cut off the profile or the filter form.
+
+### Safer edits
+
+- Contract clauses are checked more strictly before a change, and clauses FM Lens cannot name stay read-only.
+- A future transfer is checked again before it is cancelled.
 
 ### Updating
 
-Open FM Lens and press Relaunch when the update is ready, or [download 1.2.2](https://getfmlens.com/download/). As always, edit a copy of your save.
+Open FM Lens and press Relaunch when the update is ready, or [download 1.2.3](https://getfmlens.com/download/). As always, edit a copy of your save.
 
 FM Lens is free and open source. A [star on GitHub](https://github.com/IamDejman/fm-lens) encourages me.
