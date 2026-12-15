@@ -4638,7 +4638,8 @@ fn club(session: &Session, uid: u32, sharing: bool, board: bool) -> Result<()> {
     if let Some(deals) = &d.sponsorships {
         for deal in deals {
             println!(
-                "  sponsorship    type {} £{}/season £{} total until {}",
+                "  sponsorship {:<2} type {} £{}/season £{} total until {}",
+                deal.index,
                 deal.kind,
                 deal.annual,
                 deal.total,
