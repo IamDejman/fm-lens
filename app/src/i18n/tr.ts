@@ -1658,6 +1658,8 @@ export const tr: Strings = {
       total: "Toplam",
       expires: "Bitiş",
       other: "Diğer",
+      add: "Sponsorluk ekle",
+      remove: "Kaldır",
       kinds: {
         1: "Ana forma",
         3: "Stadyum",

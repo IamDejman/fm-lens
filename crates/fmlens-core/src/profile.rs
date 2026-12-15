@@ -1502,6 +1502,12 @@ pub struct CallRvas {
     /// `(service, plan, status, objective, 0)`: marks the objective achieved (1) or failed (2) as the game's review
     /// does, telling the board's confidence and stamping the day. It does nothing for 0, so it cannot reopen one.
     pub set_objective_status: Option<u64>,
+    /// `(club, total, years, 0)`: makes a sponsorship agreement of kind 10 that starts today, worth the total over
+    /// the years, and puts it in the club's list, making the list when the club has none. Returns nothing.
+    pub add_sponsorship: Option<u64>,
+    /// `(list, index)`: takes the agreement at the index out of a club's sponsorship list and frees its record, as
+    /// the game does before it replaces an agreement.
+    pub remove_sponsorship: Option<u64>,
 }
 
 impl CallRvas {
@@ -1542,6 +1548,8 @@ impl CallRvas {
             self.clone_objective,
             self.add_objective,
             self.set_objective_status,
+            self.add_sponsorship,
+            self.remove_sponsorship,
         ]
         .into_iter()
         .flatten()
@@ -2348,8 +2356,15 @@ mod tests {
             assert_eq!(new.editor.is_some(), old.editor.is_some());
             assert_eq!(new.work_permit_check.is_some(), old.work_permit_check.is_some());
             let (new, old) = (new.calls.expect("27.2.0's calls"), old.calls.expect("27.1.1's calls"));
-            // The club vision's actions were traced on 27.2.0 only.
-            let vision = [new.remove_objective, new.clone_objective, new.add_objective, new.set_objective_status];
+            // The club vision's and the sponsorships' actions were traced on 27.2.0 only.
+            let vision = [
+                new.remove_objective,
+                new.clone_objective,
+                new.add_objective,
+                new.set_objective_status,
+                new.add_sponsorship,
+                new.remove_sponsorship,
+            ];
             assert_eq!(new.all().len(), old.all().len() + vision.iter().flatten().count());
             assert_eq!(new.add_relation.is_some(), old.add_relation.is_some());
             assert_eq!(new.add_language.is_some(), old.add_language.is_some());
@@ -2608,6 +2623,8 @@ mod tests {
                 clone_objective: None,
                 add_objective: None,
                 set_objective_status: None,
+                add_sponsorship: None,
+                remove_sponsorship: None,
             }
         );
         assert_eq!(calls.all().len(), 26);

@@ -20,10 +20,10 @@ use fmlens_core::{
     PersonRef, PersonTie, Picture, Planned, PlayerDetails, PlayerFilter, PlayerIndex, PlayerOrder, PlayerSummary,
     PlayerTemplate, Preference, PreferenceKind, PreferenceSet, PreferenceTarget, Promise, PromiseClosed, RelationSet,
     RetirementSet, RivalPlan, STAFF_JOBS, SearchIndex, Session, SessionError, SignedPlayer, Skipped, SortColumn,
-    SponsorshipPlan, StadiumFilter, StadiumRenamed, StadiumSort, StadiumSummary, StaffChange, StaffDetails,
-    StaffFilter, StaffIndex, StaffPlan, StaffSigning, StaffSort, StartedLoan, Target, TeamId, TemplateGroup, Tie,
-    TieTarget, TransferPlan, TransferredPlayer, find_game, nation_summaries, nations, read_player_details,
-    read_stadiums, sort_players, sort_rows, stadium_owner,
+    SponsorshipDeal, SponsorshipPlan, StadiumFilter, StadiumRenamed, StadiumSort, StadiumSummary, StaffChange,
+    StaffDetails, StaffFilter, StaffIndex, StaffPlan, StaffSigning, StaffSort, StartedLoan, Target, TeamId,
+    TemplateGroup, Tie, TieTarget, TransferPlan, TransferredPlayer, find_game, nation_summaries, nations,
+    read_player_details, read_stadiums, sort_players, sort_rows, stadium_owner,
 };
 use fmlens_core::{Likeness, PlayerSort, Scores, SimilarTo, scores, sort_by_likeness};
 use fmlens_mem::{Process, find_processes, is_current_process_elevated, list_modules};
@@ -1707,6 +1707,17 @@ impl Connection {
         logged
     }
 
+    /// Logs an agreement added to a club's sponsorships or removed from them, as its `sponsorship.added.<kind>` or
+    /// `sponsorship.removed.<kind>`: the amount per season, before and after.
+    fn log_sponsorship_deal(&mut self, done: SponsorshipDeal) -> LoggedChange {
+        let (way, old, new) = if done.added { ("added", 0, done.annual) } else { ("removed", done.annual, 0) };
+        let field = format!("sponsorship.{way}.{}", done.kind);
+        self.log_objective(done.club, field, i64::from(old), i64::from(new));
+        let logged = self.log.last_mut().expect("the change just logged");
+        logged.undo = Some(Undo::SponsorshipDeal(done));
+        logged.clone()
+    }
+
     /// Logs a change of the name of the stadium the club `club` plays at (`stadium.name`): the name before and after.
     fn log_stadium(&mut self, club: u32, field: &str, before: &str, after: &str, undo: Undo) -> LoggedChange {
         let end = |name: &str| Some(TieEnd { name: name.to_owned(), rule: None, value: None });
@@ -2569,7 +2580,14 @@ impl Connection {
             Some(Undo::Rival(rival)) => self.session.undo_rival(&rival)?,
             Some(Undo::Kit(kit)) => self.session.undo_kit_colour(&kit)?,
             Some(Undo::Debt(debt)) => self.session.undo_debt(&debt)?,
-            Some(Undo::Sponsorship(deal)) => self.session.undo_sponsorship(&deal)?,
+            Some(Undo::Sponsorship(deal)) => {
+                let club = self.clubs.get(deal.club).ok_or_else(|| not_found(Entity::Club, deal.club))?;
+                self.session.undo_sponsorship(club, &deal)?;
+            }
+            Some(Undo::SponsorshipDeal(deal)) => {
+                let club = self.clubs.get(deal.club).ok_or_else(|| not_found(Entity::Club, deal.club))?;
+                self.session.undo_sponsorship_deal(club, &deal)?;
+            }
             Some(Undo::StadiumName(done)) => {
                 self.session.undo_stadium_rename(&done)?;
                 self.stadiums = None;
@@ -3134,6 +3152,7 @@ enum Undo {
     Kit(KitPlan),
     Debt(DebtPlan),
     Sponsorship(SponsorshipPlan),
+    SponsorshipDeal(SponsorshipDeal),
     StadiumName(StadiumRenamed),
     Preference(PreferenceSet),
     Language(LanguageSet),
@@ -6107,6 +6126,38 @@ fn set_club_debt(
     Ok(connection.log_debt(done))
 }
 
+/// Has the game add a sponsorship of `kind` to the club `club`: £1m a season for three seasons, ending on 30 June,
+/// for the profile's inputs to change. Undone by having the game remove it.
+#[tauri::command]
+fn add_sponsorship(state: State<'_, AppState>, club: u32, kind: u8) -> Result<LoggedChange, Failure> {
+    const ANNUAL: i64 = 1_000_000;
+    const SEASONS: i64 = 3;
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
+    let today = connection.session.game_date().ok_or(MoveError::CallUnavailable)?;
+    let expires = (i64::from(today.year) + SEASONS) * 10_000 + 630;
+    let done = connection.session.add_sponsorship(summary, kind, ANNUAL, ANNUAL * SEASONS, expires)?;
+    Ok(connection.log_sponsorship_deal(done))
+}
+
+/// Has the game remove the sponsorship at `index` in the list of the club `club`, shown as worth `annual` a season
+/// and `total` in all. Undone by having the game add one that holds the same.
+#[tauri::command]
+fn remove_sponsorship(
+    state: State<'_, AppState>,
+    club: u32,
+    index: usize,
+    annual: i64,
+    total: i64,
+) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
+    let done = connection.session.remove_sponsorship(summary, index, annual, total)?;
+    Ok(connection.log_sponsorship_deal(done))
+}
+
 /// Sets `field` (annual, total or expires) of the sponsorship at `index` in the list of the club `club` to `value`:
 /// pounds, or for `expires` a date as a number like 20300630. `from` is the value shown; an agreement that holds
 /// something else by now is refused. Logged and undone like any change.
@@ -7063,6 +7114,8 @@ pub fn run() {
             set_kit_colour,
             set_club_debt,
             set_club_sponsorship,
+            add_sponsorship,
+            remove_sponsorship,
             protected_clubs,
             freeze_attributes,
             frozen_players,

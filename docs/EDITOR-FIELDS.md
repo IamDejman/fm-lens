@@ -317,7 +317,8 @@ A club's debts are edited one record at a time, on macOS ARM64 only (build 27154
 | `debt.ends` | date | game date | after today and the start date, to 31 December 2100 |
 
 A club's sponsorship deals are edited the same way, on macOS ARM64 only (build 27154886), and are not counted
-in the 14 club fields either. Club membership is read-only.
+in the 14 club fields either. Club membership is read-only. A deal can also be added or removed there; see
+[recon/fm27-sponsorships.md](recon/fm27-sponsorships.md).
 
 | Field | Storage | Scale | Writable range |
 | --- | --- | --- | --- |

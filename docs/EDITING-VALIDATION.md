@@ -6048,3 +6048,43 @@ is not editable. SHA-256 of the main career, (v02) and (v03) matched the
 hashes taken before the run. Passed the app tests, the workspace tests, strict
 workspace and app Clippy, rustfmt, the no-default-features memory test and
 the debug bundle build. Relay tests were not run.
+
+## Club sponsorships added and removed on Apple Silicon (15 December 2026)
+
+Debug build of this branch, Steam build 27154886 (27.2.0), native ARM64, with
+the bridge rebuilt for the two new calls, on the disposable copy
+FM-Lens-Sponsor-Saved15 dated 2 June 2028. The routines are described in
+[recon/fm27-sponsorships.md](recon/fm27-sponsorships.md).
+
+1. Load FM-Lens-Sponsor-Saved15 from FM's Load Game dialog (the probe's save
+   name agreed). `fmlens-probe club 602` listed eight deals, the smallest a
+   General deal of £700,000 a season.
+2. In FM Lens open Arsenal, Edit, Sponsorships, Add sponsorship, General. The
+   probe read a ninth deal: kind 4, £1,000,000 a season, £3,000,000 in total,
+   until 30 June 2031. About 20 seconds later FM had sorted its list by
+   amount, so the new deal sat above the £700,000 one. A first build that
+   went by list position refused Remove at that point (FM has changed this
+   since); deals are now numbered by record and shown largest first.
+3. Add sponsorship, Shirt sleeve: the probe read kind 19, £1,000,000 and
+   £3,000,000. After FM's re-sort, Remove on that deal took it out again.
+4. Changes listed Shirt sleeve Added and Removed. Undo of Added was refused
+   while the deal was gone. Undo of Removed put it back, and Undo of Added
+   then removed it; the probe agreed after each.
+5. FM's Club, Finances, Sponsorship page showed General £1M, 30/6/2031,
+   3 Years, £3M among nine rows.
+6. Save Game As FM-Lens-Sponsor-Added15, Quit Game and Exit, process gone,
+   relaunch through Steam, load FM-Lens-Sponsor-Added15 (the probe's save name
+   agreed). The probe and FM's page both still showed the added General deal.
+7. In FM Lens on the reloaded copy, the added deal's Per season was set to
+   1,500,000 (the probe agreed), then Remove. The probe listed eight deals
+   and FM's page, reopened, no longer showed it.
+
+A new deal starts today at £1,000,000 a season for three seasons, ending on
+30 June; its terms are then edited like any other deal. Main kit, Stadium,
+General, Shirt sleeve and Kit manufacturer can be added. Not done: Continue
+after an add or a remove, FM booking an added deal's income, an added deal
+reaching its expiry or renewal, a removal saved and reloaded, adding Main
+kit, Stadium or Kit manufacturer, any club but Arsenal, the Intel half under
+Rosetta and Windows; neither action is offered there. Club membership cannot
+be removed. SHA-256 of the main career, (v02) and (v03) matched the hashes
+taken before the run.

@@ -139,6 +139,8 @@ export interface GameActions {
   renameClub: boolean;
   /** Removes, adds and settles objectives of a club's vision (`remove_objective`, `add_objective`, `settle_objective`). */
   objectives: boolean;
+  /** Adds and removes a club's sponsorships (`add_sponsorship`, `remove_sponsorship`). */
+  sponsorships: boolean;
 }
 
 /** A kind of injury the game knows, as a choice for `add_injury`. */
