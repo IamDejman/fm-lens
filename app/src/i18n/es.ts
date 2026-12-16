@@ -2182,6 +2182,11 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.2.4": [
+        "Traslada tu club al estadio de otro club, con Deshacer.",
+        "Añade, edita y quita afiliaciones entre clubes.",
+        "La visión del club, los objetivos de la directiva, las deudas y los patrocinios se editan ya en cualquier equipo donde funcione FM Lens.",
+      ],
       "1.2.3": [
         "FM Lens ya funciona con FM27 27.2.1 en Mac y Windows.",
         "Edita la visión del club, los objetivos de la directiva, las deudas y los patrocinios.",
