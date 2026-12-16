@@ -4648,8 +4648,21 @@ fn club(session: &Session, uid: u32, sharing: bool, board: bool) -> Result<()> {
             ["", ", achieved", ", failed"].get(usize::from(target.status)).copied().unwrap_or(", unknown outcome");
         println!("  board target   kind {:#x} value {} since {}{outcome}", target.kind, target.value, target.start);
     }
-    for item in d.board.iter().flatten().filter(|item| item.status != 0) {
-        println!("  settled        {} ({})", item.name, if item.status == 1 { "achieved" } else { "failed" });
+    for item in d.board.iter().flatten() {
+        match item.status {
+            0 => println!(
+                "  objective      {} importance {} goal {:?} until {:?}{}",
+                item.name,
+                item.priority,
+                item.goal,
+                item.expires,
+                if item.goal_key.is_some() { ", goal editable" } else { "" }
+            ),
+            status => println!("  settled        {} ({})", item.name, if status == 1 { "achieved" } else { "failed" }),
+        }
+    }
+    for place in d.staff_places.iter().flatten() {
+        println!("  staff places   {place:?}");
     }
     for row in session.plan_objectives(summary).iter().flatten().filter(|row| row.status != 0) {
         println!("  plan row       kind {:#x} scope {} value {} status {}", row.kind, row.scope, row.value, row.status);

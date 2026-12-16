@@ -6123,3 +6123,44 @@ losses or the funding news is observed; None and a club holding the unnamed
 value 4; any club but Arsenal; the Intel half under Rosetta; Windows, where
 the field is not placed. SHA-256 of the main career, (v02) and (v03) matched
 the hashes taken before the run.
+
+## Club vision, objectives and sponsorships on Windows (16 December 2026)
+
+Release build of this branch on the Windows test machine (Windows Server
+2022), Steam build 27314995 (27.2.1), on the disposable copy
+FM-Lens-27314995-Windows dated 19 July 2028, Arsenal (UID 602). How the
+Windows values were placed is in
+[recon/fm27-windows-club-vision.md](recon/fm27-windows-club-vision.md).
+Readings are `fmlens-probe club 602` unless FM is named.
+
+1. Read: the policies, competition goals and priorities FM Lens lists matched
+   FM's Club Vision screen (5-Year Plan and Culture). The profile also showed
+   the bank loan (borrowed, monthly payment, interest, 8 June 2027 to 1 June
+   2052), eight sponsorships, the first-team staff places and benefactor 1.
+2. Add sponsorship, Main kit: a ninth deal read back (type 1, 1,000,000 a
+   season, until 30 June 2031). Remove on it, and on the deal in the middle
+   of the list (Other): each left the list without it and FM kept responding.
+   Windows has no removal routine, so FM Lens takes the deal out of the list
+   and calls the game's routine that frees it.
+3. Undo of both removals and of the add, from Changes: the list sorted equal
+   to the eight deals the run began with.
+4. Change, Remove on Minimum first-team deal (years), Confirm: the board
+   target and its objective were gone.
+5. Add objective, First-team signings under: board target 0x68 with value 23
+   and an objective of importance 5 read back. FM's Club Vision, Culture tab
+   listed Sign players under the age of 23 for the first team, Preferred.
+6. Two-year contracts over age 30 to 31, Apply: read 31. Undo in Changes:
+   read 30.
+7. Change, Achieved on Carabao Cup, Confirm: the probe listed it as settled
+   (achieved) and FM Lens showed Achieved. FM's screen still showed Reserving
+   Judgement the same day, as on macOS, where FM shows the outcome from the
+   next day.
+
+Not done: saving the copy, a quit and reload, or Continue after any of
+these; Failed; a priority or goal change; a sponsorship amount or date, a
+debt, the benefactor or a staff place edited; the first-team staff places
+and the stage-competition fields compared with FM; any club but Arsenal;
+Windows build 27154886, whose values are matched in the game file and not
+run; the Intel profiles. The objective added in step 5 showed its value and
+priority as text, without inputs, in FM Lens. The user's main career is not
+on this machine.

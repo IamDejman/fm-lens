@@ -2140,7 +2140,7 @@ export const tr: Strings = {
     changes: {
       "1.2.3": [
         "FM Lens artık Mac ve Windows’ta FM27 27.2.1 ile çalışıyor.",
-        "Apple Silicon Mac’lerde kulüp vizyonunu, yönetim hedeflerini, borçları ve sponsorluk anlaşmalarını düzenleyin.",
+        "Kulüp vizyonunu, yönetim hedeflerini, borçları ve sponsorluk anlaşmalarını düzenleyin.",
         "Oyuncu filtreleri gruplandı; uygulama genelinde yazılar ve boşluklar daha net.",
       ],
       "1.2.2": [

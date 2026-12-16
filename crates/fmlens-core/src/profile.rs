@@ -1513,6 +1513,9 @@ pub struct CallRvas {
     /// `(list, index)`: takes the agreement at the index out of a club's sponsorship list and frees its record, as
     /// the game does before it replaces an agreement.
     pub remove_sponsorship: Option<u64>,
+    /// `(record)`: gives one sponsorship record back to the game's pool. For builds without `remove_sponsorship`,
+    /// where the game takes an agreement out of the list in place wherever it removes one.
+    pub free_sponsorship: Option<u64>,
 }
 
 impl CallRvas {
@@ -1555,6 +1558,7 @@ impl CallRvas {
             self.set_objective_status,
             self.add_sponsorship,
             self.remove_sponsorship,
+            self.free_sponsorship,
         ]
         .into_iter()
         .flatten()
@@ -1858,15 +1862,17 @@ mod tests {
     #[test]
     fn only_the_builds_with_the_objective_routines_can_edit_board_targets() {
         let builds: Vec<BuildProfile> = BUILDS.iter().map(|text| parse(text)).collect();
-        // 27.2.1 kept every routine and static the board's targets use where 27.2.0 has them, in both macOS halves.
-        assert_eq!(builds.iter().filter(|p| p.club_vision.is_some()).count(), 4);
+        // 27.2.0 and 27.2.1 each place the board's targets in all three of their profiles.
+        assert_eq!(builds.iter().filter(|p| p.club_vision.is_some()).count(), 6);
         let enabled: Vec<_> = builds.iter().filter(|p| !p.editable_vision.is_empty()).collect();
         let mut names: Vec<_> = enabled.iter().map(|p| p.name.as_str()).collect();
         names.sort_unstable();
-        assert_eq!(names.len(), 4);
+        assert_eq!(names.len(), 6);
         for (name, build) in names.iter().zip([
+            "27154886 (27.2.0)",
             "27154886 (27.2.0, macOS, Apple silicon)",
             "27154886",
+            "27314995 (27.2.1)",
             "27314995 (27.2.1, macOS, Apple silicon)",
             "27314995",
         ]) {
@@ -1880,9 +1886,13 @@ mod tests {
             assert_eq!(profile.board_priorities, profile.club_vision.is_some());
             assert_eq!(profile.board_goals, profile.club_vision.is_some());
             assert_eq!(profile.board_competition_targets, profile.club_vision.is_some());
-            // The two halves keep the removal dispatcher's flag and the game mode in their own statics.
+            // Each profile keeps the removal dispatcher's flag and the game mode in its own statics.
             let diagnostics = if profile.name.contains("Apple silicon") {
                 [0x5810ca4, 0x2e0, 0x78, 0x5810c40]
+            } else if profile.name.ends_with("(27.2.0)") {
+                [0x58d5fe4, 0x2e0, 0x78, 0x58d5f80]
+            } else if profile.name.ends_with("(27.2.1)") {
+                [0x58d6fe4, 0x2e0, 0x78, 0x58d6f80]
             } else {
                 [0x5dbf094, 0x2e0, 0x78, 0x5dbf030]
             };
@@ -2383,6 +2393,7 @@ mod tests {
                 new.set_objective_status,
                 new.add_sponsorship,
                 new.remove_sponsorship,
+                new.free_sponsorship,
             ];
             assert_eq!(new.all().len(), old.all().len() + vision.iter().flatten().count());
             assert_eq!(new.add_relation.is_some(), old.add_relation.is_some());
@@ -2490,7 +2501,8 @@ mod tests {
         assert_eq!(new.human_manager, old.human_manager);
         assert!(new.editor_stand_in.is_some());
         let (old, new) = (old.calls.expect("27.1.1's calls"), new.calls.expect("27.2.0's calls"));
-        assert_eq!(new.all().len(), old.all().len());
+        // The club vision's and the sponsorships' actions were traced on 27.2.0 and later.
+        assert_eq!(new.all().len(), old.all().len() + 6);
         assert_ne!(new.entity_changed, old.entity_changed);
         assert_eq!(new.appoint_staff, Some(0x270_7210));
     }
@@ -2644,6 +2656,7 @@ mod tests {
                 set_objective_status: None,
                 add_sponsorship: None,
                 remove_sponsorship: None,
+                free_sponsorship: None,
             }
         );
         assert_eq!(calls.all().len(), 26);

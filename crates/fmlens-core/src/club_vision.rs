@@ -68,13 +68,28 @@ fn one_year_threshold_stays_above_two_year_threshold() {
     assert!(compatible_limit(0x54, 3, &rows));
 }
 
+/// The game's names for the record that owns a club's plan and for the two kinds of objective in it, as each
+/// platform's compiler keeps them.
+#[cfg(windows)]
+pub(crate) const DETAILS_CLASS: &str = ".?AVCLUB_HUMAN_MANAGER_DETAILS@@";
+#[cfg(target_os = "macos")]
+pub(crate) const DETAILS_CLASS: &str = "26CLUB_HUMAN_MANAGER_DETAILS";
+#[cfg(windows)]
+pub(crate) const POLICY_CLASS: &str = ".?AVCLUB_VISION_OBJECTIVE@db@@";
+#[cfg(target_os = "macos")]
+pub(crate) const POLICY_CLASS: &str = "N2db21CLUB_VISION_OBJECTIVEE";
+#[cfg(windows)]
+pub(crate) const COMPETITION_CLASS: &str = ".?AVCLUB_COMPETITION_VISION_OBJECTIVE@db@@";
+#[cfg(target_os = "macos")]
+pub(crate) const COMPETITION_CLASS: &str = "N2db33CLUB_COMPETITION_VISION_OBJECTIVEE";
+
 impl Session {
     pub(crate) fn board_plan(&self, team: u64, club: u64) -> Option<(u64, u64)> {
         let [management, details, vision] = self.profile.as_ref()?.club_vision?;
         let pointer = |address| self.process.read_u64(address).ok().filter(|&p| is_user_pointer(p));
         let class = |address| crate::rtti::class_of(&self.process, &self.plugin, address);
         let owner = pointer(pointer(team + management)? + details)?;
-        if class(owner)?.as_str() != "26CLUB_HUMAN_MANAGER_DETAILS" || pointer(owner + 0x40)? != team {
+        if class(owner)?.as_str() != DETAILS_CLASS || pointer(owner + 0x40)? != team {
             return None;
         }
         let plan = pointer(owner + vision)?;
@@ -104,8 +119,8 @@ impl Session {
                 return None;
             }
             match crate::rtti::class_of(&self.process, &self.plugin, row)?.as_str() {
-                "N2db33CLUB_COMPETITION_VISION_OBJECTIVEE" => continue,
-                "N2db21CLUB_VISION_OBJECTIVEE" => {}
+                COMPETITION_CLASS => continue,
+                POLICY_CLASS => {}
                 _ => return None,
             }
             let mut bytes = self.process.read_bytes(row, 0x3a).ok()?;
@@ -181,15 +196,18 @@ impl Session {
 fn board_target_requires_a_supported_kind_owner_date_and_parameter() {
     let mut bytes = [0u8; 0x3c];
     for (offset, word) in
-        [(8, 0xff7fffffu32), (0x20, 0x07eb229f), (0x24, 0x076c0001), (0x28, 18), (0x2c, 0x10769), (0x38, 1)]
+        [(8, 0xff7fffffu32), (0x20, 0x07eb229f), (0x24, 0x076c0001), (0x28, 18), (0x2c, 0x0769), (0x38, 1)]
     {
         bytes[offset..offset + 4].copy_from_slice(&word.to_le_bytes());
     }
-    bytes[0x30..0x32].copy_from_slice(&1900u16.to_le_bytes());
+    let settled_on = crate::board_objectives::SETTLED_ON;
+    bytes[settled_on..settled_on + 4].copy_from_slice(&0x076c0001u32.to_le_bytes());
     let t = objective(&bytes, 20270608).unwrap();
     assert!(objective(&bytes, 20270607).is_none());
     assert!(objective(&bytes[..0x39], 20270608).is_none());
-    for (offset, value) in [(0x2d, 0), (0x2d, 11), (0x2e, 2), (0x30, 0), (0x39, 1), (0x39, 2), (0x39, 3)] {
+    for (offset, value) in
+        [(0x2d, 0), (0x2d, 11), (settled_on, 2), (settled_on + 2, 0), (0x39, 1), (0x39, 2), (0x39, 3)]
+    {
         let mut assessed = bytes;
         assessed[offset] = value;
         assert!(objective(&assessed, 20280706).is_none());
@@ -308,7 +326,7 @@ impl Session {
         let mut keys = Vec::new();
         for &row in &rows {
             match crate::rtti::class_of(p, &self.plugin, row)?.as_str() {
-                "N2db21CLUB_VISION_OBJECTIVEE" | "N2db33CLUB_COMPETITION_VISION_OBJECTIVEE" => {}
+                POLICY_CLASS | COMPETITION_CLASS => {}
                 _ => return None,
             }
             let bytes = p.read_bytes(row, 0x39).ok()?;
