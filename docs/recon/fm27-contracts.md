@@ -371,6 +371,34 @@ no joined date until the player moves. The form has a
 position and a role both in and out of possession; the Loan Club tab shows one of each, and where the
 out-of-possession pair is held is open.
 
+### 3.2 What the game does with each loan term (static, 16 December 2026)
+
+Read in the Apple silicon slice of Steam build 27314995, without a game running. Addresses are that build's. Nothing
+here was watched in a running game, and the offsets new to this section (+0xB8, +0xC8, +0xD4 to +0xDC, +0xF0) were not
+looked up on Intel, Windows or build 27154886.
+
+| Term | Loan offset | Who reads it | A field write is enough? |
+| --- | --- | --- | --- |
+| Monthly fee, playing and unused | +0xCC, +0xD0 (i32) | `0x2E0FC08`, called only from the daily contract check (`0x2663580`), reads both each month and pays an amount above 0. Where they differ it splits the month by the counters at +0xD8 and +0xDC, then zeroes them | Yes, no other record found |
+| Mandatory fee (+0xF7 = 100) | +0xC0 | The end of the loan (`0x2DA2F9C`, read at `0x2DA39A4`) completes the purchase through `0x2E3069C` | Yes, no earlier record found |
+| Optional fee (+0xF7 = 254, +0xC4 = -1) | +0xC0 | The daily check (`0x2663944`) through `0x2DFE750` and `0x2DFEB08`, which builds the transfer from +0xC0 | Yes |
+| Fee after matches (+0xF7 = 1 to 99) | +0xC0, +0xF7, +0xF8 | The appearance handler `0x2E52938` adds to +0xF8 and fires only when it equals +0xF7 exactly (`0x2E52A78`) | No, see below |
+| Fee on a competition outcome (+0xC4 >= 0) | +0x90 to +0x9C, +0xC0, +0xC4 | `0x268AB5C` compares the block with what the club achieved and buys at `0x268CDD0` | No, see below |
+| Recall, termination | flag word | `0x2DAAF18` reads the flags when the action is asked for: bit 2 clear refuses a recall, bit 12 a termination | Yes, to the word in use |
+| Earliest recall | +0xF0 (date) | `0x2DAB2C4`: no recall while the date is ahead | Not read by FM Lens yet |
+
+The flag word in use is +0xB8 when it is not 0 and +0xB0 otherwise (`0x2DAB284`, `0x2663434`; `0x1C11FB0` copies
++0xB0 into +0xB8 at the first change). FM Lens reads +0xB0 alone, so it can show flags the game no longer uses.
+
+A fee after matches or on a competition outcome is also held in the borrowing club's finance record (club +0x150):
+when such an offer completes, +0x7D8 gains the fee and +0x7CC loses twice the fee (`0x2E04740` to `0x2E0477C`), and
+every trigger or loan end takes the loan's +0xC0 back out of +0x7D8 (`0x2E52AAC`, `0x268CD68`, `0x2DA3A44`). Changing
+the fee of such a loan without those two would leave the club's record out of step. What the two show on screen is
+not known. A match count set at or below the matches already played never fires.
+
+The game checks no upper limit on any of these. +0xC8 (i32, -1 for none) is an amount used only on the optional
+purchase path (`0x2DFF04C`, `0x2DFF398`); what it is on screen is not known.
+
 ## 4. Payroll
 
 Status: partial.

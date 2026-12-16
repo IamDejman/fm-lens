@@ -779,6 +779,8 @@ export const es: Strings = {
     "contract.joined": "Incorporación al club",
     "loan.wage": "Salario pagado por el club receptor",
     "loan.ends": "Fin de la cesión",
+    "loan.monthly_playing": "Cuota mensual de cesión si juega",
+    "loan.monthly_unused": "Cuota mensual de cesión si no juega",
     "buy_back.fee": "Precio de recompra",
     "buy_back.starts": "Inicio de la recompra",
     "buy_back.ends": "Fin de la recompra",

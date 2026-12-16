@@ -310,6 +310,12 @@ pub struct LoanLayout {
     /// with a future fee is ended early only where it does.
     #[serde(default)]
     pub fee_condition: Option<u64>,
+    /// What the borrower pays a month while he plays, an i32 in the contract, where the profile places it.
+    #[serde(default)]
+    pub monthly_playing: Option<u64>,
+    /// What the borrower pays a month while he does not play, an i32 in the contract.
+    #[serde(default)]
+    pub monthly_unused: Option<u64>,
 }
 
 /// A club's board: at `list` of the club, a pointer to a block that starts with a (begin, end, capacity) list of

@@ -451,6 +451,10 @@ future_fee = 0xC0
 # The fee's condition, a byte: 1 to 99 due after that many matches, 100 mandatory, 254 optional; 254 or 255 on a loan
 # without a fee. Read against FM's Loan Club tab on Steam 26577676.
 fee_condition = 0xF7
+# What the borrower pays a month while he plays and while he does not. The game reads both from the loan each month
+# and pays only an amount above 0 (Steam 27314995, docs/recon/fm27-contracts.md section 3.2).
+monthly_playing = 0xCC
+monthly_unused = 0xD0
 
 # A club's board: its owner, chairperson, president, managing director and directors, whose contracts are short
 # db::BASIC_CONTRACT records. Read on Steam 26577676 at seven clubs (Manchester United 15 members, Barcelona 1), and

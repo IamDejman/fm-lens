@@ -766,6 +766,8 @@ export const tr: Strings = {
     "contract.joined": "Kulübe katılım tarihi",
     "loan.wage": "Kiralayan kulübün ödediği maaş",
     "loan.ends": "Kiralık bitişi",
+    "loan.monthly_playing": "Oynarsa aylık kiralama ücreti",
+    "loan.monthly_unused": "Oynamazsa aylık kiralama ücreti",
     "buy_back.fee": "Geri alım bedeli",
     "buy_back.starts": "Geri alım başlangıcı",
     "buy_back.ends": "Geri alım bitişi",

@@ -1891,6 +1891,8 @@ function fieldTable(entity: Entity): EditField[] {
   const loan = [
     { ...field("loan.wage", "i32", 0, 10_000_000), mass: false },
     { ...field("loan.ends", "date", 20000101, 21001231), mass: false },
+    { ...field("loan.monthly_playing", "i32", 0, 100_000_000), mass: false },
+    { ...field("loan.monthly_unused", "i32", 0, 100_000_000), mass: false },
   ];
   if (entity === "club") {
     return [
@@ -2067,6 +2069,10 @@ function withWritten<D extends PlayerDetails | StaffDetails>(entity: Entity, d: 
           loan.wage = value;
         } else if (loan && name === "ends") {
           loan.ends = dateFromNumber(value);
+        } else if (loan?.agreement && name === "monthly_playing") {
+          loan.agreement.monthlyPlaying = value;
+        } else if (loan?.agreement && name === "monthly_unused") {
+          loan.agreement.monthlyUnused = value;
         }
         break;
       }
@@ -2276,6 +2282,12 @@ function currentValues(entity: Entity, uid: number): FieldValues {
         const loan = (person as PlayerDetails).loan;
         if (name === "wage") {
           return loan?.wage;
+        }
+        if (name === "monthly_playing") {
+          return loan?.agreement?.monthlyPlaying;
+        }
+        if (name === "monthly_unused") {
+          return loan?.agreement?.monthlyUnused;
         }
         return name === "ends" && loan?.ends ? numberFromDate(loan.ends) : undefined;
       }

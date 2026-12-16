@@ -1,3 +1,4 @@
+import { EditableValue } from "./EditControls";
 import { formatMoney } from "./format";
 import { editText, positionLabel, profileText } from "./labels";
 import { Fact } from "./ProfileParts";
@@ -34,8 +35,12 @@ export function LoanFacts({ agreement }: { agreement: LoanAgreement }) {
   return (
     <>
       {condition && <Fact label={text.condition}>{condition}</Fact>}
-      <Fact label={text.playing}>{formatMoney(agreement.monthlyPlaying)}</Fact>
-      <Fact label={text.unused}>{formatMoney(agreement.monthlyUnused)}</Fact>
+      <Fact label={text.playing}>
+        <EditableValue field="loan.monthly_playing">{formatMoney(agreement.monthlyPlaying)}</EditableValue>
+      </Fact>
+      <Fact label={text.unused}>
+        <EditableValue field="loan.monthly_unused">{formatMoney(agreement.monthlyUnused)}</EditableValue>
+      </Fact>
       {agreement.position && <Fact label={text.position}>{positionLabel(agreement.position)}</Fact>}
       {role && <Fact label={text.role}>{role}</Fact>}
       {rules.map((key) => agreement[key] !== null && (

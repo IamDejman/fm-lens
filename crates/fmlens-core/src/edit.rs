@@ -426,14 +426,25 @@ fn latest_contract_start(today: Option<FmDate>) -> i64 {
     today.map_or(*CONTRACT_STARTS.end(), |today| today.to_number().min(*CONTRACT_STARTS.end()))
 }
 
-/// What the borrowing club pays of a loaned player's wage, and when the loan ends: one player at a time, where the
-/// layout places loans.
+/// What the borrowing club pays of a loaned player's wage, when the loan ends and its two monthly fees: one player at
+/// a time, where the layout places them.
 fn loan_fields(layout: &Layout) -> Vec<Field> {
     if layout.loan.is_none() {
         return Vec::new();
     }
     let c = &layout.contract;
-    vec![
+    let monthly = |key: &str, offset: Option<u64>| {
+        offset.map(|offset| {
+            Field::new(Entity::Player, key, offset, Kind::I32, 0..=100_000_000)
+                .plausible(0..=i64::from(i32::MAX))
+                .single()
+                .in_record(Place::Loan)
+        })
+    };
+    let loan = layout.loan.as_ref().expect("checked above");
+    let fees =
+        [monthly("loan.monthly_playing", loan.monthly_playing), monthly("loan.monthly_unused", loan.monthly_unused)];
+    let mut fields = vec![
         Field::new(Entity::Player, "loan.wage", c.wage, Kind::I32, 0..=10_000_000)
             .plausible(0..=i64::from(i32::MAX))
             .single()
@@ -442,7 +453,9 @@ fn loan_fields(layout: &Layout) -> Vec<Field> {
             .plausible(0..=22001231)
             .single()
             .in_record(Place::Loan),
-    ]
+    ];
+    fields.extend(fees.into_iter().flatten());
+    fields
 }
 
 /// A buy-back clause's fee and days, and what each of a fee's instalments pays a month and for how many months more:
@@ -1908,7 +1921,9 @@ mod tests {
         // squad number, squad status and the transfer and loan listing, which only players have.
         // The 13 basic fields and the 4 live ones (condition, match sharpness, jadedness, morale); and a loan's wage
         // and end, where the layout places loans.
-        let loan = if layout.loan.is_some() { 2 } else { 0 };
+        let loan = layout.loan.as_ref().map_or(0, |loan| {
+            2 + usize::from(loan.monthly_playing.is_some()) + usize::from(loan.monthly_unused.is_some())
+        });
         // A buy-back's fee and two days, and each instalment's amount and months, where the layout places them.
         let fee_terms = if layout.fee_terms.is_some() { 3 + 2 * crate::fee_terms::MOST_INSTALMENTS } else { 0 };
         assert_eq!(
@@ -1923,7 +1938,7 @@ mod tests {
                 + fee_terms
         );
         if layout.loan.is_some() {
-            for key in ["loan.wage", "loan.ends"] {
+            for key in ["loan.wage", "loan.ends", "loan.monthly_playing", "loan.monthly_unused"] {
                 let field = players.iter().find(|f| f.key == key).expect(key);
                 assert_eq!(field.place, Place::Loan);
                 assert!(!field.shifted && !field.mass);

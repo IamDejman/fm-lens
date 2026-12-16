@@ -697,6 +697,8 @@ export const en = {
     "contract.joined": "Joined club",
     "loan.wage": "Loan wage paid by borrower",
     "loan.ends": "Loan end",
+    "loan.monthly_playing": "Monthly loan fee when playing",
+    "loan.monthly_unused": "Monthly loan fee when unused",
     "buy_back.fee": "Buy-back fee",
     "buy_back.starts": "Buy-back start",
     "buy_back.ends": "Buy-back end",
