@@ -581,7 +581,7 @@ wage_budget = 0x814
 ticket_price = 0x864
 corporate = 0x8A9
 # The club's benefactor, a byte: 0 none, 1 foreground, 2 background, 3 underwriter, and a 4 FM Lens has no name for
-# (docs/recon/fm27-club-benefactor.md). Read on arm64 Steam 27154886; not placed on Windows.
+# (docs/recon/fm27-club-benefactor.md). Read on arm64 Steam 27154886 and on Windows 27314995.
 benefactor = 0x34
 
 [nation]

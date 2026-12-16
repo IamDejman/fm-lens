@@ -58,7 +58,8 @@ impl Session {
     pub fn sponsorship_actions(&self) -> bool {
         self.profile.as_ref().is_some_and(|p| p.sponsorships.is_some())
             && self.game_function(|calls| calls.add_sponsorship).is_ok()
-            && self.game_function(|calls| calls.remove_sponsorship).is_ok()
+            && (self.game_function(|calls| calls.remove_sponsorship).is_ok()
+                || self.game_function(|calls| calls.free_sponsorship).is_ok())
     }
 
     /// The club's list of agreements and the address of each record in it.
@@ -113,17 +114,42 @@ impl Session {
 
     /// Has the game take the agreement at `record` out of the club's list and free it, provided it holds `bytes`.
     fn take_deal(&self, club: &ClubSummary, record: u64, bytes: &[u8; RECORD]) -> Result<(), MoveError> {
-        let remove = self.game_function(|calls| calls.remove_sponsorship)?;
+        let remove = self.game_function(|calls| calls.remove_sponsorship);
+        let free = self.game_function(|calls| calls.free_sponsorship);
         let (list, before) = self.deals(club)?;
         let index = before.iter().position(|&held| held == record).ok_or(MoveError::Changed { address: record })?;
         if self.deal_bytes(record)? != *bytes {
             return Err(MoveError::Changed { address: record });
         }
+        let expected: Vec<u64> = before.iter().copied().filter(|&held| held != record).collect();
         let mut program = Program::new();
-        program.push(Step::new(remove, &[Arg::value(list), Arg::value(index as u64)]));
+        match (remove, free) {
+            (Ok(remove), _) => {
+                program.push(Step::new(remove, &[Arg::value(list), Arg::value(index as u64)]));
+            }
+            // The game has no routine of its own here: close the gap in the list as it does in place, then have
+            // it take the record back.
+            (Err(_), Ok(free)) => {
+                let begin = self.process.read_u64(list)?;
+                let end = self.process.read_u64(list + 8)?;
+                if end != begin + 8 * before.len() as u64 {
+                    return Err(MoveError::Changed { address: list });
+                }
+                let words = |records: &[u64]| records.iter().flat_map(|r| r.to_le_bytes()).collect::<Vec<u8>>();
+                let mut patches = crate::transfer::Patches::default();
+                patches.push(begin + 8 * index as u64, words(&before[index..]), {
+                    let mut tail = words(&before[index + 1..]);
+                    tail.extend_from_slice(&record.to_le_bytes());
+                    tail
+                });
+                patches.push(list + 8, end.to_le_bytes(), (end - 8).to_le_bytes());
+                self.apply_patches(&patches.0)?;
+                program.push(Step::new(free, &[Arg::value(record)]));
+            }
+            (Err(err), Err(_)) => return Err(err),
+        }
         self.call_game(&program)?;
         let (_, after) = self.deals(club)?;
-        let expected: Vec<u64> = before.into_iter().filter(|&held| held != record).collect();
         if after == expected { Ok(()) } else { Err(MoveError::CallDeclined) }
     }
 

@@ -18,6 +18,7 @@ use fmlens_mem::call::{Arg, Program, Step};
 use fmlens_mem::is_user_pointer;
 use serde::Serialize;
 
+use crate::board_objectives::SETTLED_ON;
 use crate::club_vision::{OBJECTIVES, compatible_limit, objective};
 use crate::clubs::ClubSummary;
 use crate::session::Session;
@@ -143,7 +144,7 @@ fn template(source: &[u8; ROW], kind: u8, value: u32, priority: u8) -> [u8; ROW]
     bytes[0x28..0x2c].copy_from_slice(&value.to_le_bytes());
     bytes[0x2c] = kind;
     bytes[0x2d] = priority;
-    bytes[0x2e..0x32].copy_from_slice(&NO_DATE.to_le_bytes());
+    bytes[SETTLED_ON..SETTLED_ON + 4].copy_from_slice(&NO_DATE.to_le_bytes());
     bytes[0x39] = 0;
     bytes
 }
@@ -303,7 +304,7 @@ impl Session {
             self.game_date().and_then(|d| u32::try_from(d.to_number()).ok()).ok_or(MoveError::CallUnavailable)?;
         let plain = |address: u64| {
             crate::rtti::class_of(&self.process, &self.plugin, address).as_deref()
-                == Some("N2db21CLUB_VISION_OBJECTIVEE")
+                == Some(crate::club_vision::POLICY_CLASS)
         };
         // The policies the plan has now, which the new one must not clash with, and the first of them as the template.
         let policies: Vec<_> = plan
@@ -329,7 +330,12 @@ impl Session {
 
         let mut program = Program::new();
         program.write(TEMPLATE, &template(source, kind, value, priority));
+        // The copy comes back through a slot the caller names: a register of its own on macOS, the second argument
+        // on Windows.
+        #[cfg(target_os = "macos")]
         program.push(Step::new(clone, &[Arg::scratch(TEMPLATE)]).returning_into(Arg::scratch(SLOT)));
+        #[cfg(windows)]
+        program.push(Step::new(clone, &[Arg::scratch(TEMPLATE), Arg::scratch(SLOT)]));
         program.push(Step::new(add, &[Arg::value(plan.plan), Arg::scratch(SLOT)]));
         if self.plan(club)?.rows != plan.rows {
             return Err(MoveError::ObjectiveChanged);
@@ -427,11 +433,11 @@ mod tests {
     fn a_template_is_open_and_unreviewed() {
         let mut source = row(0x69, BOARD, NO_SUBJECT, 5);
         source[0x39] = 1;
-        source[0x2e..0x32].copy_from_slice(&7u32.to_le_bytes());
+        source[SETTLED_ON..SETTLED_ON + 4].copy_from_slice(&7u32.to_le_bytes());
         source[0x3b] = 1;
         let made = template(&source, 0x54, 3, 6);
         assert_eq!((made[0x2c], word(&made, 0x28), made[0x2d], made[0x39]), (0x54, 3, 6, 0));
-        assert_eq!(word(&made, 0x2e), NO_DATE);
+        assert_eq!(word(&made, SETTLED_ON), NO_DATE);
         assert_eq!((word(&made, 8), word(&made, 0x20), made[0x38], made[0x3b]), (NO_SUBJECT, 5, BOARD, 1));
     }
 }

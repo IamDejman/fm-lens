@@ -2184,7 +2184,7 @@ export const es: Strings = {
     changes: {
       "1.2.3": [
         "FM Lens ya funciona con FM27 27.2.1 en Mac y Windows.",
-        "Edita la visión del club, los objetivos de la directiva, las deudas y los patrocinios en Mac con Apple Silicon.",
+        "Edita la visión del club, los objetivos de la directiva, las deudas y los patrocinios.",
         "Los filtros de jugadores están agrupados y el texto y los espacios son más claros en toda la aplicación.",
       ],
       "1.2.2": [

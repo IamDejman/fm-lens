@@ -2302,7 +2302,7 @@ export const en = {
     changes: {
       "1.2.3": [
         "FM Lens now works with FM27 27.2.1 on Mac and Windows.",
-        "Edit your club’s vision, board objectives, debts and sponsorship deals on Apple silicon Macs.",
+        "Edit your club’s vision, board objectives, debts and sponsorship deals.",
         "Player filters are grouped, and text and spacing are clearer across the app.",
       ],
       "1.2.2": [
