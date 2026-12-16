@@ -2300,6 +2300,11 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.2.4": [
+        "Move your club to another club’s ground, with Undo.",
+        "Add, edit and remove club affiliations.",
+        "The club vision, board objective, debt and sponsorship tools now work wherever FM Lens runs.",
+      ],
       "1.2.3": [
         "FM Lens now works with FM27 27.2.1 on Mac and Windows.",
         "Edit your club’s vision, board objectives, debts and sponsorship deals.",

@@ -2152,6 +2152,11 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.2.4": [
+        "Kulübünüzü başka bir kulübün stadına taşıyın, Geri Al ile.",
+        "Kulüp bağlantıları ekleyin, düzenleyin ve kaldırın.",
+        "Kulüp vizyonu, yönetim hedefleri, borçlar ve sponsorluk araçları artık FM Lens’in çalıştığı her yerde kullanılabiliyor.",
+      ],
       "1.2.3": [
         "FM Lens artık Mac ve Windows’ta FM27 27.2.1 ile çalışıyor.",
         "Kulüp vizyonunu, yönetim hedeflerini, borçları ve sponsorluk anlaşmalarını düzenleyin.",
