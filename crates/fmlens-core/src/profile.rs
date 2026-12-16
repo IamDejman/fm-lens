@@ -1876,14 +1876,22 @@ mod tests {
     }
 
     #[test]
-    fn only_the_verified_apple_silicon_build_can_edit_board_targets() {
+    fn only_the_builds_with_the_objective_routines_can_edit_board_targets() {
         let builds: Vec<BuildProfile> = BUILDS.iter().map(|text| parse(text)).collect();
-        // 27.2.1 kept every routine and static the board's targets use where 27.2.0 has them.
-        assert_eq!(builds.iter().filter(|p| p.club_vision.is_some()).count(), 2);
+        // 27.2.1 kept every routine and static the board's targets use where 27.2.0 has them, in both macOS halves.
+        assert_eq!(builds.iter().filter(|p| p.club_vision.is_some()).count(), 4);
         let enabled: Vec<_> = builds.iter().filter(|p| !p.editable_vision.is_empty()).collect();
-        assert_eq!(enabled.len(), 2);
-        assert!(enabled[0].name.contains("27154886 (27.2.0, macOS, Apple silicon)"));
-        assert!(enabled[1].name.contains("27314995 (27.2.1, macOS, Apple silicon)"));
+        let mut names: Vec<_> = enabled.iter().map(|p| p.name.as_str()).collect();
+        names.sort_unstable();
+        assert_eq!(names.len(), 4);
+        for (name, build) in names.iter().zip([
+            "27154886 (27.2.0, macOS, Apple silicon)",
+            "27154886",
+            "27314995 (27.2.1, macOS, Apple silicon)",
+            "27314995",
+        ]) {
+            assert!(name.contains(build), "{name}");
+        }
         for profile in &enabled {
             assert_eq!(profile.club_vision, Some([0xa0, 0xc8, 0x78]));
             assert_eq!(profile.editable_vision, [0x69, 0x68, 0x51, 0x52, 0x54]);
@@ -1892,7 +1900,13 @@ mod tests {
             assert_eq!(profile.board_priorities, profile.club_vision.is_some());
             assert_eq!(profile.board_goals, profile.club_vision.is_some());
             assert_eq!(profile.board_competition_targets, profile.club_vision.is_some());
-            assert_eq!(profile.board_diagnostics, profile.club_vision.map(|_| [0x5810ca4, 0x2e0, 0x78, 0x5810c40]));
+            // The two halves keep the removal dispatcher's flag and the game mode in their own statics.
+            let diagnostics = if profile.name.contains("Apple silicon") {
+                [0x5810ca4, 0x2e0, 0x78, 0x5810c40]
+            } else {
+                [0x5dbf094, 0x2e0, 0x78, 0x5dbf030]
+            };
+            assert_eq!(profile.board_diagnostics, profile.club_vision.map(|_| diagnostics));
             assert_eq!(profile.board_stage_competition, profile.club_vision.map(|_| [0x98, 0xe0]));
         }
     }

@@ -1,9 +1,9 @@
 # FM27 club sponsorships: records and the game's add and remove routines
 
 Build 27154886 (27.2.0), macOS ARM64 slice (UUID ACF6B30F-5992-3577-A193-257A78A01735). Read from the slice and
-from a running game on a disposable career copy dated 2 June 2028. Windows and the Intel slice are not mapped:
-`add_sponsorship` and `remove_sponsorship` exist only in profiles/fm27/steam-27154886-macos-arm64.toml, and every
-other build offers neither action.
+from a running game on a disposable career copy dated 2 June 2028. The Intel slice has the two
+routines from 15 December 2026, matched in the file and not run (see "The Intel slice" below). Windows is not
+mapped and offers neither action.
 
 ## The record
 
@@ -43,3 +43,20 @@ edit, removal and undo.
 What the flag argument of the add routine does (FM Lens passes 0), whether kinds other than 1, 3, 4, 19 and 22
 are safe to create (they are not offered), what FM does when an added deal expires or comes up for renewal, and
 relegation clauses on a deal.
+
+## The Intel slice
+
+Matched in the game file on 15 December 2026, builds 27154886 and 27314995; neither routine was run against a game
+on Intel. The two halves keep their functions in the same order, so each routine sits at the same place among its
+neighbours, with the same sequence of sizes and call counts on either side.
+
+| Routine | arm64 | Intel |
+| --- | --- | --- |
+| `add_sponsorship` | 0xE468E8 | 0xF08900 |
+| `remove_sponsorship` | 0xE45614 | 0xF07560 |
+
+On Intel `add_sponsorship` takes the club in rdi, the total in esi, the years in edx and the flag in ecx, calls
+the record's filler and tail-jumps to the list's insert, as on arm64. `remove_sponsorship` takes the list in rdi
+and the index in rsi. 0xF08D20 next to it is a sibling taking a club and one integer, not this routine. Both are
+at the same addresses in both Intel builds, the same bytes once calls and rip-relative operands are masked. The
+list at club +0x130 and the record are the Mac layout both halves share.
