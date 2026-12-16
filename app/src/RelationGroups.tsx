@@ -1,5 +1,4 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { ClubLink } from "./ClubLink";
 import { call } from "./api";
 import {
   addLanguage,
@@ -14,14 +13,13 @@ import {
   removePreference,
   type PreferenceTargetKind,
 } from "./editing";
-import { fold, formatDate, formatMoney } from "./format";
+import { fold } from "./format";
 import { listText, profileText, tieText } from "./labels";
 import { ClubLine } from "./MoveDialog";
 import { ClubLogo, PersonFace, PICTURE_SIZE, WithPicture } from "./Picture";
 import { Fact, GroupHead } from "./ProfileParts";
 import type {
   ClubPage,
-  Affiliation,
   Related,
   Language,
   PersonRef,
@@ -408,17 +406,15 @@ export function LanguagesGroup({
 }
 
 /**
- * A club's rivals, strongest first, with the button that changes how strong a rivalry is, ends one or adds one, and
- * the clubs it is linked with; each not there when it has none.
+ * A club's rivals, strongest first, with the button that changes how strong a rivalry is, ends one or adds one; not
+ * there when it has none.
  */
 export function ClubTiesGroups({
   club,
   rivals,
-  links,
 }: {
   club: { uid: number; name: string };
   rivals: Related[];
-  links: Affiliation[];
 }) {
   const shown = useListShown(rivals.length > 0, club.uid);
   const sections = (): ValueSection[] => {
@@ -490,22 +486,6 @@ export function ClubTiesGroups({
               </Fact>
             ))}
           </dl>
-        </section>
-      )}
-      {links.length > 0 && (
-        <section className="profile-group">
-          <h3>{profileText.linkedClubs}</h3>
-          <ul className="club-ties">
-            {links.map((link) => (
-              <li key={link.uid}>
-                <ClubLink uid={link.uid}>
-                  <ClubLine uid={link.uid} name={link.name ?? profileText.unknownClub} women={link.women} />
-                </ClubLink>
-                {link.start && <span>{profileText.linkStart} {formatDate(link.start)}</span>}
-                {link.annualFee != null && <span>{profileText.annualFee} {formatMoney(link.annualFee)}</span>}
-              </li>
-            ))}
-          </ul>
         </section>
       )}
     </>

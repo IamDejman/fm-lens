@@ -26,7 +26,7 @@ test('typing and leaving a wage preserves it and exposes its display estimate', 
   function Editor() {
     const [text, setText] = useState('250000');
     return <SessionContext.Provider value={{ entity: 'player', busy: false, has: () => true,
-      input: () => inputState(wage, 250000, text, undefined), type: (_key, value) => setText(value) }}>
+      input: () => inputState(wage, 250000, text, undefined), type: (_key, value) => setText(value), reread: async () => {} }}>
       <EditInput field={wage.key} /><button>Apply</button>
     </SessionContext.Provider>;
   }
@@ -46,7 +46,7 @@ test('the range is said only while the typed value is out of it', async () => {
   function Editor() {
     const [text, setText] = useState('250000');
     return <SessionContext.Provider value={{ entity: 'player', busy: false, has: () => true,
-      input: () => inputState(wage, 250000, text, undefined), type: (_key, value) => setText(value) }}>
+      input: () => inputState(wage, 250000, text, undefined), type: (_key, value) => setText(value), reread: async () => {} }}>
       <EditInput field={wage.key} />
     </SessionContext.Provider>;
   }
@@ -112,7 +112,7 @@ test('the profile shows the figure FM shows under a wage FM rounds, and nothing 
 test('the wage input keeps its own notice and drops the shown figure while editing', async () => {
   const { WageFact } = await import('../src/ProfileParts');
   render(<SessionContext.Provider value={{ entity: 'player', busy: false, has: () => true,
-    input: () => inputState(wage, 260000, undefined, undefined), type: () => {} }}>
+    input: () => inputState(wage, 260000, undefined, undefined), type: () => {}, reread: async () => {} }}>
     <WageFact wage={260000} />
   </SessionContext.Provider>);
   expect(screen.getByRole('spinbutton')).toHaveProperty('value', '260000');

@@ -371,6 +371,8 @@ enum Command {
     Owners,
     /// Count the benefactor code clubs hold in their finance record, with the best known of each.
     Backers,
+    /// Every club link in the save grouped by its kind byte, with the flags seen and some examples.
+    Links,
     /// Count the tendencies staff hold: how many lists read, how often each value comes, and who holds VALUE.
     Tendencies {
         /// List the ablest staff who hold a tendency at this value.
@@ -1040,6 +1042,7 @@ fn run(cli: Cli) -> Result<()> {
         Command::Registered { club, values } => registered(&connect(process, ArraySource::ProfileFirst)?, club, values),
         Command::Owners => owners(&connect(process, ArraySource::ProfileFirst)?),
         Command::Backers => backers(&connect(process, ArraySource::ProfileFirst)?),
+        Command::Links => links(&connect(process, ArraySource::ProfileFirst)?),
         Command::Tendencies { value } => tendencies(&connect(process, ArraySource::ProfileFirst)?, value),
         Command::Ties { uid } => {
             let session = connect(process, ArraySource::ProfileFirst)?;
@@ -2994,6 +2997,55 @@ fn backers(session: &Session) -> Result<()> {
         clubs.sort_by_key(|club| std::cmp::Reverse(club.0));
         let best: Vec<&str> = clubs.iter().take(12).map(|(_, name)| name.as_str()).collect();
         println!("{code}: {} clubs: {}", clubs.len(), best.join(", "));
+    }
+    Ok(())
+}
+
+fn links(session: &Session) -> Result<()> {
+    let c = &session.layout.club;
+    let offset = c.links.context("this build's layout does not place a club's links")?;
+    let clubs = session.clubs()?;
+    let names: BTreeMap<u64, &str> = clubs.iter().map(|club| (club.address, club.name.as_str())).collect();
+    /// How many links, how many with each flags word, and some examples.
+    type Kind = (usize, BTreeMap<u32, usize>, Vec<String>);
+    let mut kinds: BTreeMap<u8, Kind> = BTreeMap::new();
+    for club in &clubs {
+        let Ok(words) = session.process.read_bytes(club.address + offset, 16) else { continue };
+        let begin = u64::from_le_bytes(words[..8].try_into()?);
+        let end = u64::from_le_bytes(words[8..].try_into()?);
+        if begin == 0 || end <= begin || end - begin > 8 * 512 {
+            continue;
+        }
+        let Ok(list) = session.process.read_bytes(begin, (end - begin) as usize) else { continue };
+        for word in list.chunks(8) {
+            let link = u64::from_le_bytes(word.try_into()?);
+            let Ok(raw) = session.process.read_bytes(link, 0x40) else { continue };
+            let u64_at = |at: usize| u64::from_le_bytes(raw[at..at + 8].try_into().expect("8 bytes"));
+            let u32_at = |at: usize| u32::from_le_bytes(raw[at..at + 4].try_into().expect("4 bytes"));
+            if u64_at(0) != club.address {
+                continue;
+            }
+            let entry = kinds.entry(raw[0x30]).or_default();
+            entry.0 += 1;
+            *entry.1.entry(u32_at(0x1c)).or_default() += 1;
+            if entry.2.len() < 6 && club.reputation.unwrap_or(0) > 6000 {
+                let other = names.get(&u64_at(8)).copied().unwrap_or("?");
+                let tail: Vec<String> = raw[0x10..0x40]
+                    .chunks(4)
+                    .map(|w| format!("{:08x}", u32::from_le_bytes(w.try_into().expect("4 bytes"))))
+                    .collect();
+                entry.2.push(format!("{} -> {other}: {}", club.name, tail.join(" ")));
+            }
+        }
+    }
+    for (kind, (count, flags, examples)) in kinds {
+        let mut flags: Vec<_> = flags.into_iter().collect();
+        flags.sort_by_key(|flag| std::cmp::Reverse(flag.1));
+        let flags: Vec<String> = flags.iter().take(8).map(|(flag, n)| format!("{flag:#x} x{n}")).collect();
+        println!("kind {kind:#x}: {count} links; flags {}", flags.join(", "));
+        for example in examples {
+            println!("    {example}");
+        }
     }
     Ok(())
 }

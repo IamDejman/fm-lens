@@ -123,6 +123,10 @@ work_permit_rules = 0x47BA470
 needs_work_permit = 0x1E23B50
 
 # STARTING_LOAN builder at 0x2572450: vtable and the 16 bytes copied to +0x58.
+# Ground moves; see docs/recon/fm27-ground-moves.md. The rent a club would pay at a stadium, and the routine that
+# moves a club to a rented one.
+stadium_rent = 0xF868E0
+move_to_stadium = 0x3DFABA0
 [starting_loan]
 vtable = 0x5CA98C0
 defaults = 0x5A8F8B0

@@ -259,6 +259,14 @@ pub struct Affiliation {
     pub women: bool,
     pub annual_fee: Option<u32>,
     pub start: Option<crate::FmDate>,
+    /// Whether the club is the senior end of the link.
+    pub senior: bool,
+    /// The senior club's players go on loan to the other, and it has first option on the other's players.
+    pub loans: bool,
+    pub first_option: bool,
+    pub ends: Option<crate::FmDate>,
+    /// A plain affiliation and the only link between the two clubs, so its terms can change and it can go.
+    pub editable: bool,
 }
 
 fn opposite_club(current: u64, first: u64, second: u64) -> Option<u64> {
@@ -617,6 +625,7 @@ impl Session {
         let bytes = self.process.read_bytes(begin, (end - begin) as usize)?;
         let mut seen = Vec::new();
         let mut ties = Vec::new();
+        let mut others = Vec::new();
         let terms = self.profile.as_ref().is_some_and(|p| p.affiliation_terms);
         for word in bytes.chunks(8) {
             let link = u64::from_le_bytes(word.try_into().expect("8 bytes"));
@@ -637,20 +646,33 @@ impl Session {
                 continue;
             }
             seen.push(tie.uid);
-            let annual_fee =
-                terms.then(|| self.process.read_u32(link + 0x10).ok()).flatten().filter(|&v| v <= i32::MAX as u32);
-            let start = terms
-                .then(|| self.process.read_u32(link + 0x20).ok())
-                .flatten()
-                .and_then(|raw| crate::FmDate::from_raw(raw as u16, (raw >> 16) as u16))
-                .filter(|day| day.year > 1900);
+            let read = if terms { self.process.read_bytes(link, crate::club_link_actions::RECORD).ok() } else { None };
+            let read = read.map(|bytes| crate::club_link_actions::link_terms(&bytes, club.address));
             ties.push(Affiliation {
                 uid: tie.uid,
                 name: tie.name,
                 women: self.process.read_bytes(other + c.women, 1)?[0] == 1,
-                annual_fee,
-                start,
+                annual_fee: read.and_then(|terms| terms.annual_fee),
+                start: read.and_then(|terms| terms.start),
+                senior: read.is_some_and(|terms| terms.senior),
+                loans: read.is_some_and(|terms| terms.loans),
+                first_option: read.is_some_and(|terms| terms.first_option),
+                ends: read.and_then(|terms| terms.ends),
+                editable: read.is_some_and(|terms| crate::club_link_actions::AFFILIATION_KINDS.contains(&terms.kind)),
             });
+            others.push(other);
+        }
+        // A pair with two links is left alone: the game's routines tell links apart by their clubs.
+        for (tie, other) in ties.iter_mut().zip(&others) {
+            tie.editable &= bytes
+                .chunks(8)
+                .filter(|word| {
+                    let link = u64::from_le_bytes((*word).try_into().expect("8 bytes"));
+                    let ends = self.process.read_bytes(link, 16).unwrap_or_default();
+                    ends.len() == 16 && (ends[..8] == other.to_le_bytes() || ends[8..] == other.to_le_bytes())
+                })
+                .count()
+                == 1;
         }
         Ok(ties)
     }

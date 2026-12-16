@@ -413,7 +413,30 @@ export const addSponsorship = (club: number, kind: number) => call<LoggedChange>
 export const removeSponsorship = (club: number, index: number, annual: number, total: number) =>
   call<LoggedChange>("remove_sponsorship", { club, index, annual, total });
 
+/** Has FM add an affiliation between the clubs, with `club` as the senior club or the feeder. */
+export const addClubLink = (club: number, other: number, senior: boolean) =>
+  call<LoggedChange>("add_club_link", { club, other, senior });
+
+/** Has FM remove the affiliation between the clubs. */
+export const removeClubLink = (club: number, other: number) =>
+  call<LoggedChange>("remove_club_link", { club, other });
+
+/**
+ * Sets a term of the affiliation between the clubs: `fee` in pounds a year, `loans` and `firstOption` as 0 or 1, and
+ * `ends` as a date number, 0 for none. `from` is the value shown; a link that holds another by now is refused.
+ */
+export const setClubLink = (
+  club: number,
+  other: number,
+  field: "fee" | "loans" | "firstOption" | "ends",
+  from: number,
+  value: number,
+) => call<LoggedChange>("set_club_link", { club, other, field, from, value });
+
 /** Gives the stadium the club `club` plays at the name `name`. */
+/** Has FM move the club to the ground the club `host` plays at, as a tenant. */
+export const shareGround = (club: number, host: number) => call<LoggedChange>("share_ground", { club, host });
+
 export const renameStadium = (club: number, name: string) => call<LoggedChange>("rename_stadium", { club, name });
 
 /** Has the club `club` play at the stadium the club `host` plays at. */

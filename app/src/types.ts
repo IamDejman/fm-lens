@@ -141,6 +141,10 @@ export interface GameActions {
   objectives: boolean;
   /** Adds and removes a club's sponsorships (`add_sponsorship`, `remove_sponsorship`). */
   sponsorships: boolean;
+  /** Adds and removes a club's affiliations (`add_club_link`, `remove_club_link`). */
+  clubLinks: boolean;
+  /** Moves a club to the ground another club plays at (`share_ground`). */
+  groundMoves: boolean;
 }
 
 /** A kind of injury the game knows, as a choice for `add_injury`. */
@@ -1325,6 +1329,13 @@ export interface Affiliation {
   women: boolean;
   annualFee: number | null;
   start: FmDate | null;
+  /** Whether the club whose list this is in is the senior end. */
+  senior: boolean;
+  loans: boolean;
+  firstOption: boolean;
+  ends: FmDate | null;
+  /** A plain affiliation whose terms can change and which can be removed. */
+  editable: boolean;
 }
 
 export interface Related {

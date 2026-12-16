@@ -360,6 +360,13 @@ export function fieldLabel(entity: Entity, key: string): string {
       }
       return name === "annual" || name === "total" || name === "expires" ? clubProfileText.sponsorships[name] : key;
     }
+    case "link": {
+      // "link.added", "link.fee"
+      const terms = { fee: profileText.annualFee, ends: clubProfileText.links.ends };
+      return name === "loans" || name === "firstOption"
+        ? clubProfileText.links[name]
+        : (labelIn(terms, name) ?? profileText.linkedClubs);
+    }
     case "debt": {
       // "debt.0.monthly"
       return labelIn(clubProfileText.debtFields, key.split(".").pop() ?? "") ?? key;

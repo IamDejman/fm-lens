@@ -6115,3 +6115,41 @@ losses or the funding news is observed; None and a club holding the unnamed
 value 4; any club but Arsenal; the Intel half under Rosetta; Windows, where
 the field is not placed. SHA-256 of the main career, (v02) and (v03) matched
 the hashes taken before the run.
+
+## Ground moves and affiliations on Apple Silicon (16 December 2026)
+
+Debug build of this branch, Steam build 27314995 (27.2.1), native ARM64, on
+the disposable copy FM-Lens-Grounds-Dec15 dated 2 June 2028, made from
+FM-Lens-27314995-Mac-arm64. The routines are described in
+[recon/fm27-ground-moves.md](recon/fm27-ground-moves.md) and
+[recon/fm27-club-links.md](recon/fm27-club-links.md).
+
+1. In FM Lens open Brentford (ID 617), Edit, Stadium, Move to another club's
+   ground, Fulham. FM Lens showed Craven Cottage, 29,600, owner Fulham. FM
+   posted "Brentford complete relocation" and Brentford's page showed Stadium
+   Craven Cottage.
+2. Undo in Changes. FM Lens and FM showed Gtech Community Stadium again
+   (16,043, can grow to 25,000). The news item stays.
+3. Affiliated clubs, add Woking with Brentford as the senior club. Set the
+   annual fee from 0 to £25,000 and first option to Yes. FM's Affiliates page
+   listed four clubs, Woking from 2/6/2028 with the £25K fee, loan and first
+   option lines.
+4. Remove Woking: three clubs in FM Lens and FM. Undo in Changes: four again
+   in both, with the same terms.
+5. Move Brentford to Fulham's ground again. Save Game in FM, quit, process
+   gone, relaunch through Steam, load FM-Lens-Grounds-Dec15 from the Load Game
+   dialog. FM showed Stadium Craven Cottage and the four affiliates with
+   Woking's terms. FM Lens after reconnecting showed the same, with an empty
+   Changes list.
+6. After the move in step 1 the capacity inputs kept the old ground's numbers
+   until Done and Reload. With that fixed and the app rebuilt, a move to
+   Chelsea's ground showed Stamford Bridge 40,343 / 40,343 / 40,343 / 55,000
+   in the inputs at once; it was undone and not saved.
+
+Not done: stale-value refusal; rent and finance inspection; Continue or a
+match after a move; undo of an added affiliation or of a fee or first option
+edit; an end date edit; adding with the club as the feeder; any club but
+Brentford; build 27154886; the Intel half under Rosetta; Windows, where the
+ground move is placed but unrun and affiliations are not placed. SHA-256 of
+the main career and of the source test career matched the hashes taken before
+the run.

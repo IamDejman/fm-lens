@@ -72,6 +72,10 @@ pub struct GameActions {
     pub objectives: bool,
     /// A sponsorship agreement added to a club or removed from it, by the game's own routines.
     pub sponsorships: bool,
+    /// An affiliation added between two clubs or removed, by the game's own routines.
+    pub club_links: bool,
+    /// A club moved to the ground another club plays at, by the game's own routine.
+    pub ground_moves: bool,
 }
 
 /// An FM date as the game's functions take it: the day of the year, then the year.
@@ -416,6 +420,8 @@ impl Session {
             rename_club: none.rename_club,
             objectives: self.objective_actions(),
             sponsorships: self.sponsorship_actions(),
+            club_links: self.club_link_actions(),
+            ground_moves: self.ground_actions(),
         }
     }
 
