@@ -779,6 +779,7 @@ export const en = {
     "stadium.used": "Capacity in use",
     "stadium.expansion": "Expansion capacity",
     "stadium.name": "Stadium name",
+    "stadium.ground": "Ground",
     "info.season_tickets": "Season tickets",
     "info.ownership": "Ownership",
     "finance.benefactor": "Benefactor",
@@ -1639,6 +1640,7 @@ export const en = {
     /** When the layout of this build does not know where the stadium is, or the club's stadium did not check out. */
     noStadium: "Couldn't read this club's stadium.",
     groundClubs: "Clubs playing here",
+    moveGround: "Move to another club's ground",
     stadiumName: "Name",
     debts: "Debts",
     /** By FM's code; the kinds it does not name are loans all the same. */
@@ -1748,6 +1750,16 @@ export const en = {
         19: "Shirt sleeve",
         22: "Kit manufacturer",
       },
+    },
+    links: {
+      add: "Add affiliation",
+      remove: "Remove",
+      role: "Role",
+      senior: "Senior club",
+      feeder: "Feeder club",
+      loans: "Players go on loan",
+      firstOption: "First option on players",
+      ends: "Ends",
     },
     incomeThisSeason: "Income this season",
     incomeLastSeason: "Income last season",

@@ -87,7 +87,7 @@ type Found = { query: string; options: ReplacementOption[] } | { query: string; 
  * The search box that finds what a row can be pointed at, and its results: the arrows move through them, and Enter or
  * a click picks one.
  */
-function ReplaceSearch({
+export function ReplaceSearch({
   replacement,
   busy,
   onPick,

@@ -1,4 +1,5 @@
 import { useContext, useEffect, useId, useState } from "react";
+import { call } from "./api";
 import { ClubLink } from "./ClubLink";
 import { EditableValue } from "./EditControls";
 import {
@@ -10,10 +11,14 @@ import {
   removeObjective,
   numberFromDate,
   renameStadium,
+  shareGround,
   setClubDebt,
   setClubSponsorship,
   addSponsorship,
   removeSponsorship,
+  addClubLink,
+  removeClubLink,
+  setClubLink,
   setKitColour,
   settleObjective,
   watchMassFreeze,
@@ -27,6 +32,7 @@ import {
   choiceLabel,
   importanceLevel,
   fieldLabel,
+  listText,
   profileText,
   SUPPORTER_MIX_LABELS,
   SUPPORTER_TRAIT_LABELS,
@@ -46,11 +52,15 @@ import {
   type RatingRow,
 } from "./ProfileParts";
 import { ClubStaffTab } from "./ClubStaffTab";
+import { ClubLine } from "./MoveDialog";
 import { ClubTiesGroups } from "./RelationGroups";
 import { RenameButton } from "./RenameClub";
 import { SquadTab } from "./SquadTab";
+import { ReplaceSearch } from "./ValueListDialog";
 import type {
+  Affiliation,
   ClubDetails,
+  ClubPage,
   ClubSummary,
   Debt,
   Finances,
@@ -183,7 +193,8 @@ function ClubBody({ details, panel, version }: { details: ClubDetails; panel: Pa
         <ClubVision club={details.uid} targets={details.vision} board={details.board} addable={details.visionAddable} />
         <Supporters traits={details.supporterTraits} mix={details.supporterMix} />
         <ClubInfo details={details} />
-        <ClubTiesGroups club={details} rivals={details.rivals} links={details.links} />
+        <ClubTiesGroups club={details} rivals={details.rivals} />
+        <Affiliations club={details.uid} links={details.links} />
         <Kits club={details.uid} colours={details.kits} />
       </div>
     </div>
@@ -663,6 +674,157 @@ function Sponsorships({ club, deals }: { club: number; deals: ClubDetails["spons
   );
 }
 
+/** An affiliation's end date: empty for none, and clearing it takes the end away. */
+function EndDate({ date, label, onSave }: { date: FmDate | null; label: string; onSave: Save }) {
+  return (
+    <input
+      key={date ? numberFromDate(date) : 0}
+      type="date"
+      className="edit-input agreement-input"
+      defaultValue={date ? `${date.year}-${pad(date.month)}-${pad(date.day)}` : ""}
+      aria-label={label}
+      onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+      onBlur={(event) => onSave(event.currentTarget, Number(event.currentTarget.value.split("-").join("")))}
+    />
+  );
+}
+
+/**
+ * The clubs the club is affiliated with; while the club is edited a plain affiliation's fee, terms and end are
+ * inputs, and where the build allows it one can be removed or added with any club as the senior club or the feeder.
+ */
+function Affiliations({ club, links }: { club: number; links: Affiliation[] }) {
+  const { editable, onEdited, gameActions } = useContext(EditorContext);
+  const editing = useEditSession() !== null && editable;
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [senior, setSenior] = useState(true);
+  const acts = editing && gameActions.clubLinks;
+  if (links.length === 0 && !acts) return null;
+  const labels = text.links;
+  const change = (done: Promise<unknown>) => {
+    setError(null);
+    setBusy(true);
+    return done
+      .then(onEdited)
+      .catch((e: unknown) => setError(describeError(e)))
+      .finally(() => setBusy(false));
+  };
+  const taken = new Set([club, ...links.map((link) => link.uid)]);
+  const search = {
+    label: listText.searchClubs,
+    search: async (query: string) => {
+      const page = await call<ClubPage>("search_clubs", { query, limit: 8 + taken.size, filter: {} });
+      return page.rows
+        .filter((found) => !taken.has(found.uid))
+        .slice(0, 8)
+        .map((found) => ({
+          key: `club:${found.uid}`,
+          label: <ClubLine uid={found.uid} name={found.name} women={found.women} />,
+          choose: () => addClubLink(club, found.uid, senior),
+        }));
+    },
+  };
+  return (
+    <section className="profile-group">
+      <h3>{profileText.linkedClubs}</h3>
+      <ul className="club-ties">
+        {links.map((link) => {
+          const name = link.name ?? profileText.unknownClub;
+          const fee = link.annualFee ?? 0;
+          const ends = link.ends ? numberFromDate(link.ends) : 0;
+          const save = (field: "fee" | "ends", from: number): Save =>
+            (input, value) =>
+              writeAgreement(input, from, value, () => setClubLink(club, link.uid, field, from, value), onEdited, setError);
+          const flag = (field: "loans" | "firstOption") => (
+            <label className="freeze-toggle">
+              <input
+                type="checkbox"
+                checked={link[field]}
+                disabled={busy}
+                onChange={(event) =>
+                  void change(setClubLink(club, link.uid, field, Number(link[field]), Number(event.currentTarget.checked)))
+                }
+              />
+              <span>{labels[field]}</span>
+            </label>
+          );
+          return (
+            <li key={link.uid}>
+              <ClubLink uid={link.uid}>
+                <ClubLine uid={link.uid} name={name} women={link.women} />
+              </ClubLink>
+              {link.editable && <span>{link.senior ? labels.feeder : labels.senior}</span>}
+              {editing && link.editable ? (
+                <>
+                  <label className="link-term">
+                    {profileText.annualFee}
+                    <MoneyInput pounds={fee} min={0} label={`${profileText.annualFee}, ${name}`} onSave={save("fee", fee)} />
+                  </label>
+                  <label className="link-term">
+                    {labels.ends}
+                    <EndDate date={link.ends} label={`${labels.ends}, ${name}`} onSave={save("ends", ends)} />
+                  </label>
+                  {flag("loans")}
+                  {flag("firstOption")}
+                  {acts && (
+                    <button
+                      type="button"
+                      aria-label={`${labels.remove}, ${name}`}
+                      disabled={busy}
+                      onClick={() => void change(removeClubLink(club, link.uid))}
+                    >
+                      {labels.remove}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  {link.start && <span>{profileText.linkStart} {formatDate(link.start)}</span>}
+                  {link.annualFee != null && <span>{profileText.annualFee} {formatMoney(link.annualFee)}</span>}
+                  {link.ends && <span>{labels.ends} {formatDate(link.ends)}</span>}
+                  {link.editable && link.loans && <span>{labels.loans}</span>}
+                  {link.editable && link.firstOption && <span>{labels.firstOption}</span>}
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {acts &&
+        (adding ? (
+          <div className="link-add">
+            <select
+              className="edit-input"
+              aria-label={labels.role}
+              value={senior ? "senior" : "feeder"}
+              disabled={busy}
+              onChange={(event) => setSenior(event.target.value === "senior")}
+            >
+              <option value="senior">{labels.senior}</option>
+              <option value="feeder">{labels.feeder}</option>
+            </select>
+            <ReplaceSearch
+              replacement={search}
+              busy={busy}
+              onPick={(option) => void change(option.choose()).then(() => setAdding(false))}
+            />
+          </div>
+        ) : (
+          <button type="button" className="objective-add" onClick={() => setAdding(true)}>
+            {labels.add}
+          </button>
+        ))}
+      {error && (
+        <p className="note error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** What the club earned in a season, by source; nothing when it earned nothing or this build does not read it. */
 function IncomeGroup({ title, income, season }: { title: string; income: Income[]; season: "thisSeason" | "lastSeason" }) {
   const sources: Record<string, string> = text.incomeSources;
@@ -897,14 +1059,32 @@ function DebtsGroup({ club, debts }: { club: number; debts: Debt[] | null }) {
  */
 function StadiumGroup({ club, stadium, version }: { club: number; stadium: Stadium | null; version: number }) {
   const { editable, onEdited, gameActions } = useContext(EditorContext);
-  const editing = useEditSession() !== null;
+  const session = useEditSession();
+  const editing = session !== null;
   const [error, setError] = useState<string | null>(null);
   const change = (done: Promise<unknown>) => {
     setError(null);
     done.then(onEdited).catch((e: unknown) => setError(describeError(e)));
   };
   const [showClubs, setShowClubs] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [busy, setBusy] = useState(false);
   const renames = editing && editable && gameActions.renameClub && stadium?.name;
+  const moves = editing && editable && gameActions.groundMoves && stadium !== null;
+  const search = {
+    label: listText.searchClubs,
+    search: async (query: string) => {
+      const page = await call<ClubPage>("search_clubs", { query, limit: 9, filter: {} });
+      return page.rows
+        .filter((found) => found.uid !== club)
+        .slice(0, 8)
+        .map((found) => ({
+          key: `club:${found.uid}`,
+          label: <ClubLine uid={found.uid} name={found.name} women={found.women} />,
+          choose: () => shareGround(club, found.uid),
+        }));
+    },
+  };
   return (
     <section className="profile-group">
       <h3>{stadium?.name ? `${text.stadium}: ${stadium.name}` : text.stadium}</h3>
@@ -956,6 +1136,29 @@ function StadiumGroup({ club, stadium, version }: { club: number; stadium: Stadi
           {showClubs && <GroundClubs key={version} club={club} />}
         </details>
       )}
+      {moves &&
+        (moving ? (
+          <ReplaceSearch
+            replacement={search}
+            busy={busy}
+            onPick={(option) => {
+              setError(null);
+              setBusy(true);
+              void option
+                .choose()
+                .then(onEdited)
+                // The capacity inputs are the new ground's from here on.
+                .then(() => session?.reread())
+                .then(() => setMoving(false))
+                .catch((e: unknown) => setError(describeError(e)))
+                .finally(() => setBusy(false));
+            }}
+          />
+        ) : (
+          <button type="button" className="objective-add" onClick={() => setMoving(true)}>
+            {text.moveGround}
+          </button>
+        ))}
       {error !== null && (
         <p className="note error" role="alert">
           {error}

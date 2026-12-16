@@ -13,6 +13,7 @@ bonus_conditions = true
 loan_agreement = "monthly_fees"
 affiliation_terms = true
 sponsorships = 0x130
+club_link_table = 0x580EFB8
 club_loans = 0x50
 club_vision = [0xA0, 0xC8, 0x78]
 editable_vision = [0x69, 0x68, 0x51, 0x52, 0x54]
@@ -77,6 +78,14 @@ set_objective_status = 0x2054EC0
 # it, and the list's own erase of the agreement at an index. Both are where build 27154886 has them.
 add_sponsorship = 0xE468E8
 remove_sponsorship = 0xE45614
+# Club links; see docs/recon/fm27-club-links.md. The routine that makes a link between two clubs and lists it with
+# both, and the one that takes a link out of both lists and frees it.
+add_club_link = 0x10B332C
+remove_club_link = 0x114EADC
+# Ground moves; see docs/recon/fm27-ground-moves.md. The rent a club would pay at a stadium, and the routine that
+# moves a club to a rented one.
+stadium_rent = 0xEBE6F8
+move_to_stadium = 0x3A0E82C
 # GAME_UI virtual slot +0xA0, used by FM's morale action with the person's identity.
 entity_changed = 0x32F74
 # Same rfui dispatcher; an empty reference vector requests an unfiltered view refresh.

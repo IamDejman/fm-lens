@@ -9,13 +9,13 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use fmlens_core::{
     AddedInjury, AgreedSigning, ArraySource, AwardFilter, AwardSort, AwardSummary, BestFor, BoardPlan, BoardSwap,
-    CaptainRole, CaptainSet, Change, Clause, ClauseSet, ClubDetails, ClubFilter, ClubIndex, ClubMove, ClubRenamed,
-    ClubSort, Coded, Cohered, CompetitionBonus, CompetitionFilter, CompetitionRule, CompetitionSort,
-    CompetitionSummary, ConcernsEnded, DIRECTOR_JOB, DebtPlan, EditError, EndedLoan, Entity, EntityArrays,
-    ExportFormat, ExportHeader, FeePlan, Field, Fit, FmDate, FutureTransfer, GAME_EXE, GAME_PLUGIN, GameActions,
-    GameInfo, GameNames, GameRelease, GraphicsCounts, GraphicsIndex, HOMEGROWN_RULES, Healed, Health, Injury,
-    InjuryKind, InjurySet, Kind, KitPlan, Language, LanguageChoice, LanguageSet, Lifted, Listed, Lists, Loan,
-    MANAGER_JOB, MoveError, MovePlan, MoveTerms, MovedManager, Nation, NationDetails, NationFilter, NationSort,
+    CaptainRole, CaptainSet, Change, Clause, ClauseSet, ClubDetails, ClubFilter, ClubIndex, ClubLinkDeal, ClubLinkPlan,
+    ClubMove, ClubRenamed, ClubSort, Coded, Cohered, CompetitionBonus, CompetitionFilter, CompetitionRule,
+    CompetitionSort, CompetitionSummary, ConcernsEnded, DIRECTOR_JOB, DebtPlan, EditError, EndedLoan, Entity,
+    EntityArrays, ExportFormat, ExportHeader, FeePlan, Field, Fit, FmDate, FutureTransfer, GAME_EXE, GAME_PLUGIN,
+    GameActions, GameInfo, GameNames, GameRelease, GraphicsCounts, GraphicsIndex, GroundMove, HOMEGROWN_RULES, Healed,
+    Health, Injury, InjuryKind, InjurySet, Kind, KitPlan, Language, LanguageChoice, LanguageSet, Lifted, Listed, Lists,
+    Loan, MANAGER_JOB, MoveError, MovePlan, MoveTerms, MovedManager, Nation, NationDetails, NationFilter, NationSort,
     NationSummary, NationalJob, OfficialFilter, OfficialSort, OfficialSummary, Operation, Order, Paid, PermitChange,
     PersonRef, PersonTie, Picture, Planned, PlayerDetails, PlayerFilter, PlayerIndex, PlayerOrder, PlayerSummary,
     PlayerTemplate, Preference, PreferenceKind, PreferenceSet, PreferenceTarget, Promise, PromiseClosed, RelationSet,
@@ -1718,6 +1718,31 @@ impl Connection {
         logged.clone()
     }
 
+    /// Logs an affiliation added between two clubs or removed, as `link.added` or `link.removed` of the club it was
+    /// done from: the other club, before and after.
+    fn log_club_link_deal(&mut self, done: ClubLinkDeal) -> LoggedChange {
+        let other = Some(TieEnd { name: self.club_name(done.other), rule: None, value: None });
+        let (way, from, to) = if done.added { ("added", None, other) } else { ("removed", other, None) };
+        self.log_objective(done.club, format!("link.{way}"), 0, 0);
+        self.pending_refresh.push((Entity::Club, done.other));
+        let logged = self.log.last_mut().expect("the change just logged");
+        logged.tie = Some(TieChange { from, to });
+        logged.undo = Some(Undo::ClubLinkDeal(done));
+        logged.clone()
+    }
+
+    /// Logs a change of one term of an affiliation, as `link.<field>` of the club it was done from, named with the
+    /// other club: pounds, 0 or 1, or for `ends` a date as a number.
+    fn log_club_link(&mut self, done: ClubLinkPlan) -> LoggedChange {
+        let other = self.club_name(done.other);
+        self.log_objective(done.club, format!("link.{}", done.field), done.before, done.after);
+        self.pending_refresh.push((Entity::Club, done.other));
+        let logged = self.log.last_mut().expect("the change just logged");
+        logged.name = format!("{}, {other}", logged.name);
+        logged.undo = Some(Undo::ClubLink(done));
+        logged.clone()
+    }
+
     /// Logs a change of the name of the stadium the club `club` plays at (`stadium.name`): the name before and after.
     fn log_stadium(&mut self, club: u32, field: &str, before: &str, after: &str, undo: Undo) -> LoggedChange {
         let end = |name: &str| Some(TieEnd { name: name.to_owned(), rule: None, value: None });
@@ -2588,8 +2613,21 @@ impl Connection {
                 let club = self.clubs.get(deal.club).ok_or_else(|| not_found(Entity::Club, deal.club))?;
                 self.session.undo_sponsorship_deal(club, &deal)?;
             }
+            Some(Undo::ClubLinkDeal(deal)) => {
+                let club = |uid: u32| self.clubs.get(uid).ok_or_else(|| not_found(Entity::Club, uid));
+                self.session.undo_club_link(club(deal.first)?, club(deal.second)?, &deal)?;
+            }
+            Some(Undo::ClubLink(done)) => {
+                let club = self.clubs.get(done.club).ok_or_else(|| not_found(Entity::Club, done.club))?;
+                self.session.undo_club_link_terms(club, &done)?;
+            }
             Some(Undo::StadiumName(done)) => {
                 self.session.undo_stadium_rename(&done)?;
+                self.stadiums = None;
+            }
+            Some(Undo::Ground(done)) => {
+                let club = self.clubs.get(done.club).ok_or_else(|| not_found(Entity::Club, done.club))?;
+                self.session.undo_ground_move(club, &done)?;
                 self.stadiums = None;
             }
             Some(Undo::Preference(preference)) => self.session.undo_preference(&preference)?,
@@ -2931,6 +2969,16 @@ impl Connection {
         self.stadiums.as_ref().expect("stadium index just stored")
     }
 
+    /// The name of the ground the club plays at, or the club's own name where the ground has none.
+    fn ground_name(&mut self, club: u32) -> String {
+        let named = self
+            .stadium_index()
+            .iter()
+            .find(|ground| ground.clubs.iter().any(|at| at.uid == club))
+            .and_then(|ground| ground.name.clone());
+        named.unwrap_or_else(|| self.club_name(club))
+    }
+
     /// The match officials, read once. Empty when this build's profile does not place them.
     fn official_index(&mut self) -> Result<&SearchIndex<OfficialSummary>, Failure> {
         if self.officials.is_none() {
@@ -3153,7 +3201,11 @@ enum Undo {
     Debt(DebtPlan),
     Sponsorship(SponsorshipPlan),
     SponsorshipDeal(SponsorshipDeal),
+    ClubLinkDeal(ClubLinkDeal),
+    ClubLink(ClubLinkPlan),
     StadiumName(StadiumRenamed),
+    /// A club's move to another club's ground: undone by having the game move it back.
+    Ground(GroundMove),
     Preference(PreferenceSet),
     Language(LanguageSet),
     Clause(ClauseSet),
@@ -6158,6 +6210,51 @@ fn remove_sponsorship(
     Ok(connection.log_sponsorship_deal(done))
 }
 
+/// Has the game add an affiliation between the clubs `club` and `other` that begins today, with `club` as the senior
+/// club when `senior` is set and as the other end when not. Undone by having the game remove it.
+#[tauri::command]
+fn add_club_link(state: State<'_, AppState>, club: u32, other: u32, senior: bool) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
+    let far = connection.clubs.get(other).ok_or_else(|| not_found(Entity::Club, other))?;
+    let done = connection.session.add_club_link(summary, far, senior)?;
+    Ok(connection.log_club_link_deal(done))
+}
+
+/// Has the game remove the affiliation between the clubs `club` and `other`. Undone by having the game make one
+/// that holds the same.
+#[tauri::command]
+fn remove_club_link(state: State<'_, AppState>, club: u32, other: u32) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
+    let far = connection.clubs.get(other).ok_or_else(|| not_found(Entity::Club, other))?;
+    let done = connection.session.remove_club_link(summary, far)?;
+    Ok(connection.log_club_link_deal(done))
+}
+
+/// Sets `field` (fee, loans, firstOption or ends) of the affiliation between the clubs `club` and `other` to
+/// `value`: pounds a year, 0 or 1, or for `ends` a date as a number like 20300630, 0 for none. `from` is the value
+/// shown; a link that holds something else by now is refused. Logged and undone like any change.
+#[tauri::command]
+fn set_club_link(
+    state: State<'_, AppState>,
+    club: u32,
+    other: u32,
+    field: String,
+    from: i64,
+    value: i64,
+) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
+    let far = connection.clubs.get(other).ok_or_else(|| not_found(Entity::Club, other))?;
+    let plan = connection.session.plan_club_link(summary, far, &field, from, value)?;
+    let done = connection.session.apply_club_link(summary, &plan)?;
+    Ok(connection.log_club_link(done))
+}
+
 /// Sets `field` (annual, total or expires) of the sponsorship at `index` in the list of the club `club` to `value`:
 /// pounds, or for `expires` a date as a number like 20300630. `from` is the value shown; an agreement that holds
 /// something else by now is refused. Logged and undone like any change.
@@ -6187,6 +6284,20 @@ fn rename_stadium(state: State<'_, AppState>, club: u32, name: String) -> Result
     let done = connection.session.rename_stadium(summary, &name)?;
     let (before, after) = (done.before.clone(), done.after.clone());
     Ok(connection.log_stadium(club, "stadium.name", &before, &after, Undo::StadiumName(done)))
+}
+
+/// Has the game move the club `club` to the ground the club `host` plays at, as a tenant at the rent the game works
+/// out. Undone by having the game move it back.
+#[tauri::command]
+fn share_ground(state: State<'_, AppState>, club: u32, host: u32) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let (before, after) = (connection.ground_name(club), connection.ground_name(host));
+    let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
+    let far = connection.clubs.get(host).ok_or_else(|| not_found(Entity::Club, host))?;
+    let done = connection.session.share_ground(summary, far)?;
+    connection.pending_refresh.push((Entity::Club, host));
+    Ok(connection.log_stadium(club, "stadium.ground", &before, &after, Undo::Ground(done)))
 }
 
 /// Makes the club `rival` a rival of the club `club`, at `strength`, 1 to 100, where the club's list has room.
@@ -7116,6 +7227,9 @@ pub fn run() {
             set_club_sponsorship,
             add_sponsorship,
             remove_sponsorship,
+            add_club_link,
+            remove_club_link,
+            set_club_link,
             protected_clubs,
             freeze_attributes,
             frozen_players,
@@ -7165,6 +7279,7 @@ pub fn run() {
             add_objective,
             settle_objective,
             rename_stadium,
+            share_ground,
             game_club_names,
             work_permit_needed,
             start_loan,

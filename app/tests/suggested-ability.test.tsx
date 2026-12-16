@@ -145,6 +145,7 @@ function Editing({ potential, log = [], reopened = false, career = CAREER, best 
         return found ? inputState(found[0], found[1], typed[key], undefined) : null;
       },
       type: (key, text) => setTyped((old) => ({ ...old, [key]: text })),
+      reread: async () => {},
     };
   }, [ability, potential, raw, positions, typed, busy]);
   return <EditHistoryContext.Provider value={{ career, before: valuesBefore(reopened ? [] : log) }}><SessionContext.Provider value={session}>

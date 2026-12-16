@@ -60,6 +60,9 @@ GPL-3.0-or-later licensing, copyright notices and third-party attribution.
 - Keep user-facing text and the website short and plain: what changed and
   what the reader does. Leave out internals, history the reader does not need
   and filler.
+- Never say in user-facing text that a feature is for one device or platform.
+  Describe it for everyone. An untested platform is not a reason to name one;
+  what ran where belongs in docs/EDITING-VALIDATION.md.
 - Release notes are the exception: make them detailed and exciting, so people
   want to update. Cover every user-visible change since the last release (read
   `git log v<last>..origin/main` and each merged PR), grouped by what the player

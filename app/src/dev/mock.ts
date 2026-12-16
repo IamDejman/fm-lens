@@ -8,6 +8,7 @@ import { BOARD_JOBS, fitOf } from "../recipes";
 import { version as appVersion } from "../../package.json";
 import { OFFICIAL_ATTRIBUTES } from "../types";
 import type {
+  Affiliation,
   ApplyReport,
   AttributeBound,
   BoardMember,
@@ -775,6 +776,49 @@ const sampleDeals: Omit<Sponsorship, "index">[] = [
   { kind: 254, annual: 5400, total: 5400, expires: { year: 2028, month: 6, day: 30 } },
 ];
 
+/** The affiliations every fixture men's club shows, as the add, remove and term actions leave them. */
+const sampleLinks: (Omit<Affiliation, "name" | "uid"> & { uid: number | null })[] = [
+  {
+    // The fixture's own: the club four on from the one shown.
+    uid: null,
+    women: false,
+    annualFee: 100000,
+    start: { year: 2024, month: 5, day: 18 },
+    senior: true,
+    loans: true,
+    firstOption: false,
+    ends: null,
+    editable: true,
+  },
+];
+
+function addClubLink(club: number, uid: number, senior: boolean): LoggedChange {
+  const start = { year: 2026, month: 7, day: 1 };
+  sampleLinks.push({ uid, women: false, annualFee: 0, start, senior, loans: true, firstOption: false, ends: null, editable: true });
+  return objectiveChange(club, "link.added", 0, 0);
+}
+
+function removeClubLink(club: number, uid: number): LoggedChange {
+  const at = sampleLinks.findIndex((link) => (link.uid ?? uid) === uid);
+  if (at < 0) {
+    throw failure("call.declined", "the game did not make the change");
+  }
+  sampleLinks.splice(at, 1);
+  return objectiveChange(club, "link.removed", 0, 0);
+}
+
+function setClubLink(club: number, uid: number, field: string, from: number, value: number): LoggedChange {
+  const link = sampleLinks.find((held) => held.uid === uid) ?? sampleLinks.find((held) => held.uid === null);
+  if (!link) {
+    throw failure("call.declined", "the game did not make the change");
+  }
+  if (field === "fee") link.annualFee = value;
+  else if (field === "ends") link.ends = value ? dateFromNumber(value) : null;
+  else if (field === "loans") link.loans = value === 1;
+  else link.firstOption = value === 1;
+  return objectiveChange(club, `link.${field}`, from, value);
+}
+
 function addSponsorship(club: number, kind: number): LoggedChange {
   sampleDeals.push({ kind, annual: 1_000_000, total: 3_000_000, expires: { year: 2029, month: 6, day: 30 } });
   return objectiveChange(club, `sponsorship.added.${kind}`, 0, 1_000_000);
@@ -1027,7 +1071,12 @@ function clubTiesOf(club: ClubSummary): Pick<ClubDetails, "rivals" | "links"> {
       { ...other(1), strength: 100 },
       { ...other(2), strength: 60 },
     ],
-    links: club.women ? [] : [{ ...other(4), women: false, annualFee: 100000, start: { year: 2024, month: 5, day: 18 } }],
+    links: club.women
+      ? []
+      : sampleLinks.map((link) => ({
+          ...link,
+          ...(link.uid === null ? other(4) : { uid: link.uid, name: clubs.find((c) => c.uid === link.uid)?.name ?? "" }),
+        })),
   };
 }
 
@@ -4554,7 +4603,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         knownBuild: !unknownBuild,
         health: mockHealth(),
         career: mockCareer(),
-        gameActions: { addInjury: true, workPermit: true, startLoan: true, signFreeAgent: true, transfer: true, endLoan: true, release: true, futureTransfer: true, maxTactics: true, moveManager: true, moveToNation: true, signStaff: true, addPreference: true, addLanguage: true, renameClub: true, objectives: true, sponsorships: true },
+        gameActions: { addInjury: true, workPermit: true, startLoan: true, signFreeAgent: true, transfer: true, endLoan: true, release: true, futureTransfer: true, maxTactics: true, moveManager: true, moveToNation: true, signStaff: true, addPreference: true, addLanguage: true, renameClub: true, objectives: true, sponsorships: true, clubLinks: true, groundMoves: true },
       };
       if (restarted && changes.length === 0) {
         changes.push(...earlierChanges());
@@ -5179,6 +5228,14 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return closeObjective(Number(args?.uid), String(args?.id), String(args?.name), null) as T;
     case "settle_objective":
       return closeObjective(Number(args?.uid), String(args?.id), String(args?.name), Number(args?.status)) as T;
+    case "share_ground":
+      return objectiveChange(Number(args?.club), "stadium.ground", 0, 0) as T;
+    case "add_club_link":
+      return addClubLink(Number(args?.club), Number(args?.other), Boolean(args?.senior)) as T;
+    case "remove_club_link":
+      return removeClubLink(Number(args?.club), Number(args?.other)) as T;
+    case "set_club_link":
+      return setClubLink(Number(args?.club), Number(args?.other), String(args?.field), Number(args?.from), Number(args?.value)) as T;
     case "add_sponsorship":
       return addSponsorship(Number(args?.club), Number(args?.kind)) as T;
     case "remove_sponsorship":
