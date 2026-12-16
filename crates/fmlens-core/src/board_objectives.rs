@@ -372,7 +372,7 @@ fn goal_change_rejects_linked_stages_and_closed_rows() {
         bad[at] ^= 1;
         assert!(matched_requirement(COMMUNITY_SHIELD, &bad, &l).is_none());
     }
-    for at in [45, 46, 56, 57] {
+    for at in [45, SETTLED_ON, 56, 57] {
         let mut bad = b;
         bad[at] ^= 1;
         assert!(!active(&bad));
