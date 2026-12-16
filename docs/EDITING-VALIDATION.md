@@ -6161,3 +6161,33 @@ Brentford; build 27154886; the Intel half under Rosetta; Windows, where the
 ground move is placed but unrun and affiliations are not placed. SHA-256 of
 the main career and of the source test career matched the hashes taken before
 the run.
+
+## Monthly loan fees on Apple Silicon (16 December 2026)
+
+Debug build of branch Iamdejman/loan-terms, Steam build 27314995 (27.2.1),
+native ARM64, on the disposable copy FM-Lens-Loans-Dec16 dated 2 June 2028,
+made from FM-Lens-27314995-Mac-arm64. The two fields are the loan record's
+monthly fee when playing (+0xCC) and when unused (+0xD0), described in
+[recon/fm27-contracts.md](recon/fm27-contracts.md).
+
+1. Andre Harriman-Annous (ID 2000407507), Arsenal, on loan at Huddersfield
+   Town from 6 July 2027 to 29 June 2028. FM Lens showed both monthly fees as
+   £1,614.
+2. Edit, Contract, Loan: playing fee 1,614 to 5,000 and unused fee 1,614 to
+   3,000. FM Lens applied two changes and read back £5,000 and £3,000.
+3. Undo of the unused fee in Changes. FM Lens showed £1,614 again.
+4. FM, player, Contract, Loan Club: Monthly playing fee £5K, Unused Monthly
+   Fee £1.6K.
+5. Saved over the copy, quit FM (process exited), relaunched through Steam and
+   loaded FM-Lens-Loans-Dec16 by name. FM Lens, reconnected, listed the old
+   change as Earlier game with no Undo and showed £5,000 and £1,614. FM's Loan
+   Club tab showed £5K and £1.6K.
+
+The main career's SHA-256 was the same before and after.
+
+Not run: a refusal after the game changed a fee, a month end to see the fee
+paid (the loan ends on 29 June 2028), Intel under Rosetta and Windows. The
+fields are in both shared layouts, so Intel and Windows builds offer the edit
+unchecked. Checks that ran for the commit: `cargo fmt --all --check`,
+`cargo test --locked -p fmlens-core` (217 passed), the app type-check and
+`npm test --prefix app`.
