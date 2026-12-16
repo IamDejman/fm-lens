@@ -1254,6 +1254,9 @@ pub struct BuildProfile {
     /// Both ends of a club affiliation, its annual fee and start date.
     #[serde(default)]
     pub affiliation_terms: bool,
+    /// RVA of the database object the game's club link routines take.
+    #[serde(default)]
+    pub club_link_table: Option<u64>,
     /// Club-relative pointer to the sponsorship list header.
     #[serde(default)]
     pub sponsorships: Option<u64>,
@@ -1516,6 +1519,19 @@ pub struct CallRvas {
     /// `(record)`: gives one sponsorship record back to the game's pool. For builds without `remove_sponsorship`,
     /// where the game takes an agreement out of the list in place wherever it removes one.
     pub free_sponsorship: Option<u64>,
+    /// `(table, senior club UID, other club UID, kind, terms, &start, &end, word 0x14, then on the stack the word
+    /// at 0x18 with the fee, and three small bytes)`: makes a link between two clubs and lists it with both, or
+    /// changes the one they have; see docs/recon/fm27-club-links.md.
+    pub add_club_link: Option<u64>,
+    /// `(table, senior club, other club, 1)`: takes the first link from the one club to the other out of both
+    /// clubs' lists and frees it.
+    pub remove_club_link: Option<u64>,
+    /// `(0, club, stadium)`: the yearly rent the club would pay to play at the stadium; 0 when a ground share
+    /// links the club and the stadium's owner. See docs/recon/fm27-ground-moves.md.
+    pub stadium_rent: Option<u64>,
+    /// `(club, old stadium, new stadium, 0, rent, 0, news)`: moves the club's teams from the one stadium to the
+    /// other as a tenant, writes the move into the club's history, and makes a news item when `news` is not 0.
+    pub move_to_stadium: Option<u64>,
 }
 
 impl CallRvas {
@@ -1559,6 +1575,10 @@ impl CallRvas {
             self.add_sponsorship,
             self.remove_sponsorship,
             self.free_sponsorship,
+            self.add_club_link,
+            self.remove_club_link,
+            self.stadium_rent,
+            self.move_to_stadium,
         ]
         .into_iter()
         .flatten()
@@ -2394,6 +2414,10 @@ mod tests {
                 new.add_sponsorship,
                 new.remove_sponsorship,
                 new.free_sponsorship,
+                new.add_club_link,
+                new.remove_club_link,
+                new.stadium_rent,
+                new.move_to_stadium,
             ];
             assert_eq!(new.all().len(), old.all().len() + vision.iter().flatten().count());
             assert_eq!(new.add_relation.is_some(), old.add_relation.is_some());
@@ -2501,8 +2525,9 @@ mod tests {
         assert_eq!(new.human_manager, old.human_manager);
         assert!(new.editor_stand_in.is_some());
         let (old, new) = (old.calls.expect("27.1.1's calls"), new.calls.expect("27.2.0's calls"));
-        // The club vision's and the sponsorships' actions were traced on 27.2.0 and later.
-        assert_eq!(new.all().len(), old.all().len() + 6);
+        // The club vision's and the sponsorships' actions were traced on 27.2.0 and later, and the two calls of a
+        // ground move are found from 27.2.0 on.
+        assert_eq!(new.all().len(), old.all().len() + 8);
         assert_ne!(new.entity_changed, old.entity_changed);
         assert_eq!(new.appoint_staff, Some(0x270_7210));
     }
@@ -2657,6 +2682,10 @@ mod tests {
                 add_sponsorship: None,
                 remove_sponsorship: None,
                 free_sponsorship: None,
+                add_club_link: None,
+                remove_club_link: None,
+                stadium_rent: None,
+                move_to_stadium: None,
             }
         );
         assert_eq!(calls.all().len(), 26);

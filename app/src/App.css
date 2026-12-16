@@ -6013,6 +6013,30 @@ button.club-link:focus-visible {
   font-size: var(--type-base);
 }
 
+/* An affiliation's terms while the club is edited: a label over each input. */
+.link-term {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.club-ties .freeze-toggle {
+  margin: 0;
+  color: inherit;
+  font-weight: inherit;
+}
+
+.link-add {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) var(--space-2) 0;
+}
+
+.link-add > select {
+  width: auto;
+  justify-self: start;
+}
+
 .club-agreement summary {
   padding: var(--space-1) 2px;
   cursor: pointer;

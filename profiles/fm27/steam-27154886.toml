@@ -100,6 +100,10 @@ appoint_staff = 0x2707210
 
 # What a STARTING_LOAN starts from: its vtable (its three first slots are the twins of build 26577676's), and the 16
 # bytes the game's editor copies to +0x58, FFFFFFFF 00000000 FFFFFFFF FFFFFFFF as before.
+# Ground moves; see docs/recon/fm27-ground-moves.md. The rent a club would pay at a stadium, and the routine that
+# moves a club to a rented one.
+stadium_rent = 0x147D440
+move_to_stadium = 0x3798390
 [starting_loan]
 vtable = 0x4E4E958
 defaults = 0x4E42220

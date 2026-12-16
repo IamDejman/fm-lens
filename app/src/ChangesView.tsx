@@ -10,6 +10,7 @@ import { fieldIndex, fieldIndexKey } from "./fieldTables";
 import { describeError, formatDate, formatDateTime, formatMoney, formatNumber, formatTime } from "./format";
 import {
   changesText as text,
+  editText,
   fieldLabel,
   jobLabel,
   massEditText,
@@ -600,6 +601,15 @@ function ChangeRow({ change, field, failure, undoing, onUndo, inBatch }: ChangeR
             ? text.objectiveAdded
           : change.field.startsWith("sponsorship.removed.")
             ? text.objectiveRemoved
+          : change.field === "link.loans" || change.field === "link.firstOption"
+            ? valueChange(change.old ? editText.yes : editText.no, change.new ? editText.yes : editText.no)
+          : change.field === "link.ends"
+            ? valueChange(
+                change.old ? formatDate(dateFromNumber(change.old)) : "-",
+                change.new ? formatDate(dateFromNumber(change.new)) : "-",
+              )
+          : change.field === "link.fee"
+            ? valueChange(formatMoney(change.old), formatMoney(change.new))
           : change.field.startsWith("debt.") || change.field.startsWith("sponsorship.")
             ? change.field.endsWith(".ends") || change.field.endsWith(".expires")
               ? valueChange(formatDate(dateFromNumber(change.old)), formatDate(dateFromNumber(change.new)))

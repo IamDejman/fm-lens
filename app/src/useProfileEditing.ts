@@ -63,6 +63,8 @@ export const NO_GAME_ACTIONS: GameActions = {
   renameClub: false,
   objectives: false,
   sponsorships: false,
+  clubLinks: false,
+  groundMoves: false,
 };
 
 export const EditorContext = createContext<EditorState>({
@@ -86,6 +88,8 @@ export interface EditSession {
   type: (key: string, text: string) => void;
   /** True while the changes are written: the inputs wait. */
   busy: boolean;
+  /** Reads the game's values again, after an action changed them under the inputs; what was typed stays. */
+  reread: () => Promise<void>;
 }
 
 /** The inputs of the profile around the reader; null while it is not being edited. */
@@ -275,6 +279,14 @@ export function useProfileEditing(entity: Entity, uid: number, offered = true): 
     setRefused((old) => (old[key] === undefined ? old : without(old, key)));
   }, []);
 
+  // On a failed read the old values stay: a change made against one of them is refused as stale, never written.
+  const reread = useCallback(async () => {
+    const values = await readValues(entity, uid);
+    if (alive.current) {
+      setStart(values);
+    }
+  }, [entity, uid]);
+
   const session = useMemo<EditSession | null>(() => {
     if (!editing) {
       return null;
@@ -289,8 +301,9 @@ export function useProfileEditing(entity: Entity, uid: number, offered = true): 
         return field === undefined || stored === undefined ? null : inputState(field, stored, typed[key], refused[key]);
       },
       type,
+      reread,
     };
-  }, [editing, entity, applying, byKey, start, typed, refused, type]);
+  }, [editing, entity, applying, byKey, start, typed, refused, type, reread]);
 
   // While changes are pending, picking another row or view asks first (see `askToLeave`).
   const hasDraft = changes.length > 0 || invalid.length > 0;
