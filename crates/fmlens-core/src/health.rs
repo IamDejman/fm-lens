@@ -599,19 +599,10 @@ fn date_fits(date: Option<FmDate>, signed: &[FmDate]) -> (bool, String) {
     let Some(&latest) = signed.iter().filter(|&&day| day <= date).max() else {
         return (false, format!("{} contract dates, none before it", signed.len()));
     };
-    let days = days_between(latest, date);
+    let days = latest.days_to(date);
     let note = format!("{after} of {} contract dates after it; the latest before it {days} days earlier", signed.len());
     let fits = signed.len() as u64 >= LEAST_SAMPLED && after * 100 <= signed.len() && days <= 366;
     (fits, note)
-}
-
-/// Days from `from` to `to`.
-fn days_between(from: FmDate, to: FmDate) -> i64 {
-    let day = |date: FmDate| {
-        let years = i64::from(date.year) - 1;
-        years * 365 + years / 4 - years / 100 + years / 400 + i64::from(date.day_of_year())
-    };
-    day(to) - day(from)
 }
 
 /// Members of staff: birth dates, abilities, attributes and ratings in range, and contracts that point back at them.

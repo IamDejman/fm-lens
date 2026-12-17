@@ -206,6 +206,8 @@ const CLAUSE_NAMES_EN: Partial<Record<number, string>> = {
   40: "Seasonal landmark assist bonus",
   41: "Seasonal landmark combined goal and assist bonus",
   55: "Active relegation release clause",
+  56: "Active non-promotion release clause",
+  57: "Minimum fee release clause (set by committee)",
 };
 
 /** A member of staff's tendencies by the game's id for them, named as FM's profile words them; the rest have no name in the game. */
@@ -1109,6 +1111,10 @@ export const en = {
     bonusStay: (name: string) => `Avoid relegation from ${name}`,
     bonusQualify: (name: string, league: string) => `Qualify for ${name} via ${league}`,
     competitionBonus: (competition: string | null) => `${competition ?? "Unknown competition"} bonus`,
+    /** When a release clause runs out: `date` is written out already. */
+    clauseExpires: (date: string) => `expires ${date}`,
+    /** The same where the contract's start date is not at hand, as in the change log. */
+    clauseExpiresAfter: (days: number) => `expires after ${days} days`,
     /** What a clause depends on, by kind; null where what it means is not known. */
     clauseCondition: (kind: number, value: number): string | null => {
       if (RELEASE_CLAUSES.has(kind)) {
@@ -3180,17 +3186,18 @@ export const en = {
     changeTitle: "Change his bonuses and clauses",
     title: "Bonuses and clauses",
     hint: "Changes go into FM straight away.",
-    /** When the contract has no release clause and its list has no room for one. */
-    full: "No room for a release clause in this contract.",
+    /** When the contract's list has no room for another clause. */
+    full: "No room for another clause in this contract.",
     /** The inputs of a row, for assistive technology: `name` is the clause's. */
     amountOf: (name: string) => `Amount of ${name}`,
     conditionOf: (name: string) => `Condition of ${name}`,
     save: "Save",
     remove: "Remove",
     removeTitle: (name: string) => `Remove ${name}`,
-    /** The row that adds a release clause, where the list has room and the contract has none. */
-    addRelease: "Add a release clause",
-    releaseAmount: "Amount of the new release clause",
+    /** The row that adds a clause, where the list has room: the kind and the amount, for assistive technology. */
+    addKind: "Clause to add",
+    newAmount: "Amount of the new clause",
+    expiryOf: (name: string) => `Expiry date of ${name}`,
     add: "Add",
     /** When an amount or condition typed is not a whole number in range: `max` is the most it may be. */
     /** `max` is written out already: an amount as amounts are shown, or a number. */

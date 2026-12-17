@@ -6,9 +6,9 @@ import type { Clause, CompetitionBonus } from '../src/types';
 
 const appearance: Clause = { index: 0, kind: 32, amount: 68_998, condition: null };
 
-function group(clauses: Clause[], bonuses: CompetitionBonus[]) {
+function group(clauses: Clause[], bonuses: CompetitionBonus[], room = 0) {
   render(<EditorContext.Provider value={{ editable: true, readOnlyNote: '', onEdited() {}, gameActions: NO_GAME_ACTIONS, injuryKinds: async () => [], gameDate: null, openPlayer() {}, openStaff() {} }}>
-    <ClauseList uid={1} name="Declan Rice" clauses={clauses} room={0} bonuses={bonuses} />
+    <ClauseList uid={1} name="Declan Rice" clauses={clauses} room={room} start={{ year: 2027, month: 7, day: 4 }} end={{ year: 2030, month: 6, day: 30 }} bonuses={bonuses} />
   </EditorContext.Provider>);
 }
 
@@ -89,4 +89,19 @@ test('the contract dialog separates percent and year limits and keeps unknown cl
   const unknown = within(dialog.getByText('£36,312,892').closest('li')!);
   expect(unknown.queryByRole('button')).toBeNull();
   expect(unknown.queryByRole('textbox')).toBeNull();
+});
+
+test('a release clause shows the day it runs out, and the dialog offers the kinds the contract lacks', () => {
+  // 578 days after 4 Jul 2027.
+  group([{ index: 0, kind: 0, amount: 5_000_000, condition: 578 }, appearance], [], 1);
+  const row = screen.getByText('Minimum fee release clause').closest('div')!;
+  expect(within(row).getByRole('definition').textContent).toBe('£5,000,000, expires 1 Feb 2029');
+  fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+  const dialog = screen.getByRole('dialog');
+  const expiry = within(dialog).getByLabelText('Expiry date of Minimum fee release clause') as HTMLInputElement;
+  expect(expiry.value).toBe('2029-02-01');
+  const kinds = within(within(dialog).getByLabelText('Clause to add')).getAllByRole('option').map((o) => o.textContent);
+  expect(kinds).not.toContain('Minimum fee release clause');
+  expect(kinds).not.toContain('Appearance fee');
+  expect(kinds).toContain('Goal bonus');
 });

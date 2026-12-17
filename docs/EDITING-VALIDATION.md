@@ -6317,3 +6317,49 @@ Rosetta and Windows. The Windows layout places the two lists from reading
 the binary (0x30 further from the person block than on macOS), unread from
 a running game. One offer cannot be withdrawn alone, and rejecting an offer and
 adding or removing interest are not built.
+
+## Release clause expiry and more clause kinds on Apple Silicon (17 December 2026)
+
+Debug build of branch Iamdejman/loan-terms, Steam build 27314995 (27.2.1),
+native ARM64, on the disposable copy FM-Lens-Loans-Dec16. A release
+clause's condition is its expiry, counted in days from the contract's start
+([recon/fm27-contracts.md](recon/fm27-contracts.md), 1.2). The add row now
+offers fifteen clause kinds.
+
+Declan Rice (UID 28106491, Arsenal), contract from 28/7/2026 to 30/6/2030,
+had three clauses: a yearly wage drop, an appearance fee of £68,998 and an
+unused substitute fee of £17,249.
+
+1. The clause dialog said there was no room for another clause and showed
+   no add row.
+2. Removed the unused substitute fee. The add row appeared with a kind
+   picker.
+3. Added a minimum fee release clause of £90,000,000.
+   `fmlens-probe clauses 28106491` read kind 0, amount 90000000, condition
+   0xffff.
+4. Set its expiry to 1 Feb 2029. The probe read condition 0x0397 (919
+   days). FM's Contract page showed Minimum Fee Release Clause £90M, Expires
+   on 1/2/2029, and no unused substitute fee.
+5. Undo of the earlier add, with the expiry since changed, was refused: "FM
+   has changed this since. Press Reload and try again."
+6. Undo of the expiry change put the condition back to 0xffff.
+7. Set the expiry to 15 Mar 2029 (0x03c1, 961 days). Saved in FM, quit FM,
+   relaunched through Steam, confirmed the filename FM-Lens-Loans-Dec16 in
+   Load Game and loaded it. FM showed £90M, Expires on 15/3/2029, and the
+   probe read the wage drop, the appearance fee and kind 0 with 90000000
+   and 0x03c1.
+
+The main career's SHA-256 was the same before and after.
+
+A census on the copy found no contract with kinds 56 or 57, and none of
+30,785 clause lists with room for another entry.
+
+Checks: `cargo fmt --all --check`, workspace Clippy, `cargo test --locked
+--workspace` (316 passed), the `fmlens-mem` no-default-features test, app
+Clippy, `npm test --prefix app` (222 passed) and the Tauri debug bundle.
+
+Not established: adding any kind but the minimum fee release clause, an
+expiry on the other release clause kinds, whether FM honours the expiry
+after Continue, kinds 56 and 57 on a save that has them, Intel under
+Rosetta and Windows. Competition and award bonus amounts and conditions
+are still read-only.

@@ -2437,7 +2437,7 @@ fn clause_change(session: &Session, uid: u32, action: ClauseAction, restore: Res
             session.plan_clause_change(player, index, amount, condition)?
         }
         ClauseAction::Remove { index } => session.plan_clause_removal(player, index)?,
-        ClauseAction::Add { amount } => session.plan_release_clause(player, amount)?,
+        ClauseAction::Add { amount } => session.plan_clause_add(player, fmlens_core::RELEASE_CLAUSE, amount)?,
     };
     let done = session.apply_clause(&plan)?;
     show("changed")?;

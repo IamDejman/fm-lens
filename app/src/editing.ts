@@ -352,11 +352,11 @@ export const changeClause = (uid: number, expected: Clause, change: { amount?: n
 export const removeClause = (uid: number, expected: Clause) => call<LoggedChange>("remove_clause", { uid, expected });
 
 /**
- * Gives the player's contract, which has none, a release clause of `amount` pounds, where its list has room (see
- * `PlayerDetails.clauseRoom`). Logged and undone like any change.
+ * Gives the player's contract a clause of `kind` (see `ADDABLE_CLAUSES`) of `amount` pounds, where it has none of that
+ * kind and its list has room (see `PlayerDetails.clauseRoom`). Logged and undone like any change.
  */
-export const addReleaseClause = (uid: number, amount: number) =>
-  call<LoggedChange>("add_release_clause", { uid, amount });
+export const addClause = (uid: number, kind: number, amount: number) =>
+  call<LoggedChange>("add_clause", { uid, kind, amount });
 
 /** Takes the player's tie `index` out of his list. Logged and undone like any change. */
 export const removeTie = (uid: number, index: number) => call<LoggedChange>("remove_tie", { uid, index });

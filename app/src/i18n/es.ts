@@ -135,6 +135,8 @@ const CLAUSE_NAMES_ES: Partial<Record<number, string>> = {
   40: "Prima por objetivo de asistencias en la temporada",
   41: "Prima combinada por objetivo de goles y asistencias en la temporada",
   55: "Cláusula de rescisión activa por descenso",
+  56: "Cláusula de rescisión activa si no asciende",
+  57: "Cláusula de rescisión por traspaso mínimo (fijada por comité)",
 };
 
 /** A member of staff's tendencies by the game's id for them (see `en.ts`). */
@@ -1135,6 +1137,8 @@ export const es: Strings = {
     bonusStay: (name) => `Evitar el descenso de ${name}`,
     bonusQualify: (name, league) => `Clasificarse para ${name} vía ${league}`,
     competitionBonus: (competition) => `Prima de ${competition ?? "competición desconocida"}`,
+    clauseExpires: (date) => `vence el ${date}`,
+    clauseExpiresAfter: (days) => `vence a los ${days} días`,
     clauseCondition: (kind, value) => {
       if (RELEASE_CLAUSES.has(kind)) {
         return null;
@@ -2922,14 +2926,15 @@ export const es: Strings = {
     changeTitle: "Cambiar sus primas y cláusulas",
     title: "Primas y cláusulas",
     hint: "Los cambios llegan a FM al momento.",
-    full: "Este contrato no tiene sitio para una cláusula de rescisión.",
+    full: "Este contrato no tiene sitio para otra cláusula.",
     amountOf: (name) => `Importe de ${name}`,
     conditionOf: (name) => `Condición de ${name}`,
     save: "Guardar",
     remove: "Quitar",
     removeTitle: (name) => `Quitar ${name}`,
-    addRelease: "Añadir una cláusula de rescisión",
-    releaseAmount: "Importe de la nueva cláusula de rescisión",
+    addKind: "Cláusula que añadir",
+    newAmount: "Importe de la nueva cláusula",
+    expiryOf: (name) => `Fecha de vencimiento de ${name}`,
     add: "Añadir",
     outOfRange: (max, min = 0) => `Escribe un número entero de ${min} a ${max}.`,
     working: "Escribiendo en el juego…",

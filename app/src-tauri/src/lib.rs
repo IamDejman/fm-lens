@@ -6629,14 +6629,14 @@ fn remove_clause(state: State<'_, AppState>, uid: u32, expected: Clause) -> Resu
     Ok(connection.log_clause(done))
 }
 
-/// Gives the contract of the player `uid`, which has none, a release clause of `amount` pounds, where its list has
-/// room. Logged and undone like any change.
+/// Gives the contract of the player `uid` a clause of `kind` of `amount` pounds, where it has none of that kind and
+/// its list has room. Logged and undone like any change.
 #[tauri::command]
-fn add_release_clause(state: State<'_, AppState>, uid: u32, amount: u32) -> Result<LoggedChange, Failure> {
+fn add_clause(state: State<'_, AppState>, uid: u32, kind: u16, amount: u32) -> Result<LoggedChange, Failure> {
     let mut guard = state.0.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
-    let plan = connection.session.plan_release_clause(player, amount)?;
+    let plan = connection.session.plan_clause_add(player, kind, amount)?;
     let done = connection.session.apply_clause(&plan)?;
     Ok(connection.log_clause(done))
 }
@@ -7362,7 +7362,7 @@ pub fn run() {
             remove_injury,
             change_clause,
             remove_clause,
-            add_release_clause,
+            add_clause,
             homegrown_rules,
             club_squads,
             club_staff,

@@ -1,17 +1,25 @@
 // The bonuses and clauses of a player's contract, in the Contract group of his profile: each by name with what it
-// depends on and its amount. The button under them opens the dialog that changes them: an amount or a condition,
-// Remove, and a release clause added where the contract's list has room. Each change is written at once, logged like
+// depends on and its amount. The button under them opens the dialog that changes them: an amount, a condition or the
+// day a release clause runs out, Remove, and a clause added where the contract's list has room. Each change is written at once, logged like
 // any change and undone from the Changes view.
 
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { conditionMaximum, editableClause } from "./clauseKinds";
+import {
+  ADDABLE_CLAUSES,
+  clauseExpiry,
+  conditionMaximum,
+  daysBetween,
+  editableClause,
+  NO_CONDITION,
+  RELEASE_CLAUSES,
+} from "./clauseKinds";
 import { toPounds, toShown } from "./currency";
-import { addReleaseClause, changeClause, removeClause } from "./editing";
-import { describeError, formatAmount, formatMoney, formatNumber } from "./format";
+import { addClause, changeClause, removeClause } from "./editing";
+import { describeError, formatAmount, formatDate, formatMoney, formatNumber } from "./format";
 import { clauseText as text, profileText } from "./labels";
 import { Fact, GroupHead } from "./ProfileParts";
-import type { Clause, CompetitionBonus } from "./types";
+import type { Clause, CompetitionBonus, FmDate } from "./types";
 import { useModal } from "./useModal";
 import { EditorContext } from "./useProfileEditing";
 
@@ -22,15 +30,32 @@ import { EditorContext } from "./useProfileEditing";
 const MOST_AMOUNT = 2_000_000_000;
 const MOST_AMOUNT_SHOWN = toShown(MOST_AMOUNT);
 
-/** The kind of a release clause, the one the dialog adds. */
-const RELEASE_CLAUSE = 0;
+const pad = (n: number) => String(n).padStart(2, "0");
+const isoOf = (date: FmDate) => `${date.year}-${pad(date.month)}-${pad(date.day)}`;
 
-/** What a clause depends on and its amount, as one line: "10 goals, £848,768"; ✓ for one with neither. */
-export function clauseDetail(clause: Clause): string {
+function dateOf(iso: string): FmDate | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return match ? { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) } : null;
+}
+
+/**
+ * What a clause depends on and its amount, as one line: "10 goals, £848,768"; ✓ for one with neither. `start` is the
+ * contract's start date, which says when a release clause runs out.
+ */
+export function clauseDetail(clause: Clause, start: FmDate | null = null): string {
+  const expiry = clauseExpiry(clause.kind, clause.condition, start);
+  const runsOut = RELEASE_CLAUSES.has(clause.kind) && clause.condition !== null && clause.condition < 0x8000;
   return (
     [
-      clause.condition === null ? null : profileText.clauseCondition(clause.kind, clause.condition),
-      clause.amount === null ? null : formatMoney(clause.amount),
+      clause.amount !== null && runsOut ? formatMoney(clause.amount) : null,
+      expiry !== null
+        ? profileText.clauseExpires(formatDate(expiry))
+        : clause.condition === null
+          ? null
+          : runsOut
+            ? profileText.clauseExpiresAfter(clause.condition)
+            : profileText.clauseCondition(clause.kind, clause.condition),
+      clause.amount === null || runsOut ? null : formatMoney(clause.amount),
     ]
       .filter((part) => part !== null)
       .join(", ") || "✓"
@@ -67,6 +92,9 @@ interface ClauseListProps {
   clauses: Clause[];
   /** How many more clauses the contract's list has room for. */
   room: number;
+  /** The contract's start and end dates: a release clause runs out on a day between them. */
+  start: FmDate | null;
+  end: FmDate | null;
 }
 
 interface ClauseGroupProps extends ClauseListProps {
@@ -75,7 +103,7 @@ interface ClauseGroupProps extends ClauseListProps {
 }
 
 /** The group in the profile, with the button on its heading that opens the dialog while the game can be written to. */
-export function ClauseList({ uid, name, clauses, room, bonuses }: ClauseGroupProps) {
+export function ClauseList({ uid, name, clauses, room, start, end, bonuses }: ClauseGroupProps) {
   const { editable, readOnlyNote } = useContext(EditorContext);
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -110,7 +138,7 @@ export function ClauseList({ uid, name, clauses, room, bonuses }: ClauseGroupPro
         <dl className="stats">
           {clauses.map((clause) => (
             <Fact key={clause.index} label={profileText.clauseName(clause.kind)}>
-              {clauseDetail(clause)}
+              {clauseDetail(clause, start)}
             </Fact>
           ))}
           {bonuses.map((bonus) => (
@@ -120,7 +148,17 @@ export function ClauseList({ uid, name, clauses, room, bonuses }: ClauseGroupPro
           ))}
         </dl>
       )}
-      {open && <ClauseDialog uid={uid} name={name} clauses={clauses} room={room} onClose={() => setOpen(false)} />}
+      {open && (
+        <ClauseDialog
+          uid={uid}
+          name={name}
+          clauses={clauses}
+          room={room}
+          start={start}
+          end={end}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </section>
   );
 }
@@ -131,10 +169,11 @@ interface ClauseDialogProps extends ClauseListProps {
 
 /**
  * The clauses with the controls that change them: the amount and, for a kind whose condition is known, the
- * condition, with Save and Remove; and the row that adds a release clause where the list has room. A write keeps every
+ * condition (for a release clause, the day it runs out), with Save and Remove; and the row that adds a clause where
+ * the list has room. A write keeps every
  * control busy until the profile has read the game again; then the dialog shows the clauses the game holds.
  */
-function ClauseDialog({ uid, name, clauses, room, onClose }: ClauseDialogProps) {
+function ClauseDialog({ uid, name, clauses, room, start, end, onClose }: ClauseDialogProps) {
   const { onEdited } = useContext(EditorContext);
   const base = useId();
   const id = (part: string) => `${base}-${part}`;
@@ -143,10 +182,12 @@ function ClauseDialog({ uid, name, clauses, room, onClose }: ClauseDialogProps) 
   const alive = useRef(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // What is typed in each row, by the clause's index, and in the row that adds a release clause.
+  // What is typed in each row, by the clause's index, and in the row that adds a clause.
   const [amounts, setAmounts] = useState<Record<number, string>>({});
   const [conditions, setConditions] = useState<Record<number, string>>({});
+  const [expiries, setExpiries] = useState<Record<number, string>>({});
   const [newAmount, setNewAmount] = useState("");
+  const [newKind, setNewKind] = useState<number | null>(null);
 
   useModal(dialog, !busy, onClose);
 
@@ -167,7 +208,9 @@ function ClauseDialog({ uid, name, clauses, room, onClose }: ClauseDialogProps) 
     setBusy(false);
     setAmounts({});
     setConditions({});
+    setExpiries({});
     setNewAmount("");
+    setNewKind(null);
   }, [clauses]);
 
   useEffect(() => {
@@ -204,7 +247,7 @@ function ClauseDialog({ uid, name, clauses, room, onClose }: ClauseDialogProps) 
       return (
         <li key={clause.index} className="tie-row clause-row">
           <span className="tie-target">{label}</span>
-          <span>{clauseDetail(clause)}</span>
+          <span>{clauseDetail(clause, start)}</span>
         </li>
       );
     }
@@ -217,10 +260,20 @@ function ClauseDialog({ uid, name, clauses, room, onClose }: ClauseDialogProps) 
     const typedCondition = conditions[clause.index] ?? (clause.condition === null ? "" : String(clause.condition));
     const amount = clause.amount === null ? null : wholeNumber(typedAmount, MOST_AMOUNT_SHOWN);
     const condition = conditionChanges ? wholeNumber(typedCondition, maximum) || null : null;
-    const invalid = (clause.amount !== null && amount === null) || (conditionChanges && condition === null);
+    // A release clause runs out on a day of the contract, or never: the condition is that day, counted from the start.
+    const expires = RELEASE_CLAUSES.has(clause.kind) && start !== null && end !== null;
+    const expiry = clauseExpiry(clause.kind, clause.condition, start);
+    const shownExpiry = expiry === null ? "" : isoOf(expiry);
+    const typedExpiry = expiries[clause.index] ?? shownExpiry;
+    const chosen = dateOf(typedExpiry);
+    const days = !expires || typedExpiry === "" ? NO_CONDITION : chosen === null ? null : daysBetween(start, chosen);
+    const badExpiry = expires && (days === null || (days !== NO_CONDITION && (days < 1 || days > daysBetween(start, end))));
+    const invalid =
+      (clause.amount !== null && amount === null) || (conditionChanges && condition === null) || badExpiry;
     const change = {
       ...(amount !== null && amount !== shownAmount && { amount: toPounds(amount) }),
       ...(condition !== null && condition !== clause.condition && { condition }),
+      ...(expires && !badExpiry && days !== null && typedExpiry !== shownExpiry && { condition: days }),
     };
     const changed = Object.keys(change).length > 0;
     return (
@@ -259,12 +312,28 @@ function ClauseDialog({ uid, name, clauses, room, onClose }: ClauseDialogProps) 
             }}
           />
         )}
-        {(clause.amount !== null || conditionChanges) && (
+        {expires && (
+          <input
+            type="date"
+            className="clause-expiry"
+            aria-label={text.expiryOf(label)}
+            aria-invalid={badExpiry || undefined}
+            min={isoOf(start)}
+            max={isoOf(end)}
+            value={typedExpiry}
+            disabled={busy}
+            onChange={(e) => {
+              const typed = e.currentTarget.value;
+              setExpiries((all) => ({ ...all, [clause.index]: typed }));
+            }}
+          />
+        )}
+        {(clause.amount !== null || conditionChanges || expires) && (
           <button
             type="button"
             disabled={busy || invalid || !changed}
             title={
-              invalid
+              invalid && !badExpiry
                 ? amount === null && clause.amount !== null
                   ? text.outOfRange(formatAmount(MOST_AMOUNT_SHOWN))
                   : text.outOfRange(formatNumber(maximum ?? 0), 1)
@@ -287,9 +356,11 @@ function ClauseDialog({ uid, name, clauses, room, onClose }: ClauseDialogProps) 
     );
   };
 
-  const hasRelease = clauses.some((clause) => clause.kind === RELEASE_CLAUSE);
-  const canAdd = !hasRelease && room > 0;
-  const releaseAmount = wholeNumber(newAmount, MOST_AMOUNT_SHOWN);
+  // A contract takes one clause of a kind: the kinds it can still be given.
+  const kinds = ADDABLE_CLAUSES.filter((kind) => !clauses.some((clause) => clause.kind === kind));
+  const canAdd = room > 0 && kinds.length > 0;
+  const addKind = newKind !== null && kinds.includes(newKind) ? newKind : (kinds[0] ?? null);
+  const addAmount = wholeNumber(newAmount, MOST_AMOUNT_SHOWN);
 
   return createPortal(
     // A click beside the dialog does nothing, and keeps focus where it is.
@@ -319,28 +390,42 @@ function ClauseDialog({ uid, name, clauses, room, onClose }: ClauseDialogProps) 
         </header>
 
         <div className="modal-body">
-          <p className="move-note">{hasRelease || canAdd ? text.hint : `${text.hint} ${text.full}`}</p>
+          <p className="move-note">{room > 0 ? text.hint : `${text.hint} ${text.full}`}</p>
           <section className="move-section">
             {clauses.length === 0 && <p className="muted tie-none">{profileText.noClauses}</p>}
             <ul className="tie-rows">{clauses.map(row)}</ul>
             {canAdd && (
               <div className="tie-row clause-row">
-                <span className="tie-target">{text.addRelease}</span>
+                <select
+                  className="tie-target clause-kind"
+                  aria-label={text.addKind}
+                  value={addKind ?? ""}
+                  disabled={busy}
+                  onChange={(e) => setNewKind(Number(e.currentTarget.value))}
+                >
+                  {kinds.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {profileText.clauseName(kind)}
+                    </option>
+                  ))}
+                </select>
                 <input
                   type="text"
                   inputMode="numeric"
                   className="clause-amount"
-                  aria-label={text.releaseAmount}
-                  aria-invalid={(newAmount !== "" && releaseAmount === null) || undefined}
+                  aria-label={text.newAmount}
+                  aria-invalid={(newAmount !== "" && addAmount === null) || undefined}
                   value={newAmount}
                   disabled={busy}
                   onChange={(e) => setNewAmount(e.currentTarget.value)}
                 />
                 <button
                   type="button"
-                  disabled={busy || releaseAmount === null}
-                  title={newAmount !== "" && releaseAmount === null ? text.outOfRange(formatAmount(MOST_AMOUNT_SHOWN)) : undefined}
-                  onClick={() => releaseAmount !== null && void write(() => addReleaseClause(uid, toPounds(releaseAmount)))}
+                  disabled={busy || addAmount === null || addKind === null}
+                  title={newAmount !== "" && addAmount === null ? text.outOfRange(formatAmount(MOST_AMOUNT_SHOWN)) : undefined}
+                  onClick={() =>
+                    addAmount !== null && addKind !== null && void write(() => addClause(uid, addKind, toPounds(addAmount)))
+                  }
                 >
                   {text.add}
                 </button>

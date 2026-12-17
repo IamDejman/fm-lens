@@ -441,6 +441,8 @@ const CLAUSE_NAMES_TR: Partial<Record<number, string>> = {
   40: "Sezonluk asist hedefi primi",
   41: "Sezonluk birleşik gol ve asist hedefi primi",
   55: "Küme düşmede etkin serbest kalma maddesi",
+  56: "Yükselemezse etkin serbest kalma maddesi",
+  57: "Serbest kalma maddesi (kurulun belirlediği)",
 };
 
 export const tr: Strings = {
@@ -1122,6 +1124,8 @@ export const tr: Strings = {
     bonusStay: (name) => `${name} liginde kalma`,
     bonusQualify: (name, league) => `${league} üzerinden ${name} katılımı`,
     competitionBonus: (competition) => `${competition ?? "Bilinmeyen turnuva"} primi`,
+    clauseExpires: (date) => `bitiş: ${date}`,
+    clauseExpiresAfter: (days) => `${days} gün sonra biter`,
     clauseCondition: (kind, value) => {
       if (RELEASE_CLAUSES.has(kind)) {
         return null;
@@ -2870,14 +2874,15 @@ export const tr: Strings = {
     changeTitle: "Primlerini ve maddelerini değiştir",
     title: "Primler ve maddeler",
     hint: "Değişiklikler FM'ye hemen gider.",
-    full: "Bu sözleşmede serbest kalma maddesine yer yok.",
+    full: "Bu sözleşmede başka maddeye yer yok.",
     amountOf: (name) => `${name} tutarı`,
     conditionOf: (name) => `${name} koşulu`,
     save: "Kaydet",
     remove: "Kaldır",
     removeTitle: (name) => `${name} kaldır`,
-    addRelease: "Serbest kalma maddesi ekle",
-    releaseAmount: "Yeni serbest kalma maddesinin tutarı",
+    addKind: "Eklenecek madde",
+    newAmount: "Yeni maddenin tutarı",
+    expiryOf: (name) => `${name} bitiş tarihi`,
     add: "Ekle",
     outOfRange: (max, min = 0) => `${min} ile ${max} arasında bir tam sayı girin.`,
     working: "Oyuna yazılıyor…",

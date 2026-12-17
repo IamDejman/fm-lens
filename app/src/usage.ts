@@ -34,7 +34,7 @@ export const EDITS = new Set([
   "add_injury",
   "add_preference",
   "add_language",
-  "add_release_clause",
+  "add_clause",
   "add_rival",
   "set_kit_colour",
   "set_club_debt",

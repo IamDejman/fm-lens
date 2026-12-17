@@ -1548,7 +1548,7 @@ export interface LoggedChange {
     to: TieEnd | null;
   };
   /**
-   * Set for a change to a player's contract clauses (`change_clause`, `remove_clause`, `add_release_clause`), which is
+   * Set for a change to a player's contract clauses (`change_clause`, `remove_clause`, `add_clause`), which is
    * logged as a change of his field `clause` from one amount to the other (0 for none): the clause before and after,
    * null before for one added and after for one taken out.
    */

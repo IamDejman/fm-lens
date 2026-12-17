@@ -351,7 +351,11 @@ fn release_clause(contract: &Contract) -> Option<u32> {
 fn clauses_text(contract: &Contract) -> String {
     let clause = |clause: &crate::Clause| {
         let name = clause_name(clause.kind).unwrap_or("Unknown clause");
-        let condition = clause.condition.and_then(|value| condition_text(clause.kind, value));
+        let expiry = crate::clauses::expiry(clause.kind, clause.condition, contract.signed);
+        let condition = match expiry {
+            Some(date) => Some(format!("expires {}", iso(date))),
+            None => clause.condition.and_then(|value| condition_text(clause.kind, value)),
+        };
         match (clause.amount, condition) {
             (Some(amount), Some(condition)) => format!("{name}: {amount} GBP, {condition}"),
             (Some(amount), None) => format!("{name}: {amount} GBP"),
@@ -428,12 +432,14 @@ fn clause_name(kind: u16) -> Option<&'static str> {
         40 => "Seasonal landmark assist bonus",
         41 => "Seasonal landmark combined goal and assist bonus",
         55 => "Active relegation release clause",
+        56 => "Active non-promotion release clause",
+        57 => "Minimum fee release clause (set by committee)",
         _ => return None,
     })
 }
 
 /// What a clause depends on, in words, by its kind: goals, assists, matches, years or a percentage; nothing for a
-/// release clause, whose condition's meaning is not known.
+/// release clause, whose condition is when it runs out (see `clauses::expiry`).
 fn condition_text(kind: u16, value: u16) -> Option<String> {
     Some(match kind {
         0 | 16 | 17 | 18 | 27 | 31 => return None,

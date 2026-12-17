@@ -452,6 +452,22 @@ Values to check in FM:
 
 Editing: wage, expiry and job are plain stores as for players. Job codes are the same table as `+0x26` (0x10 is Manager).
 
+### 1.2 Clause expiry, remaining kinds and list room (17 December 2026)
+
+Static reading on ARM64 build 27314995, then a live census on a career copy with `fmlens-probe clauses`.
+
+- Kind 56 is a release clause active while the club is not promoted, 57 a minimum fee release clause whose fee a
+  committee decides. Neither appears in the test save, so both names come from code only. 54, 58, 59 and 63 exist in the
+  save with a known entry shape and no name. 35, 36, 42 and 43 are in no contract.
+- The condition word of the release clause kinds (0, 16, 17, 18, 27, 31) is an expiry: days after the contract's start
+  date (`signed`), `0xFFFF` for none. Checked in FM: 919 days from 28/7/2026 showed "Expires on 1/2/2029" and 961 showed
+  15/3/2029 (EDITING-VALIDATION.md, 17 December).
+- The game checks no kind when a clause is appended, so FM Lens adds kinds 0, 1, 2, 16, 17, 18, 27, 31, 32, 33, 34, 37,
+  38, 39 and 55 in place when the list has room.
+- Room: 0 of 30,785 contracts with a clause list had spare capacity. An add works only after a removal. Growing the
+  list goes through the game's slow path at ARM64 `0x12dbd90` (reallocates and frees the old buffer), not called.
+- Competition bonus entries: the condition code is one byte at +0x10, not four. FM Lens read four; fixed.
+
 ## Open items
 
 - Competition bonus entry encoding (+0x80): what each bonus is paid for. Award bonuses (+0x98) on macOS.
@@ -464,4 +480,4 @@ Editing: wage, expiry and job are plain stores as for players. Job codes are the
 - Meaning of contract +0xA8 to +0xBC and the +0xC4 byte.
 - Where wages are deducted from balance.
 - Staff clause census, loan-ins.
-- Kinds 35, 36, 42, 43, 54, 55, 58, 63.
+- Kinds 35, 36, 42, 43, 54, 58, 59, 63; 56 and 57 on a save that has them.

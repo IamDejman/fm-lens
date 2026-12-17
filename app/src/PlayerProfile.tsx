@@ -328,6 +328,8 @@ function ContractTab({ details }: { details: PlayerDetails }) {
           name={details.name}
           clauses={contract.clauses}
           room={details.clauseRoom}
+          start={contract.signed}
+          end={contract.expires}
           bonuses={contract.competitionBonuses}
         />
       )}

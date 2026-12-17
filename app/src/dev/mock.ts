@@ -1671,16 +1671,16 @@ function removeClause(uid: number, expected: Clause): LoggedChange {
   return logClause(player, clause, null, clauses.filter((c) => c.index !== index));
 }
 
-/** `add_release_clause`: gives a fixture contract without one a release clause, where its list has room. */
-function addReleaseClause(uid: number, amount: number): LoggedChange {
+/** `add_clause`: gives a fixture contract a clause of a kind it has none of, where its list has room. */
+function addClause(uid: number, kind: number, amount: number): LoggedChange {
   const [player, clauses] = clausesAt(uid);
-  if (clauses.some((c) => c.kind === 0)) {
+  if (clauses.some((c) => c.kind === kind)) {
     throw failure("clause.same", "the contract has that already");
   }
   if (clauseRoomOf(uid) === 0) {
     throw failure("clause.noRoom", "the contract's list of clauses has no room for another, and the editor cannot make it bigger");
   }
-  const after: Clause = { index: clauses.length, kind: 0, amount, condition: null };
+  const after: Clause = { index: clauses.length, kind, amount, condition: null };
   return logClause(player, null, after, [...clauses, after]);
 }
 
@@ -5366,8 +5366,8 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       ) as T;
     case "remove_clause":
       return removeClause(Number(args?.uid), args?.expected as Clause) as T;
-    case "add_release_clause":
-      return addReleaseClause(Number(args?.uid), Number(args?.amount)) as T;
+    case "add_clause":
+      return addClause(Number(args?.uid), Number(args?.kind), Number(args?.amount)) as T;
     case "keep_playing":
       return keepPlaying(Number(args?.uid)) as T;
     case "keep_working":

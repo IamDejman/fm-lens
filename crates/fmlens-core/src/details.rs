@@ -397,7 +397,8 @@ fn bonus_at(index: usize, entry: &[u8; BONUS_ENTRY]) -> CompetitionBonus {
         competition: None,
         amount: (amount != u32::MAX).then_some(amount),
         award: false,
-        terms: Some([u32_at(4), u32_at(8), u32_at(12), u32_at(16)]),
+        // The code is one byte to the game; the three after it are not part of it.
+        terms: Some([u32_at(4), u32_at(8), u32_at(12), u32::from(entry[16])]),
         condition: None,
         qualification: None,
     }
