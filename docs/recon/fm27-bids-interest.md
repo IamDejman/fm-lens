@@ -1,0 +1,78 @@
+# FM27 transfer offers and interest: where a player's are kept
+
+Build 27314995 (27.2.1), Apple Silicon. Read from the game's code first, then from a running game on a career copy on
+17 December 2026 and compared with FM's Transfer Status screen (docs/EDITING-VALIDATION.md, Offers and interested
+clubs). The Intel half and Windows are not established; the Windows layout has no `[bid]` section, so the app shows
+neither list there. Addresses are RVAs in the ARM64 half. "TM" is the transfer manager, "P" a player object.
+
+## Offers
+
+An offer is one of the transfer manager's objects, the ones `[future_transfer]` already reads once a move is agreed
+for a later day: the vector of pointers at TM+0x20, where an offer's position is its id.
+
+A player's own list: `[person_block + 0x68]` is null, or points at a `(begin, end)` of u32 offer ids (getter
+0xCD9C30, walked by the finder at 0x18647CC). The game leaves the ids of dropped offers in it, as -1 or naming an
+empty slot, so a reader checks each: the offer's id at +0x5C is the id asked for and its person is the player.
+
+| In an offer | Type | Holds | Evidence |
+| --- | --- | --- | --- |
+| +0x00 | pointer | the class: `FULL_TRANSFER_OFFER`, `LOAN_OFFER`, `TRIAL_OFFER`, `ENQUIRY_OFFER`, `B_CLUB_MOVE_OFFER` | read live |
+| +0x38 | pointer | the player's identity block, or a stand-in the game has not looked up | code |
+| +0x40 | pointer | the bidding team | matches FM |
+| +0x50 | pointer | the selling team, once the game has looked it up; null for a free agent | read live |
+| +0x58 | s32 | the fee up front, pounds | matches FM with instalments |
+| +0x5C | s32 | the offer's id | code, read live |
+| +0x74 | date | the day the offer was made | matches FM's Offer Date on three players |
+| +0x8D | u8 | status | see below |
+| +0xA8 | pointer | the offer's clause data, null when it has none | read live |
+
+Other dates sit at +0x6C, +0x70, +0x78 and +0x7C; what they are is not established.
+
+Clause data (200 bytes): `(begin, end, capacity)` lists of 8-byte entries, an s32 amount first, then a count and a
+type byte.
+
+- +0x00: instalments. FM's Value column is the fee up front plus these: 473,164 + 201,348 shows as £675K, and
+  2,701,125 + 438,220 as £3.1M.
+- +0x18 and +0x30: fees due on a condition, one entry seen live in each. FM marks an offer that has any with a plus
+  after the value. +0x48 and +0x60 are lists of the same kind in the code (docs/recon/fm27-transfer-terms.md,
+  section 3) and were empty in the offers read.
+- +0xC4 and +0xC5: sell-on percentages of the fee and of the profit (20 seen at +0xC5), not read by the app.
+
+A finished offer can keep a pointer to clause data the game has freed (one enquiry did), so the app reads the clause
+data of live offers only.
+
+Status, counted over every player's list on the test career:
+
+| Status | Seen on | Taken as |
+| --- | --- | --- |
+| 0 | 2 transfers | live: a bid awaiting an answer; FM lists it under Offers |
+| 8 | 145 transfers | live: FM lists it under Offers, the player shows Bid |
+| 19 | 183 transfers | live: agreed for a later day (the Future transfer the app already shows) |
+| 2, 3, 15, 16, 20 | the rest | finished |
+
+The game's own mask of finished statuses (0x0211801C) also names 4 and 25, which were not seen.
+
+## Interest
+
+`[person_block + 0x88]` is null, or points at a sorted `(begin, end)` of u32 club indexes. A club's index is the u32
+before its UID. The app maps an index to its club through its own list of clubs, built once for a session, and
+checks the index of each club it finds. 1,380 players had a list, 2,136 clubs in all, and every one resolved.
+
+FM splits these into Active Interest and Rumoured Interest, and leaves out a club that has an offer in. The level is
+not on the player: it is in the club's own records under `[club + 0x108]`, which are not read. The app shows one
+list, without the clubs that have a live offer.
+
+Compared with FM: Djené (Getafe) had Abha, rumoured, in both. Eddy Doué had Bournemouth in both, and Middlesbrough
+in the game's list and under Offers in FM.
+
+## The game's routines, not called by the app yet
+
+| Routine | ARM64 27.2.1 | Arguments as read |
+| --- | --- | --- |
+| withdraw an offer | 0x2D711D0 | `(TM, &offer, 0, 1, 0, 1, 0)` as the user's own handler passes them |
+| reject an offer | 0x2DD1110 | not traced to a call |
+| accept an offer | 0x2D7FDB8 | starts contract talks; not safe to call alone |
+| add interest | 0xCE2288 | `(person_block, club)` |
+| remove interest | 0xCE37D8 | `(person_block, club)` |
+
+Writing either list directly would leave the club's records out of step, so edits go through these or stay off.

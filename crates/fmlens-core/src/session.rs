@@ -132,6 +132,8 @@ pub struct Session {
     /// The class of the full club finance record, found the first time it is needed.
     finance_class: OnceLock<Option<u64>>,
     pub(crate) refresh_support: crate::refresh::OptionalRefresh,
+    /// Where the club of each club index is, read the first time interest in a player is.
+    pub(crate) club_indexes: OnceLock<std::collections::HashMap<u32, u64>>,
     /// The class of stadiums, found the first time it is needed.
     stadium_class: OnceLock<Option<u64>>,
     /// The vtable of the retirement manager, once its class name has been checked.
@@ -173,6 +175,7 @@ impl Session {
             finance_class: OnceLock::new(),
             refresh_support: crate::refresh::OptionalRefresh::default(),
             stadium_class: OnceLock::new(),
+            club_indexes: OnceLock::new(),
             retirement_class: OnceLock::new(),
             health: Mutex::new(None),
         })
@@ -381,6 +384,12 @@ impl Session {
         details.loan = self.loan(player);
         details.work_permits = self.work_permits(player);
         details.future_transfers = self.future_transfers(player).unwrap_or_default();
+        details.offers = self.bids(player).unwrap_or_default();
+        details
+            .offers
+            .retain(|bid| bid.live && details.future_transfers.iter().all(|agreed| agreed.offer != bid.offer));
+        details.interest = self.interested_clubs(player).unwrap_or_default();
+        details.interest.retain(|club| details.offers.iter().all(|bid| bid.club_uid != Some(club.club_uid)));
         details.instalments = self.instalments(player);
         details.buy_back = self.buy_back(player);
         if let Ok(date) = self.planned_retirement(player) {

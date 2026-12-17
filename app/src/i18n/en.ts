@@ -965,6 +965,10 @@ export const en = {
     futureTransfer: "Future transfer",
     futureClub: "Club",
     futureJoins: "Joins",
+    /** The live offers for a player, and the clubs interested in him that have made none. */
+    offers: "Offers",
+    offerKind: { transfer: "Transfer", loan: "Loan", enquiry: "Enquiry", trial: "Trial", other: "Other" },
+    interest: "Interested clubs",
     /** A player's work permits, one per nation he holds one for: active, or an ESC slot (FM's name) from a day. */
     workPermit: "Work permit",
     permitActive: "Active",

@@ -6242,3 +6242,40 @@ Not run: the cup rule toggled, a refusal after the game changed a value, a
 recall or a purchase at the loan's end to see the game act on the edit, Intel
 under Rosetta and Windows. The fields are in both shared layouts, so Intel
 and Windows builds offer the edits unchecked.
+
+## Offers and interested clubs on Apple Silicon (17 December 2026)
+
+Debug build of branch Iamdejman/loan-terms, Steam build 27314995 (27.2.1),
+native ARM64, on the disposable copy FM-Lens-Loans-Dec16 dated 2 June 2028.
+Read-only: nothing was written. The records are described in
+[recon/fm27-bids-interest.md](recon/fm27-bids-interest.md).
+
+A player's profile lists the offers in for him (club, kind, value, the day
+it was made) and the clubs interested in him, under Contract. Each was
+compared with the Offers, Active Interest and Rumoured Interest tabs of FM's
+Transfer Status page:
+
+| Player | FM Lens | FM |
+| --- | --- | --- |
+| Andrian Kraev, Hapoel Tel-Aviv | Hapoel Be'er-Sheva, Transfer, £674,512+, 31 May 2028 | Hapoel Be'er-Sheva, Transfer, £675K+, 31/05/2028 |
+| Eddy Doué, Al Qadsiah | Middlesbrough, Transfer, £3,139,345+, 1 Jun 2028; interested: AFC Bournemouth | Middlesbrough, Transfer, £3.1M+, 01/06/2028; rumoured interest: Bournemouth |
+| Jakov Medić, Norwich City | N.E.C. Nijmegen and sc Heerenveen, Transfer, £0, 30 May 2028 | sc Heerenveen and N.E.C., Transfer, £0, 30/05/2028 |
+| Djené, Getafe | interested: Abha (probe read) | rumoured interest: Abha |
+
+The value is the fee up front plus the instalments, with a plus when the
+offer carries fees due on a condition, which is how FM's Value column reads.
+
+`fmlens-probe bids` over all 31,785 players: every offer list and interest
+list read, 1,380 players with interested clubs, 2,136 clubs in all, each
+resolved to a club. An offer agreed for a later day stays under Future
+transfer and is left out of Offers; a club with an offer in is left out of
+the interested clubs, as in FM.
+
+The main career's SHA-256 was the same before and after.
+
+Not established: whether a club's interest is active or rumoured (the app
+shows one list), a loan, trial or enquiry offer compared with FM, an offer
+from or for your own club, the lists after Continue, Intel under Rosetta and
+Windows. The Windows layout does not place these records, so the lists are
+empty there. Withdrawing or rejecting an offer and adding or removing
+interest are not built.

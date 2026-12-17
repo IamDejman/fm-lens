@@ -150,6 +150,10 @@ pub struct PlayerDetails {
     pub work_permits: Vec<crate::work_permits::WorkPermit>,
     /// The transfers the game agreed for him on a later day (see [`crate::Session::future_transfers`]).
     pub future_transfers: Vec<crate::game_calls::FutureTransfer>,
+    /// The live offers for him that are not yet agreed for a later day (see [`crate::Session::bids`]).
+    pub offers: Vec<crate::bids::Bid>,
+    /// The clubs interested in him that have no live offer in (see [`crate::Session::interested_clubs`]).
+    pub interest: Vec<crate::bids::InterestedClub>,
     /// The fees still being paid for him (see [`crate::Session::instalments`]).
     pub instalments: Vec<crate::fee_terms::Instalment>,
     /// The buy-back clause a club holds on him (see [`crate::Session::buy_back`]).
@@ -575,6 +579,8 @@ pub fn read_player_details(
         loan: None,
         work_permits: Vec::new(),
         future_transfers: Vec::new(),
+        offers: Vec::new(),
+        interest: Vec::new(),
         instalments: Vec::new(),
         buy_back: None,
     }))

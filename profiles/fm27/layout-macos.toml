@@ -246,6 +246,18 @@ starts = 0x30
 ends = 0x34
 defaults = 0x58
 
+# A player's offers and interest, read on Apple Silicon build 27314995 (docs/recon/fm27-bids-interest.md). An offer's
+# clauses are in the data it points at from `shared`: (begin, end) lists of 8-byte entries, an s32 amount first.
+[bid]
+person_offers = 0x68       # from the person block: pointer to a (begin, end) list of u32 offer ids
+interested_clubs = 0x88    # from the person block: pointer to a sorted (begin, end) list of u32 club indexes
+fee = 0x58                 # in an offer: the fee up front, s32
+made = 0x74                # in an offer: the day it was made
+shared = 0xA8              # in an offer: pointer to its clause data, null when it has none
+instalments = 0x00         # in the clause data: the instalments
+add_ons = [0x18, 0x30, 0x48, 0x60] # in the clause data: the fees due on a condition
+finished = [2, 3, 4, 15, 16, 20, 25]
+
 # Transfers agreed for a later day, which TRANSFER_MANAGER (the build profile's transfer_manager) keeps, traced
 # statically on build 26340721 (docs/recon/fm27-call-shapes.md section 5). Its offers are a (begin, end) of pointers
 # at `offers`; a signing dated after today stays there, pending, and a record of it joins the (begin, end) of

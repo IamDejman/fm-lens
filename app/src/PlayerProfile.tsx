@@ -45,6 +45,8 @@ import type {
   FmDate,
   FutureTransfer,
   Instalment,
+  InterestedClub,
+  Offer,
   LoanTerms,
   PlayerDetails,
   PlayerSummary,
@@ -331,6 +333,8 @@ function ContractTab({ details }: { details: PlayerDetails }) {
       )}
       {details.loan && <LoanGroup loan={details.loan} />}
       {details.futureTransfers.length > 0 && <FutureTransferGroup transfers={details.futureTransfers} />}
+      {details.offers.length > 0 && <OfferGroup offers={details.offers} />}
+      {details.interest.length > 0 && <InterestGroup clubs={details.interest} />}
       {details.instalments.length > 0 && <InstalmentGroup instalments={details.instalments} />}
       {details.buyBack && <BuyBackGroup buyBack={details.buyBack} />}
       <WorkPermitGroup details={details} />
@@ -580,6 +584,51 @@ function FutureTransferGroup({ transfers }: { transfers: FutureTransfer[] }) {
           <Fact label={profileText.futureJoins}>{formatDate(transfer.joins) || profileText.none}</Fact>
         </dl>
       ))}
+    </section>
+  );
+}
+
+/** The live offers for him: the club, what it is for, the value as FM shows it, and the day it was made. */
+function OfferGroup({ offers }: { offers: Offer[] }) {
+  return (
+    <section className="profile-group">
+      <h3>{profileText.offers}</h3>
+      <ul className="club-ties">
+        {offers.map((offer) => (
+          <li key={offer.offer}>
+            <WithPicture
+              inline
+              picture={<ClubLogo uid={offer.clubUid} name={offer.club ?? ""} size={PICTURE_SIZE.textLogo} />}
+            >
+              {offer.club ?? profileText.none}
+            </WithPicture>
+            <span>{profileText.offerKind[offer.kind]}</span>
+            <span>
+              {formatMoney(offer.fee + offer.instalments)}
+              {offer.addOns && "+"}
+            </span>
+            {offer.made && <span>{formatDate(offer.made)}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The clubs interested in him that have made no offer. */
+function InterestGroup({ clubs }: { clubs: InterestedClub[] }) {
+  return (
+    <section className="profile-group">
+      <h3>{profileText.interest}</h3>
+      <ul className="club-ties">
+        {clubs.map((club) => (
+          <li key={club.clubUid}>
+            <WithPicture inline picture={<ClubLogo uid={club.clubUid} name={club.club} size={PICTURE_SIZE.textLogo} />}>
+              {club.club}
+            </WithPicture>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

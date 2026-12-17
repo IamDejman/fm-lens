@@ -1104,6 +1104,10 @@ export interface PlayerDetails extends PlayerSummary {
   workPermits: WorkPermit[];
   /** The moves FM agreed for him on a later day; empty for most players, or where the build does not place them. */
   futureTransfers: FutureTransfer[];
+  /** The live offers for him that are not yet agreed for a later day; empty where the build does not place them. */
+  offers: Offer[];
+  /** The clubs interested in him with no live offer in. */
+  interest: InterestedClub[];
   /** The fees still being paid for him; empty for most players, or where the build does not place them. */
   instalments: Instalment[];
   /** The buy-back clause a club holds on him; null for most players. */
@@ -1139,6 +1143,26 @@ export interface FutureTransfer {
   club: string | null;
   clubUid: number | null;
   joins: FmDate | null;
+}
+
+/** A live offer for a player: who made it, for what, and the fee. FM shows `fee + instalments`, with a plus for add-ons. */
+export interface Offer {
+  /** The id of FM's offer. */
+  offer: number;
+  kind: "transfer" | "loan" | "enquiry" | "trial" | "other";
+  club: string | null;
+  clubUid: number | null;
+  /** The fee up front, in pounds. */
+  fee: number;
+  instalments: number;
+  addOns: boolean;
+  made: FmDate | null;
+}
+
+/** A club interested in a player. */
+export interface InterestedClub {
+  club: string;
+  clubUid: number;
 }
 
 /** A move that Cancel transfer would cancel, and whether undoing brings it back: only a signing FM Lens agreed does. */

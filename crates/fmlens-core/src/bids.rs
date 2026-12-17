@@ -1,0 +1,239 @@
+//! Transfer bids for a player and the clubs interested in him.
+//!
+//! A bid is one of the transfer manager's offers, the same objects [`Session::future_transfers`] reads once a move is
+//! agreed for a later day. The player's person block points at a list of the ids of his offers, and at a sorted list
+//! of the indexes of the clubs interested in him. Both are only read here.
+
+use fmlens_mem::is_user_pointer;
+use serde::Serialize;
+
+use crate::date::FmDate;
+use crate::players::{PlayerSummary, club_of_team, club_uid_of_team};
+use crate::session::Session;
+use crate::text::read_fm_string;
+use crate::transfer::MoveError;
+
+/// The longest list of offers or interested clubs a player is taken to have; a longer one is not a list.
+const LONGEST: u64 = 4096;
+
+/// What an offer is for, from the game's class of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BidKind {
+    Transfer,
+    Loan,
+    Enquiry,
+    Trial,
+    Other,
+}
+
+impl BidKind {
+    fn of(class: Option<&str>) -> Self {
+        // Itanium type names carry their length first.
+        match class.map(|class| class.trim_start_matches(|c: char| c.is_ascii_digit())) {
+            Some("FULL_TRANSFER_OFFER") => Self::Transfer,
+            Some(class) if class.starts_with("LOAN_OFFER") => Self::Loan,
+            Some("ENQUIRY_OFFER") => Self::Enquiry,
+            Some("TRIAL_OFFER") => Self::Trial,
+            _ => Self::Other,
+        }
+    }
+}
+
+/// An offer for a player. `status` is the game's own code; `live` is false once the game counts it finished.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Bid {
+    /// Where the offer is, for diagnostics.
+    #[serde(skip)]
+    pub address: u64,
+    pub offer: u32,
+    pub kind: BidKind,
+    /// The game's class of the offer, for kinds this does not name.
+    pub class: Option<String>,
+    pub status: u8,
+    pub live: bool,
+    /// The bidding club.
+    pub club: Option<String>,
+    pub club_uid: Option<u32>,
+    /// The club he would leave, where the game has looked it up.
+    pub from: Option<String>,
+    pub from_uid: Option<u32>,
+    /// The fee up front, in pounds.
+    pub fee: i32,
+    /// The instalments on top of it, in pounds. FM shows the two as one value.
+    pub instalments: i32,
+    /// Whether fees due on a condition come on top, which FM marks with a plus.
+    pub add_ons: bool,
+    /// The day the offer was made.
+    pub made: Option<FmDate>,
+}
+
+/// A club interested in a player.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InterestedClub {
+    pub club: String,
+    pub club_uid: u32,
+}
+
+impl Session {
+    /// The u32 values of the list `player`'s person block points at from `offset`: empty when he has none.
+    fn person_ids(&self, player: &PlayerSummary, offset: u64) -> Result<Vec<u32>, MoveError> {
+        let p = &self.layout.player;
+        let object = self.person_object(player)?;
+        let header = self.process.read_u64(object + p.at(p.person_block, player.shift) + offset)?;
+        if header == 0 {
+            return Ok(Vec::new());
+        }
+        if !is_user_pointer(header) {
+            return Err(MoveError::Changed { address: header });
+        }
+        let (begin, end) = (self.process.read_u64(header)?, self.process.read_u64(header + 8)?);
+        if begin == end {
+            return Ok(Vec::new());
+        }
+        if !is_user_pointer(begin) || end < begin || !(end - begin).is_multiple_of(4) || end - begin > 4 * LONGEST {
+            return Err(MoveError::Changed { address: header });
+        }
+        let bytes = self.process.read_bytes(begin, (end - begin) as usize)?;
+        Ok(bytes.as_chunks::<4>().0.iter().map(|id| u32::from_le_bytes(*id)).collect())
+    }
+
+    /// The amounts of the clause entries in the (begin, end) list at `list`: 8 bytes each, the amount first.
+    fn clause_amounts(&self, list: u64) -> Result<Vec<i32>, MoveError> {
+        let (begin, end) = (self.process.read_u64(list)?, self.process.read_u64(list + 8)?);
+        if begin == end {
+            return Ok(Vec::new());
+        }
+        if !is_user_pointer(begin) || end < begin || !(end - begin).is_multiple_of(8) || end - begin > 8 * 64 {
+            return Err(MoveError::Changed { address: list });
+        }
+        let bytes = self.process.read_bytes(begin, (end - begin) as usize)?;
+        Ok(bytes
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|entry| i32::from_le_bytes([entry[0], entry[1], entry[2], entry[3]]))
+            .collect())
+    }
+
+    /// Every offer the game holds for `player`, live or finished, as his own list names them. Only reads memory.
+    pub fn bids(&self, player: &PlayerSummary) -> Result<Vec<Bid>, MoveError> {
+        let (Some(b), Some(f)) = (self.layout.bid.as_ref(), self.layout.future_transfer.as_ref()) else {
+            return Err(MoveError::CallUnavailable);
+        };
+        let ids = self.person_ids(player, b.person_offers)?;
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let manager = self.transfer_manager()?;
+        let Some(offers) = self.transfer_list(manager + f.offers)? else {
+            return Ok(Vec::new());
+        };
+        let offers = offers.elements(&self.process)?;
+        let identity = self.identity_block(self.person_object(player)?, player.shift)?;
+        let (process, layout) = (&self.process, &self.layout);
+        let mut bids = Vec::new();
+        // The game leaves ids of offers it has dropped in the list, as -1 or pointing at an empty slot.
+        for id in ids.into_iter().filter(|&id| id != u32::MAX) {
+            let Some(&offer) = offers.get(id as usize).filter(|&&offer| is_user_pointer(offer)) else {
+                continue;
+            };
+            if process.read_u32(offer + f.offer_id)? != id
+                || !self.names(process.read_u64(offer + f.offer_person)?, identity, f)?
+            {
+                continue;
+            }
+            let status = process.read_bytes(offer + f.offer_status, 1)?[0];
+            let class = crate::rtti::class_of(process, &self.plugin, offer);
+            let (to, from) = (process.read_u64(offer + f.offer_to_team)?, process.read_u64(offer + f.offer_from_team)?);
+            let shared = process.read_u64(offer + b.shared)?;
+            let live = !b.finished.contains(&status);
+            // A finished offer can keep a pointer to clause data the game has freed, so only a live one's is read.
+            let (instalments, add_ons) = if live && is_user_pointer(shared) {
+                let mut add_ons = false;
+                for &list in &b.add_ons {
+                    add_ons |= !self.clause_amounts(shared + list)?.is_empty();
+                }
+                (self.clause_amounts(shared + b.instalments)?, add_ons)
+            } else {
+                (Vec::new(), false)
+            };
+            let made = process.read_u32(offer + b.made)?;
+            let club = |team: u64| is_user_pointer(team).then(|| club_of_team(process, layout, team)).flatten();
+            bids.push(Bid {
+                address: offer,
+                offer: id,
+                kind: BidKind::of(class.as_deref()),
+                class,
+                status,
+                live,
+                club: club(to),
+                club_uid: club_uid_of_team(process, layout, to),
+                from: club(from),
+                from_uid: club_uid_of_team(process, layout, from),
+                fee: process.read_u32(offer + b.fee)? as i32,
+                instalments: instalments.iter().fold(0, |sum, &amount| sum.saturating_add(amount)),
+                add_ons,
+                made: FmDate::from_raw(made as u16, (made >> 16) as u16),
+            });
+        }
+        Ok(bids)
+    }
+
+    /// The clubs the game lists as interested in `player`, in its order. Only reads memory.
+    pub fn interested_clubs(&self, player: &PlayerSummary) -> Result<Vec<InterestedClub>, MoveError> {
+        let b = self.layout.bid.as_ref().ok_or(MoveError::CallUnavailable)?;
+        let indexes = self.person_ids(player, b.interested_clubs)?;
+        if indexes.is_empty() {
+            return Ok(Vec::new());
+        }
+        let c = &self.layout.club;
+        // A club's index is the u32 before its UID. Where each club is does not change within a career, so the
+        // lookup is made once for the session; every hit is still checked against the club it finds.
+        let by_index = self.club_indexes.get_or_init(|| {
+            self.clubs().map(|clubs| clubs.iter().map(|club| (club.index, club.address)).collect()).unwrap_or_default()
+        });
+        let mut clubs = Vec::new();
+        for index in indexes {
+            let club = *by_index.get(&index).ok_or(MoveError::Changed { address: u64::from(index) })?;
+            if self.process.read_u32(club + c.uid - 4)? != index {
+                return Err(MoveError::Changed { address: club });
+            }
+            let name = read_fm_string(&self.process, self.process.read_u64(club + c.name)?);
+            clubs.push(InterestedClub {
+                club: name.unwrap_or_default(),
+                club_uid: self.process.read_u32(club + c.uid)?,
+            });
+        }
+        Ok(clubs)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn kind_comes_from_the_class() {
+        assert_eq!(BidKind::of(Some("FULL_TRANSFER_OFFER")), BidKind::Transfer);
+        assert_eq!(BidKind::of(Some("10LOAN_OFFER")), BidKind::Loan);
+        assert_eq!(BidKind::of(Some("ENQUIRY_OFFER")), BidKind::Enquiry);
+        assert_eq!(BidKind::of(Some("DRAFT_OFFER")), BidKind::Other);
+        assert_eq!(BidKind::of(None), BidKind::Other);
+    }
+
+    #[test]
+    fn only_the_macos_layout_places_offers_yet() {
+        let mac: crate::profile::Layout =
+            toml::from_str(include_str!("../../../profiles/fm27/layout-macos.toml")).expect("macOS layout");
+        let bid = mac.bid.expect("the macOS layout places a player's offers");
+        // An agreed move (19) and an accepted bid (8) are live; a completed one (20) is not.
+        assert!(!bid.finished.contains(&19) && !bid.finished.contains(&8) && bid.finished.contains(&20));
+        assert!(mac.future_transfer.is_some(), "offers are read through the future transfers' list");
+        let windows: crate::profile::Layout =
+            toml::from_str(include_str!("../../../profiles/fm27/layout.toml")).expect("Windows layout");
+        assert!(windows.bid.is_none(), "the Windows person block is not traced for offers");
+    }
+}

@@ -4,6 +4,7 @@
 #![cfg(any(windows, target_os = "macos"))]
 
 pub mod best;
+mod bids;
 mod board;
 mod board_objectives;
 #[cfg(target_os = "macos")]
@@ -72,6 +73,7 @@ mod transfer;
 mod work_permits;
 
 pub use best::{BestFor, Fit, Weight, board_job};
+pub use bids::{Bid, BidKind, InterestedClub};
 pub use board::{BoardPlan, BoardSeat, BoardSwap, SEAT_JOBS};
 pub use calibrate::{ArrayRef, EntityArrays, calibrate};
 pub use clauses::{ClausePlan, ClauseSet, MOST_CLAUSE_AMOUNT, MOST_CLAUSE_CONDITION, RELEASE_CLAUSE};

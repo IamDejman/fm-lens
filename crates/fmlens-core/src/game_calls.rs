@@ -498,7 +498,7 @@ impl Session {
 
     /// `player`'s object, checked to still be his: a player-coach's too, whose fields from the person block on are
     /// read with his shift.
-    fn person_object(&self, player: &PlayerSummary) -> Result<u64, MoveError> {
+    pub(crate) fn person_object(&self, player: &PlayerSummary) -> Result<u64, MoveError> {
         let p = &self.layout.player;
         if self.process.read_u32(player.address + p.at(p.uid, player.shift))? != player.uid {
             return Err(MoveError::Moved { uid: player.uid });
@@ -1179,7 +1179,7 @@ impl Session {
 
     /// Whether the person reference `person` is the player whose identity block is `identity`: that block, or a
     /// stand-in for it the game has not looked up yet.
-    fn names(&self, person: u64, identity: u64, f: &FutureTransferLayout) -> Result<bool, MoveError> {
+    pub(crate) fn names(&self, person: u64, identity: u64, f: &FutureTransferLayout) -> Result<bool, MoveError> {
         if person == identity {
             return Ok(true);
         }
@@ -1576,13 +1576,13 @@ impl Session {
     }
 
     /// The transfer manager, which the build profile points at.
-    fn transfer_manager(&self) -> Result<u64, MoveError> {
+    pub(crate) fn transfer_manager(&self) -> Result<u64, MoveError> {
         let class = self.layout.work_permit.as_ref().map(|w| w.class.as_str()).unwrap_or_default();
         self.singleton(self.profile.as_ref().and_then(|p| p.transfer_manager), class)
     }
 
     /// A malformed list must not count as evidence that a player is clear to sign or an offer is gone.
-    fn transfer_list(&self, header: u64) -> Result<Option<PointerList>, MoveError> {
+    pub(crate) fn transfer_list(&self, header: u64) -> Result<Option<PointerList>, MoveError> {
         let list = PointerList::read_up_to(&self.process, header, LONGEST_OFFERS)?;
         if list.is_none() && self.process.read_bytes(header, 24)?.iter().any(|&byte| byte != 0) {
             return Err(MoveError::Changed { address: header });
@@ -1807,7 +1807,7 @@ impl Session {
 
     /// The player object's identity block: where its vtable says its virtual base starts, whatever his `shift`.
     #[cfg(target_os = "macos")]
-    fn identity_block(&self, object: u64, _shift: u64) -> Result<u64, MoveError> {
+    pub(crate) fn identity_block(&self, object: u64, _shift: u64) -> Result<u64, MoveError> {
         let vtable = self.process.read_u64(object)?;
         Ok(object.wrapping_add_signed(self.process.read_u64(vtable - 0x18)? as i64))
     }
@@ -1815,7 +1815,7 @@ impl Session {
     /// The player object's identity block, his person block shifted by `shift`. MSVC's vtables keep no offset to it,
     /// so the layout places it.
     #[cfg(windows)]
-    fn identity_block(&self, object: u64, shift: u64) -> Result<u64, MoveError> {
+    pub(crate) fn identity_block(&self, object: u64, shift: u64) -> Result<u64, MoveError> {
         Ok(object + self.layout.player.at(self.layout.player.identity(), shift))
     }
 }

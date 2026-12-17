@@ -339,6 +339,22 @@ function details(player: PlayerSummary): PlayerDetails {
     loan: loanOf(player),
     workPermits: workPermitsOf(player),
     futureTransfers: futureTransfersOf(player),
+    offers:
+      player.club && player.uid % 6 === 0
+        ? [
+            {
+              offer: 700 + player.uid,
+              kind: "transfer",
+              club: "Hapoel Be'er-Sheva",
+              clubUid: null,
+              fee: 473_164,
+              instalments: 201_348,
+              addOns: true,
+              made: { year: 2028, month: 5, day: 31 },
+            },
+          ]
+        : [],
+    interest: player.uid % 4 === 0 ? [{ club: "Abha", clubUid: 9001 }] : [],
     instalments:
       player.club && player.uid % 7 === 0
         ? [

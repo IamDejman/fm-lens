@@ -92,6 +92,9 @@ pub struct Layout {
     /// The transfers the game has agreed for a later day; only in the layouts they have been traced in.
     #[serde(default)]
     pub future_transfer: Option<FutureTransferLayout>,
+    /// A player's offers and the clubs interested in him; only in the layouts they have been traced in.
+    #[serde(default)]
+    pub bid: Option<BidLayout>,
     /// Players' familiarity with their team's tactic; only in the layouts it has been traced in.
     #[serde(default)]
     pub tactics: Option<TacticsLayout>,
@@ -187,6 +190,23 @@ pub struct FutureTransferLayout {
     pub offer_from_team: u64,
     pub offer_status: u64,
     pub pending: u8,
+}
+
+/// A player's offers and interest (see `crate::bids`). From his person block: at `person_offers` a pointer to a
+/// `(begin, end)` list of u32 ids of the transfer manager's offers, at `interested_clubs` one to a sorted list of u32
+/// club indexes; either pointer is null for none. In an offer ([`FutureTransferLayout`]): the fee up front (s32) at
+/// `fee`. `finished` are the status codes the game counts as over.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BidLayout {
+    pub person_offers: u64,
+    pub interested_clubs: u64,
+    pub fee: u64,
+    pub made: u64,
+    pub shared: u64,
+    pub instalments: u64,
+    pub add_ons: Vec<u64>,
+    pub finished: Vec<u8>,
 }
 
 /// A `STARTING_LOAN`, the `size`-byte object [`CallRvas::start_loan`] takes: the player's identity block at `player`,
