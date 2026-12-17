@@ -2182,6 +2182,10 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.2.5": [
+        "El campo Instalaciones corporativas de un club muestra y edita ya el valor correcto.",
+        "FM Lens reconoce ya FM27 27.2.1 de Game Pass.",
+      ],
       "1.2.4": [
         "Traslada tu club al estadio de otro club, con Deshacer.",
         "Añade, edita y quita afiliaciones entre clubes.",
