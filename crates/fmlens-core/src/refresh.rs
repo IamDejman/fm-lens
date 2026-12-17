@@ -109,6 +109,8 @@ impl Session {
             // Clubs and nations inherit IDENTITY directly: their primary vtables have the same reference getter
             // at +0x88 (0x11B3D1C) that the notifier uses through 0x1B23A8.
             Entity::Club | Entity::Nation => 0,
+            // The game reads an award's settings when it picks a winner; no screen holds a copy.
+            Entity::Award => return Ok(false),
         };
         if offset > 0x1000 {
             return Err(MoveError::CallUnavailable);

@@ -74,6 +74,8 @@ const recordNoun = (entity: string | undefined) =>
 const UNSUPPORTED: Partial<Record<string, string>> = {
   "a date can only be set": "una fecha solo se puede fijar",
   "it is changed one person at a time": "se cambia persona a persona",
+  "the game does not give this award in this save": "el juego no entrega este premio en esta partida",
+  "the youngest age is above the oldest": "la edad mínima supera la máxima",
   "the new value is not one of the game's own records of that kind":
     "el nuevo valor no es uno de los registros del propio juego de ese tipo",
   "it holds a value the editor cannot name": "tiene un valor que el editor no sabe nombrar",
@@ -756,6 +758,10 @@ export const es: Strings = {
 
   fields: {
     current_ability: "Habilidad actual",
+    prestige: "Prestigio",
+    min_age: "Edad mínima",
+    max_age: "Edad máxima",
+    min_games: "Partidos mínimos (%)",
     potential_ability: "Habilidad potencial",
     height: "Altura (cm)",
     date_of_birth: "Fecha de nacimiento",
@@ -1935,8 +1941,10 @@ export const es: Strings = {
     recipients: "Para",
     recipientName: (code) => ({ 1: "Un jugador", 2: "Un entrenador", 7: "Un equipo de jugadores" })[code] ?? null,
     goalkeepersOnly: "Solo porteros",
-    ageLimit: "Límite de edad",
-    ageLimitValue: (age) => `${age} años o menos`,
+    minAge: "Edad mínima",
+    maxAge: "Edad máxima",
+    minGames: "Partidos mínimos",
+    share: (percent) => `${percent} %`,
     women: "Femenino",
   },
 
@@ -2509,7 +2517,7 @@ export const es: Strings = {
       change: "Cambio",
       status: "Estado",
     },
-    kinds: { player: "Jugador", staff: "Personal", club: "Club", nation: "País", official: "Árbitro" },
+    kinds: { player: "Jugador", staff: "Personal", club: "Club", nation: "País", official: "Árbitro", award: "Premio" },
     stored: (change) => `valor interno ${change}`,
     undone: (time) => `Deshecho a las ${time}`,
     earlierGame: "Partida anterior",

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EditableValue } from "./EditControls";
 import {
   chipLabel,
   FilterBar,
@@ -21,6 +22,7 @@ import { SavedFilterControls } from "./SavedFilterControls";
 import { readPlain, savedKind } from "./savedFilters";
 import { SortHeader, useListSort, type SortStart } from "./SortHeader";
 import type { AwardFilter, AwardSort, AwardSummary, ListOrder } from "./types";
+import { useProfileEditing } from "./useProfileEditing";
 
 const text = awardListText;
 const columns = text.columns;
@@ -214,8 +216,12 @@ function AwardCells({ award }: { award: AwardSummary }) {
   );
 }
 
-/** An award's profile: where it is given, how often, to whom, and who may win it. */
+/**
+ * An award's profile: where it is given, how often, to whom, and who may win it. Prestige, the ages and the games
+ * played can be edited where the game gives the award in this save.
+ */
 function AwardProfile({ award, onClose }: { award: AwardSummary; onClose: () => void }) {
+  const editing = useProfileEditing("award", award.uid, award.given);
   const period = text.periodName(award.period);
   const recipients = text.recipientName(award.recipients);
   return (
@@ -227,14 +233,27 @@ function AwardProfile({ award, onClose }: { award: AwardSummary; onClose: () => 
       vitals={[`${profileText.uid} ${award.uid}`]}
       loaded={{ details: award }}
       onClose={onClose}
+      editing={editing}
     >
       <dl className="stats">
-        <Fact label={text.prestige}>{award.prestige}</Fact>
+        <Fact label={text.prestige}>
+          <EditableValue field="prestige">{award.prestige}</EditableValue>
+        </Fact>
         <Fact label={text.competition}>{award.competition ?? profileText.none}</Fact>
         {period !== null && <Fact label={text.period}>{period}</Fact>}
         {recipients !== null && <Fact label={text.recipients}>{recipients}</Fact>}
         {award.goalkeepersOnly && <Fact label={text.goalkeepersOnly}>{editText.yes}</Fact>}
-        <Fact label={text.ageLimit}>{award.maxAge === null ? profileText.none : text.ageLimitValue(award.maxAge)}</Fact>
+        <Fact label={text.minAge}>
+          <EditableValue field="min_age">{award.minAge ?? profileText.none}</EditableValue>
+        </Fact>
+        <Fact label={text.maxAge}>
+          <EditableValue field="max_age">{award.maxAge ?? profileText.none}</EditableValue>
+        </Fact>
+        {award.minGames !== null && (
+          <Fact label={text.minGames}>
+            <EditableValue field="min_games">{text.share(award.minGames)}</EditableValue>
+          </Fact>
+        )}
       </dl>
     </ProfileFrame>
   );

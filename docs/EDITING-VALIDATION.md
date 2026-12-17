@@ -6452,3 +6452,50 @@ Rumoured, with reason Unknown), Intel under Rosetta and Windows. The
 Windows remove address is inferred from the add beside it and unrun. The
 refusals for the player's own club and a club already listed are covered by
 code only, since the search leaves those clubs out.
+
+## Award prestige and eligibility on Apple Silicon (17 December 2026)
+
+Build 27314995, native ARM64, the debug FM Lens bundle, on FM-Lens-Loans-Dec16
+(a copy; 2 June 2028). Four award fields are plain stores in the award record:
+prestige (0 to 20), minimum and maximum age (0 means none) and minimum games
+as a percent of the competition's matches. Only an award the game gives in
+the loaded save can be edited: 223 of the 3,902 here. The awards were the
+French Youth Invitational's, whose period ran 27 May to 10 June 2028.
+
+1. Baseline, no edits: a ten-day holiday to 12 June, then quit without
+   saving and restored the copy file. FM's award page gave Best Player 2028
+   to players aged 18, 20 and 19 (first to third) and Best Goalkeeper to 16,
+   19 and 16.
+2. Reloaded the copy. Health passed 13 of 13, awards 3,902 of 3,902. Both
+   awards read prestige 4, no age limits, minimum games 66.
+3. Best Goalkeeper (ID 208974): prestige 4 to 5 and minimum age none to 18.
+   The probe read 5 and 18. A maximum age of 17 beside the minimum of 18 was
+   refused: the youngest age is above the oldest.
+4. Best Player (ID 85092570): prestige 4 to 6 and maximum age none to 17,
+   read back. Prestige 6 to 7, then Undo on the older 4 to 6 change was
+   refused (changed again after this); Undo on 6 to 7 restored 6.
+5. An award the game does not give here (Vietnamese Golden Ball) showed no
+   Edit.
+6. Save Game As FM-Lens-Awards-Dec17, quit FM, relaunched through Steam,
+   confirmed that filename in Load Game and loaded it. The probe read
+   prestige 6 and maximum age 17, and prestige 5 and minimum age 18.
+7. The same ten-day holiday to 12 June. FM's award page gave Best Player
+   2028 to players aged 17, 16 and 16, and Best Goalkeeper to 19, 18 and 19.
+8. After the restart the earlier changes showed Earlier game with no Undo.
+   Best Goalkeeper minimum games 66 to 50 read back and Undo restored 66.
+
+The main career's SHA-256 was the same before and after.
+
+Checks: `cargo fmt --all --check`, workspace Clippy, `cargo test --locked
+--workspace`, the `fmlens-mem` no-default-features test, app Clippy,
+`npm test --prefix app` (223 passed), `npm run build --prefix app` and the
+Tauri debug bundle.
+
+Not established: the two holidays played different matches, so the placings
+compare age limits and not the same performances. Minimum games and prestige
+have readback and, for prestige, a reload; neither was seen changing who
+wins or how FM ranks the award. A monthly, yearly or staff award, Intel
+under Rosetta and Windows. The pointer that says the game gives an award is
+unrun on Intel and Windows; an edit is refused there if it does not check
+out. The refusal for an award the game does not give is covered by code
+only, since the profile hides Edit.

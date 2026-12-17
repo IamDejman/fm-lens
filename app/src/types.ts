@@ -799,6 +799,12 @@ export interface AwardSummary {
   goalkeepersOnly: boolean;
   /** The oldest a winner may be; null when any age may win. */
   maxAge: number | null;
+  /** The youngest a winner may be; null when any age may win. */
+  minAge: number | null;
+  /** The share of the games a winner must have played, in percent; null where it is not read. */
+  minGames: number | null;
+  /** Whether the game gives the award in this save; only such an award can be edited. */
+  given: boolean;
 }
 
 export interface AwardPage {
@@ -1419,10 +1425,10 @@ export interface Ban {
 }
 
 /** What an edit is for. */
-export type Entity = "player" | "staff" | "club" | "nation" | "official";
+export type Entity = "player" | "staff" | "club" | "nation" | "official" | "award";
 
-/** What a mass edit is for: a nation or an official is edited one at a time. */
-export type MassEntity = Exclude<Entity, "nation" | "official">;
+/** What a mass edit is for: a nation, an official or an award is edited one at a time. */
+export type MassEntity = Exclude<Entity, "nation" | "official" | "award">;
 
 /** A value of a player, member of staff, club, nation or official that the editor can change, from `edit_fields`. */
 export interface EditField {

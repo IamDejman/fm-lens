@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::clubs::{ClubSummary, finances_look_real};
 use crate::coded::Coded;
+use crate::competitions::AwardSummary;
 use crate::date::FmDate;
 use crate::details::{PERSONALITY, POSITIONS};
 use crate::health::Lock;
@@ -34,6 +35,7 @@ pub enum Entity {
     Nation,
     /// A match official.
     Official,
+    Award,
 }
 
 impl fmt::Display for Entity {
@@ -44,6 +46,7 @@ impl fmt::Display for Entity {
             Entity::Club => "club",
             Entity::Nation => "nation",
             Entity::Official => "official",
+            Entity::Award => "award",
         })
     }
 }
@@ -394,6 +397,7 @@ pub fn fields(layout: &Layout, entity: Entity) -> Vec<Field> {
         Entity::Club => club_fields(layout),
         Entity::Nation => nation_fields(layout),
         Entity::Official => official_fields(layout),
+        Entity::Award => award_fields(layout),
     }
 }
 
@@ -901,6 +905,24 @@ fn official_fields(layout: &Layout) -> Vec<Field> {
     fields
 }
 
+/// Who may win an award, read by the game each time it picks a winner: the ages a winner may be (0 for any), the
+/// share of the games he must have played and how much the award is worth. What kind of award it is, how often it is
+/// given and who it is for are left alone: the game sets its records up from them once.
+fn award_fields(layout: &Layout) -> Vec<Field> {
+    let Some(a) = layout.award.as_ref() else {
+        return Vec::new();
+    };
+    let field = |key: &str, offset: u64, kind: Kind, range: RangeInclusive<i64>| {
+        Field::new(Entity::Award, key, offset, kind, range).single()
+    };
+    let age = |key: &str, offset: u64| field(key, offset, Kind::U8, 1..=99).plausible(0..=127).blank(0);
+    let mut fields = vec![field("prestige", a.prestige, Kind::U16, 0..=20)];
+    fields.extend(a.min_age.map(|at| age("min_age", at)));
+    fields.push(age("max_age", a.max_age));
+    fields.extend(a.min_games.map(|at| field("min_games", at, Kind::U8, 0..=100)));
+    fields
+}
+
 /// The offset of the human manager's flags in `target`, when the build has traced them (`layout`) and the target is
 /// a member of staff at the person-block shift and of the class (`class`, as [`crate::rtti::class_of`] names it) they
 /// were traced at.
@@ -1038,6 +1060,24 @@ impl OfficialSummary {
                     attributes[at] = value as u8;
                 }
             }
+        }
+    }
+}
+
+impl AwardSummary {
+    pub fn target(&self) -> Target {
+        Target { entity: Entity::Award, uid: self.uid, address: self.address, shift: 0 }
+    }
+
+    /// Brings the fields a list row shows up to date after `field` was set to `value`.
+    pub fn note_change(&mut self, field: &str, value: i64) {
+        let age = (value != 0 && value != 0xFF).then_some(value as u8);
+        match field {
+            "prestige" => self.prestige = value as u8,
+            "min_age" => self.min_age = age,
+            "max_age" => self.max_age = age,
+            "min_games" => self.min_games = Some(value as u8),
+            _ => {}
         }
     }
 }
@@ -1515,6 +1555,9 @@ impl Session {
             return Err(EditError::NotADate { field: field.key.clone(), value });
         }
         self.check_target(target, field)?;
+        if target.entity == Entity::Award && !restoring {
+            self.check_award(target, field, value)?;
+        }
         let address = if let Place::Vision { kind, start, manager } = field.place {
             self.record(target, Place::SeniorTeam)?
                 .and_then(|team| self.vision_record(team, target.address, kind, start, manager, Some(value)))
@@ -1702,6 +1745,35 @@ impl Session {
         self.check_uid(target)
     }
 
+    /// An award takes a new value only while the game gives it in this save, and its youngest winner may not be
+    /// older than its oldest.
+    fn check_award(&self, target: &Target, field: &Field, value: i64) -> Result<(), EditError> {
+        let unsupported = |reason| EditError::Unsupported { field: field.key.clone(), reason };
+        let Some(a) = self.layout.award.as_ref() else {
+            return Err(EditError::Moved { entity: target.entity, uid: target.uid });
+        };
+        let given = match a.live {
+            Some(at) => self.award_given(target.address, self.process.read_u64(target.address + at)?),
+            None => false,
+        };
+        if !given {
+            return Err(unsupported("the game does not give this award in this save"));
+        }
+        let other = match (field.key.as_str(), a.min_age) {
+            ("min_age", _) => Some(a.max_age),
+            ("max_age", Some(min_age)) => Some(min_age),
+            _ => None,
+        };
+        if let Some(other) = other.filter(|_| value != 0) {
+            let other = i64::from(self.process.read_bytes(target.address + other, 1)?[0]);
+            let (youngest, oldest) = if field.key == "min_age" { (value, other) } else { (other, value) };
+            if other != 0 && other != 0xFF && youngest > oldest {
+                return Err(unsupported("the youngest age is above the oldest"));
+            }
+        }
+        Ok(())
+    }
+
     /// Checks that the object at the target's address still carries the target's UID.
     pub(crate) fn check_uid(&self, target: &Target) -> Result<(), EditError> {
         let uid_offset = match target.entity {
@@ -1711,6 +1783,10 @@ impl Session {
             Entity::Nation => self.layout.nation.uid,
             Entity::Official => match self.layout.official.as_ref() {
                 Some(o) => o.uid,
+                None => return Err(EditError::Moved { entity: target.entity, uid: target.uid }),
+            },
+            Entity::Award => match self.layout.award.as_ref() {
+                Some(a) => a.uid,
                 None => return Err(EditError::Moved { entity: target.entity, uid: target.uid }),
             },
         };
@@ -2448,9 +2524,25 @@ mod tests {
     }
 
     #[test]
+    fn awards_take_who_may_win_and_nothing_else() {
+        let layout = crate::layout_for(27).expect("FM27 layout");
+        let awards = fields(&layout, Entity::Award);
+        let a = layout.award.as_ref().expect("award layout");
+        let keys: Vec<&str> = awards.iter().map(|f| f.key.as_str()).collect();
+        assert_eq!(keys, ["prestige", "min_age", "max_age", "min_games"]);
+        let offsets: Vec<u64> = awards.iter().map(|f| f.offset).collect();
+        assert_eq!(offsets, [a.prestige, 0x94, a.max_age, 0x97]);
+        // Any age is the blank; an age above 99 or a share above 100 is refused.
+        let field = |key: &str| awards.iter().find(|f| f.key == key).expect("an award field");
+        assert!(field("max_age").takes(0) && field("max_age").takes(23) && !field("max_age").takes(100));
+        assert!(field("min_games").takes(100) && !field("min_games").takes(101));
+        assert_eq!(field("prestige").kind, Kind::U16);
+    }
+
+    #[test]
     fn keys_are_unique() {
         let layout = crate::layout_for(27).expect("FM27 layout");
-        for entity in [Entity::Player, Entity::Staff, Entity::Club, Entity::Nation, Entity::Official] {
+        for entity in [Entity::Player, Entity::Staff, Entity::Club, Entity::Nation, Entity::Official, Entity::Award] {
             let mut keys: Vec<String> = fields(&layout, entity).into_iter().map(|f| f.key).collect();
             let all = keys.len();
             keys.sort();

@@ -300,7 +300,9 @@ pub struct InjuryKindLayout {
 /// An award (`db::AWARD`), read as a competition is ([`CompetitionLayout`]); `competition`, `nation` and `continent`
 /// are the pointers it is linked by, the rest bytes: `prestige` 0 to 20, `period` and `recipients` codes,
 /// `goalkeepers_only` 1 for a goalkeepers' award, `women` 1 for a women's award and `max_age` the oldest a winner may
-/// be (0 for any age).
+/// be (0 for any age). `min_age` is the youngest (0 for any age) and `min_games` the share of the games a winner must
+/// have played, in percent. `live` points at the record the game keeps of an award it gives in this save, which
+/// points back at the award 8 bytes in; an award without one is not given.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AwardLayout {
@@ -319,6 +321,12 @@ pub struct AwardLayout {
     pub women: u64,
     pub recipients: u64,
     pub max_age: u64,
+    #[serde(default)]
+    pub min_age: Option<u64>,
+    #[serde(default)]
+    pub min_games: Option<u64>,
+    #[serde(default)]
+    pub live: Option<u64>,
 }
 
 /// A loaned player's loan: in the player's person block, a pointer to a slot that points at a contract of the class

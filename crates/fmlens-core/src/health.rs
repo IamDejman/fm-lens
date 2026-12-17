@@ -73,6 +73,9 @@ pub enum Check {
     /// The match officials are all of one class, with a UID, a birth date and abilities and a reputation in range.
     /// Only on builds whose profile and layout place them.
     Officials,
+    /// The awards are the rows of the game's own table of them, with a UID, a reputation up to 20, ages up to 100
+    /// and a share of games up to 100. Only on builds whose profile and layout place them.
+    Awards,
 }
 
 /// The checks a change to the game's lists and records needs (moves, swaps, healing, captains, ties, clauses,
@@ -80,7 +83,7 @@ pub enum Check {
 pub const STRUCTURE: [Check; 4] = [Check::Contracts, Check::Teams, Check::Staff, Check::Clubs];
 
 impl Check {
-    pub const ALL: [Check; 12] = [
+    pub const ALL: [Check; 13] = [
         Check::GameDate,
         Check::Players,
         Check::Positions,
@@ -93,6 +96,7 @@ impl Check {
         Check::Clubs,
         Check::Nations,
         Check::Officials,
+        Check::Awards,
     ];
 
     /// The name of the check in error codes' parameters and in the app: `gameDate`, `liveValues`, ...
@@ -110,6 +114,7 @@ impl Check {
             Check::Clubs => "clubs",
             Check::Nations => "nations",
             Check::Officials => "officials",
+            Check::Awards => "awards",
         }
     }
 
@@ -121,6 +126,7 @@ impl Check {
             Entity::Club => Check::Clubs,
             Entity::Nation => Check::Nations,
             Entity::Official => Check::Officials,
+            Entity::Award => Check::Awards,
             Entity::Player if key.starts_with("attribute.") => Check::Attributes,
             Entity::Player if key.starts_with("position.") => Check::Positions,
             Entity::Player if key.starts_with("personality.") => Check::Personality,
@@ -148,6 +154,7 @@ impl fmt::Display for Check {
             Check::Clubs => "the clubs",
             Check::Nations => "the nations",
             Check::Officials => "the officials",
+            Check::Awards => "the awards",
         })
     }
 }
@@ -494,6 +501,7 @@ pub(crate) fn check(session: &Session, date: Option<FmDate>) -> Health {
     let clubs = check_clubs(session);
     let nations = check_nations(session, &players);
     let officials = check_officials(session);
+    let awards = check_awards(session);
 
     let mut attributes = attributes.result(Check::Attributes, 0.99, String::new());
     attributes.passed &= signature;
@@ -546,6 +554,7 @@ pub(crate) fn check(session: &Session, date: Option<FmDate>) -> Health {
         .into_iter()
         .chain(nations)
         .chain(officials)
+        .chain(awards)
         .collect(),
     }
 }
@@ -816,6 +825,29 @@ fn check_officials(session: &Session) -> Option<CheckResult> {
         tally.add(is_user_pointer(pointer) && fits(pointer).unwrap_or(false));
     }
     Some(tally.result(Check::Officials, 0.95, String::new()))
+}
+
+/// The awards: the rows of the game's table of them (all of one class, each knowing its place), every one with a
+/// UID, a reputation up to 20, ages up to 99 and a share of games up to 100. `None` where the build does not place
+/// awards; failed where the table does not check out.
+fn check_awards(session: &Session) -> Option<CheckResult> {
+    let a = session.layout.award.as_ref()?;
+    let slot = session.profile.as_ref().and_then(|p| p.awards)?;
+    let rows = crate::competitions::table_rows(session, slot, a.table_items, &a.class, a.index, a.size);
+    let mut tally = Tally::default();
+    for (_, bytes) in rows.unwrap_or_default() {
+        let byte = |at: u64| bytes[at as usize];
+        let age = |at: u64| matches!(byte(at), 0..=100 | 0xFF);
+        let uid = u32::from_le_bytes(bytes[a.uid as usize..a.uid as usize + 4].try_into().expect("4 bytes"));
+        tally.add(
+            uid != 0
+                && byte(a.prestige) <= 20
+                && age(a.max_age)
+                && a.min_age.is_none_or(age)
+                && a.min_games.is_none_or(|at| byte(at) <= 100),
+        );
+    }
+    Some(tally.result(Check::Awards, 0.95, String::new()))
 }
 
 #[cfg(test)]

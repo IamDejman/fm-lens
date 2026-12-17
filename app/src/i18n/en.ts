@@ -672,6 +672,10 @@ export const en = {
   /** The names of the fields that are not attributes, personality or positions, by key. */
   fields: {
     current_ability: "Current ability",
+    prestige: "Prestige",
+    min_age: "Minimum age",
+    max_age: "Maximum age",
+    min_games: "Minimum games (%)",
     potential_ability: "Potential ability",
     height: "Height (cm)",
     date_of_birth: "Date of birth",
@@ -1995,8 +1999,10 @@ export const en = {
     recipients: "Given to",
     recipientName: (code: number): string | null => ({ 1: "A player", 2: "A manager", 7: "A team of players" })[code] ?? null,
     goalkeepersOnly: "Goalkeepers only",
-    ageLimit: "Age limit",
-    ageLimitValue: (age: number) => `${age} or under`,
+    minAge: "Minimum age",
+    maxAge: "Maximum age",
+    minGames: "Minimum games",
+    share: (percent: number) => `${percent}%`,
     /** The small tag on a women's award. */
     women: "Women",
   },
@@ -2675,7 +2681,7 @@ export const en = {
       status: "Status",
     },
     /** The small tag after a name. */
-    kinds: { player: "Player", staff: "Staff", club: "Club", nation: "Nation", official: "Official" } satisfies Record<Entity, string>,
+    kinds: { player: "Player", staff: "Staff", club: "Club", nation: "Nation", official: "Official", award: "Award" } satisfies Record<Entity, string>,
     /** Hover text of a change of an attribute: the values as stored; `change` is from `valueChange`. */
     stored: (change: string) => `stored ${change}`,
     undone: (time: string) => `Undone at ${time}`,

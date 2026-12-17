@@ -297,6 +297,9 @@ period = 0x86            # u8: 1 weekly, 2 monthly, 3 each season, 4 at the end 
 women = 0x8A             # u8, 1 for a women's award
 recipients = 0x8D        # u8: 1 a player, 2 a manager, 7 a team of players
 max_age = 0x93           # u8, 0 for any age
+min_age = 0x94           # u8, 0 for any age
+min_games = 0x97         # u8, percent of the games played
+live = 0x70              # the record of an award given in this save; it points back at the award at +0x08
 
 [cluster]
 current_date = 0x908

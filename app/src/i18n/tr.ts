@@ -68,6 +68,8 @@ const recordNoun = (entity: string | undefined) =>
 const UNSUPPORTED: Partial<Record<string, string>> = {
   "a date can only be set": "bir tarih yalnızca doğrudan ayarlanabilir",
   "it is changed one person at a time": "bu alan kişi kişi değiştirilir",
+  "the game does not give this award in this save": "oyun bu ödülü bu kayıtta vermiyor",
+  "the youngest age is above the oldest": "en küçük yaş en büyük yaştan fazla",
   "the new value is not one of the game's own records of that kind":
     "yeni değer, oyunun bu türdeki kendi kayıtlarından biri değil",
   "it holds a value the editor cannot name": "düzenleyicinin adlandıramadığı bir değer tutuyor",
@@ -743,6 +745,10 @@ export const tr: Strings = {
 
   fields: {
     current_ability: "Mevcut yetenek",
+    prestige: "Prestij",
+    min_age: "En küçük yaş",
+    max_age: "En büyük yaş",
+    min_games: "En az maç (%)",
     potential_ability: "Potansiyel yetenek",
     height: "Boy (cm)",
     date_of_birth: "Doğum tarihi",
@@ -1910,8 +1916,10 @@ export const tr: Strings = {
     recipients: "Kime",
     recipientName: (code) => ({ 1: "Bir oyuncuya", 2: "Bir teknik direktöre", 7: "Bir oyuncu takımına" })[code] ?? null,
     goalkeepersOnly: "Sadece kaleciler",
-    ageLimit: "Yaş sınırı",
-    ageLimitValue: (age) => `${age} yaş ve altı`,
+    minAge: "En küçük yaş",
+    maxAge: "En büyük yaş",
+    minGames: "En az maç",
+    share: (percent) => `%${percent}`,
     women: "Kadın",
   },
 
@@ -2471,7 +2479,7 @@ export const tr: Strings = {
       change: "Değişiklik",
       status: "Durum",
     },
-    kinds: { player: "Oyuncu", staff: "Personel", club: "Kulüp", nation: "Ülke", official: "Hakem" } satisfies Record<Entity, string>,
+    kinds: { player: "Oyuncu", staff: "Personel", club: "Kulüp", nation: "Ülke", official: "Hakem", award: "Ödül" } satisfies Record<Entity, string>,
     stored: (change) => `saklanan ${change}`,
     undone: (time) => `Geri alındı: ${time}`,
     earlierGame: "Önceki oyun",

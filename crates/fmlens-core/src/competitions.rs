@@ -279,6 +279,14 @@ pub struct AwardSummary {
     pub goalkeepers_only: bool,
     /// The oldest a winner may be; none when any age may win.
     pub max_age: Option<u8>,
+    /// The youngest a winner may be; none when any age may win.
+    pub min_age: Option<u8>,
+    /// The share of the games a winner must have played, in percent; none where the build does not place it.
+    pub min_games: Option<u8>,
+    /// Whether the game gives the award in this save. One it does not give keeps its settings unread.
+    pub given: bool,
+    #[serde(skip)]
+    pub address: u64,
 }
 
 impl Listed for AwardSummary {
@@ -556,7 +564,7 @@ impl Session {
         let rows = table_rows(self, slot, a.table_items, &a.class, a.index, a.size)?;
         let (mut nations, mut continents, mut competitions) = (Memo::default(), Memo::default(), Memo::default());
         let mut awards = Vec::with_capacity(rows.len());
-        for (_, bytes) in rows {
+        for (address, bytes) in rows {
             let u64_at = |at: u64| u64::from_le_bytes(bytes[at as usize..at as usize + 8].try_into().expect("8 bytes"));
             let uid = u32::from_le_bytes(bytes[a.uid as usize..a.uid as usize + 4].try_into().expect("4 bytes"));
             let Some(name) = read_fm_string(&self.process, u64_at(a.name)).filter(|name| !name.trim().is_empty())
@@ -583,9 +591,19 @@ impl Session {
                 recipients: bytes[a.recipients as usize],
                 goalkeepers_only: bytes[a.goalkeepers_only as usize] == 1,
                 max_age: (max_age != 0 && max_age != 0xFF).then_some(max_age),
+                min_age: a.min_age.map(|at| bytes[at as usize]).filter(|&age| age != 0 && age != 0xFF),
+                min_games: a.min_games.map(|at| bytes[at as usize]),
+                given: a.live.is_some_and(|at| self.award_given(address, u64_at(at))),
+                address,
             });
         }
         Ok(awards)
+    }
+
+    /// Whether `live`, read from the award at `award`, is the record of an award the game gives in this save: it
+    /// points back at the award.
+    pub(crate) fn award_given(&self, award: u64, live: u64) -> bool {
+        is_user_pointer(live) && self.process.read_u64(live + 8).ok() == Some(award)
     }
 
     /// Every nation in the game's table of them, whether anyone in the save is from it or not. Empty where this

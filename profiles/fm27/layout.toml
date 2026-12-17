@@ -621,6 +621,9 @@ period = 0x86            # u8
 women = 0x8A             # u8, nonzero for a women's award
 recipients = 0x8D        # u8
 max_age = 0x93           # u8, 0 for none
+min_age = 0x94           # u8, 0 for any age
+min_games = 0x97         # u8, percent of the games played
+live = 0x70              # the record of an award given in this save; it points back at the award at +0x08
 
 # Languages spoken, as on macOS 0x40 further in a player and 0x38 in a member of staff. Read on Steam 26340721:
 # Odegaard English 10, Spanish 5, Swedish 10, Danish 10, Dutch 4, as on macOS; Arteta French 5, English 10,

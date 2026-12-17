@@ -486,7 +486,7 @@ impl Connection {
             Entity::Player => self.frozen.attributes.contains_key(&uid),
             Entity::Staff => self.frozen.staff_attributes.contains_key(&uid),
             Entity::Club => self.frozen.money.contains_key(&uid),
-            Entity::Nation | Entity::Official => false,
+            Entity::Nation | Entity::Official | Entity::Award => false,
         }
     }
 
@@ -496,7 +496,7 @@ impl Connection {
             Entity::Player => drop(self.frozen.attributes.remove(&uid)),
             Entity::Staff => drop(self.frozen.staff_attributes.remove(&uid)),
             Entity::Club => drop(self.frozen.money.remove(&uid)),
-            Entity::Nation | Entity::Official => {}
+            Entity::Nation | Entity::Official | Entity::Award => {}
         }
     }
 
@@ -507,7 +507,7 @@ impl Connection {
             Entity::Player => self.freeze_player(uid),
             Entity::Staff => self.freeze_staff(uid),
             Entity::Club => self.freeze_club(uid),
-            Entity::Nation | Entity::Official => Ok(()),
+            Entity::Nation | Entity::Official | Entity::Award => Ok(()),
         }
     }
 
@@ -533,7 +533,7 @@ impl Connection {
                 Entity::Player => &mut save.players,
                 Entity::Staff => &mut save.staff,
                 Entity::Club => &mut save.clubs,
-                Entity::Nation | Entity::Official => return,
+                Entity::Nation | Entity::Official | Entity::Award => return,
             };
             if frozen {
                 kept.extend(&froze.done);
@@ -708,8 +708,8 @@ impl Connection {
                 let hits = self.clubs.search(query).into_iter().filter(|c| filter.matches(c));
                 hits.map(|c| (c.target(), c.name.clone())).collect()
             }
-            // A nation or an official is edited one at a time.
-            Entity::Nation | Entity::Official => Vec::new(),
+            // A nation, an official or an award is edited one at a time.
+            Entity::Nation | Entity::Official | Entity::Award => Vec::new(),
         }
     }
 
@@ -2878,6 +2878,13 @@ impl Connection {
                     officials.into_iter().find(|o| o.uid == uid).map(|o| (o.target(), o.name))
                 }
             },
+            Entity::Award => match self.awards.as_ref() {
+                Some(index) => index.get(uid).map(|a| (a.target(), a.name.clone())),
+                None => {
+                    let awards = self.session.awards().unwrap_or_default();
+                    awards.into_iter().find(|a| a.uid == uid).map(|a| (a.target(), a.name))
+                }
+            },
         }
         .ok_or_else(|| not_found(entity, uid))
     }
@@ -3188,6 +3195,10 @@ impl Connection {
                 .officials
                 .as_mut()
                 .is_some_and(|index| index.update(change.uid, |o| o.note_change(&change.field, value, today))),
+            Entity::Award => self
+                .awards
+                .as_mut()
+                .is_some_and(|index| index.update(change.uid, |a| a.note_change(&change.field, value))),
         };
     }
 }

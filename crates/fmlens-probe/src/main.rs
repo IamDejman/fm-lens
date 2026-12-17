@@ -825,6 +825,7 @@ enum EntityArg {
     Nation,
     /// The match officials.
     Official,
+    Award,
 }
 
 impl From<EntityArg> for Entity {
@@ -835,6 +836,7 @@ impl From<EntityArg> for Entity {
             EntityArg::Club => Entity::Club,
             EntityArg::Nation => Entity::Nation,
             EntityArg::Official => Entity::Official,
+            EntityArg::Award => Entity::Award,
         }
     }
 }
@@ -3398,6 +3400,7 @@ fn targets(session: &Session, entity: Entity) -> Result<Vec<(Target, String)>> {
             nations(people).into_iter().filter_map(|n| Some((n.target()?, n.name))).collect()
         }
         Entity::Official => session.officials()?.into_iter().map(|o| (o.target(), o.name)).collect(),
+        Entity::Award => session.awards()?.into_iter().map(|a| (a.target(), a.name)).collect(),
     })
 }
 

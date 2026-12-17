@@ -1967,6 +1967,15 @@ function fieldTable(entity: Entity): EditField[] {
     max: number,
     scale: EditField["scale"] = "plain",
   ): EditField => ({ key, entity, kind, scale, min, max, blank: null, choices: null, mass: true });
+  // Who may win an award, one award at a time; 0 is any age.
+  if (entity === "award") {
+    return [
+      { ...field("prestige", "u16", 0, 20), mass: false },
+      { ...field("min_age", "u8", 1, 99), blank: 0, mass: false },
+      { ...field("max_age", "u8", 1, 99), blank: 0, mass: false },
+      { ...field("min_games", "u8", 0, 100), mass: false },
+    ];
+  }
   // An official's abilities, reputation and birth date, one official at a time.
   if (entity === "official") {
     return [
@@ -2324,6 +2333,10 @@ function currentValues(entity: Entity, uid: number): FieldValues {
   if (entity === "nation") {
     return nationValues(uid);
   }
+  if (entity === "award") {
+    const award = awardOf(uid);
+    return { prestige: award.prestige, min_age: award.minAge ?? 0, max_age: award.maxAge ?? 0, min_games: award.minGames ?? 0 };
+  }
   if (entity === "official") {
     const official = officialOf(uid);
     return {
@@ -2471,6 +2484,14 @@ function currentValues(entity: Entity, uid: number): FieldValues {
 /** Stores `value` as the game would: what the list rows show in them, the rest on top of the profiles. */
 function writeValue(entity: Entity, uid: number, key: string, value: number): void {
   const [group, name = ""] = key.split(".");
+  if (entity === "award") {
+    const award = awardOf(uid);
+    if (key === "prestige") award.prestige = value;
+    if (key === "min_age") award.minAge = value || null;
+    if (key === "max_age") award.maxAge = value || null;
+    if (key === "min_games") award.minGames = value;
+    return;
+  }
   if (entity === "official") {
     // The officials list is the official's profile.
     const official = officialOf(uid);
@@ -2534,7 +2555,13 @@ function writeValue(entity: Entity, uid: number, key: string, value: number): vo
 /** `apply_edits`: every edit is checked and written on its own, like the real command, with the same messages. */
 function applyEdits(entity: Entity, uid: number, edits: FieldEdit[]): ApplyReport {
   const name =
-    entity === "nation" ? nationName(uid) : entity === "official" ? officialOf(uid).name : profileOf(entity, uid).name;
+    entity === "nation"
+      ? nationName(uid)
+      : entity === "official"
+        ? officialOf(uid).name
+        : entity === "award"
+          ? awardOf(uid).name
+          : profileOf(entity, uid).name;
   const report: ApplyReport = { applied: [], failed: [] };
   const write = (field: string, old: number, value: number) => {
     writeValue(entity, uid, field, value);
@@ -5581,6 +5608,9 @@ const AWARDS: AwardSummary[] = [
       women: false,
       goalkeepersOnly: false,
       maxAge: null,
+      minAge: null,
+      minGames: 0,
+      given: true,
     };
     const name = (award: string) => `${c.name} ${award}`;
     return [
@@ -5605,6 +5635,9 @@ const AWARDS: AwardSummary[] = [
     women: false,
     goalkeepersOnly: false,
     maxAge: null,
+    minAge: null,
+    minGames: 0,
+    given: false,
   },
   {
     uid: 2000506221,
@@ -5620,6 +5653,9 @@ const AWARDS: AwardSummary[] = [
     women: true,
     goalkeepersOnly: false,
     maxAge: null,
+    minAge: null,
+    minGames: 0,
+    given: false,
   },
 ];
 
@@ -5646,6 +5682,14 @@ const OFFICIALS: OfficialSummary[] = Array.from({ length: 40 }, (_, i): Official
 });
 
 /** The fixture official with `uid`, as the officials list has him. */
+function awardOf(uid: number): AwardSummary {
+  const award = AWARDS.find((a) => a.uid === uid);
+  if (!award) {
+    throw notFound("award", uid);
+  }
+  return award;
+}
+
 function officialOf(uid: number): OfficialSummary {
   const official = OFFICIALS.find((o) => o.uid === uid);
   if (!official) {
