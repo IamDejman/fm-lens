@@ -608,7 +608,7 @@ function ChangeRow({ change, field, failure, undoing, onUndo, inBatch }: ChangeR
                 change.old ? formatDate(dateFromNumber(change.old)) : "-",
                 change.new ? formatDate(dateFromNumber(change.new)) : "-",
               )
-          : change.field === "link.fee"
+          : change.field === "link.fee" || change.field === "bonus"
             ? valueChange(formatMoney(change.old), formatMoney(change.new))
           : change.field.startsWith("debt.") || change.field.startsWith("sponsorship.")
             ? change.field.endsWith(".ends") || change.field.endsWith(".expires")

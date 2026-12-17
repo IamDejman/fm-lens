@@ -833,6 +833,7 @@ export const es: Strings = {
     tactics: "Familiaridad táctica",
     retirement: "Retirada",
     clause: "Cláusula del contrato",
+    bonus: "Prima del contrato",
     "clause.amount": "Importe de la cláusula",
     "clause.condition": "Condición de la cláusula",
     captain: "Capitán",

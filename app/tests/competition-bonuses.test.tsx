@@ -31,14 +31,6 @@ test('a contract with only competition bonuses does not say it has none', () => 
   expect(screen.getByText('Premier League bonus')).toBeTruthy();
 });
 
-test('the Change dialog leaves competition bonuses out: they are read, not changed', async () => {
-  group([appearance], [{ index: 0, key: 637, competition: 'Premier League', amount: 850_975 }]);
-  screen.getByRole('button', { name: 'Change' }).click();
-  const dialog = await screen.findByRole('dialog');
-  expect(within(dialog).queryByText(/Premier League/)).toBeNull();
-  expect(within(dialog).getByText('Appearance fee')).toBeTruthy();
-});
-
 test('league conditions distinguish the target competition and fall back when unresolved', () => {
   const league = { key: 7, competition: 'Premier League', amount: 416562 };
   group([], [
@@ -104,4 +96,24 @@ test('a release clause shows the day it runs out, and the dialog offers the kind
   expect(kinds).not.toContain('Minimum fee release clause');
   expect(kinds).not.toContain('Appearance fee');
   expect(kinds).toContain('Goal bonus');
+});
+
+test('a bonus with an amount can be changed in the dialog, and one without cannot', () => {
+  group([], [
+    { index: 0, key: 637, competition: 'Premier League', amount: 850_975 },
+    { index: 1, key: 9_999, competition: null, amount: null },
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+  const dialog = within(screen.getByRole('dialog'));
+  const input = dialog.getByLabelText('Amount of Premier League bonus') as HTMLInputElement;
+  const save = within(input.closest('li')!).getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+  expect(input.value).toBe('850975');
+  expect(save.disabled).toBe(true);
+  fireEvent.change(input, { target: { value: '0' } });
+  expect(save.disabled).toBe(true);
+  fireEvent.change(input, { target: { value: '900000' } });
+  expect(save.disabled).toBe(false);
+  const fixed = within(dialog.getByText('Unknown competition bonus').closest('li')!);
+  expect(fixed.queryByRole('textbox')).toBeNull();
+  expect(fixed.queryByRole('button')).toBeNull();
 });

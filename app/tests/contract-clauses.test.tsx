@@ -47,3 +47,23 @@ test("undo refuses a later edit to another clause until that change is reversed"
   }
   expect(await read(uid)).toEqual(original);
 });
+
+test("a bonus amount changes where it still pays what was shown, and undo puts it back", async () => {
+  const page = await mockInvoke<PlayerPage>("search_players", { query: "", limit: 200 });
+  const bonuses = async (uid: number) => (await mockInvoke<PlayerDetails>("player_details", { uid })).contract?.competitionBonuses ?? [];
+  let uid = 0;
+  for (const row of page.rows) {
+    if ((await bonuses(row.uid)).some((bonus) => bonus.amount !== null)) {
+      uid = row.uid;
+      break;
+    }
+  }
+  const before = (await bonuses(uid))[0]!;
+  const args = { uid, index: before.index, key: before.key, expected: before.amount, amount: 123_000 };
+  const changed = await mockInvoke<LoggedChange>("change_bonus", args);
+  expect(changed).toMatchObject({ field: "bonus", old: before.amount, new: 123_000 });
+  expect((await bonuses(uid))[0]?.amount).toBe(123_000);
+  await expect(mockInvoke("change_bonus", args)).rejects.toMatchObject({ code: "move.changed" });
+  await mockInvoke("undo_change", { id: changed.id });
+  expect((await bonuses(uid))[0]).toEqual(before);
+});

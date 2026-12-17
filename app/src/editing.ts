@@ -8,6 +8,7 @@ import type {
   BoardMember,
   CaptainRole,
   Clause,
+  CompetitionBonus,
   ClubTeam,
   EditField,
   Entity,
@@ -347,6 +348,13 @@ export const changeTie = (uid: number, index: number, change: { nation?: number;
  */
 export const changeClause = (uid: number, expected: Clause, change: { amount?: number; condition?: number }) =>
   call<LoggedChange>("change_clause", { uid, expected, ...change });
+
+/**
+ * Pays `amount` pounds for the contract bonus shown as `expected`, which keeps its competition or award and its
+ * condition. Logged and undone like any change.
+ */
+export const changeBonus = (uid: number, expected: CompetitionBonus, amount: number) =>
+  call<LoggedChange>("change_bonus", { uid, index: expected.index, key: expected.key, expected: expected.amount, amount });
 
 /** Takes the clause shown as `expected` out of the player's contract. Logged and undone like any change. */
 export const removeClause = (uid: number, expected: Clause) => call<LoggedChange>("remove_clause", { uid, expected });

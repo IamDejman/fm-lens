@@ -820,6 +820,7 @@ export const tr: Strings = {
     tactics: "Taktiğe alışkınlık",
     retirement: "Emeklilik",
     clause: "Sözleşme maddesi",
+    bonus: "Sözleşme primi",
     "clause.amount": "Madde tutarı",
     "clause.condition": "Madde koşulu",
     captain: "Kaptan",

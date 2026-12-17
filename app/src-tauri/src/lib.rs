@@ -9,21 +9,21 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use fmlens_core::{
     AddedInjury, AgreedSigning, ArraySource, AwardFilter, AwardSort, AwardSummary, BestFor, Bid, BoardPlan, BoardSwap,
-    CaptainRole, CaptainSet, Change, Clause, ClauseSet, ClubDetails, ClubFilter, ClubIndex, ClubLinkDeal, ClubLinkPlan,
-    ClubMove, ClubRenamed, ClubSort, Coded, Cohered, CompetitionBonus, CompetitionFilter, CompetitionRule,
-    CompetitionSort, CompetitionSummary, ConcernsEnded, DIRECTOR_JOB, DebtPlan, EditError, EndedLoan, Entity,
-    EntityArrays, ExportFormat, ExportHeader, FeePlan, Field, Fit, FmDate, FutureTransfer, GAME_EXE, GAME_PLUGIN,
-    GameActions, GameInfo, GameNames, GameRelease, GraphicsCounts, GraphicsIndex, GroundMove, HOMEGROWN_RULES, Healed,
-    Health, Injury, InjuryKind, InjurySet, Kind, KitPlan, Language, LanguageChoice, LanguageSet, Lifted, Listed, Lists,
-    Loan, MANAGER_JOB, MoveError, MovePlan, MoveTerms, MovedManager, Nation, NationDetails, NationFilter, NationSort,
-    NationSummary, NationalJob, OfficialFilter, OfficialSort, OfficialSummary, Operation, Order, Paid, PermitChange,
-    PersonRef, PersonTie, Picture, Planned, PlayerDetails, PlayerFilter, PlayerIndex, PlayerOrder, PlayerSummary,
-    PlayerTemplate, Preference, PreferenceKind, PreferenceSet, PreferenceTarget, Promise, PromiseClosed, RelationSet,
-    RetirementSet, RivalPlan, STAFF_JOBS, SearchIndex, Session, SessionError, SignedPlayer, Skipped, SortColumn,
-    SponsorshipDeal, SponsorshipPlan, StadiumFilter, StadiumRenamed, StadiumSort, StadiumSummary, StaffChange,
-    StaffDetails, StaffFilter, StaffIndex, StaffPlan, StaffSigning, StaffSort, StartedLoan, Target, TeamId,
-    TemplateGroup, Tie, TieTarget, TransferPlan, TransferredPlayer, find_game, nation_summaries, nations,
-    read_player_details, read_stadiums, sort_players, sort_rows, stadium_owner,
+    BonusSet, CaptainRole, CaptainSet, Change, Clause, ClauseSet, ClubDetails, ClubFilter, ClubIndex, ClubLinkDeal,
+    ClubLinkPlan, ClubMove, ClubRenamed, ClubSort, Coded, Cohered, CompetitionBonus, CompetitionFilter,
+    CompetitionRule, CompetitionSort, CompetitionSummary, ConcernsEnded, DIRECTOR_JOB, DebtPlan, EditError, EndedLoan,
+    Entity, EntityArrays, ExportFormat, ExportHeader, FeePlan, Field, Fit, FmDate, FutureTransfer, GAME_EXE,
+    GAME_PLUGIN, GameActions, GameInfo, GameNames, GameRelease, GraphicsCounts, GraphicsIndex, GroundMove,
+    HOMEGROWN_RULES, Healed, Health, Injury, InjuryKind, InjurySet, Kind, KitPlan, Language, LanguageChoice,
+    LanguageSet, Lifted, Listed, Lists, Loan, MANAGER_JOB, MoveError, MovePlan, MoveTerms, MovedManager, Nation,
+    NationDetails, NationFilter, NationSort, NationSummary, NationalJob, OfficialFilter, OfficialSort, OfficialSummary,
+    Operation, Order, Paid, PermitChange, PersonRef, PersonTie, Picture, Planned, PlayerDetails, PlayerFilter,
+    PlayerIndex, PlayerOrder, PlayerSummary, PlayerTemplate, Preference, PreferenceKind, PreferenceSet,
+    PreferenceTarget, Promise, PromiseClosed, RelationSet, RetirementSet, RivalPlan, STAFF_JOBS, SearchIndex, Session,
+    SessionError, SignedPlayer, Skipped, SortColumn, SponsorshipDeal, SponsorshipPlan, StadiumFilter, StadiumRenamed,
+    StadiumSort, StadiumSummary, StaffChange, StaffDetails, StaffFilter, StaffIndex, StaffPlan, StaffSigning,
+    StaffSort, StartedLoan, Target, TeamId, TemplateGroup, Tie, TieTarget, TransferPlan, TransferredPlayer, find_game,
+    nation_summaries, nations, read_player_details, read_stadiums, sort_players, sort_rows, stadium_owner,
 };
 use fmlens_core::{Likeness, PlayerSort, Scores, SimilarTo, scores, sort_by_likeness};
 use fmlens_mem::{Process, find_processes, is_current_process_elevated, list_modules};
@@ -1889,6 +1889,38 @@ impl Connection {
         logged
     }
 
+    /// Logs a change to what one of a player's contract bonuses pays, as a change of his field `bonus`.
+    fn log_bonus(&mut self, done: BonusSet) -> LoggedChange {
+        let change = Change {
+            entity: Entity::Player,
+            uid: done.player,
+            field: "bonus".to_owned(),
+            old: done.before.amount.map_or(0, i64::from),
+            new: done.amount.into(),
+            record: Vec::new(),
+        };
+        let logged = LoggedChange {
+            id: self.log.len() + 1,
+            at: now_ms(),
+            name: self.player_name(done.player),
+            change,
+            undone_at: None,
+            earlier_game: false,
+            team: None,
+            batch: None,
+            moved: None,
+            captaincy: None,
+            tie: None,
+            clause: None,
+            renamed: None,
+            holds: None,
+            undo: Some(Undo::Bonus(done)),
+        };
+        self.pending_refresh.push((logged.change.entity, logged.change.uid));
+        self.log.push(logged.clone());
+        logged
+    }
+
     /// Logs a change to a player's contract clauses just written, as a change of his field `clause` from one amount to
     /// the other (0 for none, or for a clause added or taken out), with the clause before and after.
     fn log_clause(&mut self, done: ClauseSet) -> LoggedChange {
@@ -2665,6 +2697,7 @@ impl Connection {
             Some(Undo::Preference(preference)) => self.session.undo_preference(&preference)?,
             Some(Undo::Language(language)) => self.session.undo_language(&language)?,
             Some(Undo::Clause(clause)) => self.session.undo_clause(&clause)?,
+            Some(Undo::Bonus(bonus)) => self.session.undo_bonus(&bonus)?,
             Some(Undo::Staff(logged)) => {
                 self.session.undo_staff_change(&logged.done)?;
                 self.staff.update(logged.done.member, |member| {
@@ -3241,6 +3274,7 @@ enum Undo {
     Preference(PreferenceSet),
     Language(LanguageSet),
     Clause(ClauseSet),
+    Bonus(BonusSet),
     Captain(CaptainSet),
     Staff(LoggedStaff),
     /// Two board members' swap of seats.
@@ -6617,6 +6651,25 @@ fn change_clause(
     Ok(connection.log_clause(done))
 }
 
+/// Pays `amount` pounds for the bonus at `index` of the contract of the player `uid`, shown as the one for `key`
+/// paying `expected`. Logged and undone like any change.
+#[tauri::command]
+fn change_bonus(
+    state: State<'_, AppState>,
+    uid: u32,
+    index: usize,
+    key: u32,
+    expected: u32,
+    amount: u32,
+) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+    let plan = connection.session.plan_bonus_amount(player, index, key, expected, amount)?;
+    connection.session.apply_bonus(&plan)?;
+    Ok(connection.log_bonus(plan))
+}
+
 /// Takes the clause shown as `expected` out of the contract of the player `uid`. Logged and undone like any change.
 #[tauri::command]
 fn remove_clause(state: State<'_, AppState>, uid: u32, expected: Clause) -> Result<LoggedChange, Failure> {
@@ -7361,6 +7414,7 @@ pub fn run() {
             change_injury,
             remove_injury,
             change_clause,
+            change_bonus,
             remove_clause,
             add_clause,
             homegrown_rules,

@@ -16,7 +16,7 @@
 use fmlens_mem::is_user_pointer;
 
 use crate::date::FmDate;
-use crate::details::Clause;
+use crate::details::{Clause, CompetitionBonus, bonus_entry, read_award_bonuses, read_competition_bonuses};
 use crate::edit::Target;
 use crate::players::PlayerSummary;
 use crate::session::Session;
@@ -78,6 +78,20 @@ pub struct ClauseSet {
     pub before: Option<Clause>,
     pub after: Option<Clause>,
     list: Box<ClauseList>,
+    patches: Vec<Patch>,
+}
+
+/// A change to what one of a contract's competition or award bonuses pays, worked out or written: what writing and
+/// undoing it take. The bonus keeps its competition or award and its condition.
+#[derive(Debug, Clone)]
+pub struct BonusSet {
+    pub player: u32,
+    /// The bonus as it was, and the pounds it pays after.
+    pub before: CompetitionBonus,
+    pub amount: u32,
+    target: Target,
+    /// Where its entry was read; a list the game has rebuilt holds it elsewhere.
+    entry: u64,
     patches: Vec<Patch>,
 }
 
@@ -283,6 +297,58 @@ impl Session {
     pub fn undo_clause(&self, done: &ClauseSet) -> Result<(), MoveError> {
         done.list.expect(&self.clause_list_for(done.list.target)?)?;
         self.undo_patches(&done.patches)
+    }
+
+    /// Works out paying `amount` pounds for the bonus at `index` of the contract of `player`, which the caller saw as
+    /// the one for `key` paying `expected`. Only a bonus with an amount can be changed. Nothing is written.
+    pub fn plan_bonus_amount(
+        &self,
+        player: &PlayerSummary,
+        index: usize,
+        key: u32,
+        expected: u32,
+        amount: u32,
+    ) -> Result<BonusSet, MoveError> {
+        let target = player.target();
+        let (address, entry, at, before) = self.bonus_for(target, index)?;
+        if before.key != key || before.amount != Some(expected) {
+            return Err(MoveError::Changed { address });
+        }
+        check_from(amount.into(), "bonus.amount", 1, MOST_CLAUSE_AMOUNT.into())?;
+        let mut after = entry.clone();
+        after[at..at + 4].copy_from_slice(&amount.to_le_bytes());
+        let mut patches = Patches::default();
+        patches.push(address, entry, after);
+        Ok(BonusSet { player: player.uid, before, amount, target, entry: address, patches: patches.0 })
+    }
+
+    /// Writes a planned bonus amount over the entry it was worked out from, where the contract still holds it there.
+    pub fn apply_bonus(&self, plan: &BonusSet) -> Result<(), MoveError> {
+        self.expect_bonus(plan)?;
+        self.apply_patches(&plan.patches)
+    }
+
+    /// Puts the bonus back as it was, provided its entry still holds what the change wrote.
+    pub fn undo_bonus(&self, done: &BonusSet) -> Result<(), MoveError> {
+        self.expect_bonus(done)?;
+        self.undo_patches(&done.patches)
+    }
+
+    fn expect_bonus(&self, bonus: &BonusSet) -> Result<(), MoveError> {
+        let (address, ..) = self.bonus_for(bonus.target, bonus.before.index)?;
+        if address == bonus.entry { Ok(()) } else { Err(MoveError::Changed { address: bonus.entry }) }
+    }
+
+    /// The bonus at `index` of the contract of `player`, once the contract is checked to point back at him: where
+    /// its entry is, the entry, where in it the amount is, and what it says.
+    fn bonus_for(&self, player: Target, index: usize) -> Result<(u64, Vec<u8>, usize, CompetitionBonus), MoveError> {
+        let contract = self.clause_contract(player)?;
+        let mut bonuses = read_competition_bonuses(&self.process, &self.layout, contract);
+        bonuses.extend(read_award_bonuses(&self.process, &self.layout, contract, bonuses.len()));
+        let bonus = bonuses.into_iter().nth(index).ok_or(MoveError::NoClause { index })?;
+        let (address, entry, at) =
+            bonus_entry(&self.process, &self.layout, contract, index).ok_or(MoveError::NotListed)?;
+        Ok((address, entry, at, bonus))
     }
 
     /// The list of clauses of the contract of `player`, once the contract is checked to point back at him.

@@ -765,6 +765,7 @@ export const en = {
     retirement: "Retirement",
     // A change to a player's contract clauses, which the change log keeps as a change of the clause's amount.
     clause: "Contract clause",
+    bonus: "Contract bonus",
     "clause.amount": "Clause amount",
     "clause.condition": "Clause condition",
     // Making a player the captain or vice-captain of one of a club's teams, which the change log keeps as a change of

@@ -301,7 +301,7 @@ function details(player: PlayerSummary): PlayerDetails {
           competitionBonuses: [
             ...(player.uid % 5 === 0 ? [competitionBonus(0, 100, Math.round(100 + next() * 900) * 1_000)] : []),
             ...(player.uid % 10 === 0 ? [competitionBonus(1, 9_999, 250_000)] : []),
-          ],
+          ].map((bonus) => ({ ...bonus, amount: bonusSet.get(`${player.uid}:${bonus.index}`) ?? bonus.amount })),
           // A few players have reasons to be unhappy: one over, and one or two that last.
           concerns:
             next() < 0.3
@@ -1579,6 +1579,39 @@ const clauseCapacity = new Map<number, number>();
 function competitionBonus(index: number, uid: number, amount: number): CompetitionBonus {
   return { index, key: uid, competition: COMPETITIONS.find((c) => c.uid === uid)?.name ?? null, amount };
 }
+
+/** What a fixture contract's bonuses pay once changed through the editor, by player and place in the list. */
+const bonusSet = new Map<string, number>();
+
+/** `change_bonus`: a new amount for one of a fixture contract's bonuses, where it still pays `expected`. */
+function changeBonus(uid: number, index: number, expected: number, amount: number): LoggedChange {
+  const player = players.find((p) => p.uid === uid);
+  if (!player) {
+    throw notFound("player", uid);
+  }
+  const current = details(player).contract?.competitionBonuses.find((bonus) => bonus.index === index);
+  if (!current || current.amount !== expected) {
+    throw failure("move.changed", "the game has changed this since; reload and try again");
+  }
+  bonusSet.set(`${uid}:${index}`, amount);
+  const logged: LoggedChange = {
+    id: changes.length + 1,
+    at: Date.now(),
+    name: player.name,
+    entity: "player",
+    uid,
+    field: "bonus",
+    old: expected,
+    new: amount,
+    undoneAt: null,
+    batch: null,
+  };
+  bonusUndo.set(logged.id, index);
+  changes.push(logged);
+  return { ...logged };
+}
+
+const bonusUndo = new Map<number, number>();
 
 function clausesOf(uid: number, generated: Clause[]): Clause[] {
   const listed = generated.map((clause, index) => ({ ...clause, index }));
@@ -2954,6 +2987,15 @@ function undoOne(id: number): LoggedChange {
   }
   if (entry.field === "retirement") {
     keptPlayers.delete(entry.uid);
+    entry.undoneAt = Date.now();
+    return { ...entry };
+  }
+  if (entry.field === "bonus") {
+    const key = `${entry.uid}:${bonusUndo.get(entry.id)}`;
+    if (bonusSet.get(key) !== entry.new) {
+      throw failure("move.changed", "the game has changed this since; reload and try again");
+    }
+    bonusSet.set(key, entry.old);
     entry.undoneAt = Date.now();
     return { ...entry };
   }
@@ -5364,6 +5406,8 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         args?.amount as number | undefined,
         args?.condition as number | undefined,
       ) as T;
+    case "change_bonus":
+      return changeBonus(Number(args?.uid), Number(args?.index), Number(args?.expected), Number(args?.amount)) as T;
     case "remove_clause":
       return removeClause(Number(args?.uid), args?.expected as Clause) as T;
     case "add_clause":

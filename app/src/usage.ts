@@ -46,6 +46,7 @@ export const EDITS = new Set([
   "apply_edits",
   "apply_mass_edit",
   "cancel_future_transfers",
+  "change_bonus",
   "change_clause",
   "change_injury",
   "change_language",

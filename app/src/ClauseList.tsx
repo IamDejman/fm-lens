@@ -15,7 +15,7 @@ import {
   RELEASE_CLAUSES,
 } from "./clauseKinds";
 import { toPounds, toShown } from "./currency";
-import { addClause, changeClause, removeClause } from "./editing";
+import { addClause, changeBonus, changeClause, removeClause } from "./editing";
 import { describeError, formatAmount, formatDate, formatMoney, formatNumber } from "./format";
 import { clauseText as text, profileText } from "./labels";
 import { Fact, GroupHead } from "./ProfileParts";
@@ -156,6 +156,7 @@ export function ClauseList({ uid, name, clauses, room, start, end, bonuses }: Cl
           room={room}
           start={start}
           end={end}
+          bonuses={bonuses}
           onClose={() => setOpen(false)}
         />
       )}
@@ -163,7 +164,7 @@ export function ClauseList({ uid, name, clauses, room, start, end, bonuses }: Cl
   );
 }
 
-interface ClauseDialogProps extends ClauseListProps {
+interface ClauseDialogProps extends ClauseGroupProps {
   onClose: () => void;
 }
 
@@ -173,7 +174,7 @@ interface ClauseDialogProps extends ClauseListProps {
  * the list has room. A write keeps every
  * control busy until the profile has read the game again; then the dialog shows the clauses the game holds.
  */
-function ClauseDialog({ uid, name, clauses, room, start, end, onClose }: ClauseDialogProps) {
+function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }: ClauseDialogProps) {
   const { onEdited } = useContext(EditorContext);
   const base = useId();
   const id = (part: string) => `${base}-${part}`;
@@ -186,6 +187,7 @@ function ClauseDialog({ uid, name, clauses, room, start, end, onClose }: ClauseD
   const [amounts, setAmounts] = useState<Record<number, string>>({});
   const [conditions, setConditions] = useState<Record<number, string>>({});
   const [expiries, setExpiries] = useState<Record<number, string>>({});
+  const [bonusAmounts, setBonusAmounts] = useState<Record<number, string>>({});
   const [newAmount, setNewAmount] = useState("");
   const [newKind, setNewKind] = useState<number | null>(null);
 
@@ -209,9 +211,10 @@ function ClauseDialog({ uid, name, clauses, room, start, end, onClose }: ClauseD
     setAmounts({});
     setConditions({});
     setExpiries({});
+    setBonusAmounts({});
     setNewAmount("");
     setNewKind(null);
-  }, [clauses]);
+  }, [clauses, bonuses]);
 
   useEffect(() => {
     const control = focused.current;
@@ -356,6 +359,48 @@ function ClauseDialog({ uid, name, clauses, room, start, end, onClose }: ClauseD
     );
   };
 
+  // A bonus keeps its competition or award and its condition: only what it pays changes.
+  const bonusRow = (bonus: CompetitionBonus) => {
+    const label = bonusLabel(bonus);
+    if (bonus.amount === null) {
+      return (
+        <li key={bonus.index} className="tie-row clause-row">
+          <span className="tie-target">{label}</span>
+          <span>✓</span>
+        </li>
+      );
+    }
+    const shown = toShown(bonus.amount);
+    const typed = bonusAmounts[bonus.index] ?? String(shown);
+    const amount = wholeNumber(typed, MOST_AMOUNT_SHOWN) || null;
+    return (
+      <li key={bonus.index} className="tie-row clause-row">
+        <span className="tie-target">{label}</span>
+        <input
+          type="text"
+          inputMode="numeric"
+          className="clause-amount"
+          aria-label={text.amountOf(label)}
+          aria-invalid={amount === null || undefined}
+          value={typed}
+          disabled={busy}
+          onChange={(e) => {
+            const value = e.currentTarget.value;
+            setBonusAmounts((all) => ({ ...all, [bonus.index]: value }));
+          }}
+        />
+        <button
+          type="button"
+          disabled={busy || amount === null || amount === shown}
+          title={amount === null ? text.outOfRange(formatAmount(MOST_AMOUNT_SHOWN), 1) : undefined}
+          onClick={() => amount !== null && void write(() => changeBonus(uid, bonus, toPounds(amount)))}
+        >
+          {text.save}
+        </button>
+      </li>
+    );
+  };
+
   // A contract takes one clause of a kind: the kinds it can still be given.
   const kinds = ADDABLE_CLAUSES.filter((kind) => !clauses.some((clause) => clause.kind === kind));
   const canAdd = room > 0 && kinds.length > 0;
@@ -392,8 +437,11 @@ function ClauseDialog({ uid, name, clauses, room, start, end, onClose }: ClauseD
         <div className="modal-body">
           <p className="move-note">{room > 0 ? text.hint : `${text.hint} ${text.full}`}</p>
           <section className="move-section">
-            {clauses.length === 0 && <p className="muted tie-none">{profileText.noClauses}</p>}
-            <ul className="tie-rows">{clauses.map(row)}</ul>
+            {clauses.length === 0 && bonuses.length === 0 && <p className="muted tie-none">{profileText.noClauses}</p>}
+            <ul className="tie-rows">
+              {clauses.map(row)}
+              {bonuses.map(bonusRow)}
+            </ul>
             {canAdd && (
               <div className="tie-row clause-row">
                 <select

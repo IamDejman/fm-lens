@@ -467,6 +467,7 @@ Static reading on ARM64 build 27314995, then a live census on a career copy with
 - Room: 0 of 30,785 contracts with a clause list had spare capacity. An add works only after a removal. Growing the
   list goes through the game's slow path at ARM64 `0x12dbd90` (reallocates and frees the old buffer), not called.
 - Competition bonus entries: the condition code is one byte at +0x10, not four. FM Lens read four; fixed.
+- Bonus amounts are plain stores: the `u32` at +0x18 of a 32-byte competition entry and at +0x8 of a 16-byte award entry. FM Lens writes the amount only, after comparing the whole entry, and leaves the condition and competition alone. Checked on ARM64 27314995, 17 December: Rice's entry read `... 27d de2b0 ffff` (910,000) after save, quit and reload.
 
 ## Open items
 

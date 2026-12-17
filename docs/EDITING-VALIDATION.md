@@ -6363,3 +6363,44 @@ expiry on the other release clause kinds, whether FM honours the expiry
 after Continue, kinds 56 and 57 on a save that has them, Intel under
 Rosetta and Windows. Competition and award bonus amounts and conditions
 are still read-only.
+
+## Contract bonus amounts on Apple Silicon (17 December 2026)
+
+Debug build of branch Iamdejman/loan-terms, Steam build 27314995 (27.2.1),
+native ARM64, on the disposable copy FM-Lens-Loans-Dec16. The clause dialog
+now lists a contract's competition and award bonuses under its clauses,
+each with an amount and Save. Only the amount is written
+([recon/fm27-contracts.md](recon/fm27-contracts.md)); a bonus cannot be
+added, removed or given another condition.
+
+Declan Rice (UID 28106491, Arsenal) had a Champions League win bonus of
+£850,975 and World Footballer of the Year and World Golden Ball bonuses of
+£821,180 each.
+
+1. Set the Champions League bonus to 900,000 and the Golden Ball bonus to
+   750,000. `fmlens-probe clauses 28106491` read the competition entry's
+   amount as 0xdbba0 and the second award bonus as 750000; the first award
+   bonus was unchanged.
+2. Set the Champions League bonus to 910,000 and the World Footballer
+   bonus to 700,000. Changes listed four Contract bonus rows.
+3. Undo of the Golden Ball change put it back to 821,180.
+4. Undo of the first Champions League change, with the amount since
+   changed again, was refused: "FM has changed this since. Press Reload
+   and try again."
+5. FM's Contract page showed Winning the UEFA Champions League £900K (it
+   had shown £850K; FM rounds these to £25K), World Footballer of the Year
+   £700K and World Golden Ball £825K.
+6. Saved in FM, quit FM, relaunched through Steam, confirmed the filename
+   FM-Lens-Loans-Dec16 in Load Game and loaded it. The probe read 0xde2b0
+   (910,000), 700000 and 821180, and FM's Contract page showed £900K,
+   £700K and £825K.
+
+The main career's SHA-256 was the same before and after.
+
+Checks: `cargo fmt --all --check`, workspace Clippy, `cargo test --locked
+--workspace` (316 passed), the `fmlens-mem` no-default-features test, app
+Clippy, `npm test --prefix app` (223 passed) and the Tauri debug bundle.
+
+Not established: whether FM pays the edited amount when the bonus falls
+due, a bonus's condition, adding or removing a bonus, Intel under Rosetta
+and Windows.

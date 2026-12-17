@@ -421,6 +421,31 @@ pub(crate) fn read_competition_bonuses(process: &Process, layout: &Layout, contr
     bytes.as_chunks::<BONUS_ENTRY>().0.iter().enumerate().map(|(index, entry)| bonus_at(index, entry)).collect()
 }
 
+/// Where the bonus at `index` of the contract at `contract` is stored, competition bonuses numbered first and award
+/// bonuses after them as the contract's details list them: the address of its entry, the entry, and where in it
+/// the amount is. None where the lists do not hold it.
+pub(crate) fn bonus_entry(
+    process: &Process,
+    layout: &Layout,
+    contract: u64,
+    index: usize,
+) -> Option<(u64, Vec<u8>, usize)> {
+    let competitions = read_competition_bonuses(process, layout, contract).len();
+    let (begin, at, size, amount) = if index < competitions {
+        let begin = process.read_u64(contract + layout.contract.competition_bonuses).ok()?;
+        (begin, index, BONUS_ENTRY, BONUS_AMOUNT)
+    } else {
+        let at = index - competitions;
+        if at >= read_award_bonuses(process, layout, contract, competitions).len() {
+            return None;
+        }
+        let list = process.read_u64(contract + layout.contract.award_bonuses?).ok()?;
+        (process.read_u64(list).ok()?, at, AWARD_BONUS_ENTRY, 8)
+    };
+    let address = begin + (at * size) as u64;
+    Some((address, process.read_bytes(address, size).ok()?, amount))
+}
+
 /// Bytes per award bonus: a pointer to the award, then the amount in pounds. Read on Windows (Steam 26577676): Declan
 /// Rice's two, the World Footballer of the Year and the World Golden Ball at 1,171,666 each, as FM's contract page
 /// shows them.

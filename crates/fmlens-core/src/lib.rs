@@ -76,7 +76,7 @@ pub use best::{BestFor, Fit, Weight, board_job};
 pub use bids::{Bid, BidKind, InterestedClub};
 pub use board::{BoardPlan, BoardSeat, BoardSwap, SEAT_JOBS};
 pub use calibrate::{ArrayRef, EntityArrays, calibrate};
-pub use clauses::{ClausePlan, ClauseSet, MOST_CLAUSE_AMOUNT, MOST_CLAUSE_CONDITION, RELEASE_CLAUSE};
+pub use clauses::{BonusSet, ClausePlan, ClauseSet, MOST_CLAUSE_AMOUNT, MOST_CLAUSE_CONDITION, RELEASE_CLAUSE};
 pub use club_names::{ClubRenamed, GameNames, MOST_NAME_CHARS, StadiumRenamed, as_name};
 pub use club_vision::{BoardAudit, BoardComparison, BoardLookup, VisionTarget};
 pub use clubs::{
