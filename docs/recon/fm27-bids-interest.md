@@ -2,8 +2,9 @@
 
 Build 27314995 (27.2.1), Apple Silicon. Read from the game's code first, then from a running game on a career copy on
 17 December 2026 and compared with FM's Transfer Status screen (docs/EDITING-VALIDATION.md, Offers and interested
-clubs). The Intel half and Windows are not established; the Windows layout has no `[bid]` section, so the app shows
-neither list there. Addresses are RVAs in the ARM64 half. "TM" is the transfer manager, "P" a player object.
+clubs). The Intel half and Windows were read from the binaries only, not from a running game: Intel is laid out as
+ARM64, and on Windows the two lists sit 0x30 further from the person block (`[P + 0x320]` offers, `[P + 0x340]`
+interest, with `person_block = 0x288`), while an offer and its clause data are the same on all three. Addresses are RVAs in the ARM64 half. "TM" is the transfer manager, "P" a player object.
 
 ## Offers
 

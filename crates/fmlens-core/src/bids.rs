@@ -272,7 +272,7 @@ mod tests {
     }
 
     #[test]
-    fn only_the_macos_layout_places_offers_yet() {
+    fn both_layouts_place_offers() {
         let mac: crate::profile::Layout =
             toml::from_str(include_str!("../../../profiles/fm27/layout-macos.toml")).expect("macOS layout");
         let bid = mac.bid.expect("the macOS layout places a player's offers");
@@ -281,6 +281,12 @@ mod tests {
         assert!(mac.future_transfer.is_some(), "offers are read through the future transfers' list");
         let windows: crate::profile::Layout =
             toml::from_str(include_str!("../../../profiles/fm27/layout.toml")).expect("Windows layout");
-        assert!(windows.bid.is_none(), "the Windows person block is not traced for offers");
+        let windows_bid = windows.bid.expect("the Windows layout places a player's offers");
+        // The Windows person block holds both lists 0x30 further on; the offer itself is laid out the same.
+        assert_eq!(windows_bid.person_offers, bid.person_offers + 0x30);
+        assert_eq!(windows_bid.interested_clubs, bid.interested_clubs + 0x30);
+        assert_eq!((windows_bid.fee, windows_bid.made, windows_bid.shared), (bid.fee, bid.made, bid.shared));
+        assert_eq!(windows_bid.finished, bid.finished);
+        assert!(windows.future_transfer.is_some());
     }
 }

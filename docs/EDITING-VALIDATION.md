@@ -6313,6 +6313,7 @@ Clippy, `npm test --prefix app` and the Tauri debug bundle.
 
 Not established: a loan, trial or enquiry offer, an offer from or for your
 own club, the clubs' and player's reactions after Continue, Intel under
-Rosetta and Windows (the layout there does not place offers, so the action
-is off). One offer cannot be withdrawn alone, and rejecting an offer and
+Rosetta and Windows. The Windows layout places the two lists from reading
+the binary (0x30 further from the person block than on macOS), unread from
+a running game. One offer cannot be withdrawn alone, and rejecting an offer and
 adding or removing interest are not built.

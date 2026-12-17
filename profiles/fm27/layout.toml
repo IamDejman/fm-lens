@@ -515,6 +515,19 @@ buy_back_player = 0x10
 buy_back_fee = 0x18
 buy_back_club = 0x20
 
+# A player's offers and interest, traced statically in the Windows binary of build 27314995
+# (docs/recon/fm27-bids-interest.md) and not yet read from a running game. The two lists sit 0x30 further from the
+# person block than on macOS; an offer and its clause data are laid out the same.
+[bid]
+person_offers = 0x98       # from the person block: pointer to a (begin, end) list of u32 offer ids
+interested_clubs = 0xB8    # from the person block: pointer to a sorted (begin, end) list of u32 club indexes
+fee = 0x58                 # in an offer: the fee up front, s32
+made = 0x74                # in an offer: the day it was made
+shared = 0xA8              # in an offer: pointer to its clause data, null when it has none
+instalments = 0x00         # in the clause data: the instalments
+add_ons = [0x18, 0x30, 0x48, 0x60] # in the clause data: the fees due on a condition
+finished = [2, 3, 4, 15, 16, 20, 25]
+
 # Transfers agreed for a later day, laid out as on macOS: TRANSFER_MANAGER's offers and its dated records of them.
 # Read on Steam 26340721: 34 dated records, each naming a waiting offer (status 0x13), such as Andria Bartishvili's
 # move from Iberia 1999 Tbilisi to Arsenal on 1 July 2027.
