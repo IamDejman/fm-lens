@@ -2152,6 +2152,10 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.2.5": [
+        "Kulübün Kurumsal tesisler alanı artık doğru değeri gösteriyor ve düzenliyor.",
+        "FM Lens artık Game Pass’teki FM27 27.2.1’i tanıyor.",
+      ],
       "1.2.4": [
         "Kulübünüzü başka bir kulübün stadına taşıyın, Geri Al ile.",
         "Kulüp bağlantıları ekleyin, düzenleyin ve kaldırın.",

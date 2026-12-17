@@ -2300,6 +2300,10 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.2.5": [
+        "The Corporate facilities field on a club now shows and edits the right value.",
+        "FM Lens now recognises FM27 27.2.1 from Game Pass.",
+      ],
       "1.2.4": [
         "Move your club to another club’s ground, with Undo.",
         "Add, edit and remove club affiliations.",
