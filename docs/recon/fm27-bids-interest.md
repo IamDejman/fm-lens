@@ -66,6 +66,32 @@ list, without the clubs that have a live offer.
 Compared with FM: Djené (Getafe) had Abha, rumoured, in both. Eddy Doué had Bournemouth in both, and Middlesbrough
 in the game's list and under Offers in FM.
 
+## Adding and removing an interested club
+
+The game keeps the list with two routines, `(owner, club)`, where the owner is the object that holds the list.
+
+| | ARM64 27.2.1 | Intel 27.2.1 | Windows 27.2.1 | Owner | List in the owner |
+| --- | --- | --- | --- | --- | --- |
+| add | 0xCE2288 | 0xD8B620 | 0x19EAF20 | macOS: the person block. Windows: the person block + 0x28 | macOS +0x88, Windows +0x90 |
+| remove | 0xCE37D8 | 0xD8CE00 | 0x19EBD20 | the same | the same |
+
+Add returns 0 for a null club and for the person's own club. Otherwise it puts the club's index in the sorted list,
+making the list's 24-byte header first where the pointer was null, and calls 0xCE29D0 on the owner, which works a
+u16 at owner +0x100 out again. Remove takes the index out, frees the list and nulls the pointer when it was the last,
+and ends in the same 0xCE29D0. Neither was seen to touch the club's own records under `[club + 0x108]`, where FM's
+Active or Rumoured level is. The Windows remove is a jump into protected code, as `withdraw_offers` and
+`remove_work_permit` are there; its address is inferred from the add beside it.
+
+The layouts place the owner as `[bid] interest_owner`, and the action is off where a layout has none. The app
+refuses a club that is listed already, one that is not listed on a remove, and the player's own club, and reads the
+list again after the call.
+
+In a running game on ARM64 (17 December, [EDITING-VALIDATION.md](../EDITING-VALIDATION.md#interested-clubs-added-and-removed-on-apple-silicon-17-december-2026)):
+an added club showed at once on FM's Transfer Status page under Rumoured Interest, type Transfer, reason Unknown,
+for a player with no list and for one with a list of FM's own. Removing FM's own club and adding it back kept its
+reason, so the reason is not in this list. The lists held through save, quit and reload. Nothing was advanced past
+Continue.
+
 ## Withdrawing a player's offers
 
 `withdraw_offers` (ARM64 27.2.1 0x2DA6BA4, Intel 0x30BE8A0, Windows 0xD11E30) is in every profile already, so it
@@ -85,8 +111,6 @@ On Jakov Medić (UID 24055490) offers 698 and 699 went from status 8 to 16, and 
 | withdraw one offer | 0x2D711D0 | 0x3085940 | 0xCD6CD0 | `(TM, &offer, 0, 1, 0, 1, 0)` as the user's own handler passes them |
 | reject an offer | 0x2DD1110 | 0x30EC9F0 | 0xD41120 | `(TM, &offer, 0, ...)`, not traced to a user call |
 | accept an offer | 0x2D7FDB8 | - | - | starts contract talks; not safe to call alone |
-| add interest | 0xCE2288 | 0xD8B620 | 0x19EAF20 | `(person_block, club)` |
-| remove interest | 0xCE37D8 | 0xD8CE00 | 0x19EBD20 | `(person_block, club)`; the Windows address is inferred, its body is protected |
 
 The Intel and Windows addresses come from reading the binaries only; none was called.
 

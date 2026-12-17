@@ -201,6 +201,10 @@ pub struct FutureTransferLayout {
 pub struct BidLayout {
     pub person_offers: u64,
     pub interested_clubs: u64,
+    /// From the person block: the object the game's routines for the interested clubs take, which holds the list.
+    /// None where it is not placed, and the list is then only read.
+    #[serde(default)]
+    pub interest_owner: Option<u64>,
     pub fee: u64,
     pub made: u64,
     pub shared: u64,
@@ -1487,6 +1491,11 @@ pub struct CallRvas {
     /// `TRANSFER_MANAGER::withdraw_offers(manager, identity block, 1, 0, 0, 0, 0)`: withdraws the offers clubs have made
     /// for the person, as the game's editor does before it releases a player. Returns nothing.
     pub withdraw_offers: Option<u64>,
+    /// `(person block, club)`: lists the club among the clubs interested in the person, in the list's order, unless
+    /// it is his own club or is listed already.
+    pub add_interest: Option<u64>,
+    /// `(person block, club)`: takes the club out of the clubs interested in the person.
+    pub remove_interest: Option<u64>,
     /// `TRANSFER_MANAGER::leave_team(manager, identity block, team, reason, 0, 0, 0, 1, [1, 0])`: has the person leave
     /// the team that employs him. Reason 9 is a release, as the game's editor does it: he becomes a free agent.
     /// Returns nothing.
@@ -1617,6 +1626,8 @@ impl CallRvas {
             self.remove_sponsorship,
             self.add_club_link,
             self.remove_club_link,
+            self.add_interest,
+            self.remove_interest,
             self.stadium_rent,
             self.move_to_stadium,
         ]
@@ -2483,7 +2494,10 @@ mod tests {
                 (new.work_permit_check.take().expect("check"), old.work_permit_check.take().expect("check"));
             assert_eq!((check.enabled, check.rules), (was.enabled, was.rules));
             assert_eq!(check.no_date as i64, was.no_date as i64 + constants);
-            let (calls, was) = (new.calls.take().expect("27.2.1's calls"), old.calls.take().expect("27.2.0's calls"));
+            let (mut calls, was) =
+                (new.calls.take().expect("27.2.1's calls"), old.calls.take().expect("27.2.0's calls"));
+            // The routines for the interested clubs were traced on 27.2.1 only.
+            assert!(calls.add_interest.take().is_some() && calls.remove_interest.take().is_some());
             assert_eq!(calls.all().len(), was.all().len());
             for (at, was) in calls.all().into_iter().zip(was.all()) {
                 assert!((was..=was + step).contains(&at) || at == 0x4BF_0A70, "{was:#x} -> {at:#x}");
@@ -2588,7 +2602,8 @@ mod tests {
         assert_eq!(new.human_manager, old.human_manager);
         assert!(new.editor_stand_in.is_some());
         let (old, new) = (old.calls.expect("27.2.0's calls"), new.calls.expect("27.2.1's calls"));
-        assert_eq!(new.all().len(), old.all().len());
+        // The routines for the interested clubs were traced on 27.2.1 only.
+        assert_eq!(new.all().len(), old.all().len() + 2);
         assert_eq!(new.map_new, old.map_new);
         assert_eq!(new.entity_changed, old.entity_changed.map(|rva| rva + 0x440));
         assert_eq!(new.appoint_staff, Some(0x270_7650));
@@ -2715,6 +2730,8 @@ mod tests {
                 remove_sponsorship: None,
                 add_club_link: None,
                 remove_club_link: None,
+                add_interest: None,
+                remove_interest: None,
                 stadium_rent: None,
                 move_to_stadium: None,
             }

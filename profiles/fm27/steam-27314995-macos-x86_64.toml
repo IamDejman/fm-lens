@@ -132,6 +132,10 @@ refs_drop = 0x49A0FC0
 end_contract = 0x30BA400
 withdraw_offers = 0x30BE8A0
 leave_team = 0x30B7B40
+# The clubs interested in a person: `(the object that holds the list, club)` adds the club in the list's order or
+# takes it out. See docs/recon/fm27-bids-interest.md.
+add_interest = 0xD8B620
+remove_interest = 0xD8CE00
 date_type = 0x488E430
 date_value = 0x488E620
 map_insert = 0x499A030

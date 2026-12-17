@@ -85,6 +85,7 @@ export const EDITS = new Set([
   "swap_players",
   "team_action",
   "withdraw_offers",
+  "set_interest",
 ]);
 const UNDOS = new Set(["undo_change", "undo_batch"]);
 

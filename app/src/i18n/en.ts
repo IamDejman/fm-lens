@@ -973,6 +973,8 @@ export const en = {
     offers: "Offers",
     offerKind: { transfer: "Transfer", loan: "Loan", enquiry: "Enquiry", trial: "Trial", other: "Other" },
     interest: "Interested clubs",
+    interestAdd: "Add club",
+    interestRemove: "Remove",
     /** A player's work permits, one per nation he holds one for: active, or an ESC slot (FM's name) from a day. */
     workPermit: "Work permit",
     permitActive: "Active",

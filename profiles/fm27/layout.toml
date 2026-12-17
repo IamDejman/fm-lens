@@ -521,6 +521,7 @@ buy_back_club = 0x20
 [bid]
 person_offers = 0x98       # from the person block: pointer to a (begin, end) list of u32 offer ids
 interested_clubs = 0xB8    # from the person block: pointer to a sorted (begin, end) list of u32 club indexes
+interest_owner = 0x28      # from the person block: what add_interest and remove_interest take (the list is its +0x90)
 fee = 0x58                 # in an offer: the fee up front, s32
 made = 0x74                # in an offer: the day it was made
 shared = 0xA8              # in an offer: pointer to its clause data, null when it has none

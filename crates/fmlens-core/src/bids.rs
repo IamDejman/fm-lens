@@ -2,13 +2,14 @@
 //!
 //! A bid is one of the transfer manager's offers, the same objects [`Session::future_transfers`] reads once a move is
 //! agreed for a later day. The player's person block points at a list of the ids of his offers, and at a sorted list
-//! of the indexes of the clubs interested in him. Both are read here; the one edit has the game withdraw his offers,
-//! with the routine its own editor runs before a release.
+//! of the indexes of the clubs interested in him. Both are read here. The edits have the game withdraw his offers,
+//! with the routine its own editor runs before a release, and add a club to the interested ones or take one out.
 
 use fmlens_mem::call::{Arg, Program, Step};
 use fmlens_mem::is_user_pointer;
 use serde::Serialize;
 
+use crate::clubs::ClubSummary;
 use crate::date::FmDate;
 use crate::players::{PlayerSummary, club_of_team, club_uid_of_team};
 use crate::session::Session;
@@ -40,6 +41,14 @@ impl BidKind {
             _ => Self::Other,
         }
     }
+}
+
+/// A club FM Lens had the game list as interested in a player, or take out of that list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InterestChange {
+    pub player: u32,
+    pub club: u32,
+    pub added: bool,
 }
 
 /// An offer for a player. `status` is the game's own code; `live` is false once the game counts it finished.
@@ -256,6 +265,53 @@ impl Session {
         }
         Ok(clubs)
     }
+
+    /// Has the game list `club` among the clubs interested in `player` (`interested`), or take it out, with its own
+    /// routines for the list: `(person block, club)`. Refused where the list already says so, and for the club he
+    /// plays for, which the game never lists. The list is read again afterwards.
+    pub fn set_interest(
+        &self,
+        player: &PlayerSummary,
+        club: &ClubSummary,
+        interested: bool,
+    ) -> Result<InterestChange, MoveError> {
+        let routine =
+            self.game_function(|calls| if interested { calls.add_interest } else { calls.remove_interest })?;
+        let p = &self.layout.player;
+        let owner = self.layout.bid.as_ref().and_then(|b| b.interest_owner).ok_or(MoveError::CallUnavailable)?;
+        let object = self.person_object(player)?;
+        if self.process.read_u32(club.address + self.layout.club.uid)? != club.uid {
+            return Err(MoveError::NotAClub { uid: club.uid });
+        }
+        let listed = |session: &Self| -> Result<bool, MoveError> {
+            Ok(session.interested_clubs(player)?.iter().any(|found| found.club_uid == club.uid))
+        };
+        if listed(self)? == interested || (interested && player.club_uid == Some(club.uid)) {
+            return Err(MoveError::Changed { address: club.address });
+        }
+        let block = object + p.at(p.person_block, player.shift) + owner;
+        let mut program = Program::new();
+        program.push(Step::new(routine, &[Arg::value(block), Arg::value(club.address)]));
+        self.call_game(&program)?;
+        if listed(self)? != interested {
+            return Err(MoveError::CallDeclined);
+        }
+        Ok(InterestChange { player: player.uid, club: club.uid, added: interested })
+    }
+
+    /// Undoes a change to the clubs interested in `player`, with the game's other routine, where the list still
+    /// says what the change left.
+    pub fn undo_interest(
+        &self,
+        player: &PlayerSummary,
+        club: &ClubSummary,
+        done: &InterestChange,
+    ) -> Result<(), MoveError> {
+        if (player.uid, club.uid) != (done.player, done.club) {
+            return Err(MoveError::NotAClub { uid: done.club });
+        }
+        self.set_interest(player, club, !done.added).map(|_| ())
+    }
 }
 
 #[cfg(test)]
@@ -285,6 +341,9 @@ mod tests {
         // The Windows person block holds both lists 0x30 further on; the offer itself is laid out the same.
         assert_eq!(windows_bid.person_offers, bid.person_offers + 0x30);
         assert_eq!(windows_bid.interested_clubs, bid.interested_clubs + 0x30);
+        // The routines for the list take the object that holds it: at +0x88 on macOS, +0x90 on Windows.
+        assert_eq!(bid.interest_owner.map(|owner| bid.interested_clubs - owner), Some(0x88));
+        assert_eq!(windows_bid.interest_owner.map(|owner| windows_bid.interested_clubs - owner), Some(0x90));
         assert_eq!((windows_bid.fee, windows_bid.made, windows_bid.shared), (bid.fee, bid.made, bid.shared));
         assert_eq!(windows_bid.finished, bid.finished);
         assert!(windows.future_transfer.is_some());

@@ -634,6 +634,10 @@ export const planWithdrawOffers = (uid: number) => call<Offer[]>("plan_withdraw_
 export const withdrawOffers = (uid: number, offers: number[]) =>
   call<LoggedChange[]>("withdraw_offers", { uid, offers });
 
+/** Has the game list the club as interested in the player, or take it out of that list. */
+export const setInterest = (uid: number, club: number, interested: boolean) =>
+  call<LoggedChange>("set_interest", { uid, club, interested });
+
 /** Has the game sign the free agent for the senior team of `club` on its own terms; `terms` then replace them. */
 export const signFreeAgent = (uid: number, club: number, terms: MoveTerms) =>
   call<LoggedChange>("sign_free_agent", { uid, club, terms });

@@ -50,6 +50,10 @@ find_work_permit = 0xDADF20
 remove_work_permit = 0xD8C0B0
 withdraw_offers = 0xD11E30
 leave_team = 0xD0B8E0
+# The clubs interested in a person: `(the object that holds the list, club)` adds the club in the list's order or
+# takes it out. See docs/recon/fm27-bids-interest.md.
+add_interest = 0x19EAF20
+remove_interest = 0x19EBD20
 start_loan = 0xDDD090
 sign_free_agent = 0xDD41F0
 map_new = 0xB4220

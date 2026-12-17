@@ -3,11 +3,13 @@ import { BestFits } from "./BestFor";
 import { ClauseList } from "./ClauseList";
 import { CompareToggle } from "./Comparison";
 import { EditableValue, EditInput } from "./EditControls";
-import { applyEdits, keepPlaying, keepWorking, removeUnhappiness, setWorkPermit, wholePercent, workPermitNeeded } from "./editing";
+import { call } from "./api";
+import { applyEdits, keepPlaying, keepWorking, removeUnhappiness, setInterest, setWorkPermit, wholePercent, workPermitNeeded } from "./editing";
 import { describeError, formatDate, formatNumber, formatMoney } from "./format";
-import { ATTRIBUTE_LABELS, ATTRIBUTE_NOTES, editText, fieldLabel, positionLabel, profileText, type AttributeKey } from "./labels";
+import { ATTRIBUTE_LABELS, ATTRIBUTE_NOTES, editText, fieldLabel, listText, positionLabel, profileText, type AttributeKey } from "./labels";
 import { LoanFacts, plainFee } from "./LoanFacts";
 import { MedicalGroups, percentText } from "./MedicalGroup";
+import { ClubLine } from "./MoveDialog";
 import { PlayerActions } from "./PlayerActions";
 import { PromisesGroup } from "./PromisesGroup";
 import { bestFits, PLAYER_RECIPES } from "./recipes";
@@ -45,14 +47,15 @@ import type {
   FmDate,
   FutureTransfer,
   Instalment,
-  InterestedClub,
+  ClubPage,
   Offer,
   LoanTerms,
   PlayerDetails,
   PlayerSummary,
 } from "./types";
 import type { Comparison } from "./useComparison";
-import { EditorContext, useEditableField, useProfileEditing } from "./useProfileEditing";
+import { EditorContext, useEditableField, useEditSession, useProfileEditing } from "./useProfileEditing";
+import { ReplaceSearch } from "./ValueListDialog";
 
 /** The tabs of a player's profile, in their order. */
 const TABS = ["attributes", "mood", "contract", "medical", "career", "scout"] as const;
@@ -336,7 +339,7 @@ function ContractTab({ details }: { details: PlayerDetails }) {
       {details.loan && <LoanGroup loan={details.loan} />}
       {details.futureTransfers.length > 0 && <FutureTransferGroup transfers={details.futureTransfers} />}
       {details.offers.length > 0 && <OfferGroup offers={details.offers} />}
-      {details.interest.length > 0 && <InterestGroup clubs={details.interest} />}
+      <InterestGroup details={details} />
       {details.instalments.length > 0 && <InstalmentGroup instalments={details.instalments} />}
       {details.buyBack && <BuyBackGroup buyBack={details.buyBack} />}
       <WorkPermitGroup details={details} />
@@ -617,8 +620,47 @@ function OfferGroup({ offers }: { offers: Offer[] }) {
   );
 }
 
-/** The clubs interested in him that have made no offer. */
-function InterestGroup({ clubs }: { clubs: InterestedClub[] }) {
+/**
+ * The clubs interested in him that have made no offer. While editing, where the game lists them itself on this
+ * build, each has Remove and the group can add a club; then the group is there even with none.
+ */
+function InterestGroup({ details }: { details: Pick<PlayerDetails, "uid" | "clubUid" | "interest" | "offers"> }) {
+  const { gameActions, editable, onEdited } = useContext(EditorContext);
+  const acts = useEditSession() !== null && editable && gameActions.interest;
+  const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const clubs = details.interest;
+  if (clubs.length === 0 && !acts) return null;
+  const change = (done: Promise<unknown>) => {
+    setError(null);
+    setBusy(true);
+    return done
+      .then(onEdited)
+      .catch((e: unknown) => setError(describeError(e)))
+      .finally(() => setBusy(false));
+  };
+  const taken = new Set([details.clubUid, ...clubs.map((club) => club.clubUid), ...details.offers.map((offer) => offer.clubUid)]);
+  const search = {
+    label: listText.searchClubs,
+    search: async (query: string) => {
+      // The clubs of the player's own side of the game first.
+      const page = await call<ClubPage>("search_clubs", {
+        query,
+        limit: 8 + taken.size,
+        filter: {},
+        pickedFor: { uid: details.uid, staff: false },
+      });
+      return page.rows
+        .filter((found) => !taken.has(found.uid))
+        .slice(0, 8)
+        .map((found) => ({
+          key: `club:${found.uid}`,
+          label: <ClubLine uid={found.uid} name={found.name} women={found.women} />,
+          choose: () => setInterest(details.uid, found.uid, true),
+        }));
+    },
+  };
   return (
     <section className="profile-group">
       <h3>{profileText.interest}</h3>
@@ -628,9 +670,38 @@ function InterestGroup({ clubs }: { clubs: InterestedClub[] }) {
             <WithPicture inline picture={<ClubLogo uid={club.clubUid} name={club.club} size={PICTURE_SIZE.textLogo} />}>
               {club.club}
             </WithPicture>
+            {acts && (
+              <button
+                type="button"
+                aria-label={`${profileText.interestRemove}, ${club.club}`}
+                disabled={busy}
+                onClick={() => void change(setInterest(details.uid, club.clubUid, false))}
+              >
+                {profileText.interestRemove}
+              </button>
+            )}
           </li>
         ))}
       </ul>
+      {acts &&
+        (adding ? (
+          <div className="link-add">
+            <ReplaceSearch
+              replacement={search}
+              busy={busy}
+              onPick={(option) => void change(option.choose()).then(() => setAdding(false))}
+            />
+          </div>
+        ) : (
+          <button type="button" className="objective-add" onClick={() => setAdding(true)}>
+            {profileText.interestAdd}
+          </button>
+        ))}
+      {error && (
+        <p className="note error" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

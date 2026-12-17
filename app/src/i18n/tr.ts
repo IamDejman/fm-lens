@@ -1005,6 +1005,8 @@ export const tr: Strings = {
     offers: "Teklifler",
     offerKind: { transfer: "Transfer", loan: "Kiralık", enquiry: "Bilgi talebi", trial: "Deneme", other: "Diğer" },
     interest: "İlgilenen kulüpler",
+    interestAdd: "Kulüp ekle",
+    interestRemove: "Kaldır",
     workPermit: "Çalışma izni",
     permitActive: "Aktif",
     permitEsc: (date: string) => `${date} tarihinden beri ESC kontenjanı`,

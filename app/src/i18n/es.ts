@@ -1018,6 +1018,8 @@ export const es: Strings = {
     offers: "Ofertas",
     offerKind: { transfer: "Traspaso", loan: "Cesión", enquiry: "Consulta", trial: "Prueba", other: "Otra" },
     interest: "Clubes interesados",
+    interestAdd: "Añadir club",
+    interestRemove: "Quitar",
     workPermit: "Permiso de trabajo",
     permitActive: "Activo",
     permitEsc: (date: string) => `Plaza ESC desde el ${date}`,

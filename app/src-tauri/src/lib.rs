@@ -14,16 +14,17 @@ use fmlens_core::{
     CompetitionRule, CompetitionSort, CompetitionSummary, ConcernsEnded, DIRECTOR_JOB, DebtPlan, EditError, EndedLoan,
     Entity, EntityArrays, ExportFormat, ExportHeader, FeePlan, Field, Fit, FmDate, FutureTransfer, GAME_EXE,
     GAME_PLUGIN, GameActions, GameInfo, GameNames, GameRelease, GraphicsCounts, GraphicsIndex, GroundMove,
-    HOMEGROWN_RULES, Healed, Health, Injury, InjuryKind, InjurySet, Kind, KitPlan, Language, LanguageChoice,
-    LanguageSet, Lifted, Listed, Lists, Loan, MANAGER_JOB, MoveError, MovePlan, MoveTerms, MovedManager, Nation,
-    NationDetails, NationFilter, NationSort, NationSummary, NationalJob, OfficialFilter, OfficialSort, OfficialSummary,
-    Operation, Order, Paid, PermitChange, PersonRef, PersonTie, Picture, Planned, PlayerDetails, PlayerFilter,
-    PlayerIndex, PlayerOrder, PlayerSummary, PlayerTemplate, Preference, PreferenceKind, PreferenceSet,
-    PreferenceTarget, Promise, PromiseClosed, RelationSet, RetirementSet, RivalPlan, STAFF_JOBS, SearchIndex, Session,
-    SessionError, SignedPlayer, Skipped, SortColumn, SponsorshipDeal, SponsorshipPlan, StadiumFilter, StadiumRenamed,
-    StadiumSort, StadiumSummary, StaffChange, StaffDetails, StaffFilter, StaffIndex, StaffPlan, StaffSigning,
-    StaffSort, StartedLoan, Target, TeamId, TemplateGroup, Tie, TieTarget, TransferPlan, TransferredPlayer, find_game,
-    nation_summaries, nations, read_player_details, read_stadiums, sort_players, sort_rows, stadium_owner,
+    HOMEGROWN_RULES, Healed, Health, Injury, InjuryKind, InjurySet, InterestChange, Kind, KitPlan, Language,
+    LanguageChoice, LanguageSet, Lifted, Listed, Lists, Loan, MANAGER_JOB, MoveError, MovePlan, MoveTerms,
+    MovedManager, Nation, NationDetails, NationFilter, NationSort, NationSummary, NationalJob, OfficialFilter,
+    OfficialSort, OfficialSummary, Operation, Order, Paid, PermitChange, PersonRef, PersonTie, Picture, Planned,
+    PlayerDetails, PlayerFilter, PlayerIndex, PlayerOrder, PlayerSummary, PlayerTemplate, Preference, PreferenceKind,
+    PreferenceSet, PreferenceTarget, Promise, PromiseClosed, RelationSet, RetirementSet, RivalPlan, STAFF_JOBS,
+    SearchIndex, Session, SessionError, SignedPlayer, Skipped, SortColumn, SponsorshipDeal, SponsorshipPlan,
+    StadiumFilter, StadiumRenamed, StadiumSort, StadiumSummary, StaffChange, StaffDetails, StaffFilter, StaffIndex,
+    StaffPlan, StaffSigning, StaffSort, StartedLoan, Target, TeamId, TemplateGroup, Tie, TieTarget, TransferPlan,
+    TransferredPlayer, find_game, nation_summaries, nations, read_player_details, read_stadiums, sort_players,
+    sort_rows, stadium_owner,
 };
 use fmlens_core::{Likeness, PlayerSort, Scores, SimilarTo, scores, sort_by_likeness};
 use fmlens_mem::{Process, find_processes, is_current_process_elevated, list_modules};
@@ -1750,6 +1751,40 @@ impl Connection {
         logged.clone()
     }
 
+    /// Logs a club the game listed as interested in a player, or took out of that list, as his `interest.added` or
+    /// `interest.removed`: the club, before and after.
+    fn log_interest(&mut self, done: InterestChange) -> LoggedChange {
+        let club = Some(TieEnd { name: self.club_name(done.club), rule: None, value: None });
+        let (way, from, to) = if done.added { ("added", None, club) } else { ("removed", club, None) };
+        let logged = LoggedChange {
+            id: self.log.len() + 1,
+            at: now_ms(),
+            name: self.player_name(done.player),
+            change: Change {
+                entity: Entity::Player,
+                uid: done.player,
+                field: format!("interest.{way}"),
+                old: 0,
+                new: 0,
+                record: Vec::new(),
+            },
+            undone_at: None,
+            earlier_game: false,
+            team: None,
+            batch: None,
+            moved: None,
+            captaincy: None,
+            tie: Some(TieChange { from, to }),
+            clause: None,
+            renamed: None,
+            holds: None,
+            undo: Some(Undo::Interest(done)),
+        };
+        self.pending_refresh.push((Entity::Player, done.player));
+        self.log.push(logged.clone());
+        logged
+    }
+
     /// Logs an affiliation added between two clubs or removed, as `link.added` or `link.removed` of the club it was
     /// done from: the other club, before and after.
     fn log_club_link_deal(&mut self, done: ClubLinkDeal) -> LoggedChange {
@@ -2681,6 +2716,11 @@ impl Connection {
                 let club = |uid: u32| self.clubs.get(uid).ok_or_else(|| not_found(Entity::Club, uid));
                 self.session.undo_club_link(club(deal.first)?, club(deal.second)?, &deal)?;
             }
+            Some(Undo::Interest(done)) => {
+                let player = self.players.get(done.player).ok_or_else(|| not_found(Entity::Player, done.player))?;
+                let club = self.clubs.get(done.club).ok_or_else(|| not_found(Entity::Club, done.club))?;
+                self.session.undo_interest(player, club, &done)?;
+            }
             Some(Undo::ClubLink(done)) => {
                 let club = self.clubs.get(done.club).ok_or_else(|| not_found(Entity::Club, done.club))?;
                 self.session.undo_club_link_terms(club, &done)?;
@@ -3268,6 +3308,8 @@ enum Undo {
     SponsorshipDeal(SponsorshipDeal),
     ClubLinkDeal(ClubLinkDeal),
     ClubLink(ClubLinkPlan),
+    /// A club listed as interested in a player, or taken out: undone by having the game do the other.
+    Interest(InterestChange),
     StadiumName(StadiumRenamed),
     /// A club's move to another club's ground: undone by having the game move it back.
     Ground(GroundMove),
@@ -6117,6 +6159,18 @@ fn withdraw_offers(state: State<'_, AppState>, uid: u32, offers: Vec<u32>) -> Re
     Ok(withdrawn.into_iter().map(|bid| connection.log_withdrawn_offer(uid, bid)).collect())
 }
 
+/// Has the game list the club `club` as interested in the player `uid`, or take it out of that list. Refused when
+/// the list already says so, or the club is his own. Undone by having the game do the other.
+#[tauri::command]
+fn set_interest(state: State<'_, AppState>, uid: u32, club: u32, interested: bool) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+    let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
+    let done = connection.session.set_interest(player, summary, interested)?;
+    Ok(connection.log_interest(done))
+}
+
 /// Has the game sign the free agent `uid` for the senior team of the club `club`, on its own terms; `terms` then replace
 /// its wage and contract end where given. Logged as a change of his `club` from none, and undone by releasing him again.
 #[tauri::command]
@@ -7398,6 +7452,7 @@ pub fn run() {
             cancel_future_transfers,
             plan_withdraw_offers,
             withdraw_offers,
+            set_interest,
             keep_playing,
             keep_working,
             change_tie,

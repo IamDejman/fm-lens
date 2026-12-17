@@ -341,7 +341,7 @@ function details(player: PlayerSummary): PlayerDetails {
     workPermits: workPermitsOf(player),
     futureTransfers: futureTransfersOf(player),
     offers: offersOf(player),
-    interest: player.uid % 4 === 0 ? [{ club: "Abha", clubUid: 9001 }] : [],
+    interest: interestOf(player.uid),
     instalments:
       player.club && player.uid % 7 === 0
         ? [
@@ -859,6 +859,40 @@ const sampleLinks: (Omit<Affiliation, "name" | "uid"> & { uid: number | null })[
     editable: true,
   },
 ];
+
+/** The clubs interested in each fixture player, once changed. */
+const interestSet = new Map<number, PlayerDetails["interest"]>();
+
+function interestOf(uid: number): PlayerDetails["interest"] {
+  return interestSet.get(uid) ?? (uid % 4 === 0 ? [{ club: "Abha", clubUid: 9001 }] : []);
+}
+
+/** `set_interest`: the club joins the fixture player's interested clubs, or leaves them. */
+function setInterest(uid: number, club: number, interested: boolean): LoggedChange {
+  const listed = interestOf(uid);
+  if (listed.some((row) => row.clubUid === club) === interested) {
+    throw failure("move.changed", "the player has changed, so nothing was done");
+  }
+  const name = clubs.find((c) => c.uid === club)?.name ?? listed.find((row) => row.clubUid === club)?.club ?? "";
+  interestSet.set(uid, interested ? [...listed, { club: name, clubUid: club }] : listed.filter((row) => row.clubUid !== club));
+  const end = { name, rule: null };
+  const logged: LoggedChange = {
+    id: changes.length + 1,
+    at: Date.now(),
+    name: players.find((p) => p.uid === uid)?.name ?? "",
+    entity: "player",
+    uid,
+    field: interested ? "interest.added" : "interest.removed",
+    old: 0,
+    new: 0,
+    undoneAt: null,
+    batch: null,
+    tie: { from: interested ? null : end, to: interested ? end : null },
+    permanent: true,
+  };
+  changes.push(logged);
+  return { ...logged };
+}
 
 function addClubLink(club: number, uid: number, senior: boolean): LoggedChange {
   const start = { year: 2026, month: 7, day: 1 };
@@ -4730,7 +4764,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         knownBuild: !unknownBuild,
         health: mockHealth(),
         career: mockCareer(),
-        gameActions: { addInjury: true, workPermit: true, startLoan: true, signFreeAgent: true, transfer: true, endLoan: true, release: true, futureTransfer: true, withdrawOffers: true, maxTactics: true, moveManager: true, moveToNation: true, signStaff: true, addPreference: true, addLanguage: true, renameClub: true, objectives: true, sponsorships: true, clubLinks: true, groundMoves: true },
+        gameActions: { addInjury: true, workPermit: true, startLoan: true, signFreeAgent: true, transfer: true, endLoan: true, release: true, futureTransfer: true, withdrawOffers: true, interest: true, maxTactics: true, moveManager: true, moveToNation: true, signStaff: true, addPreference: true, addLanguage: true, renameClub: true, objectives: true, sponsorships: true, clubLinks: true, groundMoves: true },
       };
       if (restarted && changes.length === 0) {
         changes.push(...earlierChanges());
@@ -5383,6 +5417,8 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return endLoan(Number(args?.uid)) as T;
     case "sign_free_agent":
       return signFreeAgent(Number(args?.uid), Number(args?.club), (args?.terms ?? {}) as MoveTerms) as T;
+    case "set_interest":
+      return setInterest(Number(args?.uid), Number(args?.club), Boolean(args?.interested)) as T;
     case "plan_withdraw_offers":
       return planWithdrawOffers(Number(args?.uid)) as T;
     case "withdraw_offers":

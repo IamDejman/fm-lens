@@ -127,6 +127,10 @@ end_contract = 0x2DA2F9C
 # See docs/recon/fm27-call-shapes.md section 4.
 withdraw_offers = 0x2DA6BA4
 leave_team = 0x2DA08F4
+# The clubs interested in a person: `(the object that holds the list, club)` adds the club in the list's order or
+# takes it out. See docs/recon/fm27-bids-interest.md.
+add_interest = 0xCE2288
+remove_interest = 0xCE37D8
 # The date term of a signing ('TrDt'), as the game's editor puts it in the terms map at 0x25D974: the date type
 # (no arguments), the Value of a date (type, &Value, &raw date), the map's insert (map, key, &Value) and the Value's
 # destructor. A date after today has the game agree the signing for that day. See section 5.

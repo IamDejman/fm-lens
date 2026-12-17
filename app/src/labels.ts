@@ -363,6 +363,9 @@ export function fieldLabel(entity: Entity, key: string): string {
       }
       return name === "annual" || name === "total" || name === "expires" ? clubProfileText.sponsorships[name] : key;
     }
+    case "interest":
+      // "interest.added", "interest.removed"
+      return profileText.interest;
     case "link": {
       // "link.added", "link.fee"
       const terms = { fee: profileText.annualFee, ends: clubProfileText.links.ends };

@@ -125,6 +125,8 @@ export interface GameActions {
   futureTransfer: boolean;
   /** Withdraws the offers made for a player (`withdraw_offers`), as FM's editor does before a release. */
   withdrawOffers: boolean;
+  /** Adds a club to those interested in a player, and takes one out (`set_interest`). */
+  interest: boolean;
   /** Makes every player of a team fully familiar with its tactic (`team_action` "maxTactics"), as FM's editor does. */
   maxTactics: boolean;
   /** Makes the human manager the manager of a club (`move_manager`), as FM's editor does. */

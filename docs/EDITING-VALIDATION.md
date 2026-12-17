@@ -6404,3 +6404,51 @@ Clippy, `npm test --prefix app` (223 passed) and the Tauri debug bundle.
 Not established: whether FM pays the edited amount when the bonus falls
 due, a bonus's condition, adding or removing a bonus, Intel under Rosetta
 and Windows.
+
+## Interested clubs added and removed on Apple Silicon (17 December 2026)
+
+Debug build of branch Iamdejman/loan-terms, Steam build 27314995 (27.2.1),
+native ARM64, on the disposable copy FM-Lens-Loans-Dec16 dated 2 June 2028,
+with the bridge of that build installed. With Edit on, a player's
+Interested clubs list has Add club and a Remove beside each club. Both run
+the game's own routines
+([recon/fm27-bids-interest.md](recon/fm27-bids-interest.md)) and have Undo.
+
+Declan Rice (UID 28106491, Arsenal) had no interested club. Djéné Dakonam
+(UID 211232, Getafe) had one of FM's own, Abha.
+
+1. Rice: Add club, Liverpool. FM Lens listed Liverpool and Changes showed
+   Interested clubs, a hyphen to Liverpool. `fmlens-probe bids 28106491`
+   read interest from Liverpool. FM's Transfer Status page showed Rumoured
+   Interest (1): Liverpool, Premier League, Transfer, reason Unknown, at
+   once and without Continue.
+2. Undo of that row: the probe read no interested club.
+3. Added Liverpool and Chelsea, then Remove on Liverpool: Chelsea only.
+   Undo of the older add row, with Liverpool already gone, was refused: FM
+   has changed this since. Undo of the removal: the probe read Chelsea and
+   Liverpool and FM showed Rumoured Interest (2).
+4. Djéné: added Sevilla beside Abha, removed Abha, undid the removal. FM
+   showed Rumoured Interest (2) with Abha's own reason still there. Removed
+   Abha again: FM showed Rumoured Interest (1), Sevilla.
+5. Saved in FM, quit FM, relaunched through Steam, confirmed the filename
+   FM-Lens-Loans-Dec16 in Load Game and loaded it. The probe, FM's Transfer
+   Status page and FM Lens all showed Chelsea and Liverpool for Rice and
+   Sevilla alone for Djéné.
+6. The club search lists the clubs of the player's own side of the game
+   first: for Rice, Sevilla, Sevilla B and the other men's clubs came before
+   Sevilla Women.
+
+The main career's SHA-256 was the same before and after.
+
+Checks: `cargo fmt --all --check`, workspace Clippy, `cargo test --locked
+--workspace`, the `fmlens-mem` no-default-features test, app Clippy,
+`npm test --prefix app` (223 passed), `npm run build --prefix app` and the
+Tauri debug bundle.
+
+Not established: what an added club does after Continue (an offer, a
+scouting report, the interest lapsing), a player whose club is yours being
+told of it, Active rather than Rumoured interest (an added club is always
+Rumoured, with reason Unknown), Intel under Rosetta and Windows. The
+Windows remove address is inferred from the add beside it and unrun. The
+refusals for the player's own club and a club already listed are covered by
+code only, since the search leaves those clubs out.

@@ -251,6 +251,7 @@ defaults = 0x58
 [bid]
 person_offers = 0x68       # from the person block: pointer to a (begin, end) list of u32 offer ids
 interested_clubs = 0x88    # from the person block: pointer to a sorted (begin, end) list of u32 club indexes
+interest_owner = 0x00      # from the person block: what add_interest and remove_interest take (the list is its +0x88)
 fee = 0x58                 # in an offer: the fee up front, s32
 made = 0x74                # in an offer: the day it was made
 shared = 0xA8              # in an offer: pointer to its clause data, null when it has none

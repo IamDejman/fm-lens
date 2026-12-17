@@ -56,6 +56,8 @@ pub struct GameActions {
     pub future_transfer: bool,
     /// Withdrawing the offers made for a player, as the game's editor does before a release.
     pub withdraw_offers: bool,
+    /// Adding a club to the clubs interested in a player and taking one out, with the game's routines for the list.
+    pub interest: bool,
     /// Every player of a team fully familiar with its tactic, as the game's editor does it.
     pub max_tactics: bool,
     /// The human manager made the manager of a club, as the game's editor does it.
@@ -385,6 +387,9 @@ impl Session {
                 && profile.transfer_manager.is_some()
                 && self.layout.bid.is_some()
                 && self.layout.future_transfer.is_some(),
+            interest: available(calls.add_interest)
+                && available(calls.remove_interest)
+                && self.layout.bid.as_ref().is_some_and(|b| b.interest_owner.is_some()),
             max_tactics: available(calls.maximise_tactics)
                 && available(calls.struct_value)
                 && available(calls.map_new)
