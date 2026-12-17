@@ -31,9 +31,9 @@ objective_service = 0x5DBD190
 # The in-game date.
 current_date = 0x5D9D7C0
 
-# A club's corporate facilities in its finance record: one byte after layout.toml's 0x8A9 since build 26620374 (read on
-# Arsenal, 20, on Windows).
-club_finance_corporate = 0x8AA
+# A club's corporate facilities in its finance record: 0x8AD since build 26620374, four bytes after layout.toml's
+# 0x8A9. Read against FM's Facilities screen on Windows build 27314995 (Spurs 20, Bolton 15, Burnley 11, Plymouth 6).
+club_finance_corporate = 0x8AD
 
 # The static pointer to the game's GAME_UI. The game's editor actions load it and call its virtual slot +0xA0 with the
 # person (0x256EEEA, the twin of the arm64 0x239A408, which loads 0x57708F0), as entity_changed below. Loaded before

@@ -3245,7 +3245,8 @@ Every edit was read back with `fmlens-probe` of the same tree. A copy of a
 career only (`FM-Lens-National-2026-11-15`, Arsenal, 19 July 2028).
 
 What the run found: on this build no club's finances read. The corporate
-facilities byte of the finance record moved from `0x8A9` to `0x8AA`, so the
+facilities byte of the finance record moved from `0x8A9` (taken as `0x8AA`
+then; it is at `0x8AD`, corrected on 17 December 2026), so the
 check that tells the full finance record from the short one failed for all
 21,679 clubs. The profiles of this build now set `club_finance_corporate`, and
 the session uses it in place of the layout's offset. The app was rebuilt with
@@ -5033,10 +5034,10 @@ club finance record; no function is traced, so the features that call into the
 game stay off on this build.
 
 FMLibreEditor reads the corporate facilities at `0x8AD` on this build (30 of 30
-clubs) and on Steam build 26620374. FM Lens reads them at `0x8AA` on Steam
-build 26620374, from one club (Arsenal, 20). The Game Pass profile takes
-`0x8AD`, which was read on Game Pass. Which offset holds on Steam is open:
-compare both bytes over several clubs the next time the Windows build runs.
+clubs) and on Steam build 26620374. FM Lens read them at `0x8AA` on Steam
+build 26620374 at the time, from one club (Arsenal, 20). The Game Pass profile takes
+`0x8AD`, which was read on Game Pass. Settled on 17 December 2026: Steam keeps
+it at `0x8AD` too (see the corporate facilities entry of that date).
 
 Neither `scripts/check-build.sh` nor the write checks have run on this build,
 since no Game Pass install is at hand. Run both the next time one is.
@@ -6208,4 +6209,13 @@ on this machine.
 - Ported from the upstream editor's profile at commit 5a27479a (15 December, FM 27.2.1 on Game Pass). Upstream's probe passed its 12 checks on a save of 9 October 2033.
 - Only the plugin's size and link time differ from 0.9.2667.0; the arrays, the date, the retirement manager and the corporate byte are where that build keeps them. No function is traced, so game actions stay off there.
 - Not run against a game here: FM Lens has no Game Pass copy. Checks run: `cargo fmt --all --check`, `cargo test --locked -p fmlens-core`, Clippy on fmlens-core.
-- Seen while comparing with upstream, not changed: upstream keeps corporate facilities at 0x8AD on Steam builds 26620374 and later on Windows and on Epic 27.1.0, where FM Lens has 0x8AA (read on Arsenal as 20 on Windows). One of the two is wrong and it needs a read against FM's Facilities screen.
+- Seen while comparing with upstream: upstream keeps corporate facilities at 0x8AD on Steam builds 26620374 and later and on Epic 27.1.0, where FM Lens had 0x8AA. Settled the same day, in the entry below.
+
+## Corporate facilities offset (17 December 2026)
+
+- What was wrong: on Steam builds 26620374 and later and on Epic 27.1.0, FM Lens read and edited a club's corporate facilities at 0x8AA of the finance record. The value is at 0x8AD, where the upstream editor has it. All 13 profiles now set 0x8AD.
+- How it was checked: Windows test box, FM 27.2.1 (build 27314995), the disposable copy `FM-Lens-27314995-Windows` (Arsenal, 19 July 2028). `fmlens-probe` read both bytes for the 48 English clubs with a full finance record, and FM's Facilities screen was read for six of them. Nothing was edited or saved.
+- FM's Corporate label against the two bytes (0x8AA, 0x8AD): Tottenham Hotspur Excellent (17, 20), Liverpool Excellent (19, 16), Bolton Wanderers Good (12, 15), Burnley Average (13, 11), Sheffield Wednesday Adequate (11, 6), Plymouth Argyle Adequate (10, 6). The labels rise with 0x8AD and not with 0x8AA, which puts Bolton (Good) below Burnley (Average).
+- The byte at 0x8AA runs close to academy coaching and 0x8AB close to youth recruitment (Arsenal 20 and 15, Manchester City 19 and 20). What they are is not established. A corporate facilities edit made with an earlier FM Lens on these builds changed the byte at 0x8AA.
+- Not checked: the macOS builds against FM (they take the same offset, as the record has the same shape there and upstream reads 0x8AD on them), builds 26620374, 26797085 and 27154886 on any platform, Epic, and an edit of the corrected field in the app.
+- Checks run: `cargo fmt --all --check`, `cargo test --locked -p fmlens-core`, Clippy on fmlens-core.

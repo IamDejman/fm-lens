@@ -2100,6 +2100,19 @@ mod tests {
         assert_eq!(profile_for(fingerprint).and_then(|profile| profile.current_date), None);
     }
 
+    /// Read against FM's Facilities screen (docs/EDITING-VALIDATION.md, 17 December 2026).
+    #[test]
+    fn every_profile_that_moves_corporate_facilities_puts_them_at_0x8ad() {
+        let mut moved = 0;
+        for profile in BUILDS.iter().map(|text| parse::<BuildProfile>(text)) {
+            if let Some(corporate) = profile.club_finance_corporate {
+                assert_eq!(corporate, 0x8AD, "{}", profile.name);
+                moved += 1;
+            }
+        }
+        assert!(moved > 0);
+    }
+
     #[test]
     fn only_the_traced_builds_know_the_human_manager() {
         let arm64 = [0xF4, 0x54, 0x03, 0x55, 0x21, 0x86, 0x39, 0xCB, 0x91, 0x19, 0xC7, 0x06, 0xA6, 0xA3, 0x53, 0x46];

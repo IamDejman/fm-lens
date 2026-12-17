@@ -153,7 +153,7 @@ validated fields and the guarded memory layer for domain operations.
   function moved a little (docs/recon/fm27-steam-26797085.md). Its profiles
   remain. Build 26620374 (27.1.0)
   passed the same run on 17 November; every function and static moved in it and
-  the club finance record's corporate byte moved by one
+  the club finance record's corporate byte moved by four
   (docs/recon/fm27-steam-26620374.md). Its profiles remain.
   Build 26577676 (27.0.1) passed the same run on 12 November and the first
   27.0.1, build 26385295, on 10 November; their profiles remain. Most field, in-game and
