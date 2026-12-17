@@ -568,7 +568,7 @@ function ChangeRow({ change, field, failure, undoing, onUndo, inBatch }: ChangeR
   // later day is logged with the club he was to join, which goes to none.
   const noClub = change.entity === "staff" ? profileText.unemployed : profileText.freeAgent;
   const value = change.moved && change.field !== "contract.job"
-    ? change.field === "future_transfer"
+    ? change.field === "future_transfer" || change.field === "offer"
       ? valueChange(named(change.moved.to, profileText.none), profileText.none)
       : change.field.startsWith("nationalTeam")
         ? valueChange(profileText.none, named(change.moved.to, profileText.none))

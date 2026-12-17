@@ -713,6 +713,7 @@ export const en = {
     "instalment.months": "Instalment months left",
     "transfer.joins": "Joins",
     future_transfer: "Future transfer",
+    offer: "Offer",
     // A loan the game started, which the change log keeps as a change of the player's club for the loan.
     loan: "Loan",
     "contract.squad_number": "Squad number",
@@ -3364,6 +3365,24 @@ export const en = {
     confirm: "Cancel transfer",
     cancelling: "Cancelling…",
     cancel: "Keep it",
+  },
+
+  /** Withdrawing the offers clubs have made for a player: the button in his Actions menu and the dialog it opens. */
+  withdrawOffers: {
+    button: "Withdraw offers",
+    buttonTitle: "Have FM withdraw every offer made for this player.",
+
+    // The dialog
+    title: "Withdraw offers",
+    /** The clubs whose offers go. */
+    from: "Offers",
+    checking: "Checking the offers…",
+    permanent: "It can't be undone.",
+
+    // The foot
+    confirm: "Withdraw offers",
+    withdrawing: "Withdrawing…",
+    cancel: "Keep them",
   },
 
   /**

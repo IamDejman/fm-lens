@@ -221,6 +221,7 @@ export const renameText = strings.rename;
 export const releaseText = strings.release;
 export const endLoanText = strings.endLoan;
 export const cancelTransferText = strings.cancelTransfer;
+export const withdrawOffersText = strings.withdrawOffers;
 
 /** Report a problem: the dialog the button at the foot of the window opens. */
 export const reportText = strings.report;

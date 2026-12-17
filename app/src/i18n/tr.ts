@@ -187,6 +187,7 @@ const errors: ErrorTexts = {
   "move.noNationalTeam": () => "Bu ülkenin böyle bir milli takımı yok.",
   "move.managesAlready": () => "Bu milli takımı zaten yönetiyorsun.",
   "move.transferPending": () => "Oyuncunun ileri tarihli bir transferi zaten var.",
+  "move.noOffers": () => "Oyuncu için teklif yapan kulüp yok.",
   "move.onLoan": () => "Oyuncu kiralık; kiralık oyuncular henüz taşınamıyor.",
   "move.playerCoach": () => "Oyuncu-antrenörler taşınamıyor: aynı zamanda personel olarak da çalışıyorlar.",
   "move.unusualContract": () => "Oyuncunun sözleşmesi olağan bir oyuncu sözleşmesi değil.",
@@ -782,6 +783,7 @@ export const tr: Strings = {
     "instalment.months": "Kalan taksit ayı",
     "transfer.joins": "Katılış tarihi",
     future_transfer: "Anlaşılmış transfer",
+    offer: "Teklif",
     loan: "Kiralık",
     "contract.squad_number": "Forma numarası",
     "contract.squad_status": "Forma süresi",
@@ -3028,6 +3030,22 @@ export const tr: Strings = {
     confirm: "Transferi iptal et",
     cancelling: "İptal ediliyor…",
     cancel: "İptal",
+  },
+
+  withdrawOffers: {
+    button: "Teklifleri geri çek",
+    buttonTitle: "FM bu oyuncu için yapılan tüm teklifleri geri çeksin.",
+
+    // The dialog
+    title: "Teklifleri geri çek",
+    from: "Teklifler",
+    checking: "Teklifler kontrol ediliyor…",
+    permanent: "Geri alınamaz.",
+
+    // The foot
+    confirm: "Teklifleri geri çek",
+    withdrawing: "Geri çekiliyor…",
+    cancel: "Vazgeç",
   },
 
   squad: {

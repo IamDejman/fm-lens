@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use fmlens_core::{
-    AddedInjury, AgreedSigning, ArraySource, AwardFilter, AwardSort, AwardSummary, BestFor, BoardPlan, BoardSwap,
+    AddedInjury, AgreedSigning, ArraySource, AwardFilter, AwardSort, AwardSummary, BestFor, Bid, BoardPlan, BoardSwap,
     CaptainRole, CaptainSet, Change, Clause, ClauseSet, ClubDetails, ClubFilter, ClubIndex, ClubLinkDeal, ClubLinkPlan,
     ClubMove, ClubRenamed, ClubSort, Coded, Cohered, CompetitionBonus, CompetitionFilter, CompetitionRule,
     CompetitionSort, CompetitionSummary, ConcernsEnded, DIRECTOR_JOB, DebtPlan, EditError, EndedLoan, Entity,
@@ -1135,6 +1135,38 @@ impl Connection {
                 fee: Some(moved.fee).filter(|&fee| fee > 0),
                 joins: None,
             }),
+            captaincy: None,
+            tie: None,
+            clause: None,
+            renamed: None,
+            holds: None,
+            undo: Some(Undo::Permanent),
+        };
+        self.pending_refresh.push((logged.change.entity, logged.change.uid));
+        self.log.push(logged.clone());
+        logged
+    }
+
+    /// Logs an offer for a player the game withdrew, as a change of his `offer` from the bidding club (its UID; 0 when
+    /// the game names none) to none, with that club. Nothing undoes it.
+    fn log_withdrawn_offer(&mut self, player: u32, bid: Bid) -> LoggedChange {
+        let logged = LoggedChange {
+            id: self.log.len() + 1,
+            at: now_ms(),
+            name: self.player_name(player),
+            change: Change {
+                entity: Entity::Player,
+                uid: player,
+                field: "offer".to_owned(),
+                old: bid.club_uid.map_or(0, i64::from),
+                new: 0,
+                record: Vec::new(),
+            },
+            undone_at: None,
+            earlier_game: false,
+            team: None,
+            batch: None,
+            moved: Some(MovedClubs { from: None, to: bid.club, with: None, fee: None, joins: None }),
             captaincy: None,
             tie: None,
             clause: None,
@@ -6029,6 +6061,28 @@ fn cancel_future_transfers(state: State<'_, AppState>, uid: u32, preview: u32) -
     Ok(cancelled.into_iter().map(|transfer| connection.log_cancelled_transfer(uid, transfer)).collect())
 }
 
+/// The live offers for the player `uid` that withdrawing would withdraw; the error says why they cannot be. Nothing
+/// is written.
+#[tauri::command]
+fn plan_withdraw_offers(state: State<'_, AppState>, uid: u32) -> Result<Vec<Bid>, Failure> {
+    let guard = state.0.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+    Ok(connection.session.plan_withdraw_offers(player)?)
+}
+
+/// Has the game withdraw the offers made for the player `uid`, as its own editor does before a release. `offers` are
+/// the ids the user was shown: any other set of live offers is refused. Each withdrawn offer is logged as a change of
+/// his `offer` to none, and nothing undoes it.
+#[tauri::command]
+fn withdraw_offers(state: State<'_, AppState>, uid: u32, offers: Vec<u32>) -> Result<Vec<LoggedChange>, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+    let withdrawn = connection.session.withdraw_offers(player, &offers)?;
+    Ok(withdrawn.into_iter().map(|bid| connection.log_withdrawn_offer(uid, bid)).collect())
+}
+
 /// Has the game sign the free agent `uid` for the senior team of the club `club`, on its own terms; `terms` then replace
 /// its wage and contract end where given. Logged as a change of his `club` from none, and undone by releasing him again.
 #[tauri::command]
@@ -7289,6 +7343,8 @@ pub fn run() {
             sign_free_agent_later,
             plan_cancel_future_transfers,
             cancel_future_transfers,
+            plan_withdraw_offers,
+            withdraw_offers,
             keep_playing,
             keep_working,
             change_tie,

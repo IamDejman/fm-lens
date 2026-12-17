@@ -106,6 +106,7 @@ import type {
   MoveTerms,
   PlannedChange,
   SkippedField,
+  Offer,
 } from "../types";
 
 const GAME_DATE: FmDate = { year: 2026, month: 7, day: 18 };
@@ -339,21 +340,7 @@ function details(player: PlayerSummary): PlayerDetails {
     loan: loanOf(player),
     workPermits: workPermitsOf(player),
     futureTransfers: futureTransfersOf(player),
-    offers:
-      player.club && player.uid % 6 === 0
-        ? [
-            {
-              offer: 700 + player.uid,
-              kind: "transfer",
-              club: "Hapoel Be'er-Sheva",
-              clubUid: null,
-              fee: 473_164,
-              instalments: 201_348,
-              addOns: true,
-              made: { year: 2028, month: 5, day: 31 },
-            },
-          ]
-        : [],
+    offers: offersOf(player),
     interest: player.uid % 4 === 0 ? [{ club: "Abha", clubUid: 9001 }] : [],
     instalments:
       player.club && player.uid % 7 === 0
@@ -446,6 +433,71 @@ function futureTransfersOf(player: PlayerSummary): FutureTransfer[] {
   const agreed =
     futureTransfers.get(player.uid) ?? (player.club && player.uid % 13 === 0 ? [fixture(player.club)] : []);
   return agreed.map((transfer) => ({ ...transfer }));
+}
+
+/** The players whose offers were withdrawn in this session. */
+const withdrawn = new Set<number>();
+
+/** The fixture offer for every sixth player with a club, until it is withdrawn. */
+function offersOf(player: PlayerSummary): Offer[] {
+  return player.club && player.uid % 6 === 0 && !withdrawn.has(player.uid)
+    ? [
+        {
+          offer: 700 + player.uid,
+          kind: "transfer",
+          club: "Hapoel Be'er-Sheva",
+          clubUid: null,
+          fee: 473_164,
+          instalments: 201_348,
+          addOns: true,
+          made: { year: 2028, month: 5, day: 31 },
+        },
+      ]
+    : [];
+}
+
+/** `plan_withdraw_offers`: the fixture player's offers, or why there are none to withdraw. */
+function planWithdrawOffers(uid: number): Offer[] {
+  const player = players.find((p) => p.uid === uid);
+  if (!player) {
+    throw notFound("player", uid);
+  }
+  if (futureTransfersOf(player).length > 0) {
+    throw failure("move.transferPending", "the player has a transfer agreed for a later day already");
+  }
+  const offers = offersOf(player);
+  if (offers.length === 0) {
+    throw failure("move.noOffers", "no club has an offer in for the player");
+  }
+  return offers;
+}
+
+/** `withdraw_offers`: the game withdraws them all; each is logged as a change nothing undoes. */
+function withdrawOffers(uid: number, shown: number[]): LoggedChange[] {
+  const offers = planWithdrawOffers(uid);
+  if (JSON.stringify(offers.map((offer) => offer.offer)) !== JSON.stringify(shown)) {
+    throw failure("app.dataChanged", "This data has changed in the game; reload and try again.");
+  }
+  const name = players.find((p) => p.uid === uid)?.name ?? "";
+  withdrawn.add(uid);
+  return offers.map((offer) => {
+    const logged: LoggedChange = {
+      id: changes.length + 1,
+      at: Date.now(),
+      name,
+      entity: "player",
+      uid,
+      field: "offer",
+      old: offer.clubUid ?? 0,
+      new: 0,
+      undoneAt: null,
+      batch: null,
+      moved: offer.club === null ? {} : { to: offer.club },
+      permanent: true,
+    };
+    changes.push(logged);
+    return { ...logged };
+  });
 }
 
 /** `plan_cancel_future_transfers`: the fixture player's agreed moves, or why there are none to cancel. */
@@ -4636,7 +4688,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         knownBuild: !unknownBuild,
         health: mockHealth(),
         career: mockCareer(),
-        gameActions: { addInjury: true, workPermit: true, startLoan: true, signFreeAgent: true, transfer: true, endLoan: true, release: true, futureTransfer: true, maxTactics: true, moveManager: true, moveToNation: true, signStaff: true, addPreference: true, addLanguage: true, renameClub: true, objectives: true, sponsorships: true, clubLinks: true, groundMoves: true },
+        gameActions: { addInjury: true, workPermit: true, startLoan: true, signFreeAgent: true, transfer: true, endLoan: true, release: true, futureTransfer: true, withdrawOffers: true, maxTactics: true, moveManager: true, moveToNation: true, signStaff: true, addPreference: true, addLanguage: true, renameClub: true, objectives: true, sponsorships: true, clubLinks: true, groundMoves: true },
       };
       if (restarted && changes.length === 0) {
         changes.push(...earlierChanges());
@@ -5289,6 +5341,10 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return endLoan(Number(args?.uid)) as T;
     case "sign_free_agent":
       return signFreeAgent(Number(args?.uid), Number(args?.club), (args?.terms ?? {}) as MoveTerms) as T;
+    case "plan_withdraw_offers":
+      return planWithdrawOffers(Number(args?.uid)) as T;
+    case "withdraw_offers":
+      return withdrawOffers(Number(args?.uid), (args?.offers ?? []) as number[]) as T;
     case "plan_cancel_future_transfers":
       return planCancelFutureTransfers(Number(args?.uid)) as T;
     case "cancel_future_transfers":

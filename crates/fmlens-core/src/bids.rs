@@ -2,8 +2,10 @@
 //!
 //! A bid is one of the transfer manager's offers, the same objects [`Session::future_transfers`] reads once a move is
 //! agreed for a later day. The player's person block points at a list of the ids of his offers, and at a sorted list
-//! of the indexes of the clubs interested in him. Both are only read here.
+//! of the indexes of the clubs interested in him. Both are read here; the one edit has the game withdraw his offers,
+//! with the routine its own editor runs before a release.
 
+use fmlens_mem::call::{Arg, Program, Step};
 use fmlens_mem::is_user_pointer;
 use serde::Serialize;
 
@@ -180,6 +182,51 @@ impl Session {
             });
         }
         Ok(bids)
+    }
+
+    /// The offers withdrawing would withdraw for `player`: his live ones. The error says why they cannot be: he has
+    /// none, or one of them is a move agreed for a later day, which the routine would cancel too and Cancel transfer
+    /// is for. Only reads memory.
+    pub fn plan_withdraw_offers(&self, player: &PlayerSummary) -> Result<Vec<Bid>, MoveError> {
+        self.game_function(|calls| calls.withdraw_offers)?;
+        let f = self.layout.future_transfer.as_ref().ok_or(MoveError::CallUnavailable)?;
+        let open: Vec<Bid> = self.bids(player)?.into_iter().filter(|bid| bid.live).collect();
+        if open.iter().any(|bid| bid.status == f.pending) {
+            return Err(MoveError::TransferPending);
+        }
+        if open.is_empty() {
+            return Err(MoveError::NoOffers);
+        }
+        Ok(open)
+    }
+
+    /// Has the game withdraw the offers made for `player`, with the routine its editor runs before a release:
+    /// `withdraw_offers(manager, identity block, 1, 0, 0, 0, 0)`, which cancels each unfinished offer of his that
+    /// names a bidding team and drops its dated record. `expected` are the ids the user was shown; any other set of
+    /// live offers is refused. The offers the game no longer counts live are returned; nothing undoes it.
+    pub fn withdraw_offers(&self, player: &PlayerSummary, expected: &[u32]) -> Result<Vec<Bid>, MoveError> {
+        let withdraw = self.game_function(|calls| calls.withdraw_offers)?;
+        let manager = self.transfer_manager()?;
+        let object = self.person_object(player)?;
+        let open = self.plan_withdraw_offers(player)?;
+        if !open.iter().map(|bid| bid.offer).eq(expected.iter().copied()) {
+            return Err(MoveError::Changed { address: object });
+        }
+        let identity = self.identity_block(object, player.shift)?;
+        let zero = Arg::value(0);
+        let mut program = Program::new();
+        program.push(Step::new(
+            withdraw,
+            &[Arg::value(manager), Arg::value(identity), Arg::value(1), zero, zero, zero, zero],
+        ));
+        self.call_game(&program)?;
+        let after = self.bids(player)?;
+        let withdrawn: Vec<Bid> =
+            open.into_iter().filter(|bid| !after.iter().any(|now| now.offer == bid.offer && now.live)).collect();
+        if withdrawn.is_empty() {
+            return Err(MoveError::CallDeclined);
+        }
+        Ok(withdrawn)
     }
 
     /// The clubs the game lists as interested in `player`, in its order. Only reads memory.

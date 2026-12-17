@@ -65,14 +65,28 @@ list, without the clubs that have a live offer.
 Compared with FM: Djené (Getafe) had Abha, rumoured, in both. Eddy Doué had Bournemouth in both, and Middlesbrough
 in the game's list and under Offers in FM.
 
-## The game's routines, not called by the app yet
+## Withdrawing a player's offers
 
-| Routine | ARM64 27.2.1 | Arguments as read |
-| --- | --- | --- |
-| withdraw an offer | 0x2D711D0 | `(TM, &offer, 0, 1, 0, 1, 0)` as the user's own handler passes them |
-| reject an offer | 0x2DD1110 | not traced to a call |
-| accept an offer | 0x2D7FDB8 | starts contract talks; not safe to call alone |
-| add interest | 0xCE2288 | `(person_block, club)` |
-| remove interest | 0xCE37D8 | `(person_block, club)` |
+`withdraw_offers` (ARM64 27.2.1 0x2DA6BA4, Intel 0x30BE8A0, Windows 0xD11E30) is in every profile already, so it
+needs no new bridge. The app calls it as `(TM, identity, 1, 0, 0, 0, 0)`. It walks the person's offers, skips the
+statuses in mask 0x0211C01C (2, 3, 4, 14, 15, 16, 20, 25) and cancels each of the others through the game's own
+cancel routine (0x2D71BE0, kind 1), which sets status 16 and drops the dated transfer. It does not skip status 19, an
+agreed move, so the app refuses while any live offer is agreed: that one is Cancel transfer's job. There is no way
+to name one offer in this call: it is all of a player's live offers or none.
+
+On Jakov Medić (UID 24055490) offers 698 and 699 went from status 8 to 16, and the offers of other players
+(700, 702) stayed at 8. The offer ids stay in the player's list as finished records.
+
+## The game's other routines, not called by the app yet
+
+| Routine | ARM64 27.2.1 | Intel 27.2.1 | Windows 27.2.1 | Arguments as read |
+| --- | --- | --- | --- | --- |
+| withdraw one offer | 0x2D711D0 | 0x3085940 | 0xCD6CD0 | `(TM, &offer, 0, 1, 0, 1, 0)` as the user's own handler passes them |
+| reject an offer | 0x2DD1110 | 0x30EC9F0 | 0xD41120 | `(TM, &offer, 0, ...)`, not traced to a user call |
+| accept an offer | 0x2D7FDB8 | - | - | starts contract talks; not safe to call alone |
+| add interest | 0xCE2288 | 0xD8B620 | 0x19EAF20 | `(person_block, club)` |
+| remove interest | 0xCE37D8 | 0xD8CE00 | 0x19EBD20 | `(person_block, club)`; the Windows address is inferred, its body is protected |
+
+The Intel and Windows addresses come from reading the binaries only; none was called.
 
 Writing either list directly would leave the club's records out of step, so edits go through these or stay off.

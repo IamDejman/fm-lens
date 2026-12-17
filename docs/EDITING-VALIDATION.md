@@ -6279,3 +6279,40 @@ from or for your own club, the lists after Continue, Intel under Rosetta and
 Windows. The Windows layout does not place these records, so the lists are
 empty there. Withdrawing or rejecting an offer and adding or removing
 interest are not built.
+
+## Withdraw offers on Apple Silicon (17 December 2026)
+
+Debug build of branch Iamdejman/loan-terms, Steam build 27314995 (27.2.1),
+native ARM64, on the disposable copy FM-Lens-Loans-Dec16 dated 2 June 2028.
+The action runs the game's own routine for a player's offers
+([recon/fm27-bids-interest.md](recon/fm27-bids-interest.md)); it has no
+Undo.
+
+Jakov Medić (UID 24055490, Norwich City) had two transfer offers in, 698
+from N.E.C. Nijmegen and 699 from sc Heerenveen, both live (status 8).
+
+1. His Actions menu showed Withdraw offers. The dialog named both clubs and
+   said it can't be undone.
+2. After confirming, `fmlens-probe bids 24055490` read both offers as
+   finished (status 16). Andrian Kraev's offer 702 and offer 700 on another
+   player were still live.
+3. Changes listed two Offer rows, sc Heerenveen and N.E.C. Nijmegen, each
+   to a hyphen, with no Undo.
+4. FM's Transfer Status page for Medić showed Offers (0), No Data Available.
+5. James Maddison, whose move is agreed for a later day, showed Cancel
+   transfer and no Withdraw offers.
+6. Saved in FM, quit FM, relaunched through Steam, confirmed the filename
+   FM-Lens-Loans-Dec16 in Load Game and loaded it. FM still showed Offers
+   (0) for Medić and the probe still read 698 and 699 as finished.
+
+The main career's SHA-256 was the same before and after.
+
+Checks: `cargo fmt --all --check`, workspace Clippy, `cargo test --locked
+--workspace` (313 passed), the `fmlens-mem` no-default-features test, app
+Clippy, `npm test --prefix app` and the Tauri debug bundle.
+
+Not established: a loan, trial or enquiry offer, an offer from or for your
+own club, the clubs' and player's reactions after Continue, Intel under
+Rosetta and Windows (the layout there does not place offers, so the action
+is off). One offer cannot be withdrawn alone, and rejecting an offer and
+adding or removing interest are not built.

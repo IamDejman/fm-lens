@@ -25,6 +25,7 @@ import type {
   LoanEndPreview,
   MovePreview,
   CancelPreview,
+  Offer,
   MoveTerms,
   Nation,
   PersonTie,
@@ -617,6 +618,13 @@ export const planCancelFutureTransfers = (uid: number) =>
 /** Has the game cancel every move it agreed for the player on a later day. Nothing undoes it. */
 export const cancelFutureTransfers = (uid: number, preview: number) =>
   call<LoggedChange[]>("cancel_future_transfers", { uid, preview });
+
+/** The live offers for the player that withdrawing would withdraw; rejects when they cannot be. */
+export const planWithdrawOffers = (uid: number) => call<Offer[]>("plan_withdraw_offers", { uid });
+
+/** Has the game withdraw the offers made for the player: `offers` are the ids shown. Nothing undoes it. */
+export const withdrawOffers = (uid: number, offers: number[]) =>
+  call<LoggedChange[]>("withdraw_offers", { uid, offers });
 
 /** Has the game sign the free agent for the senior team of `club` on its own terms; `terms` then replace them. */
 export const signFreeAgent = (uid: number, club: number, terms: MoveTerms) =>

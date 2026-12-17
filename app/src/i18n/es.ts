@@ -330,6 +330,7 @@ const errors: ErrorTexts = {
   "move.noNationalTeam": () => "Este país no tiene esa selección.",
   "move.managesAlready": () => "Ya diriges esta selección.",
   "move.transferPending": () => "El jugador ya tiene un traspaso acordado para más adelante.",
+  "move.noOffers": () => "Ningún club tiene una oferta por el jugador.",
   "move.onLoan": () => "El jugador está cedido; los jugadores cedidos aún no se pueden traspasar.",
   "move.playerCoach": () => "Los jugadores-entrenadores no se pueden traspasar: también trabajan como personal.",
   "move.unusualContract": () => "El contrato del jugador no es un contrato de jugador corriente.",
@@ -795,6 +796,7 @@ export const es: Strings = {
     "instalment.months": "Meses de plazo restantes",
     "transfer.joins": "Se incorpora",
     future_transfer: "Traspaso pendiente",
+    offer: "Oferta",
     loan: "Cesión",
     "contract.squad_number": "Dorsal",
     "contract.squad_status": "Estatus en la plantilla",
@@ -3083,6 +3085,22 @@ export const es: Strings = {
     confirm: "Cancelar traspaso",
     cancelling: "Cancelando…",
     cancel: "Mantenerlo",
+  },
+
+  withdrawOffers: {
+    button: "Retirar ofertas",
+    buttonTitle: "Haz que FM retire todas las ofertas por este jugador.",
+
+    // El diálogo
+    title: "Retirar ofertas",
+    from: "Ofertas",
+    checking: "Comprobando las ofertas…",
+    permanent: "No se puede deshacer.",
+
+    // El pie
+    confirm: "Retirar ofertas",
+    withdrawing: "Retirando…",
+    cancel: "Mantenerlas",
   },
 
   squad: {

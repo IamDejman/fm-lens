@@ -54,6 +54,8 @@ pub struct GameActions {
     pub release: bool,
     /// Signing a free agent on a later day, and cancelling any transfer agreed for a later day.
     pub future_transfer: bool,
+    /// Withdrawing the offers made for a player, as the game's editor does before a release.
+    pub withdraw_offers: bool,
     /// Every player of a team fully familiar with its tactic, as the game's editor does it.
     pub max_tactics: bool,
     /// The human manager made the manager of a club, as the game's editor does it.
@@ -378,6 +380,10 @@ impl Session {
                 && (available(calls.ref_drop) || available(calls.ref_assign))
                 && profile.transfer_manager.is_some()
                 && self.layout.work_permit.is_some()
+                && self.layout.future_transfer.is_some(),
+            withdraw_offers: available(calls.withdraw_offers)
+                && profile.transfer_manager.is_some()
+                && self.layout.bid.is_some()
                 && self.layout.future_transfer.is_some(),
             max_tactics: available(calls.maximise_tactics)
                 && available(calls.struct_value)

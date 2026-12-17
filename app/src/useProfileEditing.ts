@@ -54,6 +54,7 @@ export const NO_GAME_ACTIONS: GameActions = {
   endLoan: false,
   release: false,
   futureTransfer: false,
+  withdrawOffers: false,
   maxTactics: false,
   moveManager: false,
   signStaff: false,
