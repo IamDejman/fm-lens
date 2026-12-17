@@ -1893,6 +1893,11 @@ function fieldTable(entity: Entity): EditField[] {
     { ...field("loan.ends", "date", 20000101, 21001231), mass: false },
     { ...field("loan.monthly_playing", "i32", 0, 100_000_000), mass: false },
     { ...field("loan.monthly_unused", "i32", 0, 100_000_000), mass: false },
+    { ...field("loan.future_fee", "i32", 1, 2_000_000_000), mass: false },
+    ...["recall", "cups", "against_parent", "against_reserves", "cannot_terminate"].map((rule) => ({
+      ...field(`loan.${rule}`, "flag", 0, 1),
+      mass: false,
+    })),
   ];
   if (entity === "club") {
     return [

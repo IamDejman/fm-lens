@@ -6191,3 +6191,54 @@ fields are in both shared layouts, so Intel and Windows builds offer the edit
 unchecked. Checks that ran for the commit: `cargo fmt --all --check`,
 `cargo test --locked -p fmlens-core` (217 passed), the app type-check and
 `npm test --prefix app`.
+
+## Loan rules and future fee on Apple Silicon (17 December 2026)
+
+Debug build of branch Iamdejman/loan-terms, Steam build 27314995 (27.2.1),
+native ARM64, on the disposable copy FM-Lens-Loans-Dec16 dated 2 June 2028.
+The fields are the five loan rules in the record's rules word and the future
+fee with its condition, described in section 3.3 of
+[recon/fm27-contracts.md](recon/fm27-contracts.md).
+
+Rules, on Andre Harriman-Annous (ID 2000407507), Arsenal, on loan at
+Huddersfield Town:
+
+1. Before: FM Lens showed recall No, cups Yes, facing the parent club No, its
+   B team No, early termination barred No. FM's Loan Clauses listed only "Can
+   play in cup matches".
+2. Recall and facing the parent club set to Yes. FM Lens read both back. FM,
+   after leaving the page and finding the player again, listed "Can be
+   recalled", "Can play against own team" and "Can play in cup matches".
+3. B team and early termination barred set to Yes. FM added "Loan cannot be
+   terminated" and "Can play against parent club's B team".
+4. Undo of early termination barred in Changes. FM Lens showed No again.
+
+Future fee, on Cristhian Mosquera (ID 2000030816), Arsenal, on loan with an
+optional future fee of £50,747,118:
+
+5. Fee set to 40,000,000 and condition to Mandatory. FM Lens read both back.
+   FM's Loan Options showed "Mandatory Future Fee £40M".
+6. Undo of the fee in Changes: £50,747,118 again, the condition still
+   Mandatory. A fee typed above the limit was marked invalid and Apply stayed
+   off. Fee set to 45,000,000 and read back.
+7. Saved over the copy, quit FM (process exited), relaunched through Steam
+   and loaded FM-Lens-Loans-Dec16 by name. FM showed "Mandatory Future Fee
+   £45M" for Mosquera, and for Harriman-Annous the recall, own team, cup and
+   B-team clauses without "Loan cannot be terminated". FM Lens, reconnected,
+   read the same: recall, cups, parent club and B team Yes, early termination
+   barred No.
+
+The main career's SHA-256 was the same before and after.
+
+Before this, FM Lens showed recall, cups and facing the parent club only on
+Windows. The macOS layouts now read them from the same rules word, which is
+what step 1 compares with FM.
+
+A read of all 31,785 players in this copy (`fmlens-probe fields --stats
+player`) found 701 loans and 194 with a mandatory or optional fee; every fee
+and condition read was in range.
+
+Not run: the cup rule toggled, a refusal after the game changed a value, a
+recall or a purchase at the loan's end to see the game act on the edit, Intel
+under Rosetta and Windows. The fields are in both shared layouts, so Intel
+and Windows builds offer the edits unchecked.

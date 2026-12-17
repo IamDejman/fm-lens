@@ -86,6 +86,10 @@ impl LoanAgreement {
             return None;
         }
         let extended = layout == LoanAgreementLayout::Extended;
+        // The game goes by the copy of the rules at 0xb8 once it is not 0, and by the first at 0xb0 until then.
+        let word = |at: usize| u64::from_le_bytes(bytes[at..at + 8].try_into().expect("eight bytes"));
+        let rules = if word(0xb8) != 0 { word(0xb8) } else { word(0xb0) };
+        let rule = |bit: u32| rules >> bit & 1 != 0;
         let competition = |index: i32| LoanCompetition { index: index as u32, name: None };
         // A competition condition can also have the optional sentinel. Check both table references first.
         let condition = future_fee.and_then(|_| match (bytes[0x9c], number(0xc4), number(0x90), bytes[0xf7]) {
@@ -126,12 +130,12 @@ impl LoanAgreement {
             monthly_unused: number(0xd0).try_into().ok()?,
             position,
             role: position.and((role != 50).then_some(role)),
-            recall: extended.then_some(bytes[0xb0] & 4 != 0),
-            cups: extended.then_some(bytes[0xb0] & 2 != 0),
-            against_parent: extended.then_some(bytes[0xb0] & 1 != 0),
-            against_reserves: bytes[0xb1] & 128 != 0,
-            barred_against_parent_in_cups: extended.then_some(bytes[0xb4] & 32 != 0),
-            cannot_terminate: bytes[0xb1] & 16 != 0,
+            recall: Some(rule(2)),
+            cups: Some(rule(1)),
+            against_parent: Some(rule(0)),
+            against_reserves: rule(15),
+            barred_against_parent_in_cups: extended.then_some(rule(37)),
+            cannot_terminate: rule(12),
             condition,
         })
     }
@@ -150,6 +154,29 @@ impl Session {
         }
         let owner = self.process.read_u64(loan + self.layout.contract.owner).ok()?;
         (owner == address + p.identity() + shift).then_some(loan)
+    }
+
+    /// Where the rules of the loan of the player at `address` are: the word of flags the game goes by. Only reads
+    /// memory.
+    pub(crate) fn loan_rules(&self, address: u64, shift: u64) -> Option<u64> {
+        let loan = self.loan_contract(address, shift)?;
+        let l = self.layout.loan.as_ref()?;
+        let word = |at: u64| self.process.read_u64(loan + at).ok();
+        let (at, _) = l.rules(word(l.flags?)?, word(l.current_flags?)?)?;
+        Some(loan + at)
+    }
+
+    /// The loan of the player at `address` when it has a future fee that is mandatory or an option and depends on no
+    /// competition. The game keeps a fee due after matches or on a competition's outcome in the borrowing club's
+    /// finances as well, so those are left alone. Only reads memory.
+    pub(crate) fn loan_with_plain_fee(&self, address: u64, shift: u64) -> Option<u64> {
+        let loan = self.loan_contract(address, shift)?;
+        let l = self.layout.loan.as_ref()?;
+        let fee = self.process.read_u32(loan + l.future_fee).ok()? as i32;
+        let condition = i64::from(self.process.read_bytes(loan + l.fee_condition?, 1).ok()?[0]);
+        let competition = self.process.read_u32(loan + l.fee_competition?).ok()?;
+        let plain = [crate::edit::LOAN_FEE_MANDATORY, crate::edit::LOAN_FEE_OPTIONAL].contains(&condition);
+        (fee >= 1 && plain && competition == u32::MAX).then_some(loan)
     }
 
     /// The team of the club `player` is on loan from, if he is on loan. Only reads memory.
@@ -235,7 +262,8 @@ mod tests {
             assert_eq!((a.monthly_playing, a.monthly_unused), (66649, 106069));
             assert!(a.cannot_terminate && a.against_reserves);
             assert_eq!((a.position, a.role), (None, None));
-            assert_eq!([a.cups, a.against_parent, a.recall, a.barred_against_parent_in_cups], [None; 4]);
+            assert_eq!([a.cups, a.against_parent, a.recall], [Some(true); 3]);
+            assert_eq!(a.barred_against_parent_in_cups, None);
         }
     }
 
@@ -255,6 +283,19 @@ mod tests {
         bytes[0xa0..0xa2].copy_from_slice(&3248u16.to_le_bytes());
         let none = LoanAgreement::decode(&bytes, Some(427440), LoanAgreementLayout::Extended).unwrap();
         assert_eq!((none.position, none.role), (None, None));
+    }
+
+    #[test]
+    fn rules_come_from_the_copy_once_the_game_has_made_one() {
+        let mut bytes = agreement();
+        // Recall, cups and the parent club in the first word; only "cannot end early" in the copy.
+        bytes[0xb0] = 7;
+        let first = LoanAgreement::decode(&bytes, Some(427440), LoanAgreementLayout::Extended).unwrap();
+        assert_eq!((first.recall, first.cannot_terminate), (Some(true), false));
+        bytes[0xb9] = 0x10;
+        let copy = LoanAgreement::decode(&bytes, Some(427440), LoanAgreementLayout::Extended).unwrap();
+        assert_eq!([copy.recall, copy.cups, copy.against_parent], [Some(false); 3]);
+        assert!(copy.cannot_terminate && !copy.against_reserves);
     }
 
     #[test]

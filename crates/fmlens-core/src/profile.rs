@@ -316,6 +316,24 @@ pub struct LoanLayout {
     /// What the borrower pays a month while he does not play, an i32 in the contract.
     #[serde(default)]
     pub monthly_unused: Option<u64>,
+    /// The loan's rules, a u64 of flag bits the game sets when the loan starts, where the profile places it.
+    #[serde(default)]
+    pub flags: Option<u64>,
+    /// The copy of the rules the game reads in place of `flags` once it is not 0: it makes one when the terms change.
+    #[serde(default)]
+    pub current_flags: Option<u64>,
+    /// The competition a future fee depends on, an i32 place in the competition table, -1 for none.
+    #[serde(default)]
+    pub fee_competition: Option<u64>,
+}
+
+impl LoanLayout {
+    /// Where the rules the game goes by are in the loan whose `flags` and `current_flags` words hold these values:
+    /// the copy once it is set, else the first.
+    pub fn rules(&self, flags: u64, current: u64) -> Option<(u64, u64)> {
+        let (first, copy) = (self.flags?, self.current_flags?);
+        Some(if current != 0 { (copy, current) } else { (first, flags) })
+    }
 }
 
 /// A club's board: at `list` of the club, a pointer to a block that starts with a (begin, end, capacity) list of

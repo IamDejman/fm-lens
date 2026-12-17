@@ -399,6 +399,23 @@ not known. A match count set at or below the matches already played never fires.
 The game checks no upper limit on any of these. +0xC8 (i32, -1 for none) is an amount used only on the optional
 purchase path (`0x2DFF04C`, `0x2DFF398`); what it is on screen is not known.
 
+### 3.3 Loan rules and future fee edits (16 December 2026)
+
+FM Lens edits these as guarded fields, one player at a time, with the usual conditional write and undo:
+
+- Rules. The game never reads the word at `+0xB0` alone: every reader takes the u64 at `+0xB8` when it is not 0 and
+  `+0xB0` otherwise, and copies the first into the second when the terms change (3.2). The reader and the five rule
+  fields (`loan.against_parent` bit 0, `loan.cups` bit 1, `loan.recall` bit 2, `loan.cannot_terminate` bit 12,
+  `loan.against_reserves` bit 15) use that same word, so an edit lands where the game looks. The earliest recall
+  date at `+0xF0` is not edited.
+- Future fee. `loan.future_fee` (`+0xC0`) and `loan.fee_condition` (`+0xF7`, 100 mandatory or 254 optional) are
+  written only when the loan already has a fee of 1 or more, its condition is 100 or 254 and its competition at
+  `+0xC4` is -1. A fee due after matches or on a competition's outcome is also counted in the borrowing club's
+  finances (3.2), so those loans refuse the edit. A loan with no fee cannot be given one this way.
+- Checked in a running game on Apple Silicon build 27314995 on 17 December: the rule bits and the fee with its
+  condition showed on FM's Loan Club tab and held through save, quit and reload. The macOS reader now shows recall,
+  cups and facing the parent club from the same word (it showed them only on Windows before).
+
 ## 4. Payroll
 
 Status: partial.

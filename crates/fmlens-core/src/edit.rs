@@ -198,6 +198,12 @@ enum Place {
     NationalContainer(Side),
     /// A loaned player's loan contract, where the layout places loans (see [`crate::Session::loan`]).
     Loan,
+    /// The rules of a loaned player's loan: the word of flags the game goes by (see
+    /// [`crate::profile::LoanLayout::rules`]).
+    LoanRules,
+    /// A loan whose future fee is mandatory or an option, and depends on no competition: the only fees the game
+    /// keeps nowhere but in the loan.
+    LoanFee,
     /// The entry a member of staff has for the tendency of this id: its id, then its value. Missing where he has none.
     Tendency(u8),
     /// An existing scouting entry, identified by the nation's actual UID.
@@ -426,8 +432,21 @@ fn latest_contract_start(today: Option<FmDate>) -> i64 {
     today.map_or(*CONTRACT_STARTS.end(), |today| today.to_number().min(*CONTRACT_STARTS.end()))
 }
 
-/// What the borrowing club pays of a loaned player's wage, when the loan ends and its two monthly fees: one player at
-/// a time, where the layout places them.
+/// The rules of a loan the editor sets, and the bit of the loan's word of rules each is.
+const LOAN_RULES: &[(&str, u8)] = &[
+    ("loan.against_parent", 0),
+    ("loan.cups", 1),
+    ("loan.recall", 2),
+    ("loan.cannot_terminate", 12),
+    ("loan.against_reserves", 15),
+];
+
+/// The codes of a loan's fee condition for a fee the borrower must pay when the loan ends and for one it may.
+pub(crate) const LOAN_FEE_MANDATORY: i64 = 100;
+pub(crate) const LOAN_FEE_OPTIONAL: i64 = 254;
+
+/// What the borrowing club pays of a loaned player's wage, when the loan ends, its two monthly fees, its rules and a
+/// mandatory or optional future fee: one player at a time, where the layout places them.
 fn loan_fields(layout: &Layout) -> Vec<Field> {
     if layout.loan.is_none() {
         return Vec::new();
@@ -444,6 +463,25 @@ fn loan_fields(layout: &Layout) -> Vec<Field> {
     let loan = layout.loan.as_ref().expect("checked above");
     let fees =
         [monthly("loan.monthly_playing", loan.monthly_playing), monthly("loan.monthly_unused", loan.monthly_unused)];
+    // Each rule is one bit of the word of rules, written in the copy the game goes by.
+    let rules = (loan.flags.is_some() && loan.current_flags.is_some()).then_some(LOAN_RULES).into_iter().flatten();
+    let rules = rules.map(|&(key, bit)| {
+        Field::flag(Entity::Player, key, u64::from(bit / 8), bit % 8).single().in_record(Place::LoanRules)
+    });
+    // A mandatory fee or an option, and which of the two it is.
+    let fee = loan.fee_condition.zip(loan.fee_competition).map(|(condition, _)| {
+        [
+            Field::new(Entity::Player, "loan.future_fee", loan.future_fee, Kind::I32, 1..=crate::transfer::MAX_FEE)
+                .plausible(1..=i64::from(i32::MAX))
+                .single()
+                .in_record(Place::LoanFee),
+            Field::new(Entity::Player, "loan.fee_condition", condition, Kind::U8, 100..=254)
+                .choices(&[LOAN_FEE_MANDATORY, LOAN_FEE_OPTIONAL])
+                .listed_only()
+                .single()
+                .in_record(Place::LoanFee),
+        ]
+    });
     let mut fields = vec![
         Field::new(Entity::Player, "loan.wage", c.wage, Kind::I32, 0..=10_000_000)
             .plausible(0..=i64::from(i32::MAX))
@@ -455,6 +493,8 @@ fn loan_fields(layout: &Layout) -> Vec<Field> {
             .in_record(Place::Loan),
     ];
     fields.extend(fees.into_iter().flatten());
+    fields.extend(rules);
+    fields.extend(fee.into_iter().flatten());
     fields
 }
 
@@ -1711,6 +1751,8 @@ impl Session {
                 (owner == target.address + identity + target.shift).then_some(record)
             }
             (Place::Loan, Entity::Player) => self.loan_contract(target.address, target.shift),
+            (Place::LoanRules, Entity::Player) => self.loan_rules(target.address, target.shift),
+            (Place::LoanFee, Entity::Player) => self.loan_with_plain_fee(target.address, target.shift),
             (Place::BuyBack, Entity::Player) => self.buy_back_record(target.address, target.shift),
             (Place::Instalment(n), Entity::Player) => {
                 self.instalment_records(target.address, target.shift).get(usize::from(n)).copied()
@@ -1922,7 +1964,9 @@ mod tests {
         // The 13 basic fields and the 4 live ones (condition, match sharpness, jadedness, morale); and a loan's wage
         // and end, where the layout places loans.
         let loan = layout.loan.as_ref().map_or(0, |loan| {
-            2 + usize::from(loan.monthly_playing.is_some()) + usize::from(loan.monthly_unused.is_some())
+            let rules = if loan.flags.is_some() && loan.current_flags.is_some() { LOAN_RULES.len() } else { 0 };
+            let fee = if loan.fee_condition.is_some() && loan.fee_competition.is_some() { 2 } else { 0 };
+            2 + usize::from(loan.monthly_playing.is_some()) + usize::from(loan.monthly_unused.is_some()) + rules + fee
         });
         // A buy-back's fee and two days, and each instalment's amount and months, where the layout places them.
         let fee_terms = if layout.fee_terms.is_some() { 3 + 2 * crate::fee_terms::MOST_INSTALMENTS } else { 0 };
@@ -1944,6 +1988,16 @@ mod tests {
                 assert!(!field.shifted && !field.mass);
                 assert!(!field.mass);
             }
+            // A rule is one bit of the word the game goes by; a fee is written only where it is mandatory or an option.
+            let rule = key(&players, "loan.cannot_terminate");
+            assert_eq!((rule.place, rule.kind, rule.offset, rule.bit), (Place::LoanRules, Kind::Flag, 1, 4));
+            let rule = key(&players, "loan.against_reserves");
+            assert_eq!((rule.place, rule.offset, rule.bit, rule.mass), (Place::LoanRules, 1, 7, false));
+            let fee = key(&players, "loan.future_fee");
+            assert_eq!((fee.place, fee.min, fee.mass), (Place::LoanFee, 1, false));
+            let condition = key(&players, "loan.fee_condition");
+            assert_eq!(condition.choices.as_deref(), Some(&[100, 254][..]));
+            assert!(condition.takes(254) && !condition.takes(10) && !condition.replaceable(10));
         }
         if layout.fee_terms.is_some() {
             // A buy-back clause and each instalment are records of their own: one player at a time.

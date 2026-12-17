@@ -153,6 +153,9 @@ unhappiness = 0x30
 fee_condition = 0xF7      # as on Windows
 monthly_playing = 0xCC    # as on Windows
 monthly_unused = 0xD0
+flags = 0xB0              # as on Windows
+current_flags = 0xB8
+fee_competition = 0xC4
 slot = 0x2F8
 class = "N2db13LOAN_CONTRACTE"
 # The loan's future fee, a u32 past the contract's fields, 0xFFFFFFFF for none: White's 58,000,000 (his option to buy),

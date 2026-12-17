@@ -99,6 +99,8 @@ const CHOICE_NAMES = new Map<string, (code: number) => string>([
   ["dual_nationality", (code) => (code === 0 ? strings.nationList.allowed : strings.nationList.notAllowed)],
   ["finance.benefactor", (code) => strings.clubProfile.benefactorKinds[code] ?? formatNumber(code)],
   ["info.ownership", (code) => strings.clubProfile.ownershipKinds[code - 1] ?? formatNumber(code)],
+  // A loan's future fee: one the borrower must pay when the loan ends (100), or one it may (254).
+  ["loan.fee_condition", (code) => (code === 100 ? profileText.agreement.mandatory : profileText.agreement.optional)],
   ["nation", (address) => NATION_NAMES.get(address) ?? editText.unknownNation],
 ]);
 

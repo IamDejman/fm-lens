@@ -455,6 +455,13 @@ fee_condition = 0xF7
 # and pays only an amount above 0 (Steam 27314995, docs/recon/fm27-contracts.md section 3.2).
 monthly_playing = 0xCC
 monthly_unused = 0xD0
+# The loan's rules, a u64 of flag bits: 0 can play against the parent club, 1 can play in cups, 2 can be recalled,
+# 12 the borrower cannot end it early, 15 can play against the parent club's B team. The game reads the copy at
+# current_flags in its place once that is not 0 (Steam 27314995 arm64 code; docs/recon/fm27-contracts.md sections 3.2 and 3.3).
+flags = 0xB0
+current_flags = 0xB8
+# The competition a future fee depends on, an i32 place in the competition table, -1 for none.
+fee_competition = 0xC4
 
 # A club's board: its owner, chairperson, president, managing director and directors, whose contracts are short
 # db::BASIC_CONTRACT records. Read on Steam 26577676 at seven clubs (Manchester United 15 members, Barcelona 1), and
