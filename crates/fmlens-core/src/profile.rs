@@ -1696,6 +1696,7 @@ const BUILDS: &[&str] = &[
     include_str!("../../../profiles/fm27/epic-27.1.0.toml"),
     include_str!("../../../profiles/fm27/gamepass-0.9.2562.0.toml"),
     include_str!("../../../profiles/fm27/gamepass-0.9.2667.0.toml"),
+    include_str!("../../../profiles/fm27/gamepass-0.9.2701.0.toml"),
     include_str!("../../../profiles/fm27/steam-26227640.toml"),
     include_str!("../../../profiles/fm27/steam-26340721.toml"),
     include_str!("../../../profiles/fm27/steam-26385295.toml"),
@@ -2014,6 +2015,22 @@ mod tests {
         );
         assert_eq!(profile.current_date, Some(0x540_19E0));
         assert_eq!(profile.retirement_manager, Some(profile.arrays.players - 0xD148));
+        assert_eq!(profile.club_finance_corporate, Some(0x8AD));
+        assert!(profile.calls.is_none());
+
+        // The update of 15 December on Game Pass (0.9.2701.0, FM 27.2.1): only the plugin's headers changed, so
+        // every place is where 0.9.2667.0 keeps it.
+        let before = profile;
+        let fingerprint = PluginFingerprint::Pe { size_of_image: 0x178F_4000, link_timestamp: 0x6B1B_D113 };
+        let profile = profile_for(fingerprint).expect("Game Pass 0.9.2701.0 profile");
+        assert_eq!(profile.storefront, Storefront::GamePass);
+        assert_eq!(profile.package_version.as_deref(), Some("0.9.2701.0"));
+        assert_eq!(
+            (profile.arrays.players, profile.arrays.staff, profile.arrays.clubs),
+            (before.arrays.players, before.arrays.staff, before.arrays.clubs)
+        );
+        assert_eq!(profile.current_date, before.current_date);
+        assert_eq!(profile.retirement_manager, before.retirement_manager);
         assert_eq!(profile.club_finance_corporate, Some(0x8AD));
         assert!(profile.calls.is_none());
 

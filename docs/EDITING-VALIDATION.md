@@ -6202,3 +6202,10 @@ Windows build 27154886, whose values are matched in the game file and not
 run; the Intel profiles. The objective added in step 5 showed its value and
 priority as text, without inputs, in FM Lens. The user's main career is not
 on this machine.
+
+## Game Pass 0.9.2701.0 profile (17 December 2026)
+
+- Ported from the upstream editor's profile at commit 5a27479a (15 December, FM 27.2.1 on Game Pass). Upstream's probe passed its 12 checks on a save of 9 October 2033.
+- Only the plugin's size and link time differ from 0.9.2667.0; the arrays, the date, the retirement manager and the corporate byte are where that build keeps them. No function is traced, so game actions stay off there.
+- Not run against a game here: FM Lens has no Game Pass copy. Checks run: `cargo fmt --all --check`, `cargo test --locked -p fmlens-core`, Clippy on fmlens-core.
+- Seen while comparing with upstream, not changed: upstream keeps corporate facilities at 0x8AD on Steam builds 26620374 and later on Windows and on Epic 27.1.0, where FM Lens has 0x8AA (read on Arsenal as 20 on Windows). One of the two is wrong and it needs a read against FM's Facilities screen.

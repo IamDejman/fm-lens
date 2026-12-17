@@ -69,8 +69,8 @@ three that day.
 Steam build 27154886 (9 December, 27.2.0) moved every function and static; the
 layouts held. It has its own three profiles and passed the same run on all
 three on 10 December. It is the verified build. Profiles for Game Pass
-0.9.2667.0 and Epic 27.1.0 came from the upstream editor and have not been run
-against a game here.
+0.9.2701.0 (27.2.1) and 0.9.2667.0 and Epic 27.1.0 came from the upstream editor
+and have not been run against a game here.
 
 Steam build 27314995 (15 December, 27.2.1) moved some arm64 functions by a few
 bytes and nothing else on the Mac; on Windows every address moved a little.
