@@ -2234,6 +2234,13 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.2.6": [
+        "Cada «al máximo» de la pestaña Plantilla tiene ya su «al mínimo»: moral, táctica, cohesión y atributos.",
+        "Edita las cuotas mensuales de una cesión, sus condiciones y su traspaso futuro.",
+        "Consulta las ofertas y los clubes interesados en un jugador, retira o rechaza una oferta, y añade o quita interés.",
+        "Fija cuándo vence una cláusula de rescisión, añade más tipos de cláusula y edita las primas del contrato.",
+        "Edita el prestigio y los requisitos de un premio, y los cambios, el videoarbitraje y la tecnología de línea de gol de una competición.",
+      ],
       "1.2.5": [
         "El campo Instalaciones corporativas de un club muestra y edita ya el valor correcto.",
         "FM Lens reconoce ya FM27 27.2.1 de Game Pass.",
