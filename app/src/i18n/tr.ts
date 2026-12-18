@@ -3148,6 +3148,16 @@ export const tr: Strings = {
       "Herkesin bütün özellikleri 20, MY ve PY 200 (sakatlık eğilimi ve sertlik 1)",
     maxAllAsk: (count) => `${format(count)} oyuncunun bütün özellikleri tamamlansın mı?`,
     maxAllConfirm: "Özellikleri tamamla",
+    minMorale: "Morali düşür",
+    minMoraleTitle: "Herkesin morali en alta",
+    minCohesion: "Uyumu düşür",
+    minCohesionTitle: "Bütün oyuncular kulübe yabancı",
+    minTactics: "Taktiği düşür",
+    minTacticsTitle: "Bütün oyuncular bütün taktiklere yabancı",
+    minAll: "Özellikleri düşür…",
+    minAllTitle: "Herkesin bütün özellikleri 1, MY ve PY 1 (sakatlık eğilimi ve sertlik 20)",
+    minAllAsk: (count) => `${format(count)} oyuncunun bütün özellikleri 1'e düşürülsün mü?`,
+    minAllConfirm: "Özellikleri düşür",
     cancel: "İptal",
 
     // What an action did, under the buttons

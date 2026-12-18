@@ -62,6 +62,8 @@ pub struct GameActions {
     pub interest: bool,
     /// Every player of a team fully familiar with its tactic, as the game's editor does it.
     pub max_tactics: bool,
+    /// Every familiarity with a tactic a team's players hold lowered to 0, which FM Lens writes itself.
+    pub min_tactics: bool,
     /// The human manager made the manager of a club, as the game's editor does it.
     pub move_manager: bool,
     /// The human manager made the manager of a national team, as the game's editor does it.
@@ -408,6 +410,7 @@ impl Session {
                     self.process.read_bytes(self.plugin.base + editor.enabled, 1).is_ok_and(|byte| byte[0] == 1)
                 })
                 && self.layout.tactics.is_some(),
+            min_tactics: self.layout.tactics.is_some(),
             move_to_nation: available(calls.appoint_staff)
                 && available(calls.map_new)
                 && available(calls.map_insert)

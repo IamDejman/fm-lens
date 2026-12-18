@@ -442,13 +442,14 @@ interface TeamActionsProps {
 
 /**
  * Heal, Lift bans, Refresh fitness and Remove unhappiness for the shown team, and the rest under More: Max morale, Max
- * tactics (where FM can do it itself), Max cohesion and Max attributes, which asks first. Heal, Lift bans and Remove
+ * tactics (where FM can do it itself), Max cohesion and Max attributes, which asks first, then the Min of each, which
+ * does the opposite. Heal, Lift bans and Remove
  * unhappiness show on a badge how many players they are for and wait until somebody is; every action waits while the
  * game cannot be written to, and says why.
  */
 function TeamActions({ team, editable, busy, onAction }: TeamActionsProps) {
   const { readOnlyNote, gameActions } = useContext(EditorContext);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<"maxAttributes" | "minAttributes" | null>(null);
   const injured = team.players.filter((player) => player.injuries > 0).length;
   const banned = team.players.filter((player) => player.bans > 0).length;
   const unhappy = team.players.filter((player) => player.unhappy).length;
@@ -530,7 +531,6 @@ function TeamActions({ team, editable, busy, onAction }: TeamActionsProps) {
               >
                 {text.maxCohesion}
               </button>
-              <div role="separator" className="menu-separator" />
               <button
                 type="button"
                 role="menuitem"
@@ -538,38 +538,77 @@ function TeamActions({ team, editable, busy, onAction }: TeamActionsProps) {
                 title={text.maxAllTitle}
                 onClick={() => {
                   close();
-                  setAsking(true);
+                  setAsking("maxAttributes");
                 }}
               >
                 {text.maxAll}
+              </button>
+              <div role="separator" className="menu-separator" />
+              <button type="button" role="menuitem" tabIndex={-1} title={text.minMoraleTitle} onClick={pick("minMorale")}>
+                {text.minMorale}
+              </button>
+              {gameActions.minTactics && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  tabIndex={-1}
+                  title={text.minTacticsTitle}
+                  onClick={pick("minTactics")}
+                >
+                  {text.minTactics}
+                </button>
+              )}
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                title={text.minCohesionTitle}
+                onClick={pick("minCohesion")}
+              >
+                {text.minCohesion}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                title={text.minAllTitle}
+                onClick={() => {
+                  close();
+                  setAsking("minAttributes");
+                }}
+              >
+                {text.minAll}
               </button>
             </>
           );
         }}
       </DropMenu>
-      {asking && (
-        <MaxAllDialog
-          count={team.players.length}
+      {asking !== null && (
+        <AllAttributesDialog
+          ask={(asking === "maxAttributes" ? text.maxAllAsk : text.minAllAsk)(team.players.length)}
+          confirmLabel={asking === "maxAttributes" ? text.maxAllConfirm : text.minAllConfirm}
           onConfirm={() => {
-            setAsking(false);
-            onAction("maxAttributes");
+            setAsking(null);
+            onAction(asking);
           }}
-          onClose={() => setAsking(false)}
+          onClose={() => setAsking(null)}
         />
       )}
     </div>
   );
 }
 
-interface MaxAllDialogProps {
-  /** How many players Max attributes is for. */
-  count: number;
+interface AllAttributesDialogProps {
+  /** The question, which says how many players it is for. */
+  ask: string;
+  /** The name of the action, on the button that goes ahead. */
+  confirmLabel: string;
   onConfirm: () => void;
   onClose: () => void;
 }
 
-/** What Max attributes asks before it writes: whether to max every attribute of the team. */
-function MaxAllDialog({ count, onConfirm, onClose }: MaxAllDialogProps) {
+/** What Max attributes and Min attributes ask before they write: whether to change every attribute of the team. */
+function AllAttributesDialog({ ask, confirmLabel, onConfirm, onClose }: AllAttributesDialogProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const confirm = useRef<HTMLButtonElement>(null);
   const title = useId();
@@ -590,11 +629,11 @@ function MaxAllDialog({ count, onConfirm, onClose }: MaxAllDialogProps) {
     <div className="modal-backdrop">
       <div ref={dialog} className="modal confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby={title} tabIndex={-1}>
         <header className="modal-head">
-          <h2 id={title}>{text.maxAllAsk(count)}</h2>
+          <h2 id={title}>{ask}</h2>
         </header>
         <footer className="modal-foot">
           <button ref={confirm} type="button" className="primary" onClick={onConfirm}>
-            {text.maxAllConfirm}
+            {confirmLabel}
           </button>
           <button type="button" onClick={onClose}>
             {text.cancel}

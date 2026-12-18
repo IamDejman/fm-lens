@@ -429,6 +429,10 @@ const teamActionNames: Record<TeamAction, string> = {
   maxAttributes: squadText.maxAllConfirm,
   maxCohesion: squadText.maxCohesion,
   maxTactics: squadText.maxTactics,
+  minMorale: squadText.minMorale,
+  minAttributes: squadText.minAllConfirm,
+  minCohesion: squadText.minCohesion,
+  minTactics: squadText.minTactics,
 };
 
 /** A mass edit as one row: what it changed, how much of it is still in place, its Undo and the toggle for its changes. */

@@ -6655,3 +6655,49 @@ To run on a disposable copy before this is enabled anywhere:
    27.0.0 save), compare the day with anything FM shows, and note what FM
    calls the clause.
 4. The same on Intel under Rosetta and on Windows.
+
+## Min team actions, not yet run in a game (18 December 2026)
+
+Branch `Iamdejman/min-actions`. Built and merged on request without a game
+run. Code and local checks only: nothing here has run against a game on any
+platform.
+
+What was built: a Min for each Max in the Squad tab's More menu.
+
+- Min morale: morale 1 for every player of the team, the same guarded field
+  write as Max morale. FM may raise it again at the next Continue.
+- Min attributes: every attribute to 1, injury proneness and dirtiness to
+  20, and CA and PA to 1, as Max attributes takes them to 200. It asks
+  first. The profile's "all attributes" control at 1 now lowers CA and PA
+  to 1 too; at other values it still leaves them alone.
+- Min cohesion: 0 over each player's existing familiarity with his club,
+  with the same compare-before-write and undo as Max cohesion. A player
+  with no entry has nothing to lower and is skipped without an error.
+- Min tactics: FM Lens's own write, since the game's editor action only
+  raises. For each player it writes 0 over every familiarity value in his
+  tactics record in place (each list and the store), keeps the two flag
+  bits above the 14-bit value in the 4-byte list entries, leaves every
+  list length alone and sets the record's changed byte to 1. Undo is Max
+  tactics' undo: it writes the old bytes back if the record still holds
+  what was written. It needs only the tactics layout, not the game call,
+  so it shows wherever a build places that layout.
+
+Unknown until it runs: whether FM accepts a familiarity of 0 or clamps it,
+whether the changed byte is enough for FM to recompute Tactical
+Effectiveness and Team Cohesion, whether CA and PA of 1 hold past a
+Continue, and what a human manager's own knowledge of his players does
+after Min tactics.
+
+Checks on 18 December, none of them against a game: `npm test --prefix app` (229 tests, 4 new in `min-actions.test.tsx`), `npm run build --prefix app`, `cargo fmt --all --check`, workspace Clippy and tests (fmlens-core 231), `cargo test --locked -p fmlens-mem --no-default-features`, app Clippy, and the probe and bridge build. In the browser preview with sample data: the More menu listed the four Max and four Min actions, Min morale gave "48 changes made" with every row at 1 / 20 and an Undo, and Min attributes asked "Lower every attribute of 48 players to 1?" first. The desktop bundle was not built locally.
+
+To run on a disposable copy:
+
+1. Min morale and Min attributes on a team: compare a player in FM, undo,
+   apply again, Continue a day, save, quit, reload.
+2. Min cohesion: FM's Dynamics > Team Cohesion before and after, undo, then
+   again with a save, quit and reload.
+3. Min tactics: FM's Tactical Effectiveness before and after on your own
+   team and an AI team, undo (byte compare with the probe), Continue a day
+   and confirm FM keeps running, save, quit, reload. Then Max tactics on
+   the lowered team.
+4. The same on Intel under Rosetta and on Windows.

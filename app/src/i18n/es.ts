@@ -3203,6 +3203,17 @@ export const es: Strings = {
     maxAllAsk: (count) =>
       `¿Todos los atributos al máximo para ${count === 1 ? "1 jugador" : `${format(count)} jugadores`}?`,
     maxAllConfirm: "Atributos al máximo",
+    minMorale: "Moral al mínimo",
+    minMoraleTitle: "Moral al mínimo para todos",
+    minCohesion: "Cohesión al mínimo",
+    minCohesionTitle: "Ningún jugador familiarizado con el club",
+    minTactics: "Táctica al mínimo",
+    minTacticsTitle: "Ningún jugador familiarizado con ninguna táctica",
+    minAll: "Atributos al mínimo…",
+    minAllTitle: "Todos los atributos a 1 y HA y HP a 1 para todos (propensión a lesiones y juego sucio a 20)",
+    minAllAsk: (count) =>
+      `¿Todos los atributos al mínimo para ${count === 1 ? "1 jugador" : `${format(count)} jugadores`}?`,
+    minAllConfirm: "Atributos al mínimo",
     cancel: "Cancelar",
 
     // Lo que hizo una acción

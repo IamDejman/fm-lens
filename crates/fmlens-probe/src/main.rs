@@ -4454,7 +4454,7 @@ fn cohesion(session: &Session, uid: u32) -> Result<()> {
     println!("{} (UID {uid}): {} players", club.name, squad.len());
     let (mut full, mut raised, mut missing) = (0, 0, 0);
     for player in squad {
-        let shown = match session.plan_cohesion(player, club) {
+        let shown = match session.plan_cohesion(player, club, fmlens_core::MOST_FAMILIARITY) {
             Ok(None) => {
                 full += 1;
                 "100".to_owned()

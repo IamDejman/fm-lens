@@ -3512,6 +3512,18 @@ export const en = {
     /** What Max attributes asks first. */
     maxAllAsk: (count: number) => `Max every attribute of ${count === 1 ? "1 player" : `${format(count)} players`}?`,
     maxAllConfirm: "Max attributes",
+    minMorale: "Min morale",
+    minMoraleTitle: "Everyone's morale to the bottom",
+    minCohesion: "Min cohesion",
+    minCohesionTitle: "Every player unfamiliar with the club",
+    minTactics: "Min tactics",
+    minTacticsTitle: "Every player unfamiliar with every tactic",
+    minAll: "Min attributes…",
+    minAllTitle: "Every attribute to 1 and CA and PA to 1 for everyone (injury proneness and dirtiness to 20)",
+    /** What Min attributes asks first. */
+    minAllAsk: (count: number) =>
+      `Lower every attribute of ${count === 1 ? "1 player" : `${format(count)} players`} to 1?`,
+    minAllConfirm: "Min attributes",
     cancel: "Cancel",
 
     // What an action did, under the buttons

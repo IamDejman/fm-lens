@@ -118,7 +118,7 @@ impl Settling {
 
 /// The attributes of a player that are at their best at 1, not at 20.
 const LOWER_IS_BETTER: [&str; 2] = ["attribute.injury_proneness", "attribute.dirtiness"];
-/// What Max attributes raises to 200 with the attributes.
+/// What Max attributes raises to 200 with the attributes, and Min attributes lowers to 1.
 const ABILITY: [&str; 2] = ["current_ability", "potential_ability"];
 
 /// What falls as a player's attributes do, so a freeze of his attributes holds it with them.
@@ -1540,15 +1540,15 @@ impl Connection {
         logged
     }
 
-    /// Logs raising a player's familiarity with his club just written, as a change of his `cohesion` from what it was
-    /// to the most.
+    /// Logs a player's familiarity with his club just written, as a change of his `cohesion` from what it was to the
+    /// most or the least.
     fn log_cohesion(&mut self, done: Cohered, batch: Option<u32>) -> LoggedChange {
         let change = Change {
             entity: Entity::Player,
             uid: done.player,
             field: "cohesion".to_owned(),
             old: i64::from(done.before),
-            new: i64::from(fmlens_core::MOST_FAMILIARITY),
+            new: i64::from(done.after),
             record: Vec::new(),
         };
         let logged = LoggedChange {
@@ -1573,8 +1573,9 @@ impl Connection {
         logged
     }
 
-    /// Logs a player the game made fully familiar with his team's tactic, as a change of his `tactics` from how
-    /// familiar he was with the parts it changed to how familiar he is now, as percentages.
+    /// Logs a player the game made fully familiar with his team's tactic, or FM Lens made unfamiliar with it, as a
+    /// change of his `tactics` from how familiar he was with the parts that changed to how familiar he is now, as
+    /// percentages.
     fn log_tactics(&mut self, done: fmlens_core::RaisedTactics, batch: Option<u32>) -> LoggedChange {
         let change = Change {
             entity: Entity::Player,
@@ -3057,7 +3058,8 @@ impl Connection {
 
     /// Every attribute at `level` (1 to 20); where lower is better (injury proneness, dirtiness) at the same quality the
     /// other way round, 21 - `level`. At 20 this is every attribute at its best, with current and potential ability at
-    /// 200: left at his old ability, the game would fit the attributes back down to it.
+    /// 200: left at his old ability, the game would fit the attributes back down to it. At 1 it is every attribute at
+    /// its worst, with both abilities at 1, or the game would fit the attributes back up.
     fn attributes_at(&self, level: i64) -> Vec<(Field, Operation)> {
         self.session
             .fields(Entity::Player)
@@ -3067,6 +3069,8 @@ impl Connection {
                     if LOWER_IS_BETTER.contains(&field.key.as_str()) { 21 - level } else { level }
                 } else if level == 20 && ABILITY.contains(&field.key.as_str()) {
                     200
+                } else if level == 1 && ABILITY.contains(&field.key.as_str()) {
+                    1
                 } else {
                     return None;
                 };
@@ -3492,6 +3496,14 @@ enum TeamAction {
     MaxCohesion,
     /// Every player fully familiar with the team's tactic, as the game's own editor does it.
     MaxTactics,
+    /// Morale to the bottom.
+    MinMorale,
+    /// Every attribute to its worst: 1, or 20 where lower is better, and current and potential ability to 1.
+    MinAttributes,
+    /// Every player's familiarity with the club to 0, where the game has given him one.
+    MinCohesion,
+    /// Every familiarity with a tactic the players hold to 0.
+    MinTactics,
 }
 
 /// A team action as the log keeps it, for the Changes view to name its changes by.
@@ -7030,7 +7042,12 @@ fn act_on_team(
             }
             return Ok(report);
         }
-        TeamAction::MaxCohesion => {
+        TeamAction::MaxCohesion | TeamAction::MinCohesion => {
+            let after = if action == TeamAction::MaxCohesion {
+                fmlens_core::MOST_FAMILIARITY
+            } else {
+                fmlens_core::LEAST_FAMILIARITY
+            };
             let mut report = MassReport { batch, applied: 0, failed: Vec::new(), freeze: None };
             for member in members {
                 let Some(player) = connection.players.get(member.uid) else {
@@ -7039,7 +7056,7 @@ fn act_on_team(
                 let name = player.name.clone();
                 let raised = connection
                     .session
-                    .plan_cohesion(player, summary)
+                    .plan_cohesion(player, summary, after)
                     .and_then(|plan| plan.map(|plan| connection.session.apply_cohesion(&plan)).transpose());
                 match raised {
                     Ok(Some(done)) => {
@@ -7065,6 +7082,29 @@ fn act_on_team(
             }
             return Ok(MassReport { batch, applied, failed: Vec::new(), freeze: None });
         }
+        TeamAction::MinTactics => {
+            let mut report = MassReport { batch, applied: 0, failed: Vec::new(), freeze: None };
+            for member in members {
+                let Some(player) = connection.players.get(member.uid) else {
+                    continue;
+                };
+                let name = player.name.clone();
+                match connection.session.minimise_tactics(player) {
+                    Ok(Some(done)) => {
+                        connection.log_tactics(done, Some(batch));
+                        report.applied += 1;
+                    }
+                    Ok(None) => {}
+                    Err(err) => report.failed.push(MassFailure {
+                        uid: member.uid,
+                        name,
+                        field: "tactics".to_owned(),
+                        error: err.into(),
+                    }),
+                }
+            }
+            return Ok(report);
+        }
         TeamAction::RemoveUnhappiness => {
             let mut report = MassReport { batch, applied: 0, failed: Vec::new(), freeze: None };
             for member in members.iter().filter(|member| member.unhappy) {
@@ -7082,8 +7122,9 @@ fn act_on_team(
             return Ok(report);
         }
         TeamAction::MaxMorale => &[("morale", 20)],
+        TeamAction::MinMorale => &[("morale", 1)],
         TeamAction::Refresh => RESTED,
-        TeamAction::MaxAttributes => &[],
+        TeamAction::MaxAttributes | TeamAction::MinAttributes => &[],
     };
     let targets: Vec<(Target, String)> = members
         .iter()
@@ -7092,6 +7133,8 @@ fn act_on_team(
         .collect();
     let operations = if action == TeamAction::MaxAttributes {
         connection.attributes_at(20)
+    } else if action == TeamAction::MinAttributes {
+        connection.attributes_at(1)
     } else {
         values
             .iter()
@@ -7103,7 +7146,8 @@ fn act_on_team(
 }
 
 /// Sets every attribute of the player `uid` to `level` (1 to 20), and injury proneness and dirtiness, where lower is
-/// better, to 21 - `level`; at 20 also his current and potential ability to 200: what Max attributes does for a team. The changes are logged as one batch, which
+/// better, to 21 - `level`; at 20 also his current and potential ability to 200, and at 1 to 1: what Max attributes and
+/// Min attributes do for a team. The changes are logged as one batch, which
 /// `undo_batch` undoes.
 #[tauri::command]
 fn set_attributes(state: State<'_, AppState>, uid: u32, level: i64) -> Result<MassReport, Failure> {

@@ -131,6 +131,8 @@ export interface GameActions {
   interest: boolean;
   /** Makes every player of a team fully familiar with its tactic (`team_action` "maxTactics"), as FM's editor does. */
   maxTactics: boolean;
+  /** Lowers every familiarity with a tactic a team's players hold to 0 (`team_action` "minTactics"). */
+  minTactics: boolean;
   /** Makes the human manager the manager of a club (`move_manager`), as FM's editor does. */
   moveManager: boolean;
   /** Makes the human manager the manager of a senior national team (`move_to_nation`), as FM's editor does. */
@@ -1659,7 +1661,7 @@ export type CaptainRole = "captain" | "viceCaptain";
 /**
  * What a team-wide action does to every player of the team, those out on loan too: "heal" heals every injury,
  * "liftBans" lifts every ban, "maxMorale" sets morale to 20, "removeUnhappiness" clears every reason to be unhappy,
- * "refresh" sets energy and match sharpness to 100%.
+ * "refresh" sets energy and match sharpness to 100%. Each "max" action has a "min" that does the opposite.
  */
 export type TeamAction =
   | "heal"
@@ -1669,7 +1671,11 @@ export type TeamAction =
   | "refresh"
   | "maxAttributes"
   | "maxCohesion"
-  | "maxTactics";
+  | "maxTactics"
+  | "minMorale"
+  | "minAttributes"
+  | "minCohesion"
+  | "minTactics";
 
 /** The columns that sort a squad table. */
 export type SquadSort =
