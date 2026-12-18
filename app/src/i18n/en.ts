@@ -2354,9 +2354,18 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.2.5": [
+        "The Corporate facilities field on a club now shows and edits the right value.",
+        "FM Lens now recognises FM27 27.2.1 from Game Pass.",
+      ],
+      "1.2.4": [
+        "Move your club to another club’s ground, with Undo.",
+        "Add, edit and remove club affiliations.",
+        "The club vision, board objective, debt and sponsorship tools now work wherever FM Lens runs.",
+      ],
       "1.2.3": [
         "FM Lens now works with FM27 27.2.1 on Mac and Windows.",
-        "Edit your club’s vision, board objectives, debts and sponsorship deals on Apple silicon Macs.",
+        "Edit your club’s vision, board objectives, debts and sponsorship deals.",
         "Player filters are grouped, and text and spacing are clearer across the app.",
       ],
       "1.2.2": [

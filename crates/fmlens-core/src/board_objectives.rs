@@ -28,6 +28,13 @@ fn word(bytes: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?))
 }
 
+/// Where a row keeps the day it was settled: the game's dates sit on a 2-byte boundary on macOS and a 4-byte one on
+/// Windows. Everything else the rows are read by is at the same place on both.
+#[cfg(windows)]
+pub(crate) const SETTLED_ON: usize = 0x30;
+#[cfg(target_os = "macos")]
+pub(crate) const SETTLED_ON: usize = 0x2e;
+
 pub(crate) fn open(status: &u8) -> bool {
     *status == 0
 }
@@ -37,18 +44,18 @@ pub(crate) fn open(status: &u8) -> bool {
 /// alone. Writes read the row itself, never this copy.
 pub(crate) fn settled(bytes: &mut [u8]) -> u8 {
     let Some(&status @ (1 | 2)) = bytes.get(0x39) else { return 0 };
-    if date(bytes, 0x2e).is_none() {
+    if date(bytes, SETTLED_ON).is_none() {
         return 0;
     }
     bytes[0x39] = 0;
-    bytes[0x2e..0x32].copy_from_slice(&0x076c0001u32.to_le_bytes());
+    bytes[SETTLED_ON..SETTLED_ON + 4].copy_from_slice(&0x076c0001u32.to_le_bytes());
     status
 }
 
 pub(crate) fn active(bytes: &[u8]) -> bool {
     bytes.get(0x38..0x3a) == Some(&[1, 0])
         && matches!(bytes.get(0x2d), Some(1..=10))
-        && word(bytes, 0x2e) == Some(0x076c0001)
+        && word(bytes, SETTLED_ON) == Some(0x076c0001)
 }
 
 const FA_CUP: u32 = 1301426;
@@ -250,14 +257,14 @@ impl Session {
             let kind = b[0x2c];
             let Some(start) = date(&b, 32) else { continue };
             let (name, id, expires, goal, goal_key) = match class.as_str() {
-                "N2db21CLUB_VISION_OBJECTIVEE" => {
+                crate::club_vision::POLICY_CLASS => {
                     let Some((_, name, _, _)) = OBJECTIVES.iter().find(|r| r.0 == kind) else { continue };
                     if crate::club_vision::objective(&b, today).is_none() || !profile.editable_vision.contains(&kind) {
                         continue;
                     }
                     (name.to_string(), format!("{name}.{start}.{manager}"), None, None, None)
                 }
-                "N2db33CLUB_COMPETITION_VISION_OBJECTIVEE" => {
+                crate::club_vision::COMPETITION_CLASS => {
                     let Some(end) = date(&b, 36) else { continue };
                     if end < today || end < start || b[0x3b] != 1 {
                         continue;
@@ -340,7 +347,7 @@ fn goal_change_rejects_linked_stages_and_closed_rows() {
     let mut l = [0; 48];
     b[44] = 33;
     b[45] = 1;
-    b[46..50].copy_from_slice(&0x076c0001u32.to_le_bytes());
+    b[SETTLED_ON..SETTLED_ON + 4].copy_from_slice(&0x076c0001u32.to_le_bytes());
     b[52..56].fill(255);
     b[56] = 1;
     b[59] = 1;
@@ -365,7 +372,7 @@ fn goal_change_rejects_linked_stages_and_closed_rows() {
         bad[at] ^= 1;
         assert!(matched_requirement(COMMUNITY_SHIELD, &bad, &l).is_none());
     }
-    for at in [45, 46, 56, 57] {
+    for at in [45, SETTLED_ON, 56, 57] {
         let mut bad = b;
         bad[at] ^= 1;
         assert!(!active(&bad));
@@ -457,11 +464,11 @@ fn a_settled_row_lists_as_it_was_when_open_and_keeps_its_outcome() {
     let mut row = [0u8; 0x40];
     row[0x38] = 1;
     row[0x2d] = 5;
-    row[0x2e..0x32].copy_from_slice(&0x076c0001u32.to_le_bytes());
+    row[SETTLED_ON..SETTLED_ON + 4].copy_from_slice(&0x076c0001u32.to_le_bytes());
     for outcome in [1, 2] {
         let mut copy = row;
         copy[0x39] = outcome;
-        copy[0x2e..0x32].copy_from_slice(&0x07ec009au32.to_le_bytes());
+        copy[SETTLED_ON..SETTLED_ON + 4].copy_from_slice(&0x07ec009au32.to_le_bytes());
         assert!(!active(&copy));
         assert_eq!(settled(&mut copy), outcome);
         assert!(active(&copy));

@@ -10,12 +10,29 @@ storefront = "steam"
 # Windows loan agreement format documented in docs/recon/fm27-contracts.md, section 3.1.
 loan_agreement = "extended"
 
+# The club's vision, board objectives, staff places, debts and sponsorship deals: the twins of build 27314995's
+# (steam-27314995.toml says what each is), the statics 0x1000 back. See docs/recon/fm27-windows-club-vision.md.
+staff_knowledge_levels = true
+staff_places = [0x388, 0x116C]
+bonus_conditions = true
+affiliation_terms = true
+sponsorships = 0x130
+club_loans = 0x50
+club_vision = [0xA0, 0xC8, 0x78]
+editable_vision = [0x69, 0x68, 0x51, 0x52, 0x54]
+board_priorities = true
+board_goals = true
+board_competition_targets = true
+board_stage_competition = [0x98, 0xE0]
+board_diagnostics = [0x58D5FE4, 0x2E0, 0x78, 0x58D5F80]
+objective_service = 0x58D6828
+
 # The in-game date: 19 July 2028 on the Steam test save, as the game's own screen says.
 current_date = 0x5883560
 
-# A club's corporate facilities in its finance record: one byte after layout.toml's 0x8A9 since build 26620374 (read on
-# Arsenal, 20, on Windows).
-club_finance_corporate = 0x8AA
+# A club's corporate facilities in its finance record: 0x8AD since build 26620374, four bytes after layout.toml's
+# 0x8A9. Read against FM's Facilities screen on Windows build 27314995 (Spurs 20, Bolton 15, Burnley 11, Plymouth 6).
+club_finance_corporate = 0x8AD
 
 # The static pointers to the game's UI, the retirement manager, the transfer manager and the game's record of the
 # loaded save (0x1A8 after the transfer manager's; 0x1B0 before this build).
@@ -42,6 +59,14 @@ injury_manager = 0x58CC818
 # 26577676. withdraw_offers and remove_work_permit are still jumps into the protected code, found through their
 # callers, as were map_new, map_drop, map_insert, date_type, work_permit_rules and add_relation.
 [calls]
+# Club vision objectives and sponsorship agreements, matched from build 27314995: the two objective routines and
+# the pool's free by their bytes, the two jumps by the class tables that hold them, add_sponsorship by its callers.
+remove_objective = 0x1921D80
+clone_objective = 0x1DF4280
+add_objective = 0x190CC00
+set_objective_status = 0x3AA4BA0
+add_sponsorship = 0x1169030
+free_sponsorship = 0x11C6160
 entity_changed = 0x1F31B0
 refresh_views = 0x1F23D0
 add_injury = 0x2F91500

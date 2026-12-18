@@ -3245,7 +3245,8 @@ Every edit was read back with `fmlens-probe` of the same tree. A copy of a
 career only (`FM-Lens-National-2026-11-15`, Arsenal, 19 July 2028).
 
 What the run found: on this build no club's finances read. The corporate
-facilities byte of the finance record moved from `0x8A9` to `0x8AA`, so the
+facilities byte of the finance record moved from `0x8A9` (taken as `0x8AA`
+then; it is at `0x8AD`, corrected on 17 December 2026), so the
 check that tells the full finance record from the short one failed for all
 21,679 clubs. The profiles of this build now set `club_finance_corporate`, and
 the session uses it in place of the layout's offset. The app was rebuilt with
@@ -5033,10 +5034,10 @@ club finance record; no function is traced, so the features that call into the
 game stay off on this build.
 
 FMLibreEditor reads the corporate facilities at `0x8AD` on this build (30 of 30
-clubs) and on Steam build 26620374. FM Lens reads them at `0x8AA` on Steam
-build 26620374, from one club (Arsenal, 20). The Game Pass profile takes
-`0x8AD`, which was read on Game Pass. Which offset holds on Steam is open:
-compare both bytes over several clubs the next time the Windows build runs.
+clubs) and on Steam build 26620374. FM Lens read them at `0x8AA` on Steam
+build 26620374 at the time, from one club (Arsenal, 20). The Game Pass profile takes
+`0x8AD`, which was read on Game Pass. Settled on 17 December 2026: Steam keeps
+it at `0x8AD` too (see the corporate facilities entry of that date).
 
 Neither `scripts/check-build.sh` nor the write checks have run on this build,
 since no Game Pass install is at hand. Run both the next time one is.
@@ -6161,6 +6162,64 @@ Brentford; build 27154886; the Intel half under Rosetta; Windows, where the
 ground move is placed but unrun and affiliations are not placed. SHA-256 of
 the main career and of the source test career matched the hashes taken before
 the run.
+
+## Club vision, objectives and sponsorships on Windows (16 December 2026)
+
+Release build of this branch on the Windows test machine (Windows Server
+2022), Steam build 27314995 (27.2.1), on the disposable copy
+FM-Lens-27314995-Windows dated 19 July 2028, Arsenal (UID 602). How the
+Windows values were placed is in
+[recon/fm27-windows-club-vision.md](recon/fm27-windows-club-vision.md).
+Readings are `fmlens-probe club 602` unless FM is named.
+
+1. Read: the policies, competition goals and priorities FM Lens lists matched
+   FM's Club Vision screen (5-Year Plan and Culture). The profile also showed
+   the bank loan (borrowed, monthly payment, interest, 8 June 2027 to 1 June
+   2052), eight sponsorships, the first-team staff places and benefactor 1.
+2. Add sponsorship, Main kit: a ninth deal read back (type 1, 1,000,000 a
+   season, until 30 June 2031). Remove on it, and on the deal in the middle
+   of the list (Other): each left the list without it and FM kept responding.
+   Windows has no removal routine, so FM Lens takes the deal out of the list
+   and calls the game's routine that frees it.
+3. Undo of both removals and of the add, from Changes: the list sorted equal
+   to the eight deals the run began with.
+4. Change, Remove on Minimum first-team deal (years), Confirm: the board
+   target and its objective were gone.
+5. Add objective, First-team signings under: board target 0x68 with value 23
+   and an objective of importance 5 read back. FM's Club Vision, Culture tab
+   listed Sign players under the age of 23 for the first team, Preferred.
+6. Two-year contracts over age 30 to 31, Apply: read 31. Undo in Changes:
+   read 30.
+7. Change, Achieved on Carabao Cup, Confirm: the probe listed it as settled
+   (achieved) and FM Lens showed Achieved. FM's screen still showed Reserving
+   Judgement the same day, as on macOS, where FM shows the outcome from the
+   next day.
+
+Not done: saving the copy, a quit and reload, or Continue after any of
+these; Failed; a priority or goal change; a sponsorship amount or date, a
+debt, the benefactor or a staff place edited; the first-team staff places
+and the stage-competition fields compared with FM; any club but Arsenal;
+Windows build 27154886, whose values are matched in the game file and not
+run; the Intel profiles. The objective added in step 5 showed its value and
+priority as text, without inputs, in FM Lens. The user's main career is not
+on this machine.
+
+## Game Pass 0.9.2701.0 profile (17 December 2026)
+
+- Ported from the upstream editor's profile at commit 5a27479a (15 December, FM 27.2.1 on Game Pass). Upstream's probe passed its 12 checks on a save of 9 October 2033.
+- Only the plugin's size and link time differ from 0.9.2667.0; the arrays, the date, the retirement manager and the corporate byte are where that build keeps them. No function is traced, so game actions stay off there.
+- Not run against a game here: FM Lens has no Game Pass copy. Checks run: `cargo fmt --all --check`, `cargo test --locked -p fmlens-core`, Clippy on fmlens-core.
+- Seen while comparing with upstream: upstream keeps corporate facilities at 0x8AD on Steam builds 26620374 and later and on Epic 27.1.0, where FM Lens had 0x8AA. Settled the same day, in the entry below.
+
+## Corporate facilities offset (17 December 2026)
+
+- What was wrong: on Steam builds 26620374 and later and on Epic 27.1.0, FM Lens read and edited a club's corporate facilities at 0x8AA of the finance record. The value is at 0x8AD, where the upstream editor has it. All 13 profiles now set 0x8AD.
+- How it was checked: Windows test box, FM 27.2.1 (build 27314995), the disposable copy `FM-Lens-27314995-Windows` (Arsenal, 19 July 2028). `fmlens-probe` read both bytes for the 48 English clubs with a full finance record, and FM's Facilities screen was read for six of them. Nothing was edited or saved.
+- FM's Corporate label against the two bytes (0x8AA, 0x8AD): Tottenham Hotspur Excellent (17, 20), Liverpool Excellent (19, 16), Bolton Wanderers Good (12, 15), Burnley Average (13, 11), Sheffield Wednesday Adequate (11, 6), Plymouth Argyle Adequate (10, 6). The labels rise with 0x8AD and not with 0x8AA, which puts Bolton (Good) below Burnley (Average).
+- The byte at 0x8AA runs close to academy coaching and 0x8AB close to youth recruitment (Arsenal 20 and 15, Manchester City 19 and 20). What they are is not established. A corporate facilities edit made with an earlier FM Lens on these builds changed the byte at 0x8AA.
+- Not checked: the macOS builds against FM (they take the same offset, as the record has the same shape there and upstream reads 0x8AD on them), builds 26620374, 26797085 and 27154886 on any platform, Epic, and an edit of the corrected field in the app.
+- After the fix: a probe rebuilt on the Windows box with the corrected profile read corporate facilities as 20 (Tottenham Hotspur), 16 (Liverpool), 15 (Bolton Wanderers), 11 (Burnley), 6 (Sheffield Wednesday) and 6 (Plymouth Argyle), in step with FM's labels.
+- Checks run: `cargo fmt --all --check`, `cargo test --locked -p fmlens-core`, Clippy on fmlens-core.
 
 ## Monthly loan fees on Apple Silicon (16 December 2026)
 

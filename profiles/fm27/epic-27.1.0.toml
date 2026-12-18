@@ -14,7 +14,7 @@ storefront = "epic"
 current_date = 0x58268E0
 
 # A club's corporate facilities in its finance record, where Steam build 26620374 keeps it (layout.toml has 0x8A9).
-club_finance_corporate = 0x8AA
+club_finance_corporate = 0x8AD
 
 # The static pointer to the retirement manager (RETIREMENT_MANAGER), 0xC068 before the players pair; 2808 planned
 # retirements on that save.

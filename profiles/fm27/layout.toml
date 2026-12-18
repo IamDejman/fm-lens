@@ -426,7 +426,19 @@ part = 0x23               # low nibble: 1 shirt, 4 shorts, 5 socks
 order = 0x24              # u8: lowest first where a part comes twice
 outfield = 0x25           # u8: 1 outfield, 0 goalkeeper
 
+# A club's loans and debts (db::STARTING_CLUB_DEBT), as layout-macos.toml has them.
+[club_debts]
+list = 0x50               # in the info record: begin, end of pointers
+size = 0x1C
+amount = 0x00             # i32 pounds borrowed
+monthly = 0x04            # i32 pounds paid each month
+interest = 0x08           # i32 pounds of each payment that are interest
+ends = 0x10               # FM date
+starts = 0x14             # FM date
+kind = 0x18               # u8: 1 bank loan
+
 [club_finance]
+benefactor = 0x34         # u8: 0 none, 1 foreground, 2 background, 3 underwriter
 balance = 0x0C            # i32 pounds
 transfer_budget = 0x7C4   # i32 pounds
 total_wage_budget = 0x808 # i32 pounds per week

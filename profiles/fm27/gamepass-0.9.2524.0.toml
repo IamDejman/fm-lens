@@ -15,9 +15,8 @@ current_date = 0x539DD10
 
 # A club's corporate facilities in its finance record, which this update moved from layout.toml's 0x8A9. FMLibreEditor
 # read it at 0x8AD on this build: 30 of 30 clubs of that save held there what 0.9.2435.0 held at 0x8A9 (Beşiktaş 20,
-# Fenerbahçe 12, Trabzonspor 16), and 0x8A9 held 0 for each. FM Lens read it at 0x8AA on Steam build 26620374, the same
-# update, on one club (Arsenal, 20); which of the two holds on Steam is not settled, and neither is checked here by
-# FM Lens.
+# Fenerbahçe 12, Trabzonspor 16), and 0x8A9 held 0 for each. Steam keeps it at 0x8AD too since build 26620374, the same
+# update (docs/EDITING-VALIDATION.md, 17 December 2026). Not checked on Game Pass by FM Lens.
 club_finance_corporate = 0x8AD
 
 # The static pointer to the retirement manager (RETIREMENT_MANAGER), 0xD2E8 before the players pair (0xED70 in
