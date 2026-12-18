@@ -37,6 +37,24 @@ test('Min morale takes the whole team to 1 and Max morale back to 20', async () 
   }
 });
 
+test('Min happiness and Min fitness take mood and fitness to the bottom, and Refresh fitness rests the team again', async () => {
+  const { uid, team } = await club();
+  expect((await act(uid, 'minHappiness')).failed).toEqual([]);
+  expect((await act(uid, 'minFitness')).failed).toEqual([]);
+  for (const player of team.players) {
+    expect(await values(player.uid)).toMatchObject({
+      morale: 1,
+      'contract.happiness': -100,
+      'contract.playing_time_happiness': -100,
+      condition: 0,
+      match_sharpness: 0,
+      jadedness: 1000,
+    });
+  }
+  await act(uid, 'refresh');
+  expect(await values(team.players[0].uid)).toMatchObject({ condition: 10_000, match_sharpness: 10_000, jadedness: -500 });
+});
+
 // Attributes are stored as shown × 5.
 test('Min attributes takes every attribute to its worst', async () => {
   const { uid, team } = await club();
@@ -63,7 +81,7 @@ test('Min tactics and Min cohesion log a fall to 0 for each player and do nothin
   }
 });
 
-test('the More menu offers a Min for every Max, and Min attributes asks first', async () => {
+test('the More menu lists the Max actions, then the Min ones, and Min attributes asks first', async () => {
   const { uid } = await club();
   render(
     <EditorContext.Provider
@@ -90,6 +108,8 @@ test('the More menu offers a Min for every Max, and Min attributes asks first', 
     'Max cohesion',
     'Max attributes…',
     'Min morale',
+    'Min happiness',
+    'Min fitness',
     'Min tactics',
     'Min cohesion',
     'Min attributes…',

@@ -2234,6 +2234,10 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.2.7": [
+        "Físico al mínimo en la pestaña Plantilla: todo el equipo sin energía ni ritmo de competición y con la fatiga al máximo.",
+        "Felicidad al mínimo en la pestaña Plantilla: la moral y la felicidad de todos al mínimo.",
+      ],
       "1.2.6": [
         "Cada «al máximo» de la pestaña Plantilla tiene ya su «al mínimo»: moral, táctica, cohesión y atributos.",
         "Edita las cuotas mensuales de una cesión, sus condiciones y su traspaso futuro.",
@@ -3212,6 +3216,10 @@ export const es: Strings = {
     maxAllConfirm: "Atributos al máximo",
     minMorale: "Moral al mínimo",
     minMoraleTitle: "Moral al mínimo para todos",
+    minHappiness: "Felicidad al mínimo",
+    minHappinessTitle: "Moral y felicidad al mínimo para todos",
+    minFitness: "Físico al mínimo",
+    minFitnessTitle: "Sin energía ni ritmo de competición, y la fatiga al máximo para todos",
     minCohesion: "Cohesión al mínimo",
     minCohesionTitle: "Ningún jugador familiarizado con el club",
     minTactics: "Táctica al mínimo",

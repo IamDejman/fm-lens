@@ -6711,3 +6711,40 @@ actions), and without the Intel and Windows runs for the loan, offer,
 clause, bonus, interest and award work of 16 and 17 December. Those
 sections' runs are still owed. The release notes tell people to try the
 unrun edits on a copy of their save first.
+
+## Min fitness and Min happiness, not yet run in a game (18 December 2026)
+
+Branch `Iamdejman/min-fitness-happiness`. Code and local checks only:
+nothing here has run against a game on any platform.
+
+What was built: two more entries in the Squad tab's More menu, under Min
+morale.
+
+- Min fitness: the opposite of Refresh fitness, through the same guarded
+  field writes: condition 0, match sharpness 0 and jadedness 1000, the
+  most the field table takes.
+- Min happiness: morale 1, then the contract's happiness -100 and playing
+  time happiness -100, written in that order because the game holds
+  happiness in a band set by morale when no reason to be unhappy lasts.
+  It adds no reason to be unhappy, so FM's Happiness panel lists no
+  complaint and Remove unhappiness, which counts lasting reasons, does not
+  count these players. Raising a real reason needs the game's own function
+  and the rest of the 28-byte record, neither of which is mapped.
+
+Both are logged per field as one batch and undone like Max morale.
+
+Unknown until it runs: what FM does with a player at 0% condition (it may
+clamp, or treat him as unable to play), whether jadedness 1000 shows as
+needing a rest, how far FM lets happiness sit below what morale 1 allows,
+and how quickly a Continue moves any of these back.
+
+Checks on 18 December, none of them against a game: `npm test --prefix app` (230 tests, one new in `min-actions.test.tsx`), `npm run build --prefix app`, `cargo fmt --all --check`, app Clippy and `cargo test --locked -p fmlens-app`. The rest of the Rust workspace ran in CI only. In the browser preview with sample data the More menu listed both, and they took a 48-player team to 0% energy and sharpness, Jaded and morale 1 as one batch with Undo.
+
+To run on a disposable copy: apply each to a team, compare a player's
+Condition, Match Sharpness and Happiness in FM, undo, apply again,
+Continue a day and a week, save, quit, reload; then Refresh fitness and
+Max morale on the same team. The same on Intel under Rosetta and on
+Windows.
+
+1.2.7 was released on request with these two actions and without the run
+above.

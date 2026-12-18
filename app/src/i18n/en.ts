@@ -2354,6 +2354,10 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.2.7": [
+        "Min fitness on the Squad tab: no energy, no match sharpness and fully jaded for the whole team.",
+        "Min happiness on the Squad tab: everyone’s morale and happiness to the bottom.",
+      ],
       "1.2.6": [
         "Every Max on the Squad tab now has a Min: morale, tactics, cohesion and attributes.",
         "Edit a loan’s monthly fees, its rules and its future fee.",
@@ -3521,6 +3525,10 @@ export const en = {
     maxAllConfirm: "Max attributes",
     minMorale: "Min morale",
     minMoraleTitle: "Everyone's morale to the bottom",
+    minHappiness: "Min happiness",
+    minHappinessTitle: "Everyone's morale and happiness to the bottom",
+    minFitness: "Min fitness",
+    minFitnessTitle: "No energy, no match sharpness and fully jaded for everyone",
     minCohesion: "Min cohesion",
     minCohesionTitle: "Every player unfamiliar with the club",
     minTactics: "Min tactics",

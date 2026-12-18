@@ -2204,6 +2204,10 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.2.7": [
+        "Kadro sekmesinde Kondisyonu düşür: bütün takım enerjisiz, maç kondisyonsuz ve tamamen yorgun.",
+        "Kadro sekmesinde Mutluluğu düşür: herkesin morali ve mutluluğu en alta.",
+      ],
       "1.2.6": [
         "Kadro sekmesindeki her «tamamla» işleminin artık bir «düşür» karşılığı var: moral, taktik, uyum ve özellikler.",
         "Bir kiralamanın aylık ücretlerini, kurallarını ve gelecek bonservis bedelini düzenleyin.",
@@ -3157,6 +3161,10 @@ export const tr: Strings = {
     maxAllConfirm: "Özellikleri tamamla",
     minMorale: "Morali düşür",
     minMoraleTitle: "Herkesin morali en alta",
+    minHappiness: "Mutluluğu düşür",
+    minHappinessTitle: "Herkesin morali ve mutluluğu en alta",
+    minFitness: "Kondisyonu düşür",
+    minFitnessTitle: "Herkes enerjisiz ve maç kondisyonsuz, yorgunluk en yüksekte",
     minCohesion: "Uyumu düşür",
     minCohesionTitle: "Bütün oyuncular kulübe yabancı",
     minTactics: "Taktiği düşür",
