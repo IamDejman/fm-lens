@@ -6738,10 +6738,13 @@ clamp, or treat him as unable to play), whether jadedness 1000 shows as
 needing a rest, how far FM lets happiness sit below what morale 1 allows,
 and how quickly a Continue moves any of these back.
 
-Checks on 18 December, none of them against a game: CHECKS
+Checks on 18 December, none of them against a game: `npm test --prefix app` (230 tests, one new in `min-actions.test.tsx`), `npm run build --prefix app`, `cargo fmt --all --check`, app Clippy and `cargo test --locked -p fmlens-app`. The rest of the Rust workspace ran in CI only. In the browser preview with sample data the More menu listed both, and they took a 48-player team to 0% energy and sharpness, Jaded and morale 1 as one batch with Undo.
 
 To run on a disposable copy: apply each to a team, compare a player's
 Condition, Match Sharpness and Happiness in FM, undo, apply again,
 Continue a day and a week, save, quit, reload; then Refresh fitness and
 Max morale on the same team. The same on Intel under Rosetta and on
 Windows.
+
+1.2.7 was released on request with these two actions and without the run
+above.

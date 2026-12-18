@@ -2234,6 +2234,10 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.2.7": [
+        "Físico al mínimo en la pestaña Plantilla: todo el equipo sin energía ni ritmo de competición y con la fatiga al máximo.",
+        "Felicidad al mínimo en la pestaña Plantilla: la moral y la felicidad de todos al mínimo.",
+      ],
       "1.2.6": [
         "Cada «al máximo» de la pestaña Plantilla tiene ya su «al mínimo»: moral, táctica, cohesión y atributos.",
         "Edita las cuotas mensuales de una cesión, sus condiciones y su traspaso futuro.",

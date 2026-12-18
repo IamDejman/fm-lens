@@ -2204,6 +2204,10 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.2.7": [
+        "Kadro sekmesinde Kondisyonu düşür: bütün takım enerjisiz, maç kondisyonsuz ve tamamen yorgun.",
+        "Kadro sekmesinde Mutluluğu düşür: herkesin morali ve mutluluğu en alta.",
+      ],
       "1.2.6": [
         "Kadro sekmesindeki her «tamamla» işleminin artık bir «düşür» karşılığı var: moral, taktik, uyum ve özellikler.",
         "Bir kiralamanın aylık ücretlerini, kurallarını ve gelecek bonservis bedelini düzenleyin.",
