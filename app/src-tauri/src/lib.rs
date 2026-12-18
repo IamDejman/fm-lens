@@ -3498,6 +3498,10 @@ enum TeamAction {
     MaxTactics,
     /// Morale to the bottom.
     MinMorale,
+    /// Morale, happiness and happiness with playing time to the bottom. No reason to be unhappy is added.
+    MinHappiness,
+    /// Energy and match sharpness to 0%, and jadedness to its most.
+    MinFitness,
     /// Every attribute to its worst: 1, or 20 where lower is better, and current and potential ability to 1.
     MinAttributes,
     /// Every player's familiarity with the club to 0, where the game has given him one.
@@ -6969,6 +6973,13 @@ fn team_action(state: State<'_, AppState>, club: u32, team: usize, action: TeamA
 /// A player rested as the game rests him: full energy and sharpness, and jadedness at its least.
 const RESTED: &[(&str, i64)] = &[("condition", 10_000), ("match_sharpness", 10_000), ("jadedness", -500)];
 
+/// A player worn out: no energy or sharpness, and jadedness at the most the editor takes.
+const DRAINED: &[(&str, i64)] = &[("condition", 0), ("match_sharpness", 0), ("jadedness", 1_000)];
+
+/// A player as low as his mood goes, in the order it is written: morale first, which the game holds happiness by.
+const MOOD_SUNK: &[(&str, i64)] =
+    &[("morale", 1), ("contract.happiness", -100), ("contract.playing_time_happiness", -100)];
+
 /// The edits that rest a player (see `RESTED`).
 fn rest_operations(connection: &Connection) -> Result<Vec<(Field, Operation)>, EditError> {
     RESTED
@@ -7123,6 +7134,8 @@ fn act_on_team(
         }
         TeamAction::MaxMorale => &[("morale", 20)],
         TeamAction::MinMorale => &[("morale", 1)],
+        TeamAction::MinHappiness => MOOD_SUNK,
+        TeamAction::MinFitness => DRAINED,
         TeamAction::Refresh => RESTED,
         TeamAction::MaxAttributes | TeamAction::MinAttributes => &[],
     };

@@ -3903,9 +3903,13 @@ function teamAction(clubUid: number, index: number, action: TeamAction): MassRep
       ? [["morale", 20]]
       : action === "minMorale"
         ? [["morale", 1]]
-        : action === "refresh"
-          ? [["condition", 10_000], ["match_sharpness", 10_000], ["jadedness", -500]]
-          : ATTRIBUTES.map((key) => attributeAt(key, action === "minAttributes" ? 1 : 20));
+        : action === "minHappiness"
+          ? [["morale", 1], ["contract.happiness", -100], ["contract.playing_time_happiness", -100]]
+          : action === "minFitness"
+            ? [["condition", 0], ["match_sharpness", 0], ["jadedness", 1_000]]
+            : action === "refresh"
+              ? [["condition", 10_000], ["match_sharpness", 10_000], ["jadedness", -500]]
+              : ATTRIBUTES.map((key) => attributeAt(key, action === "minAttributes" ? 1 : 20));
   for (const player of team.players) {
     setValues(player, values, report);
   }

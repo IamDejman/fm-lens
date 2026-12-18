@@ -430,6 +430,8 @@ const teamActionNames: Record<TeamAction, string> = {
   maxCohesion: squadText.maxCohesion,
   maxTactics: squadText.maxTactics,
   minMorale: squadText.minMorale,
+  minHappiness: squadText.minHappiness,
+  minFitness: squadText.minFitness,
   minAttributes: squadText.minAllConfirm,
   minCohesion: squadText.minCohesion,
   minTactics: squadText.minTactics,

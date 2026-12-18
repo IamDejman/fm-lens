@@ -1661,7 +1661,8 @@ export type CaptainRole = "captain" | "viceCaptain";
 /**
  * What a team-wide action does to every player of the team, those out on loan too: "heal" heals every injury,
  * "liftBans" lifts every ban, "maxMorale" sets morale to 20, "removeUnhappiness" clears every reason to be unhappy,
- * "refresh" sets energy and match sharpness to 100%. Each "max" action has a "min" that does the opposite.
+ * "refresh" sets energy and match sharpness to 100%. Each "max" action has a "min" that does the opposite;
+ * "minHappiness" sets morale and happiness to the bottom and "minFitness" energy and match sharpness to 0%.
  */
 export type TeamAction =
   | "heal"
@@ -1673,6 +1674,8 @@ export type TeamAction =
   | "maxCohesion"
   | "maxTactics"
   | "minMorale"
+  | "minHappiness"
+  | "minFitness"
   | "minAttributes"
   | "minCohesion"
   | "minTactics";

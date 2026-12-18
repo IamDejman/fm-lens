@@ -443,7 +443,7 @@ interface TeamActionsProps {
 /**
  * Heal, Lift bans, Refresh fitness and Remove unhappiness for the shown team, and the rest under More: Max morale, Max
  * tactics (where FM can do it itself), Max cohesion and Max attributes, which asks first, then the Min of each, which
- * does the opposite. Heal, Lift bans and Remove
+ * does the opposite, with Min happiness and Min fitness. Heal, Lift bans and Remove
  * unhappiness show on a badge how many players they are for and wait until somebody is; every action waits while the
  * game cannot be written to, and says why.
  */
@@ -546,6 +546,24 @@ function TeamActions({ team, editable, busy, onAction }: TeamActionsProps) {
               <div role="separator" className="menu-separator" />
               <button type="button" role="menuitem" tabIndex={-1} title={text.minMoraleTitle} onClick={pick("minMorale")}>
                 {text.minMorale}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                title={text.minHappinessTitle}
+                onClick={pick("minHappiness")}
+              >
+                {text.minHappiness}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                title={text.minFitnessTitle}
+                onClick={pick("minFitness")}
+              >
+                {text.minFitness}
               </button>
               {gameActions.minTactics && (
                 <button
