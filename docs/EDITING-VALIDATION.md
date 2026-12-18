@@ -6701,3 +6701,13 @@ To run on a disposable copy:
    and confirm FM keeps running, save, quit, reload. Then Max tactics on
    the lowered team.
 4. The same on Intel under Rosetta and on Windows.
+
+## Release 1.2.6 without the owed runs (18 December 2026)
+
+1.2.6 was released on request without the game runs listed in the three
+"not yet run in a game" sections above (competition match rules and single
+offers; bonus conditions, youth candidates and dated clauses; the Min team
+actions), and without the Intel and Windows runs for the loan, offer,
+clause, bonus, interest and award work of 16 and 17 December. Those
+sections' runs are still owed. The release notes tell people to try the
+unrun edits on a copy of their save first.

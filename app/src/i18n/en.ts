@@ -2354,6 +2354,13 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.2.6": [
+        "Every Max on the Squad tab now has a Min: morale, tactics, cohesion and attributes.",
+        "Edit a loan’s monthly fees, its rules and its future fee.",
+        "See the offers and interested clubs for a player, withdraw or reject an offer, and add or remove interest.",
+        "Set when a release clause expires, add more kinds of clause and edit contract bonuses.",
+        "Edit an award’s prestige and eligibility, and a competition’s substitutions, video referee and goal-line technology.",
+      ],
       "1.2.5": [
         "The Corporate facilities field on a club now shows and edits the right value.",
         "FM Lens now recognises FM27 27.2.1 from Game Pass.",
