@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::clubs::{ClubSummary, finances_look_real};
 use crate::coded::Coded;
-use crate::competitions::AwardSummary;
+use crate::competitions::{AwardSummary, CompetitionSummary, NO_SUBS_RULE, SUBS_CHOICES, Technology};
 use crate::date::FmDate;
 use crate::details::{PERSONALITY, POSITIONS};
 use crate::health::Lock;
@@ -36,6 +36,7 @@ pub enum Entity {
     /// A match official.
     Official,
     Award,
+    Competition,
 }
 
 impl fmt::Display for Entity {
@@ -47,6 +48,7 @@ impl fmt::Display for Entity {
             Entity::Nation => "nation",
             Entity::Official => "official",
             Entity::Award => "award",
+            Entity::Competition => "competition",
         })
     }
 }
@@ -138,6 +140,7 @@ const ODD_RECORDS: &str = "the game's records of the player's positions do not r
 
 /// Why a position is left as it is when the records of the player's positions changed meanwhile: the game
 /// changed them, or a later edit took another record out.
+const SUBS_NOT_SET: &str = "the game did not give the competition's matches the new substitution rule";
 const RECORDS_CHANGED: &str = "the player's position records changed after this edit; undo newer position edits first";
 
 /// How the game shows a stored value.
@@ -222,6 +225,11 @@ enum Place {
     BuyBack,
     /// The nth fee still being paid for a player (see [`crate::Session::instalments`]).
     Instalment(u8),
+    /// The database's record of a competition's video referee or goal-line technology, where it decides what a match
+    /// gets (see [`crate::Session::technology`]).
+    Technology(Technology),
+    /// A competition that can be given a substitution rule of its own (see [`crate::Session::subs_target`]).
+    Substitutions,
 }
 
 /// A value of a player, member of staff or club that the editor can change.
@@ -398,6 +406,7 @@ pub fn fields(layout: &Layout, entity: Entity) -> Vec<Field> {
         Entity::Nation => nation_fields(layout),
         Entity::Official => official_fields(layout),
         Entity::Award => award_fields(layout),
+        Entity::Competition => competition_fields(layout),
     }
 }
 
@@ -923,6 +932,38 @@ fn award_fields(layout: &Layout) -> Vec<Field> {
     fields
 }
 
+/// Whether a competition's matches have a video referee and goal-line technology, which the game asks the database's
+/// record for each match. The video referee is of one of three kinds or none (4); goal-line technology is on (100)
+/// or off (5), the values the game's own database writes.
+fn competition_fields(layout: &Layout) -> Vec<Field> {
+    let mut out = Vec::new();
+    // The substitution rule a competition has of its own: none, or one of the rules the editor offers.
+    if let Some(at) = layout.competition.as_ref().and_then(|c| c.subs_override) {
+        let none = i64::from(NO_SUBS_RULE);
+        let choices: Vec<i64> =
+            std::iter::once(none).chain(SUBS_CHOICES.iter().map(|&(rule, _)| i64::from(rule))).collect();
+        out.push(
+            Field::new(Entity::Competition, "substitutions", at, Kind::U8, 0..=none)
+                .choices(&choices)
+                .single()
+                .in_record(Place::Substitutions),
+        );
+    }
+    let Some(t) = layout.competition.as_ref().and_then(|c| c.technology.as_ref()) else {
+        return out;
+    };
+    let field = |key: &str, technology: Technology, range: RangeInclusive<i64>, choices: &[i64]| {
+        Field::new(Entity::Competition, key, t.kind, Kind::U8, range)
+            .choices(choices)
+            .plausible(0..=100)
+            .single()
+            .in_record(Place::Technology(technology))
+    };
+    out.push(field("var", Technology::Var, 1..=4, &[4, 1, 2, 3]));
+    out.push(field("goal_line", Technology::GoalLine, 5..=100, &[5, 100]));
+    out
+}
+
 /// The offset of the human manager's flags in `target`, when the build has traced them (`layout`) and the target is
 /// a member of staff at the person-block shift and of the class (`class`, as [`crate::rtti::class_of`] names it) they
 /// were traced at.
@@ -1079,6 +1120,12 @@ impl AwardSummary {
             "min_games" => self.min_games = Some(value as u8),
             _ => {}
         }
+    }
+}
+
+impl CompetitionSummary {
+    pub fn target(&self) -> Target {
+        Target { entity: Entity::Competition, uid: self.uid, address: self.address, shift: 0 }
     }
 }
 
@@ -1555,6 +1602,12 @@ impl Session {
             return Err(EditError::NotADate { field: field.key.clone(), value });
         }
         self.check_target(target, field)?;
+        // The game's own routine takes the rule to the matches: nothing is written where it may not run.
+        if field.place == Place::Substitutions
+            && let Some(lock) = self.structure_lock()
+        {
+            return Err(EditError::Locked { field: field.key.clone(), lock });
+        }
         if target.entity == Entity::Award && !restoring {
             self.check_award(target, field, value)?;
         }
@@ -1648,6 +1701,18 @@ impl Session {
             // Best effort: the record goes back, as the rating has.
             let _ = self.undo_patches(&change.record);
             return Err(err);
+        }
+        // The matches a competition has yet to play keep the rule they were made with: have the game give them this
+        // one. Where it does not, the competition's own goes back.
+        if field.place == Place::Substitutions
+            && let Err(err) = self.set_substitutions(target.address, target.uid, value as u8)
+        {
+            let _ = self.process.write_bytes(address, &old_bytes);
+            return Err(match err {
+                MoveError::Locked(lock) => EditError::Locked { field: field.key.clone(), lock },
+                MoveError::Memory(err) => EditError::Memory(err),
+                _ => EditError::Unsupported { field: field.key.clone(), reason: SUBS_NOT_SET },
+            });
         }
         // The game reuses the scores it keeps of a squad's mood for a week: have it work them out from this.
         if target.entity == Entity::Player && crate::mood::MOOD_FIELDS.contains(&field.key.as_str()) {
@@ -1789,6 +1854,10 @@ impl Session {
                 Some(a) => a.uid,
                 None => return Err(EditError::Moved { entity: target.entity, uid: target.uid }),
             },
+            Entity::Competition => match self.layout.competition.as_ref() {
+                Some(c) => c.uid,
+                None => return Err(EditError::Moved { entity: target.entity, uid: target.uid }),
+            },
         };
         if self.process.read_u32(target.address + uid_offset)? != target.uid {
             return Err(EditError::Moved { entity: target.entity, uid: target.uid });
@@ -1833,6 +1902,21 @@ impl Session {
             (Place::Instalment(n), Entity::Player) => {
                 self.instalment_records(target.address, target.shift).get(usize::from(n)).copied()
             }
+            (Place::Technology(technology), Entity::Competition) => self
+                .technology(target.address, target.uid, technology)
+                .map_err(|err| match err {
+                    MoveError::Memory(err) => EditError::Memory(err),
+                    _ => EditError::Moved { entity: target.entity, uid: target.uid },
+                })?
+                .flatten()
+                .map(|(record, _)| record),
+            (Place::Substitutions, Entity::Competition) => self
+                .subs_target(target.address, target.uid)
+                .map_err(|err| match err {
+                    MoveError::Memory(err) => EditError::Memory(err),
+                    _ => EditError::Moved { entity: target.entity, uid: target.uid },
+                })?
+                .map(|_| target.address),
             (Place::ClubInfo, Entity::Club) => pointer(club.info)?,
             (Place::ClubFinance, Entity::Club) => {
                 let Some(record) = pointer(club.finance)? else {
@@ -2540,9 +2624,37 @@ mod tests {
     }
 
     #[test]
+    fn competitions_take_their_match_technology() {
+        let layout = crate::layout_for(27).expect("FM27 layout");
+        let fields = fields(&layout, Entity::Competition);
+        let keys: Vec<&str> = fields.iter().map(|f| f.key.as_str()).collect();
+        assert_eq!(keys, ["substitutions", "var", "goal_line"]);
+        let (subs, var, goal_line) = (&fields[0], &fields[1], &fields[2]);
+        // No rule of its own, a plain rule or one with stoppages; never a rule the editor does not offer.
+        assert_eq!((subs.place, subs.offset, subs.kind), (Place::Substitutions, 0xFD, Kind::U8));
+        assert!(subs.takes(255) && subs.takes(17) && subs.takes(58) && !subs.takes(22) && !subs.takes(91));
+        assert!(!subs.mass);
+        assert_eq!((var.place, var.offset, var.kind), (Place::Technology(Technology::Var), 0x14, Kind::U8));
+        assert_eq!(goal_line.place, Place::Technology(Technology::GoalLine));
+        // A video referee is one of its three kinds or none; goal-line technology is on or off.
+        assert!(var.takes(4) && var.takes(1) && var.takes(3) && !var.takes(0) && !var.takes(5));
+        assert!(goal_line.takes(5) && goal_line.takes(100) && !goal_line.takes(4) && !goal_line.takes(50));
+        assert!(!var.mass && !goal_line.mass);
+    }
+
+    #[test]
     fn keys_are_unique() {
         let layout = crate::layout_for(27).expect("FM27 layout");
-        for entity in [Entity::Player, Entity::Staff, Entity::Club, Entity::Nation, Entity::Official, Entity::Award] {
+        let entities = [
+            Entity::Player,
+            Entity::Staff,
+            Entity::Club,
+            Entity::Nation,
+            Entity::Official,
+            Entity::Award,
+            Entity::Competition,
+        ];
+        for entity in entities {
             let mut keys: Vec<String> = fields(&layout, entity).into_iter().map(|f| f.key).collect();
             let all = keys.len();
             keys.sort();

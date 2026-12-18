@@ -44,7 +44,7 @@ async function withNations(table: EditField[]): Promise<EditField[]> {
 }
 
 /** The kinds of thing that have a table. */
-const ENTITIES: readonly Entity[] = ["player", "staff", "club", "nation", "official", "award"];
+const ENTITIES: readonly Entity[] = ["player", "staff", "club", "nation", "official", "award", "competition"];
 
 /** What a field is kept under in `fieldIndex`: `player:attribute.finishing`. */
 export const fieldIndexKey = (entity: Entity, key: string) => `${entity}:${key}`;

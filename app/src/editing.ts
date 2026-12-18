@@ -6,6 +6,8 @@ import type {
   ApplyReport,
   BatchUndo,
   BoardMember,
+  BonusCondition,
+  BonusTarget,
   CaptainRole,
   Clause,
   CompetitionBonus,
@@ -356,6 +358,23 @@ export const changeClause = (uid: number, expected: Clause, change: { amount?: n
 export const changeBonus = (uid: number, expected: CompetitionBonus, amount: number) =>
   call<LoggedChange>("change_bonus", { uid, index: expected.index, key: expected.key, expected: expected.amount, amount });
 
+/**
+ * Pays the competition bonus shown as `expected` for `to`, one of its `choices`; `target` is the competition a
+ * qualification bonus is for, one of `bonusTargets`. Logged and undone like any change.
+ */
+export const changeBonusCondition = (uid: number, expected: CompetitionBonus, to: BonusCondition, target: number | null) =>
+  call<LoggedChange>("change_bonus_condition", {
+    uid,
+    index: expected.index,
+    key: expected.key,
+    expected: expected.condition,
+    to,
+    target,
+  });
+
+/** The competitions a qualification bonus of the competition at `key` can be for, the best known first. */
+export const bonusTargets = (key: number) => call<BonusTarget[]>("bonus_targets", { key });
+
 /** Takes the clause shown as `expected` out of the player's contract. Logged and undone like any change. */
 export const removeClause = (uid: number, expected: Clause) => call<LoggedChange>("remove_clause", { uid, expected });
 
@@ -633,6 +652,10 @@ export const planWithdrawOffers = (uid: number) => call<Offer[]>("plan_withdraw_
 /** Has the game withdraw the offers made for the player: `offers` are the ids shown. Nothing undoes it. */
 export const withdrawOffers = (uid: number, offers: number[]) =>
   call<LoggedChange[]>("withdraw_offers", { uid, offers });
+
+/** Has the game end one offer for the player: withdrawn by the bidding club, or rejected. Nothing undoes it. */
+export const endOffer = (uid: number, offer: number, reject: boolean) =>
+  call<LoggedChange>("end_offer", { uid, offer, reject });
 
 /** Has the game list the club as interested in the player, or take it out of that list. */
 export const setInterest = (uid: number, club: number, interested: boolean) =>

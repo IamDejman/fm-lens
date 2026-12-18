@@ -16,7 +16,9 @@
 use fmlens_mem::is_user_pointer;
 
 use crate::date::FmDate;
-use crate::details::{Clause, CompetitionBonus, bonus_entry, read_award_bonuses, read_competition_bonuses};
+use crate::details::{
+    BonusCondition, Clause, CompetitionBonus, bonus_entry, read_award_bonuses, read_competition_bonuses,
+};
 use crate::edit::Target;
 use crate::players::PlayerSummary;
 use crate::session::Session;
@@ -41,10 +43,17 @@ pub fn expires(kind: u16) -> bool {
     matches!(kind, 0 | 16 | 17 | 18 | 27 | 31)
 }
 
+/// Whether a clause of `kind` is one of the two the game only keeps a day for, counted like a release clause's and
+/// read by the same routine: it drops them when the day passes. What they are for is not known, so they are shown
+/// with their day and not changed.
+pub fn dated(kind: u16) -> bool {
+    matches!(kind, 58 | 59)
+}
+
 /// The day a clause of `kind` with `condition` runs out, in a contract that started on `start`; none for other kinds,
 /// and for a clause that does not run out.
 pub fn expiry(kind: u16, condition: Option<u16>, start: Option<FmDate>) -> Option<FmDate> {
-    let days = condition.filter(|&days| expires(kind) && days < 0x8000)?;
+    let days = condition.filter(|&days| (expires(kind) || dated(kind)) && days < 0x8000)?;
     Some(start?.plus_days(days.into()))
 }
 
@@ -81,14 +90,16 @@ pub struct ClauseSet {
     patches: Vec<Patch>,
 }
 
-/// A change to what one of a contract's competition or award bonuses pays, worked out or written: what writing and
-/// undoing it take. The bonus keeps its competition or award and its condition.
+/// A change to what one of a contract's competition or award bonuses pays, or to what a competition bonus is paid
+/// for, worked out or written: what writing and undoing it take. The bonus keeps its competition or award.
 #[derive(Debug, Clone)]
 pub struct BonusSet {
     pub player: u32,
     /// The bonus as it was, and the pounds it pays after.
     pub before: CompetitionBonus,
     pub amount: u32,
+    /// The condition it had and the one it has after, where that is what changes.
+    pub condition: Option<(BonusCondition, BonusCondition)>,
     target: Target,
     /// Where its entry was read; a list the game has rebuilt holds it elsewhere.
     entry: u64,
@@ -319,7 +330,67 @@ impl Session {
         after[at..at + 4].copy_from_slice(&amount.to_le_bytes());
         let mut patches = Patches::default();
         patches.push(address, entry, after);
-        Ok(BonusSet { player: player.uid, before, amount, target, entry: address, patches: patches.0 })
+        Ok(BonusSet { player: player.uid, before, amount, condition: None, target, entry: address, patches: patches.0 })
+    }
+
+    /// Works out paying the competition bonus at `index` of the contract of `player` for `to`, which the caller saw
+    /// as the one for `key` paid for `expected`. A qualification bonus names the competition qualified for by
+    /// `target`, its place in the game's table. The entry must hold the terms `expected` is read from and takes the
+    /// ones `to` is read from: its code, and nothing else but the target of a qualification, as the game's own
+    /// promotion and relegation bonuses are made. Reaching the league phase is neither changed nor given. Nothing is
+    /// written.
+    pub fn plan_bonus_condition(
+        &self,
+        player: &PlayerSummary,
+        index: usize,
+        key: u32,
+        expected: BonusCondition,
+        to: BonusCondition,
+        target: Option<u32>,
+    ) -> Result<BonusSet, MoveError> {
+        use BonusCondition::{AvoidRelegation, LeaguePhase, Promotion, Qualify, Win};
+        const NONE: u32 = u32::MAX;
+        let of = player.target();
+        let (address, entry, _, before) = self.bonus_for(of, index)?;
+        if before.award || entry.len() < 20 {
+            return Err(MoveError::CallUnavailable);
+        }
+        let word = |at: usize| u32::from_le_bytes(entry[at..at + 4].try_into().expect("4 bytes"));
+        let held = match expected {
+            Win => word(4) == NONE && matches!(word(8), 20 | NONE) && word(12) == NONE,
+            AvoidRelegation | Promotion => [word(4), word(8), word(12)] == [NONE; 3],
+            Qualify => word(4) != NONE && word(4) != key && [word(8), word(12)] == [NONE; 2],
+            LeaguePhase => return Err(MoveError::CallUnavailable),
+        };
+        if before.key != key || entry[16] != expected.code() || !held {
+            return Err(MoveError::Changed { address });
+        }
+        let first = match (to, target) {
+            (LeaguePhase, _) => return Err(MoveError::CallUnavailable),
+            (Qualify, Some(target)) if target != NONE && target != key => target,
+            (Qualify, _) => return Err(MoveError::WrongTarget),
+            _ => NONE,
+        };
+        let mut after = entry.clone();
+        after[4..8].copy_from_slice(&first.to_le_bytes());
+        after[8..16].fill(0xFF);
+        after[16] = to.code();
+        let mut patches = Patches::default();
+        patches.push(address, entry, after);
+        // The same condition with the same terms: there is nothing to write.
+        if patches.0.is_empty() || (to == expected && to != Qualify) {
+            return Err(MoveError::CallUnavailable);
+        }
+        let amount = before.amount.unwrap_or(0);
+        Ok(BonusSet {
+            player: player.uid,
+            before,
+            amount,
+            condition: Some((expected, to)),
+            target: of,
+            entry: address,
+            patches: patches.0,
+        })
     }
 
     /// Writes a planned bonus amount over the entry it was worked out from, where the contract still holds it there.
@@ -499,6 +570,11 @@ mod tests {
             assert_eq!(expiry(kind, Some(578), None), None);
         }
         assert_eq!(expiry(3, Some(50), start), None);
+        // The two dated kinds count their day the same way, and stay out of the kinds whose day is changed.
+        for kind in [58, 59] {
+            assert_eq!(expiry(kind, Some(578), start), Some(day));
+            assert!(!expires(kind));
+        }
     }
 
     #[test]

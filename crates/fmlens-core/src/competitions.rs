@@ -7,11 +7,13 @@
 //! [`CompetitionLayout`]: crate::profile::CompetitionLayout
 //! [`AwardLayout`]: crate::profile::AwardLayout
 
+use fmlens_mem::call::{Arg, Program, Step};
 use fmlens_mem::{Process, is_user_pointer};
 use serde::Serialize;
 
 use crate::index::Listed;
 use crate::players::{Nation, nation_name, nation_uid};
+use crate::profile::TechnologyLayout;
 use crate::rtti::class_of;
 use crate::session::Session;
 use crate::text::{Memo, read_fm_string};
@@ -87,6 +89,38 @@ const RULES: [(&[u8; 4], &str, bool); 19] = [
 
 /// The most rules a competition is read with; the Premier League has 52.
 const MOST_RULES: u64 = 512;
+
+/// What a match may be played with besides its referee.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Technology {
+    /// The video referee: kinds 1 to 3, and 4 for none (as are 0 and 5).
+    Var,
+    /// Goal-line technology: 100, and 5 for none.
+    GoalLine,
+}
+
+impl Technology {
+    /// Whether a record of the kind `kind` gives a match the technology.
+    pub(crate) fn on(self, kind: u8) -> bool {
+        match self {
+            Technology::Var => (1..=3).contains(&kind),
+            Technology::GoalLine => kind == 100,
+        }
+    }
+}
+
+/// Whether `bytes` are a technology record of the game's: a kind it uses, flags of 0 or 1, two pointers or none, and
+/// a start date (day 1 of 1900 where it has none).
+pub(crate) fn technology_fits(bytes: &[u8], t: &TechnologyLayout) -> bool {
+    let u16_at = |at: u64| u16::from_le_bytes([bytes[at as usize], bytes[at as usize + 1]]);
+    let pointer = |at: usize| u64::from_le_bytes(bytes[at..at + 8].try_into().expect("8 bytes"));
+    matches!(bytes[t.kind as usize], 0..=5 | 100)
+        && bytes[t.televised as usize] <= 1
+        && bytes[t.by_record as usize] <= 1
+        && (u16_at(t.starts) & 0x1FF) <= 366
+        && (1900..=2100).contains(&u16_at(t.starts + 2))
+        && [0, 8].into_iter().all(|at| pointer(at) == 0 || is_user_pointer(pointer(at)))
+}
 
 /// A stage of a competition's running season.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -211,6 +245,75 @@ fn subs_rules(rule: u8) -> Result<Option<SubsRules>, ()> {
     let entry = SUBS_RULES.get(usize::from(rule)).ok_or(())?;
     Ok(entry.map(|(allowed, named)| SubsRules { allowed, named }))
 }
+
+/// A rule of a competition: its code, its value's type and the first four bytes of its value.
+type RuleNode = (u32, u64, u32);
+
+/// The database's record of a match technology, where it sets one: where it is, and its bytes.
+type TechnologyRecord = Option<(u64, Vec<u8>)>;
+
+/// The byte of a competition that has no substitution rule of its own: its matches play by their stage's.
+pub(crate) const NO_SUBS_RULE: u8 = 0xFF;
+
+/// The substitution rules a competition can be given, each with the stoppages it keeps the substitutions to: FM's
+/// plain "N from M" rules, one for each pair of numbers, then its rules that allow them in three stoppages only. The
+/// other rules of FM's add conditions its text for them was not read for, and are not offered.
+pub(crate) const SUBS_CHOICES: [(u8, Option<u8>); 54] = [
+    (2, None),
+    (6, None),
+    (1, None),
+    (7, None),
+    (0, None),
+    (10, None),
+    (41, None),
+    (25, None),
+    (8, None),
+    (21, None),
+    (26, None),
+    (50, None),
+    (23, None),
+    (72, None),
+    (20, None),
+    (16, None),
+    (17, None),
+    (66, None),
+    (64, None),
+    (48, None),
+    (74, None),
+    (30, None),
+    (24, None),
+    (46, None),
+    (33, None),
+    (84, None),
+    (9, None),
+    (47, None),
+    (35, None),
+    (36, None),
+    (89, None),
+    (37, None),
+    (86, None),
+    (65, None),
+    (38, None),
+    (39, None),
+    (40, None),
+    (18, None),
+    (77, Some(3)),
+    (54, Some(3)),
+    (78, Some(3)),
+    (71, Some(3)),
+    (56, Some(3)),
+    (58, Some(3)),
+    (59, Some(3)),
+    (69, Some(3)),
+    (61, Some(3)),
+    (73, Some(3)),
+    (83, Some(3)),
+    (82, Some(3)),
+    (88, Some(3)),
+    (85, Some(3)),
+    (81, Some(3)),
+    (90, Some(3)),
+];
 
 /// The substitutions a running season plays by: those of its stages where every stage made so far is a league stage
 /// and they all agree. A season with a cup or group stage has none here, as theirs are not read.
@@ -403,48 +506,15 @@ impl Session {
 
     /// The rules of `competition` that FM keeps as plain numbers and yes-or-no values, in the order of [`RULES`];
     /// `None` where the layout does not place them or the rule data does not check out. The substitutions are those
-    /// of the running season where its stages give them, as that is what its matches play by. Only reads memory.
+    /// of the running season where its stages give them, as that is what its matches play by. Last come whether its
+    /// matches have a video referee and goal-line technology, where the database decides that. Only reads memory.
     pub fn competition_rules(
         &self,
         competition: &CompetitionSummary,
     ) -> Result<Option<Vec<CompetitionRule>>, MoveError> {
-        let Some(c) = self.layout.competition.as_ref() else {
+        let Some(nodes) = self.rule_nodes(competition.address, competition.uid)? else {
             return Ok(None);
         };
-        let (Some(actual), Some(rules)) = (c.actual, c.rules) else {
-            return Ok(None);
-        };
-        let address = competition.address;
-        if !is_user_pointer(address)
-            || self.process.read_u32(address + c.uid).ok() != Some(competition.uid)
-            || class_of(&self.process, &self.plugin, address).as_deref() != Some(c.class.as_str())
-        {
-            return Err(MoveError::Changed { address });
-        }
-        let actual = self.process.read_u64(address + actual)?;
-        if !is_user_pointer(actual) {
-            return Ok(None);
-        }
-        let header = self.process.read_bytes(actual + rules, 16)?;
-        let begin = u64::from_le_bytes(header[0..8].try_into().expect("8 bytes"));
-        let end = u64::from_le_bytes(header[8..16].try_into().expect("8 bytes"));
-        let size = end.wrapping_sub(begin);
-        if !is_user_pointer(begin) || end < begin || size % 16 != 0 || size / 16 > MOST_RULES {
-            return Ok(None);
-        }
-        // Each entry's code and its node's type and first four value bytes.
-        let entries = self.process.read_bytes(begin, size as usize)?;
-        let mut nodes = Vec::with_capacity(entries.len() / 16);
-        for entry in entries.as_chunks::<16>().0 {
-            let code = u32::from_le_bytes(entry[0..4].try_into().expect("4 bytes"));
-            let node = u64::from_le_bytes(entry[8..16].try_into().expect("8 bytes"));
-            if !is_user_pointer(node) {
-                return Ok(None);
-            }
-            let bytes = self.process.read_bytes(node, 12)?;
-            let kind = u64::from_le_bytes(bytes[0..8].try_into().expect("8 bytes"));
-            nodes.push((code, kind, u32::from_le_bytes(bytes[8..12].try_into().expect("4 bytes"))));
-        }
         let node = |code: &[u8; 4]| nodes.iter().find(|&&(at, ..)| at == rule_code(code)).copied();
         // FM's value types are objects of its own, found where they are this run: every competition holds its year,
         // year interval and base year as numbers and says whether it is inactive and whether it is a league as yes or
@@ -458,7 +528,20 @@ impl Session {
             return Ok(None);
         }
         let flag = [b"inac", b"ilgf", b"cita"].iter().find_map(|code| node(code)).map(|n| n.1).filter(|&f| f != number);
-        let season = self.season_stages(competition)?.as_deref().and_then(season_subs);
+        // A competition with a substitution rule of its own has every match play by it, whatever its stages say.
+        let own = match self.layout.competition.as_ref().and_then(|c| c.subs_override) {
+            Some(at) => subs_rules(self.process.read_bytes(competition.address + at, 1)?[0]).ok().flatten(),
+            None => None,
+        };
+        let season = own.or(self.season_stages(competition)?.as_deref().and_then(season_subs));
+        // Whether its matches have a video referee and goal-line technology, where the database decides it.
+        let mut technology = Vec::new();
+        for (key, which) in [("uses_var", Technology::Var), ("uses_goal_line", Technology::GoalLine)] {
+            if let Some(set) = self.technology(competition.address, competition.uid, which)? {
+                let on = set.is_some_and(|(_, kind)| which.on(kind));
+                technology.push(CompetitionRule { key, value: RuleValue::Flag(on) });
+            }
+        }
         Ok(Some(
             RULES
                 .iter()
@@ -480,8 +563,133 @@ impl Session {
                     };
                     Some(CompetitionRule { key, value })
                 })
+                .chain(technology)
                 .collect(),
         ))
+    }
+
+    /// Each rule of the competition at `address`: its code, its value's type and the first four bytes of its value.
+    /// `None` where the layout does not place the rules, the competition has no loaded rule data or it does not
+    /// check out.
+    fn rule_nodes(&self, address: u64, uid: u32) -> Result<Option<Vec<RuleNode>>, MoveError> {
+        let Some(c) = self.layout.competition.as_ref() else {
+            return Ok(None);
+        };
+        let (Some(actual), Some(rules)) = (c.actual, c.rules) else {
+            return Ok(None);
+        };
+        if !is_user_pointer(address)
+            || self.process.read_u32(address + c.uid).ok() != Some(uid)
+            || class_of(&self.process, &self.plugin, address).as_deref() != Some(c.class.as_str())
+        {
+            return Err(MoveError::Changed { address });
+        }
+        let actual = self.process.read_u64(address + actual)?;
+        if !is_user_pointer(actual) {
+            return Ok(None);
+        }
+        let header = self.process.read_bytes(actual + rules, 16)?;
+        let begin = u64::from_le_bytes(header[0..8].try_into().expect("8 bytes"));
+        let end = u64::from_le_bytes(header[8..16].try_into().expect("8 bytes"));
+        let size = end.wrapping_sub(begin);
+        if !is_user_pointer(begin) || end < begin || size % 16 != 0 || size / 16 > MOST_RULES {
+            return Ok(None);
+        }
+        let entries = self.process.read_bytes(begin, size as usize)?;
+        let mut nodes = Vec::with_capacity(entries.len() / 16);
+        for entry in entries.as_chunks::<16>().0 {
+            let code = u32::from_le_bytes(entry[0..4].try_into().expect("4 bytes"));
+            let node = u64::from_le_bytes(entry[8..16].try_into().expect("8 bytes"));
+            if !is_user_pointer(node) {
+                return Ok(None);
+            }
+            let bytes = self.process.read_bytes(node, 12)?;
+            let kind = u64::from_le_bytes(bytes[0..8].try_into().expect("8 bytes"));
+            nodes.push((code, kind, u32::from_le_bytes(bytes[8..12].try_into().expect("4 bytes"))));
+        }
+        Ok(Some(nodes))
+    }
+
+    /// The loaded rule data of the competition at `address` with the UID `uid`, where this build can give it a
+    /// substitution rule of its own: the layout places the rule, the game's routine for it can be run and the
+    /// competition is played in this save. Only reads memory.
+    pub(crate) fn subs_target(&self, address: u64, uid: u32) -> Result<Option<u64>, MoveError> {
+        let Some(c) = self.layout.competition.as_ref() else {
+            return Ok(None);
+        };
+        let (Some(actual), Some(_)) = (c.actual, c.subs_override) else {
+            return Ok(None);
+        };
+        if self.game_function(|calls| calls.set_substitutions).is_err() {
+            return Ok(None);
+        }
+        if !is_user_pointer(address)
+            || self.process.read_u32(address + c.uid).ok() != Some(uid)
+            || class_of(&self.process, &self.plugin, address).as_deref() != Some(c.class.as_str())
+        {
+            return Err(MoveError::Changed { address });
+        }
+        let actual = self.process.read_u64(address + actual)?;
+        Ok(is_user_pointer(actual).then_some(actual))
+    }
+
+    /// Has the game give every match the competition has yet to play the substitution rule `rule`, or its stage's
+    /// own for [`NO_SUBS_RULE`], and drop the selections the two teams made under the old one. The game does this
+    /// itself where a rule changes mid-season; the competition's own byte is written apart from it.
+    pub(crate) fn set_substitutions(&self, address: u64, uid: u32, rule: u8) -> Result<(), MoveError> {
+        let actual = self.subs_target(address, uid)?.ok_or(MoveError::CallUnavailable)?;
+        let function = self.game_function(|calls| calls.set_substitutions)?;
+        // The rule is a signed number to the game: -1 for none.
+        let rule = i64::from(rule as i8) as u64;
+        let mut program = Program::new();
+        program.push(Step::new(function, &[Arg::value(0), Arg::value(actual), Arg::value(rule)]));
+        self.call_game(&program)?;
+        Ok(())
+    }
+
+    /// What the database says of `technology` for the competition at `address` with the UID `uid`: the record that
+    /// sets it and its kind, or `Some(None)` where the database sets none. `None` where that does not decide what a
+    /// match gets: the layout does not place it, the competition is not played in this save, a record does not
+    /// check out, or the competition's own rules say which matches have it ("VRrl"; "DBVR" has the game leave the
+    /// video referee's record out), which the game asks before the record unless the video referee's record says not
+    /// to. Only reads memory.
+    pub(crate) fn technology(
+        &self,
+        address: u64,
+        uid: u32,
+        technology: Technology,
+    ) -> Result<Option<Option<(u64, u8)>>, MoveError> {
+        let Some(t) = self.layout.competition.as_ref().and_then(|c| c.technology.as_ref()) else {
+            return Ok(None);
+        };
+        let Some(nodes) = self.rule_nodes(address, uid)? else {
+            return Ok(None);
+        };
+        // `None` for a record that does not check out, `Some(None)` where the database sets none.
+        let record = |at: u64| -> Result<Option<TechnologyRecord>, MoveError> {
+            let pointer = self.process.read_u64(address + at)?;
+            if pointer == 0 {
+                return Ok(Some(None));
+            }
+            if !is_user_pointer(pointer) {
+                return Ok(None);
+            }
+            let bytes = self.process.read_bytes(pointer, t.size as usize)?;
+            Ok(technology_fits(&bytes, t).then_some(Some((pointer, bytes))))
+        };
+        let Some(var) = record(t.var)? else {
+            return Ok(None);
+        };
+        let has = |code: &[u8; 4]| nodes.iter().any(|&(at, ..)| at == rule_code(code));
+        let by_record = var.as_ref().is_some_and(|(_, bytes)| bytes[t.by_record as usize] == 1);
+        if !by_record && (has(b"VRrl") || (technology == Technology::Var && has(b"DBVR"))) {
+            return Ok(None);
+        }
+        let found = match technology {
+            Technology::Var => Some(var),
+            Technology::GoalLine => record(t.goal_line)?,
+        };
+        Ok(found.map(|record| record.map(|(pointer, bytes)| (pointer, bytes[t.kind as usize]))))
     }
 
     /// The stages of `competition`'s running season, in the game's order; `None` where the layout does not place
@@ -695,6 +903,14 @@ mod tests {
         assert_eq!(subs_rules(28), Ok(None));
         assert_eq!(subs_rules(91), Err(()));
         assert!(SUBS_RULES.iter().flatten().all(|&(allowed, named)| allowed <= named && named <= 15));
+        // Every rule on offer has numbers, and no two say the same thing.
+        let mut offered: Vec<_> =
+            SUBS_CHOICES.iter().map(|&(rule, stoppages)| (subs_rules(rule).unwrap().unwrap(), stoppages)).collect();
+        assert_eq!(offered[16], (SubsRules { allowed: 5, named: 9 }, None));
+        assert!(SUBS_CHOICES.contains(&(58, Some(3))));
+        offered.sort_by_key(|&(subs, stoppages)| (subs.allowed, subs.named, stoppages));
+        offered.dedup();
+        assert_eq!(offered.len(), SUBS_CHOICES.len());
     }
 
     #[test]

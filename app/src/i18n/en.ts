@@ -676,6 +676,9 @@ export const en = {
     min_age: "Minimum age",
     max_age: "Maximum age",
     min_games: "Minimum games (%)",
+    var: "Video referee",
+    goal_line: "Goal-line technology",
+    substitutions: "Substitutions",
     potential_ability: "Potential ability",
     height: "Height (cm)",
     date_of_birth: "Date of birth",
@@ -770,6 +773,7 @@ export const en = {
     // A change to a player's contract clauses, which the change log keeps as a change of the clause's amount.
     clause: "Contract clause",
     bonus: "Contract bonus",
+    "bonus.condition": "Bonus condition",
     "clause.amount": "Clause amount",
     "clause.condition": "Clause condition",
     // Making a player the captain or vice-captain of one of a club's teams, which the change log keeps as a change of
@@ -891,6 +895,11 @@ export const en = {
     signed: "Signed",
     expires: "Expires",
     /** A loaned player's loan: the club he is on loan from, what the borrowing club pays, and its dates. */
+    /** A youth candidate's trial: the club whose intake he came in, the intake day and the day the trial ends. */
+    youthTrial: "Youth candidate",
+    youthTrialClub: "Club",
+    youthTrialStarted: "Intake day",
+    youthTrialDecideBy: "Decide by",
     loan: "Loan",
     loanFrom: "On loan from",
     loanWage: "Borrower pays per week",
@@ -979,6 +988,10 @@ export const en = {
     interest: "Interested clubs",
     interestAdd: "Add club",
     interestRemove: "Remove",
+    offerWithdraw: "Withdraw",
+    offerReject: "Reject",
+    offerKeep: "Keep it",
+    offerPermanent: "It can't be undone.",
     /** A player's work permits, one per nation he holds one for: active, or an ESC slot (FM's name) from a day. */
     workPermit: "Work permit",
     permitActive: "Active",
@@ -1117,6 +1130,14 @@ export const en = {
     bonusWin: (name: string) => `Win ${name}`,
     bonusStay: (name: string) => `Avoid relegation from ${name}`,
     bonusQualify: (name: string, league: string) => `Qualify for ${name} via ${league}`,
+    /** What a competition bonus is paid for, in the list that changes it. */
+    bonusConditions: {
+      win: "Win",
+      avoidRelegation: "Avoid relegation",
+      promotion: "Promotion",
+      leaguePhase: "Reach the league phase",
+      qualify: "Qualify",
+    },
     competitionBonus: (competition: string | null) => `${competition ?? "Unknown competition"} bonus`,
     /** When a release clause runs out: `date` is written out already. */
     clauseExpires: (date: string) => `expires ${date}`,
@@ -1942,6 +1963,8 @@ export const en = {
       daylight_offside_rule: "Daylight offside",
       yellow_cards_for_fine: "Yellow cards for a fine",
       min_games_for_medal: "Games for a medal",
+      uses_var: "Video referee",
+      uses_goal_line: "Goal-line technology",
       number_of_medals: "Medals",
       min_stadium_capacity: "Min stadium capacity",
       min_stadium_seating: "Min seated capacity",
@@ -2295,6 +2318,8 @@ export const en = {
     clubs: "clubs",
     nations: "nations",
     officials: "officials",
+    awards: "awards",
+    competitions: "competitions",
   } satisfies Record<CheckKey, string>,
 
   /** New versions: the notice under the masthead, Relaunch to update at the foot of the window, and Check for Updates. */
@@ -2601,6 +2626,11 @@ export const en = {
     /** The two values of a yes-or-no field, as the lists of changes and the hover text of its checkbox say them. */
     yes: "Yes",
     no: "No",
+    /** A competition's substitution rule: how many it allows from how many named, and in how many stoppages. */
+    substitutions: (allowed: number, named: number, stoppages: number) =>
+      stoppages > 0 ? `${allowed} from ${named}, ${stoppages} stoppages` : `${allowed} from ${named}`,
+    /** A competition with no substitution rule of its own. */
+    substitutionsUnset: "Default",
     /**
      * What an input that may be left empty reads as then, in its hint, the hover text and the lists of changes:
      * "Squad number 20 → none". The profile itself shows a dash for it (`profile.none`).
@@ -2681,7 +2711,7 @@ export const en = {
       status: "Status",
     },
     /** The small tag after a name. */
-    kinds: { player: "Player", staff: "Staff", club: "Club", nation: "Nation", official: "Official", award: "Award" } satisfies Record<Entity, string>,
+    kinds: { player: "Player", staff: "Staff", club: "Club", nation: "Nation", official: "Official", award: "Award", competition: "Competition" } satisfies Record<Entity, string>,
     /** Hover text of a change of an attribute: the values as stored; `change` is from `valueChange`. */
     stored: (change: string) => `stored ${change}`,
     undone: (time: string) => `Undone at ${time}`,
@@ -3200,6 +3230,8 @@ export const en = {
     /** The inputs of a row, for assistive technology: `name` is the clause's. */
     amountOf: (name: string) => `Amount of ${name}`,
     conditionOf: (name: string) => `Condition of ${name}`,
+    /** The competition a qualification bonus is for. */
+    targetOf: (name: string) => `Competition ${name} qualifies for`,
     save: "Save",
     remove: "Remove",
     removeTitle: (name: string) => `Remove ${name}`,

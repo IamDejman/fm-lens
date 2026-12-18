@@ -76,6 +76,10 @@ pub enum Check {
     /// The awards are the rows of the game's own table of them, with a UID, a reputation up to 20, ages up to 100
     /// and a share of games up to 100. Only on builds whose profile and layout place them.
     Awards,
+    /// The competitions are the rows of the game's own table of them, with a UID and a reputation up to 200, and
+    /// the database's records of their video referee and goal-line technology are of the game's kinds. Only on
+    /// builds whose profile and layout place them.
+    Competitions,
 }
 
 /// The checks a change to the game's lists and records needs (moves, swaps, healing, captains, ties, clauses,
@@ -83,7 +87,7 @@ pub enum Check {
 pub const STRUCTURE: [Check; 4] = [Check::Contracts, Check::Teams, Check::Staff, Check::Clubs];
 
 impl Check {
-    pub const ALL: [Check; 13] = [
+    pub const ALL: [Check; 14] = [
         Check::GameDate,
         Check::Players,
         Check::Positions,
@@ -97,6 +101,7 @@ impl Check {
         Check::Nations,
         Check::Officials,
         Check::Awards,
+        Check::Competitions,
     ];
 
     /// The name of the check in error codes' parameters and in the app: `gameDate`, `liveValues`, ...
@@ -115,6 +120,7 @@ impl Check {
             Check::Nations => "nations",
             Check::Officials => "officials",
             Check::Awards => "awards",
+            Check::Competitions => "competitions",
         }
     }
 
@@ -127,6 +133,7 @@ impl Check {
             Entity::Nation => Check::Nations,
             Entity::Official => Check::Officials,
             Entity::Award => Check::Awards,
+            Entity::Competition => Check::Competitions,
             Entity::Player if key.starts_with("attribute.") => Check::Attributes,
             Entity::Player if key.starts_with("position.") => Check::Positions,
             Entity::Player if key.starts_with("personality.") => Check::Personality,
@@ -155,6 +162,7 @@ impl fmt::Display for Check {
             Check::Nations => "the nations",
             Check::Officials => "the officials",
             Check::Awards => "the awards",
+            Check::Competitions => "the competitions",
         })
     }
 }
@@ -502,6 +510,7 @@ pub(crate) fn check(session: &Session, date: Option<FmDate>) -> Health {
     let nations = check_nations(session, &players);
     let officials = check_officials(session);
     let awards = check_awards(session);
+    let competitions = check_competitions(session);
 
     let mut attributes = attributes.result(Check::Attributes, 0.99, String::new());
     attributes.passed &= signature;
@@ -555,6 +564,7 @@ pub(crate) fn check(session: &Session, date: Option<FmDate>) -> Health {
         .chain(nations)
         .chain(officials)
         .chain(awards)
+        .chain(competitions)
         .collect(),
     }
 }
@@ -848,6 +858,34 @@ fn check_awards(session: &Session) -> Option<CheckResult> {
         );
     }
     Some(tally.result(Check::Awards, 0.95, String::new()))
+}
+
+/// The competitions: the rows of the game's table of them, every one with a UID and a reputation up to 200, and a
+/// record of the game's kinds wherever the database sets its video referee or goal-line technology. `None` where the
+/// build does not place competitions or their match technology; failed where the table does not check out.
+fn check_competitions(session: &Session) -> Option<CheckResult> {
+    let c = session.layout.competition.as_ref()?;
+    let t = c.technology.as_ref()?;
+    let slot = session.profile.as_ref().and_then(|p| p.competitions)?;
+    let rows = crate::competitions::table_rows(session, slot, c.table_items, &c.class, c.index, c.size);
+    let mut tally = Tally::default();
+    for (_, bytes) in rows.unwrap_or_default() {
+        let u64_at = |at: u64| u64::from_le_bytes(bytes[at as usize..at as usize + 8].try_into().expect("8 bytes"));
+        let uid = u32::from_le_bytes(bytes[c.uid as usize..c.uid as usize + 4].try_into().expect("4 bytes"));
+        let reputation = u16::from_le_bytes([bytes[c.reputation as usize], bytes[c.reputation as usize + 1]]);
+        let record = |at: u64| match u64_at(at) {
+            0 => true,
+            pointer => {
+                is_user_pointer(pointer)
+                    && session
+                        .process
+                        .read_bytes(pointer, t.size as usize)
+                        .is_ok_and(|record| crate::competitions::technology_fits(&record, t))
+            }
+        };
+        tally.add(uid != 0 && reputation <= 200 && record(t.var) && record(t.goal_line));
+    }
+    Some(tally.result(Check::Competitions, 0.95, String::new()))
 }
 
 #[cfg(test)]

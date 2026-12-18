@@ -13,13 +13,14 @@ import {
   editableClause,
   NO_CONDITION,
   RELEASE_CLAUSES,
+  runsOut as clauseRunsOut,
 } from "./clauseKinds";
 import { toPounds, toShown } from "./currency";
-import { addClause, changeBonus, changeClause, removeClause } from "./editing";
+import { addClause, bonusTargets, changeBonus, changeBonusCondition, changeClause, removeClause } from "./editing";
 import { describeError, formatAmount, formatDate, formatMoney, formatNumber } from "./format";
 import { clauseText as text, profileText } from "./labels";
 import { Fact, GroupHead } from "./ProfileParts";
-import type { Clause, CompetitionBonus, FmDate } from "./types";
+import type { BonusCondition, BonusTarget, Clause, CompetitionBonus, FmDate } from "./types";
 import { useModal } from "./useModal";
 import { EditorContext } from "./useProfileEditing";
 
@@ -44,7 +45,7 @@ function dateOf(iso: string): FmDate | null {
  */
 export function clauseDetail(clause: Clause, start: FmDate | null = null): string {
   const expiry = clauseExpiry(clause.kind, clause.condition, start);
-  const runsOut = RELEASE_CLAUSES.has(clause.kind) && clause.condition !== null && clause.condition < 0x8000;
+  const runsOut = clauseRunsOut(clause.kind) && clause.condition !== null && clause.condition < 0x8000;
   return (
     [
       clause.amount !== null && runsOut ? formatMoney(clause.amount) : null,
@@ -72,6 +73,21 @@ function wholeNumber(typed: string, max: number): number | null {
   if (!/^\d+$/.test(typed.trim())) return null;
   const value = Number(typed.trim());
   return value <= max ? value : null;
+}
+
+/** The game's codes for what a competition bonus is paid for, as the change log keeps them. */
+const BONUS_CONDITION_CODES: Record<number, BonusCondition> = {
+  0: "win",
+  1: "leaguePhase",
+  3: "promotion",
+  6: "avoidRelegation",
+  10: "qualify",
+};
+
+/** What a competition bonus is paid for, by the game's code. */
+export function bonusConditionName(code: number): string {
+  const condition = BONUS_CONDITION_CODES[code];
+  return condition ? profileText.bonusConditions[condition] : "-";
 }
 
 function bonusLabel({ competition, condition, qualification }: CompetitionBonus) {
@@ -188,6 +204,11 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
   const [conditions, setConditions] = useState<Record<number, string>>({});
   const [expiries, setExpiries] = useState<Record<number, string>>({});
   const [bonusAmounts, setBonusAmounts] = useState<Record<number, string>>({});
+  // The condition chosen for a bonus and, for a qualification, the competition it is for, by the bonus's index.
+  const [chosenConditions, setChosenConditions] = useState<Record<number, BonusCondition>>({});
+  const [chosenTargets, setChosenTargets] = useState<Record<number, number>>({});
+  // The competitions a qualification bonus can be for, by the bonus's competition.
+  const [targets, setTargets] = useState<Record<number, BonusTarget[]>>({});
   const [newAmount, setNewAmount] = useState("");
   const [newKind, setNewKind] = useState<number | null>(null);
 
@@ -212,9 +233,28 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
     setConditions({});
     setExpiries({});
     setBonusAmounts({});
+    setChosenConditions({});
+    setChosenTargets({});
     setNewAmount("");
     setNewKind(null);
   }, [clauses, bonuses]);
+
+  const qualifying = [...new Set(bonuses.filter((bonus) => bonus.choices?.includes("qualify")).map((bonus) => bonus.key))].join();
+  useEffect(() => {
+    let live = true;
+    for (const key of qualifying.split(",").filter(Boolean).map(Number)) {
+      bonusTargets(key)
+        .then((list) => {
+          if (live) setTargets((all) => ({ ...all, [key]: list }));
+        })
+        .catch(() => {
+          // Without the list, the bonus is not offered a qualification.
+        });
+    }
+    return () => {
+      live = false;
+    };
+  }, [qualifying]);
 
   useEffect(() => {
     const control = focused.current;
@@ -359,7 +399,7 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
     );
   };
 
-  // A bonus keeps its competition or award and its condition: only what it pays changes.
+  // A bonus keeps its competition or award. What it pays changes, and what it is paid for where it has choices.
   const bonusRow = (bonus: CompetitionBonus) => {
     const label = bonusLabel(bonus);
     if (bonus.amount === null) {
@@ -373,9 +413,61 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
     const shown = toShown(bonus.amount);
     const typed = bonusAmounts[bonus.index] ?? String(shown);
     const amount = wholeNumber(typed, MOST_AMOUNT_SHOWN) || null;
+    const places = targets[bonus.key] ?? [];
+    const held = bonus.condition;
+    // A qualification is offered where there is a competition to qualify for.
+    const options =
+      held === undefined || !bonus.choices?.length
+        ? []
+        : [...new Set([held, ...bonus.choices])].filter((option) => option !== "qualify" || option === held || places.length > 0);
+    const condition = chosenConditions[bonus.index] ?? held;
+    const heldTarget = places.find((place) => place.name === bonus.qualification)?.uid ?? null;
+    const target = condition === "qualify" ? (chosenTargets[bonus.index] ?? heldTarget) : null;
+    const conditionChanged =
+      options.length > 0 && condition !== undefined && (condition !== held || target !== (held === "qualify" ? heldTarget : null));
+    const noTarget = condition === "qualify" && target === null;
+    const amountChanged = amount !== null && amount !== shown;
     return (
       <li key={bonus.index} className="tie-row clause-row">
-        <span className="tie-target">{label}</span>
+        <span className="tie-target">{options.length > 0 ? bonus.competition : label}</span>
+        {options.length > 0 && (
+          <select
+            className="clause-kind"
+            aria-label={text.conditionOf(label)}
+            value={condition}
+            disabled={busy}
+            onChange={(e) => {
+              const value = e.currentTarget.value as BonusCondition;
+              setChosenConditions((all) => ({ ...all, [bonus.index]: value }));
+            }}
+          >
+            {options.map((option) => (
+              <option key={option} value={option}>
+                {profileText.bonusConditions[option]}
+              </option>
+            ))}
+          </select>
+        )}
+        {options.length > 0 && condition === "qualify" && (
+          <select
+            className="clause-kind"
+            aria-label={text.targetOf(label)}
+            aria-invalid={noTarget || undefined}
+            value={target ?? ""}
+            disabled={busy}
+            onChange={(e) => {
+              const value = Number(e.currentTarget.value);
+              setChosenTargets((all) => ({ ...all, [bonus.index]: value }));
+            }}
+          >
+            {target === null && <option value="">{bonus.qualification ?? "-"}</option>}
+            {places.map((place) => (
+              <option key={place.uid} value={place.uid}>
+                {place.name}
+              </option>
+            ))}
+          </select>
+        )}
         <input
           type="text"
           inputMode="numeric"
@@ -391,9 +483,19 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
         />
         <button
           type="button"
-          disabled={busy || amount === null || amount === shown}
+          disabled={busy || amount === null || noTarget || (!amountChanged && !conditionChanged)}
           title={amount === null ? text.outOfRange(formatAmount(MOST_AMOUNT_SHOWN), 1) : undefined}
-          onClick={() => amount !== null && void write(() => changeBonus(uid, bonus, toPounds(amount)))}
+          onClick={() =>
+            amount !== null &&
+            void write(async () => {
+              if (conditionChanged && condition !== undefined) {
+                await changeBonusCondition(uid, bonus, condition, target);
+              }
+              if (amountChanged) {
+                await changeBonus(uid, bonus, toPounds(amount));
+              }
+            })
+          }
         >
           {text.save}
         </button>

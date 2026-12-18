@@ -6499,3 +6499,100 @@ under Rosetta and Windows. The pointer that says the game gives an award is
 unrun on Intel and Windows; an edit is refused there if it does not check
 out. The refusal for an award the game does not give is covered by code
 only, since the profile hides Edit.
+
+## Competition match rules and single offers, not yet run in a game (18 December 2026)
+
+Branch Iamdejman/loan-terms, build 27314995 profiles. This is code and local
+checks only. No part of it has run against a game, on any platform, so none
+of it may merge or ship until the run below is done.
+
+What was built:
+
+- Competition profile, three fields: `substitutions`, `var` and `goal_line`.
+  VAR and goal-line technology are the kind byte of the two technology
+  records the competition points at (VAR 1 to 3 in use and 4 none; goal-line
+  100 on and 5 off), a plain guarded write. Substitutions writes the
+  competition's own rule byte and then runs the game's routine that gives
+  every match still to play that rule (-1 puts each stage's own rule back);
+  if the routine does not run, the byte is written back. The 54 rules offered
+  are the ones whose numbers were decoded from the ARM64 binary's rule
+  tables: 38 plain and 16 with three stoppages.
+- One offer: Withdraw and Reject on each live transfer or loan offer in a
+  player's Offers group, through the routines FM runs for each, holding a
+  reference to the offer as Cancel transfer does. No Undo. An agreed move is
+  refused, as are other offer kinds.
+
+Checks: `cargo fmt --all --check`, `cargo clippy --locked -p fmlens-core
+--all-targets -- -D warnings`, `cargo test --locked -p fmlens-core`,
+`npx tsc --noEmit` and `npm test --prefix app` (223 passed).
+
+To run on a disposable copy before this is enabled anywhere:
+
+1. VAR and goal-line: set each on a league, compare FM's Rules page, play a
+   match, save, quit, reload. Name VAR kinds 1, 2 and 3 from FM's screen;
+   the app shows them as Yes (1) to Yes (3) until then.
+2. Substitutions: pick a rule on a league and on a cup, compare the Rules
+   page and the bench size and substitutions FM allows in the next match,
+   undo, then Default. Save, quit, reload.
+3. Withdraw one of two offers for a player and reject the other; compare
+   FM's Transfer Status page and the news each side gets, Continue a day,
+   save, quit, reload. Try a loan offer and an offer made by your own club.
+4. The same on Intel under Rosetta and on Windows: every address there comes
+   from reading the binaries.
+
+Not built: a competition's level. A bonus's condition, the day of clause
+kinds 58 and 59 and the youth candidate mark were built the same day, also
+without a game: see the next section.
+
+## Bonus conditions, youth candidates and dated clauses, not yet run in a game (18 December 2026)
+
+Same branch and profiles, built on request before any game run. Code and
+local checks only: nothing here has run against a game on any platform, so
+none of it may merge or ship until the run below is done.
+
+What was built:
+
+- A competition bonus's condition, in the Bonuses and clauses dialog. Only a
+  bonus whose condition the app already names gets a choice, and never one
+  for reaching the league phase. Offered: Win for any competition; Avoid
+  relegation and Qualify for a competition that belongs to a nation;
+  Promotion only for the one league it was read on. Qualify takes a target
+  from the international competitions of the same continent and sex; that
+  list is a guess at what FM allows and may hold national-team competitions.
+  The write is one guarded entry: the condition code at +0x10, the target at
+  +0x04 (none for the others) and +0x08 and +0x0C set to none, after
+  checking the entry still holds the terms the old condition is read from.
+  Undo restores the entry. The 27314995 Windows profile now carries
+  `bonus_conditions`, unchecked there; 27154886 Windows still does not.
+- Youth candidates, read-only. A player with no contract of his own whose
+  loan slot holds a `db::YOUTH_TRIAL_CONTRACT` that is his shows a Youth
+  candidate group on the Contract tab: club, intake day and Decide by (the
+  trial's expiry). The class name is in both layouts. This comes from the
+  game's code alone (reports/youth-intake/findings.md): no save looked at
+  held a candidate. The count preview before the intake, signing and
+  releasing are not built: the manager static and both routines are located
+  on ARM64 only.
+- Clause kinds 58 and 59 show the day they run out, counted from the
+  contract's start as a release clause's is, and stay read-only. Kinds 54,
+  58, 59 and 63 are still Unknown clause: nothing in the game's data names
+  them, so naming them needs FM's contract screen.
+
+Checks on 18 December, none of them against a game: `npm test --prefix app` (225 tests), `npm run build --prefix app`, `cargo fmt --all --check`, workspace Clippy and tests, `cargo test --locked -p fmlens-mem --no-default-features`, app Clippy, and the probe and bridge build. In the browser preview with sample data: a bonus changed from Win to Qualify with a competition chosen, its Changes entry and Undo, and the Youth candidate group on a clubless player. The desktop bundle was not built.
+
+To run on a disposable copy before this is enabled anywhere:
+
+1. Bonus condition: on a player FM shows the contract of, change a league
+   Win bonus to Avoid relegation, compare FM's contract page, undo, then to
+   Qualify with a target, compare, save, quit, reload. Check that FM's own
+   contract offer screen can produce each result, and whether a cup takes
+   Avoid relegation or Qualify (the app offers both for any domestic
+   competition). Advance to a season end on a throwaway copy to see whether
+   the changed bonus pays.
+2. Youth candidates: load a save on its intake day (or holiday to it),
+   open a candidate in FM Lens, compare club, intake day and Decide by with
+   FM's Youth Candidates page; sign one and release one, and confirm the
+   group goes from both. Save, quit, reload on the day in between.
+3. Dated clauses: find a contract with kind 58 or 59 (two were seen on the
+   27.0.0 save), compare the day with anything FM shows, and note what FM
+   calls the clause.
+4. The same on Intel under Rosetta and on Windows.

@@ -90,6 +90,27 @@ export function nameNations(nations: readonly Nation[]): void {
 }
 
 /** How the codes of a field that holds codes from a list (see `EditField.choices`) are named, by the field's key. */
+/**
+ * The substitution rules a competition can be given, by the game's number for each: how many substitutions it
+ * allows, from how many named, and the stoppages it keeps them to (0 for any).
+ */
+const SUBSTITUTIONS = new Map<number, [allowed: number, named: number, stoppages: number]>(
+  (
+    [
+      [2, 3, 3, 0], [6, 3, 4, 0], [1, 3, 5, 0], [7, 3, 6, 0], [0, 3, 7, 0], [10, 3, 9, 0], [41, 3, 10, 0], [25, 3, 11, 0], [8, 3, 12, 0], [21, 4, 7, 0], [26, 4, 9, 0], [50, 4, 12, 0], [23, 5, 5, 0], [72, 5, 6, 0], [20, 5, 7, 0], [16, 5, 8, 0], [17, 5, 9, 0], [66, 5, 10, 0], [64, 5, 11, 0], [48, 5, 12, 0], [74, 5, 15, 0], [30, 6, 7, 0], [24, 6, 9, 0], [46, 6, 11, 0], [33, 6, 12, 0], [84, 6, 15, 0], [9, 7, 7, 0], [47, 7, 9, 0], [35, 7, 12, 0], [36, 8, 12, 0], [89, 9, 9, 0], [37, 9, 12, 0], [86, 10, 10, 0], [65, 10, 11, 0], [38, 10, 12, 0], [39, 11, 12, 0], [40, 12, 12, 0], [18, 15, 15, 0], [77, 3, 7, 3], [54, 4, 12, 3], [78, 5, 5, 3], [71, 5, 6, 3], [56, 5, 7, 3], [58, 5, 9, 3], [59, 5, 10, 3], [69, 5, 11, 3], [61, 5, 12, 3], [73, 5, 15, 3], [83, 6, 12, 3], [82, 6, 15, 3], [88, 7, 7, 3], [85, 7, 9, 3], [81, 7, 12, 3], [90, 9, 9, 3],
+    ] as const
+  ).map(([rule, ...rest]) => [rule, rest]),
+);
+
+/** The name of a competition's substitution rule: "5 from 9", or what stands for no rule of its own (255). */
+function substitutionsLabel(code: number): string | undefined {
+  if (code === 255) {
+    return editText.substitutionsUnset;
+  }
+  const rule = SUBSTITUTIONS.get(code);
+  return rule && editText.substitutions(...rule);
+}
+
 const CHOICE_NAMES = new Map<string, (code: number) => string>([
   ["contract.squad_status", profileText.squadStatusName],
   ["coaching_licence", profileText.licenceName],
@@ -101,6 +122,10 @@ const CHOICE_NAMES = new Map<string, (code: number) => string>([
   ["info.ownership", (code) => strings.clubProfile.ownershipKinds[code - 1] ?? formatNumber(code)],
   // A loan's future fee: one the borrower must pay when the loan ends (100), or one it may (254).
   ["loan.fee_condition", (code) => (code === 100 ? profileText.agreement.mandatory : profileText.agreement.optional)],
+  // A competition's video referee: none (4), or one of the three ways the game runs it. Goal-line technology: on (100).
+  ["var", (code) => (code >= 1 && code <= 3 ? `${editText.yes} (${code})` : editText.no)],
+  ["goal_line", (code) => (code === 100 ? editText.yes : editText.no)],
+  ["substitutions", (code) => substitutionsLabel(code) ?? formatNumber(code)],
   ["nation", (address) => NATION_NAMES.get(address) ?? editText.unknownNation],
 ]);
 

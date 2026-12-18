@@ -546,6 +546,7 @@ mod tests {
             retires: None,
             clause_room: 0,
             loan: None,
+            youth_trial: None,
             work_permits: Vec::new(),
             future_transfers: Vec::new(),
             offers: Vec::new(),

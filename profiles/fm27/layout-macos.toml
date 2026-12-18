@@ -158,6 +158,10 @@ current_flags = 0xB8
 fee_competition = 0xC4
 slot = 0x2F8
 class = "N2db13LOAN_CONTRACTE"
+# A youth candidate's trial sits in the same slot while he has no contract of his own (db::YOUTH_TRIAL_CONTRACT): its
+# team is the club whose intake he came in, its start the intake day and its expiry the day the trial ends, 42 days
+# on. From the game's code on Steam 27314995; not yet read from a running game.
+trial_class = "N2db20YOUTH_TRIAL_CONTRACTE"
 # The loan's future fee, a u32 past the contract's fields, 0xFFFFFFFF for none: White's 58,000,000 (his option to buy),
 # none on Harriman-Annous'. Ending a loan with a mandatory future fee early completes the transfer.
 future_fee = 0xC0
@@ -203,6 +207,9 @@ women = 0xF9             # u8, nonzero for a women's competition
 # League. Read on Steam 26340721 arm64; the rules are not yet compared with FM's screens.
 actual = 0xB0
 rules = 0x50
+# The substitution rule the competition has of its own (signed byte, -1 none): each match plays by it where it is set,
+# and by its stage's otherwise. -1 for every competition of the save it was read in (Steam 27314995).
+subs_override = 0xFD
 
 # The kinds of injury (db::INJURY): a database table at a static of the build profile (`injury_kinds`), its vector of
 # pointers at +0x88, each kind 0x78 bytes with its place at +0x08 and its UID at +0x0C. 136 kinds on 11 Dec 2027; the
@@ -675,6 +682,19 @@ stages = 0x1D8
 competition = 0x70
 league_settings = 0xF0
 subs_rules = 0x146
+
+# A competition's video referee and goal-line technology: a pointer each to a 0x18-byte record, null where the database
+# sets none. The game reads the record for every match, after the competition's own rules where it has any ("VRrl").
+# Read on Steam 27314995 arm64: Premier League video referee kind 2, goal-line 100; Championship no video referee
+# record, goal-line 100.
+[competition.technology]
+var = 0xD0
+goal_line = 0xD8
+size = 0x18
+starts = 0x10            # u16 day of the year, u16 year
+kind = 0x14              # u8: video referee 1 to 3, none 0, 4 or 5; goal-line technology 100, off 5
+televised = 0x15         # u8, 1 where only televised matches have it
+by_record = 0x16         # u8, 1 where the game goes by the record before the competition's rules
 
 [registration]
 target_kind = 4

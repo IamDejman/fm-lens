@@ -117,3 +117,30 @@ test('a bonus with an amount can be changed in the dialog, and one without canno
   expect(fixed.queryByRole('textbox')).toBeNull();
   expect(fixed.queryByRole('button')).toBeNull();
 });
+
+test('a bonus with choices takes another condition, and one without keeps its own', () => {
+  group([], [
+    { index: 0, key: 7, competition: 'Premier League', condition: 'win', choices: ['win', 'avoidRelegation'], amount: 416_562 },
+    { index: 1, key: 2945, competition: 'UEFA Conference League', condition: 'leaguePhase', amount: 107_378 },
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+  const dialog = within(screen.getByRole('dialog'));
+  const condition = dialog.getByLabelText('Condition of Win Premier League') as HTMLSelectElement;
+  const save = within(condition.closest('li')!).getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+  expect(within(condition).getAllByRole('option').map((o) => o.textContent)).toEqual(['Win', 'Avoid relegation']);
+  expect(save.disabled).toBe(true);
+  fireEvent.change(condition, { target: { value: 'avoidRelegation' } });
+  expect(save.disabled).toBe(false);
+  const fixed = within(dialog.getByText('Reach the UEFA Conference League league phase').closest('li')!);
+  expect(fixed.queryByRole('combobox')).toBeNull();
+});
+
+test('the two dated kinds show their day and stay read-only', () => {
+  // 578 days after 4 Jul 2027.
+  group([{ index: 0, kind: 58, amount: null, condition: 578 }], []);
+  expect(screen.getByRole('definition').textContent).toBe('expires 1 Feb 2029');
+  fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+  const row = within(within(screen.getByRole('dialog')).getByText('expires 1 Feb 2029').closest('li')!);
+  expect(row.queryByRole('button')).toBeNull();
+  expect(row.queryByRole('textbox')).toBeNull();
+});

@@ -4,7 +4,7 @@ import { ClauseList } from "./ClauseList";
 import { CompareToggle } from "./Comparison";
 import { EditableValue, EditInput } from "./EditControls";
 import { call } from "./api";
-import { applyEdits, keepPlaying, keepWorking, removeUnhappiness, setInterest, setWorkPermit, wholePercent, workPermitNeeded } from "./editing";
+import { applyEdits, endOffer, keepPlaying, keepWorking, removeUnhappiness, setInterest, setWorkPermit, wholePercent, workPermitNeeded } from "./editing";
 import { describeError, formatDate, formatNumber, formatMoney } from "./format";
 import { ATTRIBUTE_LABELS, ATTRIBUTE_NOTES, editText, fieldLabel, listText, positionLabel, profileText, type AttributeKey } from "./labels";
 import { LoanFacts, plainFee } from "./LoanFacts";
@@ -52,6 +52,7 @@ import type {
   LoanTerms,
   PlayerDetails,
   PlayerSummary,
+  YouthTrial,
 } from "./types";
 import type { Comparison } from "./useComparison";
 import { EditorContext, useEditableField, useEditSession, useProfileEditing } from "./useProfileEditing";
@@ -337,8 +338,9 @@ function ContractTab({ details }: { details: PlayerDetails }) {
         />
       )}
       {details.loan && <LoanGroup loan={details.loan} />}
+      {details.youthTrial && <YouthTrialGroup trial={details.youthTrial} />}
       {details.futureTransfers.length > 0 && <FutureTransferGroup transfers={details.futureTransfers} />}
-      {details.offers.length > 0 && <OfferGroup offers={details.offers} />}
+      {details.offers.length > 0 && <OfferGroup uid={details.uid} offers={details.offers} />}
       <InterestGroup details={details} />
       {details.instalments.length > 0 && <InstalmentGroup instalments={details.instalments} />}
       {details.buyBack && <BuyBackGroup buyBack={details.buyBack} />}
@@ -475,6 +477,21 @@ function AskingPrice({ price }: { price: number | null }) {
   );
 }
 
+/** A youth candidate's trial: the club whose intake he came in, the intake day and the day he must be signed by. */
+function YouthTrialGroup({ trial }: { trial: YouthTrial }) {
+  const date = (value: FmDate | null) => formatDate(value) || profileText.none;
+  return (
+    <section className="profile-group">
+      <h3>{profileText.youthTrial}</h3>
+      <dl className="stats">
+        <Fact label={profileText.youthTrialClub}>{trial.club ?? profileText.none}</Fact>
+        <Fact label={profileText.youthTrialStarted}>{date(trial.started)}</Fact>
+        <Fact label={profileText.youthTrialDecideBy}>{date(trial.decideBy)}</Fact>
+      </dl>
+    </section>
+  );
+}
+
 /** The loan he is on: the club he is on loan from, what the borrower pays, when the loan ends and any future fee. */
 function LoanGroup({ loan }: { loan: LoanTerms }) {
   const date = (value: FmDate | null) => formatDate(value) || profileText.none;
@@ -593,29 +610,111 @@ function FutureTransferGroup({ transfers }: { transfers: FutureTransfer[] }) {
   );
 }
 
-/** The live offers for him: the club, what it is for, the value as FM shows it, and the day it was made. */
-function OfferGroup({ offers }: { offers: Offer[] }) {
+/**
+ * The live offers for him: the club, what it is for, the value as FM shows it, and the day it was made. While
+ * editing, where the game ends one offer itself on this build, a transfer or loan offer has Withdraw and Reject;
+ * either asks first, as nothing undoes it.
+ */
+function OfferGroup({ uid, offers }: { uid: number; offers: Offer[] }) {
+  const { gameActions, editable, onEdited } = useContext(EditorContext);
+  const acts = useEditSession() !== null && editable && gameActions.endOffer;
+  const [asking, setAsking] = useState<{ offer: number; reject: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // The question takes the place of the two buttons: focus goes to its safe answer, and back to Withdraw after.
+  const back = useRef<number | null>(null);
+  const end = (offer: number, reject: boolean) => {
+    setError(null);
+    setBusy(true);
+    void endOffer(uid, offer, reject)
+      .then(onEdited)
+      .catch((e: unknown) => setError(describeError(e)))
+      .finally(() => {
+        setBusy(false);
+        setAsking(null);
+      });
+  };
   return (
     <section className="profile-group">
       <h3>{profileText.offers}</h3>
       <ul className="club-ties">
-        {offers.map((offer) => (
-          <li key={offer.offer}>
-            <WithPicture
-              inline
-              picture={<ClubLogo uid={offer.clubUid} name={offer.club ?? ""} size={PICTURE_SIZE.textLogo} />}
-            >
-              {offer.club ?? profileText.none}
-            </WithPicture>
-            <span>{profileText.offerKind[offer.kind]}</span>
-            <span>
-              {formatMoney(offer.fee + offer.instalments)}
-              {offer.addOns && "+"}
-            </span>
-            {offer.made && <span>{formatDate(offer.made)}</span>}
-          </li>
-        ))}
+        {offers.map((offer) => {
+          const club = offer.club ?? profileText.none;
+          const asked = asking?.offer === offer.offer ? asking : null;
+          return (
+            <li key={offer.offer}>
+              <WithPicture
+                inline
+                picture={<ClubLogo uid={offer.clubUid} name={offer.club ?? ""} size={PICTURE_SIZE.textLogo} />}
+              >
+                {club}
+              </WithPicture>
+              <span>{profileText.offerKind[offer.kind]}</span>
+              <span>
+                {formatMoney(offer.fee + offer.instalments)}
+                {offer.addOns && "+"}
+              </span>
+              {offer.made && <span>{formatDate(offer.made)}</span>}
+              {acts &&
+                (offer.kind === "transfer" || offer.kind === "loan") &&
+                (asked ? (
+                  <>
+                    <span>{profileText.offerPermanent}</span>
+                    <button
+                      type="button"
+                      autoFocus
+                      disabled={busy}
+                      onClick={() => {
+                        back.current = offer.offer;
+                        setAsking(null);
+                      }}
+                    >
+                      {profileText.offerKeep}
+                    </button>
+                    <button
+                      type="button"
+                      className="danger"
+                      disabled={busy}
+                      onClick={() => end(offer.offer, asked.reject)}
+                    >
+                      {asked.reject ? profileText.offerReject : profileText.offerWithdraw}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      ref={(button) => {
+                        if (button && back.current === offer.offer) {
+                          back.current = null;
+                          button.focus();
+                        }
+                      }}
+                      aria-label={`${profileText.offerWithdraw}, ${club}`}
+                      disabled={busy}
+                      onClick={() => setAsking({ offer: offer.offer, reject: false })}
+                    >
+                      {profileText.offerWithdraw}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`${profileText.offerReject}, ${club}`}
+                      disabled={busy}
+                      onClick={() => setAsking({ offer: offer.offer, reject: true })}
+                    >
+                      {profileText.offerReject}
+                    </button>
+                  </>
+                ))}
+            </li>
+          );
+        })}
       </ul>
+      {error && (
+        <p className="note error" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

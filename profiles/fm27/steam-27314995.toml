@@ -8,6 +8,8 @@ name = "FM27 Steam build 27314995 (27.2.1)"
 edition = 27
 storefront = "steam"
 # Windows loan agreement format documented in docs/recon/fm27-contracts.md, section 3.1.
+# As on macOS, where the terms were compared with the contract screen; not yet compared on Windows.
+bonus_conditions = true
 loan_agreement = "extended"
 
 # The in-game date: 19 July 2028 on the Steam test save, as the game's own screen says.
@@ -54,6 +56,10 @@ leave_team = 0xD0B8E0
 # takes it out. See docs/recon/fm27-bids-interest.md.
 add_interest = 0x19EAF20
 remove_interest = 0x19EBD20
+# One offer: `(manager, &offer slot, 0, 1, 0, 1, 0)` has the bidding club withdraw it, as FM's Withdraw passes
+# them, and `(manager, &offer slot, 0, 0, 0, 0)` rejects it. The slot holds a counted reference, as for cancel_offer.
+withdraw_offer = 0xCD6CD0
+reject_offer = 0xD41120
 start_loan = 0xDDD090
 sign_free_agent = 0xDD41F0
 map_new = 0xB4220
@@ -83,6 +89,7 @@ appoint_staff = 0x2707650
 # moves a club to a rented one.
 stadium_rent = 0x147D880
 move_to_stadium = 0x3798700
+set_substitutions = 0xE8A160
 [starting_loan]
 vtable = 0x4E4F958
 defaults = 0x4E43220

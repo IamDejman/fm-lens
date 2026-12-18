@@ -111,6 +111,8 @@ impl Session {
             Entity::Club | Entity::Nation => 0,
             // The game reads an award's settings when it picks a winner; no screen holds a copy.
             Entity::Award => return Ok(false),
+            // The game asks the database's record for each match and each time its rules are shown.
+            Entity::Competition => return Ok(false),
         };
         if offset > 0x1000 {
             return Err(MoveError::CallUnavailable);

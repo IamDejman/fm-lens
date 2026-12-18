@@ -30,6 +30,19 @@ pub struct LoanTerms {
     pub agreement: Option<LoanAgreement>,
 }
 
+/// A youth candidate's trial with the club whose intake he came in: the game gives him no contract until the club
+/// signs him, and lets him go the day the trial ends.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct YouthTrial {
+    pub club: Option<String>,
+    pub club_uid: Option<u32>,
+    /// The day of the intake.
+    pub started: Option<FmDate>,
+    /// The day the trial ends.
+    pub decide_by: Option<FmDate>,
+}
+
 /// Extra terms on supported Steam loan records. See docs/recon/fm27-contracts.md section 3.1.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -146,14 +159,42 @@ impl Session {
     /// places loans and every step checks out: the slot and the contract are the game's, the contract is of the loan
     /// class and its owner is the player. Only reads memory.
     pub(crate) fn loan_contract(&self, address: u64, shift: u64) -> Option<u64> {
+        self.slot_contract(address, shift, &self.layout.loan.as_ref()?.class)
+    }
+
+    /// The first contract in the loan slot of the player at `address`, where it is of `class` and its owner is the
+    /// player. Only reads memory.
+    fn slot_contract(&self, address: u64, shift: u64, class: &str) -> Option<u64> {
         let (l, p) = (self.layout.loan.as_ref()?, &self.layout.player);
         let slot = self.process.read_u64(address + p.at(l.slot, shift)).ok().filter(|&s| is_user_pointer(s))?;
-        let loan = self.process.read_u64(slot).ok().filter(|&c| is_user_pointer(c))?;
-        if crate::rtti::class_of(&self.process, &self.plugin, loan).as_deref() != Some(l.class.as_str()) {
+        let held = self.process.read_u64(slot).ok().filter(|&c| is_user_pointer(c))?;
+        if crate::rtti::class_of(&self.process, &self.plugin, held).as_deref() != Some(class) {
             return None;
         }
-        let owner = self.process.read_u64(loan + self.layout.contract.owner).ok()?;
-        (owner == address + p.identity() + shift).then_some(loan)
+        let owner = self.process.read_u64(held + self.layout.contract.owner).ok()?;
+        (owner == address + p.identity() + shift).then_some(held)
+    }
+
+    /// The trial `player` is on as a youth candidate: he has no contract of his own, and the slot a loan sits in
+    /// holds a contract of the trial class that is his. `None` for anyone else, and where the layout does not name
+    /// the class. Only reads memory.
+    pub fn youth_trial(&self, player: &PlayerSummary) -> Option<YouthTrial> {
+        let (l, p, c) = (self.layout.loan.as_ref()?, &self.layout.player, &self.layout.contract);
+        let own = self.process.read_u64(player.address + p.at(p.contract, player.shift)).ok()?;
+        if own != 0 {
+            return None;
+        }
+        let trial = self.slot_contract(player.address, player.shift, l.trial_class.as_deref()?)?;
+        let bytes = self.process.read_bytes(trial, c.end() as usize).ok()?;
+        let u16_at = |at: u64| u16::from_le_bytes([bytes[at as usize], bytes[at as usize + 1]]);
+        let date = |at: u64| FmDate::from_raw(u16_at(at), u16_at(at + 2));
+        let team = self.process.read_u64(trial + c.team).ok().filter(|&team| is_user_pointer(team));
+        Some(YouthTrial {
+            club: team.and_then(|team| club_of_team(&self.process, &self.layout, team)),
+            club_uid: team.and_then(|team| club_uid_of_team(&self.process, &self.layout, team)),
+            started: date(c.signed),
+            decide_by: date(c.expires),
+        })
     }
 
     /// Where the rules of the loan of the player at `address` are: the word of flags the game goes by. Only reads

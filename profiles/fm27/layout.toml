@@ -447,6 +447,9 @@ name = 0x18               # FM string pointer
 [loan]
 slot = 0x338
 class = ".?AVLOAN_CONTRACT@db@@"
+# A youth candidate's trial, in the same slot while he has no contract of his own, as on macOS. Not yet read from a
+# running game.
+trial_class = ".?AVYOUTH_TRIAL_CONTRACT@db@@"
 future_fee = 0xC0
 # The fee's condition, a byte: 1 to 99 due after that many matches, 100 mandatory, 254 optional; 254 or 255 on a loan
 # without a fee. Read against FM's Loan Club tab on Steam 26577676.
@@ -567,6 +570,9 @@ reputation = 0x188       # u16, 0..200
 women = 0xF9             # u8, nonzero for a women's competition
 actual = 0xB0
 rules = 0x38
+# The substitution rule the competition has of its own (signed byte, -1 none): each match plays by it where it is set,
+# and by its stage's otherwise. Placed from the build's code (Steam 27314995), not yet read in a running game.
+subs_override = 0xFD
 
 # A running season: the stage pointers in the loaded rule data, a stage's pointer to its competition, a league stage's
 # pointer to its settings, and in those the number of FM's substitution rule. Read on Steam 26577676.
@@ -575,6 +581,18 @@ stages = 0x1C0
 competition = 0x70
 league_settings = 0xF0
 subs_rules = 0x146
+
+# A competition's video referee and goal-line technology: a pointer each to a 0x18-byte record, null where the database
+# sets none. The game reads the record for every match, after the competition's own rules where it has any ("VRrl").
+# As on macOS; placed by the same code on Steam 27314995, not yet read from a running game.
+[competition.technology]
+var = 0xD0
+goal_line = 0xD8
+size = 0x18
+starts = 0x10            # u16 day of the year, u16 year
+kind = 0x14              # u8: video referee 1 to 3, none 0, 4 or 5; goal-line technology 100, off 5
+televised = 0x15         # u8, 1 where only televised matches have it
+by_record = 0x16         # u8, 1 where the game goes by the record before the competition's rules
 
 # The kinds of injury (db::INJURY), laid out as on macOS but for the table's vector at +0x80.
 # Every nation (db::NATION) and every stadium (db::STADIUM), from their database tables in the block that holds the

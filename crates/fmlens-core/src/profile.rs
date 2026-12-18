@@ -256,6 +256,30 @@ pub struct CompetitionLayout {
     /// Where a running season keeps its stages and their substitutions.
     #[serde(default)]
     pub season: Option<SeasonLayout>,
+    /// Where the database says whether its matches have a video referee and goal-line technology.
+    #[serde(default)]
+    pub technology: Option<TechnologyLayout>,
+    /// The substitution rule the competition has of its own, a signed byte: -1 for none, and then each match plays
+    /// by its stage's rule.
+    #[serde(default)]
+    pub subs_override: Option<u64>,
+}
+
+/// A competition's video referee and goal-line technology. `var` and `goal_line` are pointers in the competition to a
+/// record of `size` bytes each, null where the database sets none. In a record, `kind` is a `u8`: for the video
+/// referee 1 to 3 are its kinds and 0, 4 and 5 none; for goal-line technology 100 is on and anything else off.
+/// `televised` is 1 where only televised matches have it, `by_record` 1 where the game goes by the record before the
+/// competition's rules, and `starts` the `u16` day and `u16` year it starts.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TechnologyLayout {
+    pub var: u64,
+    pub goal_line: u64,
+    pub size: u64,
+    pub starts: u64,
+    pub kind: u64,
+    pub televised: u64,
+    pub by_record: u64,
 }
 
 /// A competition's running season. Its loaded rule data (`ACTUAL_COMP`) holds at `stages` the `(begin, end)` of
@@ -336,6 +360,10 @@ pub struct AwardLayout {
 pub struct LoanLayout {
     pub slot: u64,
     pub class: String,
+    /// The class of a youth candidate's trial, which the game keeps in the same slot while he has no contract of his
+    /// own; laid out as a contract too. Where the profile names it.
+    #[serde(default)]
+    pub trial_class: Option<String>,
     /// The loan's future fee, a u32 in the contract, `u32::MAX` for none.
     pub future_fee: u64,
     /// The byte of the fee's condition (matches to play, mandatory or optional), where the profile places it: a loan
@@ -1504,6 +1532,11 @@ pub struct CallRvas {
     pub add_interest: Option<u64>,
     /// `(person block, club)`: takes the club out of the clubs interested in the person.
     pub remove_interest: Option<u64>,
+    /// `(manager, &offer slot, 0, 1, 0, 1, 0)`: the bidding club withdraws the one offer, as FM's own Withdraw does.
+    /// The slot holds a counted reference to the offer.
+    pub withdraw_offer: Option<u64>,
+    /// `(manager, &offer slot, 0, 0, 0, 0)`: the offer is rejected, as the game does for the club it was made to.
+    pub reject_offer: Option<u64>,
     /// `TRANSFER_MANAGER::leave_team(manager, identity block, team, reason, 0, 0, 0, 1, [1, 0])`: has the person leave
     /// the team that employs him. Reason 9 is a release, as the game's editor does it: he becomes a free agent.
     /// Returns nothing.
@@ -1590,6 +1623,9 @@ pub struct CallRvas {
     /// `(club, old stadium, new stadium, 0, rent, 0, news)`: moves the club's teams from the one stadium to the
     /// other as a tenant, writes the move into the club's history, and makes a news item when `news` is not 0.
     pub move_to_stadium: Option<u64>,
+    /// `(0, loaded rule data, rule)`: gives every match the competition has yet to play the substitution rule, or
+    /// its stage's own for -1, and drops the selections its two teams made.
+    pub set_substitutions: Option<u64>,
 }
 
 impl CallRvas {
@@ -1636,8 +1672,11 @@ impl CallRvas {
             self.remove_club_link,
             self.add_interest,
             self.remove_interest,
+            self.withdraw_offer,
+            self.reject_offer,
             self.stadium_rent,
             self.move_to_stadium,
+            self.set_substitutions,
         ]
         .into_iter()
         .flatten()
@@ -1801,6 +1840,19 @@ mod tests {
 
     const WINDOWS: &str = include_str!("../../../profiles/fm27/layout.toml");
     const MACOS: &str = include_str!("../../../profiles/fm27/layout-macos.toml");
+
+    /// The same code reads a competition's match technology on every platform.
+    #[test]
+    fn both_layouts_place_a_competitions_match_technology() {
+        for text in [WINDOWS, MACOS] {
+            let layout = parse::<Layout>(text);
+            let c = layout.competition.as_ref().expect("competitions");
+            let t = c.technology.as_ref().expect("match technology");
+            assert_eq!((t.var, t.goal_line, t.size), (0xD0, 0xD8, 0x18));
+            assert_eq!((t.starts, t.kind, t.televised, t.by_record), (0x10, 0x14, 0x15, 0x16));
+            assert!(t.goal_line + 8 <= c.size);
+        }
+    }
 
     /// A like or dislike keeps a person as his identity block and reads its UID where a club's record keeps one, so
     /// pointing one at a player or member of staff needs both layouts to agree.
@@ -2504,8 +2556,11 @@ mod tests {
             assert_eq!(check.no_date as i64, was.no_date as i64 + constants);
             let (mut calls, was) =
                 (new.calls.take().expect("27.2.1's calls"), old.calls.take().expect("27.2.0's calls"));
-            // The routines for the interested clubs were traced on 27.2.1 only.
+            // The routines for the interested clubs and a competition's substitutions were traced on 27.2.1 only.
             assert!(calls.add_interest.take().is_some() && calls.remove_interest.take().is_some());
+            assert!(calls.set_substitutions.take().is_some());
+            // So were the routines that withdraw and reject one offer.
+            assert!(calls.withdraw_offer.take().is_some() && calls.reject_offer.take().is_some());
             assert_eq!(calls.all().len(), was.all().len());
             for (at, was) in calls.all().into_iter().zip(was.all()) {
                 assert!((was..=was + step).contains(&at) || at == 0x4BF_0A70, "{was:#x} -> {at:#x}");
@@ -2610,8 +2665,10 @@ mod tests {
         assert_eq!(new.human_manager, old.human_manager);
         assert!(new.editor_stand_in.is_some());
         let (old, new) = (old.calls.expect("27.2.0's calls"), new.calls.expect("27.2.1's calls"));
-        // The routines for the interested clubs were traced on 27.2.1 only.
-        assert_eq!(new.all().len(), old.all().len() + 2);
+        // The routines for the interested clubs and a competition's substitutions were traced on 27.2.1 only.
+        assert_eq!(new.all().len(), old.all().len() + 5);
+        assert_eq!(new.set_substitutions, Some(0xE8_A160));
+        assert_eq!((new.withdraw_offer, new.reject_offer), (Some(0xCD_6CD0), Some(0xD4_1120)));
         assert_eq!(new.map_new, old.map_new);
         assert_eq!(new.entity_changed, old.entity_changed.map(|rva| rva + 0x440));
         assert_eq!(new.appoint_staff, Some(0x270_7650));
@@ -2740,8 +2797,11 @@ mod tests {
                 remove_club_link: None,
                 add_interest: None,
                 remove_interest: None,
+                withdraw_offer: None,
+                reject_offer: None,
                 stadium_rent: None,
                 move_to_stadium: None,
+                set_substitutions: None,
             }
         );
         assert_eq!(calls.all().len(), 26);

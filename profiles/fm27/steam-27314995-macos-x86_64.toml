@@ -136,6 +136,10 @@ leave_team = 0x30B7B40
 # takes it out. See docs/recon/fm27-bids-interest.md.
 add_interest = 0xD8B620
 remove_interest = 0xD8CE00
+# One offer: `(manager, &offer slot, 0, 1, 0, 1, 0)` has the bidding club withdraw it, as FM's Withdraw passes
+# them, and `(manager, &offer slot, 0, 0, 0, 0)` rejects it. The slot holds a counted reference, as for cancel_offer.
+withdraw_offer = 0x3085940
+reject_offer = 0x30EC9F0
 date_type = 0x488E430
 date_value = 0x488E620
 map_insert = 0x499A030
@@ -161,6 +165,7 @@ needs_work_permit = 0x1E23B50
 # moves a club to a rented one.
 stadium_rent = 0xF868E0
 move_to_stadium = 0x3DFABA0
+set_substitutions = 0x1D90F90
 [starting_loan]
 vtable = 0x5CA98C0
 defaults = 0x5A8F9A0

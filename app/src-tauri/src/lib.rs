@@ -9,8 +9,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use fmlens_core::{
     AddedInjury, AgreedSigning, ArraySource, AwardFilter, AwardSort, AwardSummary, BestFor, Bid, BoardPlan, BoardSwap,
-    BonusSet, CaptainRole, CaptainSet, Change, Clause, ClauseSet, ClubDetails, ClubFilter, ClubIndex, ClubLinkDeal,
-    ClubLinkPlan, ClubMove, ClubRenamed, ClubSort, Coded, Cohered, CompetitionBonus, CompetitionFilter,
+    BonusCondition, BonusSet, CaptainRole, CaptainSet, Change, Clause, ClauseSet, ClubDetails, ClubFilter, ClubIndex,
+    ClubLinkDeal, ClubLinkPlan, ClubMove, ClubRenamed, ClubSort, Coded, Cohered, CompetitionBonus, CompetitionFilter,
     CompetitionRule, CompetitionSort, CompetitionSummary, ConcernsEnded, DIRECTOR_JOB, DebtPlan, EditError, EndedLoan,
     Entity, EntityArrays, ExportFormat, ExportHeader, FeePlan, Field, Fit, FmDate, FutureTransfer, GAME_EXE,
     GAME_PLUGIN, GameActions, GameInfo, GameNames, GameRelease, GraphicsCounts, GraphicsIndex, GroundMove,
@@ -486,7 +486,7 @@ impl Connection {
             Entity::Player => self.frozen.attributes.contains_key(&uid),
             Entity::Staff => self.frozen.staff_attributes.contains_key(&uid),
             Entity::Club => self.frozen.money.contains_key(&uid),
-            Entity::Nation | Entity::Official | Entity::Award => false,
+            Entity::Nation | Entity::Official | Entity::Award | Entity::Competition => false,
         }
     }
 
@@ -496,7 +496,7 @@ impl Connection {
             Entity::Player => drop(self.frozen.attributes.remove(&uid)),
             Entity::Staff => drop(self.frozen.staff_attributes.remove(&uid)),
             Entity::Club => drop(self.frozen.money.remove(&uid)),
-            Entity::Nation | Entity::Official | Entity::Award => {}
+            Entity::Nation | Entity::Official | Entity::Award | Entity::Competition => {}
         }
     }
 
@@ -507,7 +507,7 @@ impl Connection {
             Entity::Player => self.freeze_player(uid),
             Entity::Staff => self.freeze_staff(uid),
             Entity::Club => self.freeze_club(uid),
-            Entity::Nation | Entity::Official | Entity::Award => Ok(()),
+            Entity::Nation | Entity::Official | Entity::Award | Entity::Competition => Ok(()),
         }
     }
 
@@ -533,7 +533,7 @@ impl Connection {
                 Entity::Player => &mut save.players,
                 Entity::Staff => &mut save.staff,
                 Entity::Club => &mut save.clubs,
-                Entity::Nation | Entity::Official | Entity::Award => return,
+                Entity::Nation | Entity::Official | Entity::Award | Entity::Competition => return,
             };
             if frozen {
                 kept.extend(&froze.done);
@@ -708,8 +708,8 @@ impl Connection {
                 let hits = self.clubs.search(query).into_iter().filter(|c| filter.matches(c));
                 hits.map(|c| (c.target(), c.name.clone())).collect()
             }
-            // A nation, an official or an award is edited one at a time.
-            Entity::Nation | Entity::Official | Entity::Award => Vec::new(),
+            // A nation, an official, an award or a competition is edited one at a time.
+            Entity::Nation | Entity::Official | Entity::Award | Entity::Competition => Vec::new(),
         }
     }
 
@@ -1395,6 +1395,7 @@ impl Connection {
             bonus.resolve_condition(verified, competition.uid, |target| {
                 index.iter().find(|c| c.index == target).map(|c| c.name.clone())
             });
+            bonus.offer_conditions(competition.uid, competition.nation_uid.is_some());
         }
         // An award bonus is read through a pointer: one that names no award is not shown.
         bonuses.retain(|bonus| !bonus.award || bonus.competition.is_some());
@@ -1924,16 +1925,15 @@ impl Connection {
         logged
     }
 
-    /// Logs a change to what one of a player's contract bonuses pays, as a change of his field `bonus`.
+    /// Logs a change to what one of a player's contract bonuses pays, as a change of his field `bonus`, or to what it
+    /// is paid for, as a change of `bonus.condition` from one of the game's codes to another.
     fn log_bonus(&mut self, done: BonusSet) -> LoggedChange {
-        let change = Change {
-            entity: Entity::Player,
-            uid: done.player,
-            field: "bonus".to_owned(),
-            old: done.before.amount.map_or(0, i64::from),
-            new: done.amount.into(),
-            record: Vec::new(),
+        let (field, old, new) = match done.condition {
+            Some((from, to)) => ("bonus.condition", from.code().into(), to.code().into()),
+            None => ("bonus", done.before.amount.map_or(0, i64::from), done.amount.into()),
         };
+        let change =
+            Change { entity: Entity::Player, uid: done.player, field: field.to_owned(), old, new, record: Vec::new() };
         let logged = LoggedChange {
             id: self.log.len() + 1,
             at: now_ms(),
@@ -2885,6 +2885,13 @@ impl Connection {
                     awards.into_iter().find(|a| a.uid == uid).map(|a| (a.target(), a.name))
                 }
             },
+            Entity::Competition => match self.competitions.as_ref() {
+                Some(index) => index.get(uid).map(|c| (c.target(), c.name.clone())),
+                None => {
+                    let competitions = self.session.competitions().unwrap_or_default();
+                    competitions.into_iter().find(|c| c.uid == uid).map(|c| (c.target(), c.name))
+                }
+            },
         }
         .ok_or_else(|| not_found(entity, uid))
     }
@@ -3199,6 +3206,8 @@ impl Connection {
                 .awards
                 .as_mut()
                 .is_some_and(|index| index.update(change.uid, |a| a.note_change(&change.field, value))),
+            // No row of the list shows what an edit changes.
+            Entity::Competition => false,
         };
     }
 }
@@ -6170,6 +6179,17 @@ fn withdraw_offers(state: State<'_, AppState>, uid: u32, offers: Vec<u32>) -> Re
     Ok(withdrawn.into_iter().map(|bid| connection.log_withdrawn_offer(uid, bid)).collect())
 }
 
+/// Has the game end the one offer `offer` for the player `uid`: withdrawn by the bidding club, or with `reject`
+/// rejected. Logged as a change of his `offer` to none, and nothing undoes it.
+#[tauri::command]
+fn end_offer(state: State<'_, AppState>, uid: u32, offer: u32, reject: bool) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+    let ended = connection.session.end_offer(player, offer, reject)?;
+    Ok(connection.log_withdrawn_offer(uid, ended))
+}
+
 /// Has the game list the club `club` as interested in the player `uid`, or take it out of that list. Refused when
 /// the list already says so, or the club is his own. Undone by having the game do the other.
 #[tauri::command]
@@ -6733,6 +6753,78 @@ fn change_bonus(
     let plan = connection.session.plan_bonus_amount(player, index, key, expected, amount)?;
     connection.session.apply_bonus(&plan)?;
     Ok(connection.log_bonus(plan))
+}
+
+/// Pays the competition bonus at `index` of the contract of the player `uid` for `to`, which the caller saw as the one
+/// for the competition `key` paid for `expected`. `target` is the UID of the competition a qualification bonus is for.
+/// Only on a build whose bonus terms are checked, and only a condition the bonus offers. Logged and undone like any
+/// change.
+#[tauri::command]
+fn change_bonus_condition(
+    state: State<'_, AppState>,
+    uid: u32,
+    index: usize,
+    key: u32,
+    expected: BonusCondition,
+    to: BonusCondition,
+    target: Option<u32>,
+) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    if !connection.session.profile.as_ref().is_some_and(|p| p.bonus_conditions) {
+        return Err(MoveError::CallUnavailable.into());
+    }
+    let competitions = connection.competition_index()?;
+    let competition = competitions.iter().find(|c| c.index == key).ok_or(MoveError::CallUnavailable)?;
+    if !BonusCondition::offered(competition.uid, competition.nation_uid.is_some()).contains(&to) {
+        return Err(MoveError::CallUnavailable.into());
+    }
+    let target = match target {
+        Some(target) => Some(
+            qualification_targets(competitions, key).find(|c| c.uid == target).ok_or(MoveError::WrongTarget)?.index,
+        ),
+        None => None,
+    };
+    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+    let plan = connection.session.plan_bonus_condition(player, index, key, expected, to, target)?;
+    connection.session.apply_bonus(&plan)?;
+    Ok(connection.log_bonus(plan))
+}
+
+/// A competition a qualification bonus can be for.
+#[derive(Serialize)]
+struct BonusTarget {
+    uid: u32,
+    name: String,
+}
+
+/// The competitions a qualification bonus of the competition `key` can be for, the best known first.
+#[tauri::command]
+fn bonus_targets(state: State<'_, AppState>, key: u32) -> Result<Vec<BonusTarget>, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let competitions = connection.competition_index()?;
+    let mut targets: Vec<&CompetitionSummary> = qualification_targets(competitions, key).collect();
+    targets.sort_by(|a, b| b.reputation.cmp(&a.reputation).then_with(|| a.name.cmp(&b.name)));
+    Ok(targets.into_iter().map(|c| BonusTarget { uid: c.uid, name: c.name.clone() }).collect())
+}
+
+/// The international competitions of the continent of the competition at `key` of the game's table, for the same
+/// sex: where a place in that competition can lead.
+fn qualification_targets(
+    competitions: &SearchIndex<CompetitionSummary>,
+    key: u32,
+) -> impl Iterator<Item = &CompetitionSummary> {
+    let of = competitions.iter().find(|c| c.index == key);
+    competitions.iter().filter(move |c| {
+        of.is_some_and(|of| {
+            of.nation_uid.is_some()
+                && c.nation_uid.is_none()
+                && c.continent.is_some()
+                && c.continent == of.continent
+                && c.women == of.women
+        })
+    })
 }
 
 /// Takes the clause shown as `expected` out of the contract of the player `uid`. Logged and undone like any change.
@@ -7463,6 +7555,7 @@ pub fn run() {
             cancel_future_transfers,
             plan_withdraw_offers,
             withdraw_offers,
+            end_offer,
             set_interest,
             keep_playing,
             keep_working,
@@ -7481,6 +7574,8 @@ pub fn run() {
             remove_injury,
             change_clause,
             change_bonus,
+            change_bonus_condition,
+            bonus_targets,
             remove_clause,
             add_clause,
             homegrown_rules,

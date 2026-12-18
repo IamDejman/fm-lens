@@ -56,6 +56,8 @@ pub struct GameActions {
     pub future_transfer: bool,
     /// Withdrawing the offers made for a player, as the game's editor does before a release.
     pub withdraw_offers: bool,
+    /// Withdrawing or rejecting one offer for a player, as FM does it.
+    pub end_offer: bool,
     /// Adding a club to the clubs interested in a player and taking one out, with the game's routines for the list.
     pub interest: bool,
     /// Every player of a team fully familiar with its tactic, as the game's editor does it.
@@ -384,6 +386,13 @@ impl Session {
                 && self.layout.work_permit.is_some()
                 && self.layout.future_transfer.is_some(),
             withdraw_offers: available(calls.withdraw_offers)
+                && profile.transfer_manager.is_some()
+                && self.layout.bid.is_some()
+                && self.layout.future_transfer.is_some(),
+            end_offer: available(calls.withdraw_offer)
+                && available(calls.reject_offer)
+                && available(calls.ref_copy)
+                && (available(calls.ref_drop) || available(calls.ref_assign))
                 && profile.transfer_manager.is_some()
                 && self.layout.bid.is_some()
                 && self.layout.future_transfer.is_some(),
@@ -1216,6 +1225,39 @@ impl Session {
         })
     }
 
+    /// A program that takes a reference to the offer `offer` into the slot at [`OFFER_HELD`], as the game's own
+    /// callers hold one while they end an offer, and the step that gives it back, to run last.
+    fn hold_offer(&self, offer: u64) -> Result<(Program, Step), MoveError> {
+        let ref_copy = self.game_function(|calls| calls.ref_copy)?;
+        // Builds without ref_drop give the reference back by emptying the slot that holds it.
+        let release = match self.game_function(|calls| calls.ref_drop) {
+            Ok(ref_drop) => Step::new(ref_drop, &[Arg::value(offer)]),
+            Err(MoveError::CallUnavailable) => {
+                let ref_assign = self.game_function(|calls| calls.ref_assign)?;
+                Step::new(ref_assign, &[Arg::scratch(OFFER_HELD), Arg::scratch(NO_OFFER)])
+            }
+            Err(error) => return Err(error),
+        };
+        let mut program = Program::new();
+        program.write_u64(OFFER_READ, offer);
+        program.push(Step::new(ref_copy, &[Arg::scratch(OFFER_HELD), Arg::scratch(OFFER_READ)]));
+        Ok((program, release.cleanup()))
+    }
+
+    /// Has the game end the one live offer `offer`: the bidding club withdraws it, or with `reject` it is rejected,
+    /// by the routines FM runs for either, with the arguments its own handlers pass.
+    pub(crate) fn run_end_offer(&self, manager: u64, offer: u64, reject: bool) -> Result<(), MoveError> {
+        let routine = self.game_function(|calls| if reject { calls.reject_offer } else { calls.withdraw_offer })?;
+        let (mut program, release) = self.hold_offer(offer)?;
+        let (zero, one) = (Arg::value(0), Arg::value(1));
+        let held = [Arg::value(manager), Arg::scratch(OFFER_HELD)];
+        let rest: &[Arg] = if reject { &[zero, zero, zero, zero] } else { &[zero, one, zero, one, zero] };
+        program.push(Step::new(routine, &[&held[..], rest].concat()));
+        program.push(release);
+        self.call_game(&program)?;
+        Ok(())
+    }
+
     /// Has the game cancel the pending offer `offer` for the team and kind `target`, then drop a dated record of the
     /// player whose identity block is `identity`, as its own editor does for each of a player's future transfers.
     fn run_cancel(
@@ -1228,21 +1270,8 @@ impl Session {
     ) -> Result<(), MoveError> {
         let cancel = self.game_function(|calls| calls.cancel_offer)?;
         let drop_dated = self.game_function(|calls| calls.drop_dated_transfer)?;
-        let ref_copy = self.game_function(|calls| calls.ref_copy)?;
-        // Builds without ref_drop give the reference back by emptying the slot that holds it.
-        let release = match self.game_function(|calls| calls.ref_drop) {
-            Ok(ref_drop) => Step::new(ref_drop, &[Arg::value(offer)]),
-            Err(MoveError::CallUnavailable) => {
-                let ref_assign = self.game_function(|calls| calls.ref_assign)?;
-                Step::new(ref_assign, &[Arg::scratch(OFFER_HELD), Arg::scratch(NO_OFFER)])
-            }
-            Err(error) => return Err(error),
-        };
+        let (mut program, release) = self.hold_offer(offer)?;
         let zero = Arg::value(0);
-        let mut program = Program::new();
-        program.write_u64(OFFER_READ, offer);
-        // The game's editor holds a reference to the offer while it cancels it, and gives it back after; so does this.
-        program.push(Step::new(ref_copy, &[Arg::scratch(OFFER_HELD), Arg::scratch(OFFER_READ)]));
         program.push(Step::new(
             cancel,
             &[
@@ -1263,7 +1292,7 @@ impl Session {
             drop_dated,
             &[Arg::value(manager + f.dated_owner), Arg::value(offer), Arg::value(identity)],
         ));
-        program.push(release.cleanup());
+        program.push(release);
         self.call_game(&program)?;
         Ok(())
     }

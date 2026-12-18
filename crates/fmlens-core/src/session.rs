@@ -382,6 +382,7 @@ impl Session {
         details.plans = self.career_plans(player).unwrap_or_default();
         details.clause_room = self.clause_room(player).unwrap_or(0);
         details.loan = self.loan(player);
+        details.youth_trial = self.youth_trial(player);
         details.work_permits = self.work_permits(player);
         details.future_transfers = self.future_transfers(player).unwrap_or_default();
         details.offers = self.bids(player).unwrap_or_default();

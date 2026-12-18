@@ -238,6 +238,31 @@ impl Session {
         Ok(withdrawn)
     }
 
+    /// Has the game end the one offer `offer` for `player`: the bidding club withdraws it, or with `reject` the club
+    /// it was made to rejects it. Only a live transfer or loan offer that is not yet an agreed move is taken; the
+    /// offer the game no longer counts live is returned, and nothing undoes it.
+    pub fn end_offer(&self, player: &PlayerSummary, offer: u32, reject: bool) -> Result<Bid, MoveError> {
+        self.game_function(|calls| if reject { calls.reject_offer } else { calls.withdraw_offer })?;
+        let f = self.layout.future_transfer.as_ref().ok_or(MoveError::CallUnavailable)?;
+        let manager = self.transfer_manager()?;
+        let bid = self
+            .bids(player)?
+            .into_iter()
+            .find(|bid| bid.offer == offer && bid.live)
+            .ok_or(MoveError::Changed { address: self.person_object(player)? })?;
+        if bid.status == f.pending {
+            return Err(MoveError::TransferPending);
+        }
+        if !matches!(bid.kind, BidKind::Transfer | BidKind::Loan) {
+            return Err(MoveError::CallUnavailable);
+        }
+        self.run_end_offer(manager, bid.address, reject)?;
+        if self.bids(player)?.iter().any(|now| now.offer == offer && now.live) {
+            return Err(MoveError::CallDeclined);
+        }
+        Ok(bid)
+    }
+
     /// The clubs the game lists as interested in `player`, in its order. Only reads memory.
     pub fn interested_clubs(&self, player: &PlayerSummary) -> Result<Vec<InterestedClub>, MoveError> {
         let b = self.layout.bid.as_ref().ok_or(MoveError::CallUnavailable)?;

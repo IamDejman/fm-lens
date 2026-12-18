@@ -125,6 +125,8 @@ export interface GameActions {
   futureTransfer: boolean;
   /** Withdraws the offers made for a player (`withdraw_offers`), as FM's editor does before a release. */
   withdrawOffers: boolean;
+  /** Withdraws or rejects one offer for a player (`end_offer`). */
+  endOffer: boolean;
   /** Adds a club to those interested in a player, and takes one out (`set_interest`). */
   interest: boolean;
   /** Makes every player of a team fully familiar with its tactic (`team_action` "maxTactics"), as FM's editor does. */
@@ -230,7 +232,9 @@ export type CheckKey =
   | "staff"
   | "clubs"
   | "nations"
-  | "officials";
+  | "officials"
+  | "awards"
+  | "competitions";
 
 /** What one check found: how many of the players, staff or clubs it looked at fit. */
 export interface CheckResult {
@@ -1023,12 +1027,33 @@ export interface Concern {
 }
 
 /** One of a contract's clauses or bonuses: a release clause, an appearance fee, a yearly wage rise... */
+/** A youth candidate's trial with the club whose intake he came in. */
+export interface YouthTrial {
+  club: string | null;
+  clubUid: number | null;
+  /** The day of the intake. */
+  started: FmDate | null;
+  /** The day the trial ends: unsigned by then, he leaves. */
+  decideBy: FmDate | null;
+}
+
+/** What a competition bonus is paid for. */
+export type BonusCondition = "win" | "avoidRelegation" | "leaguePhase" | "promotion" | "qualify";
+
+/** A competition a qualification bonus can be for. */
+export interface BonusTarget {
+  uid: number;
+  name: string;
+}
+
 /**
- * A read-only bonus. Qualification can name a different competition from the league.
+ * A contract's bonus for a competition or an award. Qualification can name a different competition from the league.
  */
 export interface CompetitionBonus {
-  condition?: "win" | "avoidRelegation" | "leaguePhase" | "promotion" | "qualify";
+  condition?: BonusCondition;
   qualification?: string;
+  /** The conditions it can be given; left out where the condition does not change. */
+  choices?: BonusCondition[];
   /** Its place in the contract's list. */
   index: number;
   /** What it names: the competition's place in the game's table, or the award's UID for an award bonus. */
@@ -1110,6 +1135,8 @@ export interface PlayerDetails extends PlayerSummary {
   clauseRoom: number;
   /** The terms of the loan he is on; null when he is on none, or the build does not place loans. */
   loan: LoanTerms | null;
+  /** The trial he is on as a youth candidate; null for anyone else, or where the build does not place it. */
+  youthTrial: YouthTrial | null;
   /** One for each nation he holds a work permit for; empty for most players. */
   workPermits: WorkPermit[];
   /** The moves FM agreed for him on a later day; empty for most players, or where the build does not place them. */
@@ -1425,10 +1452,10 @@ export interface Ban {
 }
 
 /** What an edit is for. */
-export type Entity = "player" | "staff" | "club" | "nation" | "official" | "award";
+export type Entity = "player" | "staff" | "club" | "nation" | "official" | "award" | "competition";
 
 /** What a mass edit is for: a nation, an official or an award is edited one at a time. */
-export type MassEntity = Exclude<Entity, "nation" | "official" | "award">;
+export type MassEntity = Exclude<Entity, "nation" | "official" | "award" | "competition">;
 
 /** A value of a player, member of staff, club, nation or official that the editor can change, from `edit_fields`. */
 export interface EditField {

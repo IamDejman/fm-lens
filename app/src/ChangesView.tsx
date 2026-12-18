@@ -3,7 +3,7 @@
 // thousands of changes, so the list, and the changes of a mass edit that is open, are shown a page at a time.
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { clauseLine } from "./ClauseList";
+import { bonusConditionName, clauseLine } from "./ClauseList";
 import { valueText } from "./editDraft";
 import { changeLog, dateFromNumber, isStoredFiner, shownValue, undoBatch, undoChange } from "./editing";
 import { fieldIndex, fieldIndexKey } from "./fieldTables";
@@ -610,6 +610,8 @@ function ChangeRow({ change, field, failure, undoing, onUndo, inBatch }: ChangeR
               )
           : change.field === "link.fee" || change.field === "bonus"
             ? valueChange(formatMoney(change.old), formatMoney(change.new))
+          : change.field === "bonus.condition"
+            ? valueChange(bonusConditionName(change.old), bonusConditionName(change.new))
           : change.field.startsWith("debt.") || change.field.startsWith("sponsorship.")
             ? change.field.endsWith(".ends") || change.field.endsWith(".expires")
               ? valueChange(formatDate(dateFromNumber(change.old)), formatDate(dateFromNumber(change.new)))
