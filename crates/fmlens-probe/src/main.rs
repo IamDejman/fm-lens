@@ -356,6 +356,9 @@ enum Command {
     },
     /// List every transfer the game has agreed for a later day: who, from which club, to which, and when.
     FutureTransfers,
+    /// List every offer the game holds for a player and the clubs interested in him: with a UID, one player's;
+    /// without, every player's, then how many offers hold each status and class.
+    Bids { uid: Option<u32> },
     /// Print the name of the save the game has loaded, as the game's own record of it holds it.
     SaveName,
     /// List the players of the club CLUB who are registered to play in their team's league, and count how many
@@ -822,6 +825,8 @@ enum EntityArg {
     Nation,
     /// The match officials.
     Official,
+    Award,
+    Competition,
 }
 
 impl From<EntityArg> for Entity {
@@ -832,6 +837,8 @@ impl From<EntityArg> for Entity {
             EntityArg::Club => Entity::Club,
             EntityArg::Nation => Entity::Nation,
             EntityArg::Official => Entity::Official,
+            EntityArg::Award => Entity::Award,
+            EntityArg::Competition => Entity::Competition,
         }
     }
 }
@@ -1031,6 +1038,7 @@ fn run(cli: Cli) -> Result<()> {
                 _ => retirements(&session, uid, keep, restore_after),
             }
         }
+        Command::Bids { uid } => bids(&connect(process, ArraySource::ProfileFirst)?, uid),
         Command::FutureTransfers => future_transfers(&connect(process, ArraySource::ProfileFirst)?),
         Command::SaveName => {
             match connect(process, ArraySource::ProfileFirst)?.save_name() {
@@ -2433,7 +2441,7 @@ fn clause_change(session: &Session, uid: u32, action: ClauseAction, restore: Res
             session.plan_clause_change(player, index, amount, condition)?
         }
         ClauseAction::Remove { index } => session.plan_clause_removal(player, index)?,
-        ClauseAction::Add { amount } => session.plan_release_clause(player, amount)?,
+        ClauseAction::Add { amount } => session.plan_clause_add(player, fmlens_core::RELEASE_CLAUSE, amount)?,
     };
     let done = session.apply_clause(&plan)?;
     show("changed")?;
@@ -3394,6 +3402,8 @@ fn targets(session: &Session, entity: Entity) -> Result<Vec<(Target, String)>> {
             nations(people).into_iter().filter_map(|n| Some((n.target()?, n.name))).collect()
         }
         Entity::Official => session.officials()?.into_iter().map(|o| (o.target(), o.name)).collect(),
+        Entity::Award => session.awards()?.into_iter().map(|a| (a.target(), a.name)).collect(),
+        Entity::Competition => session.competitions()?.into_iter().map(|c| (c.target(), c.name)).collect(),
     })
 }
 
@@ -3814,6 +3824,60 @@ fn ban_list(session: &Session, uid: Option<u32>, lift: bool, restore_after: Opti
 }
 
 /// Every transfer agreed for a later day, player by player. Only reads memory.
+fn bids(session: &Session, uid: Option<u32>) -> Result<()> {
+    let players = PlayerIndex::new(session.players()?);
+    let mut statuses = std::collections::BTreeMap::<(String, u8, bool), u32>::new();
+    let (mut with_interest, mut interest, mut failed) = (0, 0, 0);
+    for player in players.iter().filter(|player| uid.is_none_or(|uid| player.uid == uid)) {
+        let (bids, clubs) = match (session.bids(player), session.interested_clubs(player)) {
+            (Ok(bids), Ok(clubs)) => (bids, clubs),
+            (bids, clubs) => {
+                failed += 1;
+                if uid.is_some() || failed <= 6 {
+                    print!("  {} (UID {})", player.name, player.uid);
+                    println!("  could not read: {:?} {:?}", bids.err(), clubs.err());
+                }
+                continue;
+            }
+        };
+        let from = player.club.as_deref().unwrap_or("no club");
+        for bid in &bids {
+            let class = bid.class.clone().unwrap_or_else(|| "?".to_owned());
+            *statuses.entry((class.clone(), bid.status, bid.live)).or_default() += 1;
+            if uid.is_some() || bid.live {
+                println!(
+                    "  {} (UID {})  {from}: offer {} at {:#x} {class} status {} {} from {} fee {} + {}{} made {:?} (selling side {})",
+                    player.name,
+                    player.uid,
+                    bid.offer,
+                    bid.address,
+                    bid.status,
+                    if bid.live { "live" } else { "finished" },
+                    bid.club.as_deref().unwrap_or("?"),
+                    bid.fee,
+                    bid.instalments,
+                    if bid.add_ons { " and add-ons" } else { "" },
+                    bid.made,
+                    bid.from.as_deref().unwrap_or("?"),
+                );
+            }
+        }
+        if !clubs.is_empty() {
+            with_interest += 1;
+            interest += clubs.len();
+            if uid.is_some() {
+                let names: Vec<&str> = clubs.iter().map(|club| club.club.as_str()).collect();
+                println!("  {} (UID {})  {from}: interest from {}", player.name, player.uid, names.join(", "));
+            }
+        }
+    }
+    for ((class, status, live), count) in &statuses {
+        println!("  {count:>6}  {class} status {status}{}", if *live { " (live)" } else { "" });
+    }
+    println!("{with_interest} player(s) with interested clubs, {interest} in all; {failed} player(s) not read.");
+    Ok(())
+}
+
 fn future_transfers(session: &Session) -> Result<()> {
     let players = PlayerIndex::new(session.players()?);
     let mut count = 0;

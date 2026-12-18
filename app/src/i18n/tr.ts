@@ -68,6 +68,8 @@ const recordNoun = (entity: string | undefined) =>
 const UNSUPPORTED: Partial<Record<string, string>> = {
   "a date can only be set": "bir tarih yalnızca doğrudan ayarlanabilir",
   "it is changed one person at a time": "bu alan kişi kişi değiştirilir",
+  "the game does not give this award in this save": "oyun bu ödülü bu kayıtta vermiyor",
+  "the youngest age is above the oldest": "en küçük yaş en büyük yaştan fazla",
   "the new value is not one of the game's own records of that kind":
     "yeni değer, oyunun bu türdeki kendi kayıtlarından biri değil",
   "it holds a value the editor cannot name": "düzenleyicinin adlandıramadığı bir değer tutuyor",
@@ -187,6 +189,7 @@ const errors: ErrorTexts = {
   "move.noNationalTeam": () => "Bu ülkenin böyle bir milli takımı yok.",
   "move.managesAlready": () => "Bu milli takımı zaten yönetiyorsun.",
   "move.transferPending": () => "Oyuncunun ileri tarihli bir transferi zaten var.",
+  "move.noOffers": () => "Oyuncu için teklif yapan kulüp yok.",
   "move.onLoan": () => "Oyuncu kiralık; kiralık oyuncular henüz taşınamıyor.",
   "move.playerCoach": () => "Oyuncu-antrenörler taşınamıyor: aynı zamanda personel olarak da çalışıyorlar.",
   "move.unusualContract": () => "Oyuncunun sözleşmesi olağan bir oyuncu sözleşmesi değil.",
@@ -440,6 +443,8 @@ const CLAUSE_NAMES_TR: Partial<Record<number, string>> = {
   40: "Sezonluk asist hedefi primi",
   41: "Sezonluk birleşik gol ve asist hedefi primi",
   55: "Küme düşmede etkin serbest kalma maddesi",
+  56: "Yükselemezse etkin serbest kalma maddesi",
+  57: "Serbest kalma maddesi (kurulun belirlediği)",
 };
 
 export const tr: Strings = {
@@ -740,6 +745,13 @@ export const tr: Strings = {
 
   fields: {
     current_ability: "Mevcut yetenek",
+    prestige: "Prestij",
+    min_age: "En küçük yaş",
+    max_age: "En büyük yaş",
+    min_games: "En az maç (%)",
+    var: "Video Hakem",
+    goal_line: "Gol Çizgisi Teknolojisi",
+    substitutions: "Oyuncu Değişiklikleri",
     potential_ability: "Potansiyel yetenek",
     height: "Boy (cm)",
     date_of_birth: "Doğum tarihi",
@@ -766,6 +778,15 @@ export const tr: Strings = {
     "contract.joined": "Kulübe katılım tarihi",
     "loan.wage": "Kiralayan kulübün ödediği maaş",
     "loan.ends": "Kiralık bitişi",
+    "loan.monthly_playing": "Oynarsa aylık kiralama ücreti",
+    "loan.monthly_unused": "Oynamazsa aylık kiralama ücreti",
+    "loan.future_fee": "Kiralık gelecek bonservis bedeli",
+    "loan.fee_condition": "Gelecek bonservis koşulu",
+    "loan.recall": "Kiralık geri çağrılabilir",
+    "loan.cups": "Kiralık kupada oynayabilir",
+    "loan.against_parent": "Kiralık kendi kulübüne karşı oynayabilir",
+    "loan.against_reserves": "Kiralık B takımına karşı oynayabilir",
+    "loan.cannot_terminate": "Kiralıkta erken fesih yasak",
     "buy_back.fee": "Geri alım bedeli",
     "buy_back.starts": "Geri alım başlangıcı",
     "buy_back.ends": "Geri alım bitişi",
@@ -773,6 +794,7 @@ export const tr: Strings = {
     "instalment.months": "Kalan taksit ayı",
     "transfer.joins": "Katılış tarihi",
     future_transfer: "Anlaşılmış transfer",
+    offer: "Teklif",
     loan: "Kiralık",
     "contract.squad_number": "Forma numarası",
     "contract.squad_status": "Forma süresi",
@@ -807,6 +829,8 @@ export const tr: Strings = {
     tactics: "Taktiğe alışkınlık",
     retirement: "Emeklilik",
     clause: "Sözleşme maddesi",
+    bonus: "Sözleşme primi",
+    "bonus.condition": "Prim koşulu",
     "clause.amount": "Madde tutarı",
     "clause.condition": "Madde koşulu",
     captain: "Kaptan",
@@ -909,6 +933,10 @@ export const tr: Strings = {
     signed: "İmza tarihi",
     expires: "Bitiş tarihi",
     loan: "Kiralık",
+    youthTrial: "Altyapı adayı",
+    youthTrialClub: "Kulüp",
+    youthTrialStarted: "Katılım günü",
+    youthTrialDecideBy: "Son karar günü",
     loanFrom: "Asıl kulübü",
     loanWage: "Kiralayan kulübün haftalık ödediği",
     loanStarts: "Kiralık başlangıcı",
@@ -988,6 +1016,15 @@ export const tr: Strings = {
     futureTransfer: "Anlaşılmış transfer",
     futureClub: "Kulüp",
     futureJoins: "Katılış tarihi",
+    offers: "Teklifler",
+    offerKind: { transfer: "Transfer", loan: "Kiralık", enquiry: "Bilgi talebi", trial: "Deneme", other: "Diğer" },
+    interest: "İlgilenen kulüpler",
+    interestAdd: "Kulüp ekle",
+    interestRemove: "Kaldır",
+    offerWithdraw: "Geri çek",
+    offerReject: "Reddet",
+    offerKeep: "Vazgeç",
+    offerPermanent: "Geri alınamaz.",
     workPermit: "Çalışma izni",
     permitActive: "Aktif",
     permitEsc: (date: string) => `${date} tarihinden beri ESC kontenjanı`,
@@ -1107,7 +1144,16 @@ export const tr: Strings = {
     bonusWin: (name) => `${name} şampiyonluğu`,
     bonusStay: (name) => `${name} liginde kalma`,
     bonusQualify: (name, league) => `${league} üzerinden ${name} katılımı`,
+    bonusConditions: {
+      win: "Şampiyonluk",
+      avoidRelegation: "Ligde kalma",
+      promotion: "Yükselme",
+      leaguePhase: "Lig aşamasına kalma",
+      qualify: "Katılım hakkı",
+    },
     competitionBonus: (competition) => `${competition ?? "Bilinmeyen turnuva"} primi`,
+    clauseExpires: (date) => `bitiş: ${date}`,
+    clauseExpiresAfter: (days) => `${days} gün sonra biter`,
     clauseCondition: (kind, value) => {
       if (RELEASE_CLAUSES.has(kind)) {
         return null;
@@ -1836,6 +1882,8 @@ export const tr: Strings = {
       daylight_offside_rule: "Açık Ofsayt Kuralı",
       yellow_cards_for_fine: "Para Cezası İçin Sarı Kart",
       min_games_for_medal: "Madalya İçin Maç",
+      uses_var: "Video Hakem",
+      uses_goal_line: "Gol Çizgisi Teknolojisi",
       number_of_medals: "Madalya Sayısı",
       min_stadium_capacity: "En Az Stat Kapasitesi",
       min_stadium_seating: "En Az Oturma Kapasitesi",
@@ -1889,8 +1937,10 @@ export const tr: Strings = {
     recipients: "Kime",
     recipientName: (code) => ({ 1: "Bir oyuncuya", 2: "Bir teknik direktöre", 7: "Bir oyuncu takımına" })[code] ?? null,
     goalkeepersOnly: "Sadece kaleciler",
-    ageLimit: "Yaş sınırı",
-    ageLimitValue: (age) => `${age} yaş ve altı`,
+    minAge: "En küçük yaş",
+    maxAge: "En büyük yaş",
+    minGames: "En az maç",
+    share: (percent) => `%${percent}`,
     women: "Kadın",
   },
 
@@ -2135,6 +2185,8 @@ export const tr: Strings = {
     clubs: "kulüpler",
     nations: "ülkeler",
     officials: "hakemler",
+    awards: "ödüller",
+    competitions: "turnuvalar",
   },
 
   update: {
@@ -2407,6 +2459,9 @@ export const tr: Strings = {
     percent: "%",
     yes: "Evet",
     no: "Hayır",
+    substitutions: (allowed: number, named: number, stoppages: number) =>
+      stoppages > 0 ? `${allowed}/${named}, ${stoppages} duraklama` : `${allowed}/${named}`,
+    substitutionsUnset: "Varsayılan",
     none: "yok",
 
     // The footer
@@ -2459,7 +2514,7 @@ export const tr: Strings = {
       change: "Değişiklik",
       status: "Durum",
     },
-    kinds: { player: "Oyuncu", staff: "Personel", club: "Kulüp", nation: "Ülke", official: "Hakem" } satisfies Record<Entity, string>,
+    kinds: { player: "Oyuncu", staff: "Personel", club: "Kulüp", nation: "Ülke", official: "Hakem", award: "Ödül", competition: "Turnuva" } satisfies Record<Entity, string>,
     stored: (change) => `saklanan ${change}`,
     undone: (time) => `Geri alındı: ${time}`,
     earlierGame: "Önceki oyun",
@@ -2865,14 +2920,16 @@ export const tr: Strings = {
     changeTitle: "Primlerini ve maddelerini değiştir",
     title: "Primler ve maddeler",
     hint: "Değişiklikler FM'ye hemen gider.",
-    full: "Bu sözleşmede serbest kalma maddesine yer yok.",
+    full: "Bu sözleşmede başka maddeye yer yok.",
     amountOf: (name) => `${name} tutarı`,
     conditionOf: (name) => `${name} koşulu`,
+    targetOf: (name) => `${name} için katılım hakkı verilen turnuva`,
     save: "Kaydet",
     remove: "Kaldır",
     removeTitle: (name) => `${name} kaldır`,
-    addRelease: "Serbest kalma maddesi ekle",
-    releaseAmount: "Yeni serbest kalma maddesinin tutarı",
+    addKind: "Eklenecek madde",
+    newAmount: "Yeni maddenin tutarı",
+    expiryOf: (name) => `${name} bitiş tarihi`,
     add: "Ekle",
     outOfRange: (max, min = 0) => `${min} ile ${max} arasında bir tam sayı girin.`,
     working: "Oyuna yazılıyor…",
@@ -3025,6 +3082,22 @@ export const tr: Strings = {
     confirm: "Transferi iptal et",
     cancelling: "İptal ediliyor…",
     cancel: "İptal",
+  },
+
+  withdrawOffers: {
+    button: "Teklifleri geri çek",
+    buttonTitle: "FM bu oyuncu için yapılan tüm teklifleri geri çeksin.",
+
+    // The dialog
+    title: "Teklifleri geri çek",
+    from: "Teklifler",
+    checking: "Teklifler kontrol ediliyor…",
+    permanent: "Geri alınamaz.",
+
+    // The foot
+    confirm: "Teklifleri geri çek",
+    withdrawing: "Geri çekiliyor…",
+    cancel: "Vazgeç",
   },
 
   squad: {

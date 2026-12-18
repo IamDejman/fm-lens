@@ -92,6 +92,9 @@ pub struct Layout {
     /// The transfers the game has agreed for a later day; only in the layouts they have been traced in.
     #[serde(default)]
     pub future_transfer: Option<FutureTransferLayout>,
+    /// A player's offers and the clubs interested in him; only in the layouts they have been traced in.
+    #[serde(default)]
+    pub bid: Option<BidLayout>,
     /// Players' familiarity with their team's tactic; only in the layouts it has been traced in.
     #[serde(default)]
     pub tactics: Option<TacticsLayout>,
@@ -189,6 +192,27 @@ pub struct FutureTransferLayout {
     pub pending: u8,
 }
 
+/// A player's offers and interest (see `crate::bids`). From his person block: at `person_offers` a pointer to a
+/// `(begin, end)` list of u32 ids of the transfer manager's offers, at `interested_clubs` one to a sorted list of u32
+/// club indexes; either pointer is null for none. In an offer ([`FutureTransferLayout`]): the fee up front (s32) at
+/// `fee`. `finished` are the status codes the game counts as over.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BidLayout {
+    pub person_offers: u64,
+    pub interested_clubs: u64,
+    /// From the person block: the object the game's routines for the interested clubs take, which holds the list.
+    /// None where it is not placed, and the list is then only read.
+    #[serde(default)]
+    pub interest_owner: Option<u64>,
+    pub fee: u64,
+    pub made: u64,
+    pub shared: u64,
+    pub instalments: u64,
+    pub add_ons: Vec<u64>,
+    pub finished: Vec<u8>,
+}
+
 /// A `STARTING_LOAN`, the `size`-byte object [`CallRvas::start_loan`] takes: the player's identity block at `player`,
 /// the borrowing club's team at `club`, the first and last days at `starts` and `ends` (FM dates: day of year, then
 /// year), the build's 16 default bytes at `defaults`. The game's editor builds one in its own stack frame, owning
@@ -232,6 +256,30 @@ pub struct CompetitionLayout {
     /// Where a running season keeps its stages and their substitutions.
     #[serde(default)]
     pub season: Option<SeasonLayout>,
+    /// Where the database says whether its matches have a video referee and goal-line technology.
+    #[serde(default)]
+    pub technology: Option<TechnologyLayout>,
+    /// The substitution rule the competition has of its own, a signed byte: -1 for none, and then each match plays
+    /// by its stage's rule.
+    #[serde(default)]
+    pub subs_override: Option<u64>,
+}
+
+/// A competition's video referee and goal-line technology. `var` and `goal_line` are pointers in the competition to a
+/// record of `size` bytes each, null where the database sets none. In a record, `kind` is a `u8`: for the video
+/// referee 1 to 3 are its kinds and 0, 4 and 5 none; for goal-line technology 100 is on and anything else off.
+/// `televised` is 1 where only televised matches have it, `by_record` 1 where the game goes by the record before the
+/// competition's rules, and `starts` the `u16` day and `u16` year it starts.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TechnologyLayout {
+    pub var: u64,
+    pub goal_line: u64,
+    pub size: u64,
+    pub starts: u64,
+    pub kind: u64,
+    pub televised: u64,
+    pub by_record: u64,
 }
 
 /// A competition's running season. Its loaded rule data (`ACTUAL_COMP`) holds at `stages` the `(begin, end)` of
@@ -276,7 +324,9 @@ pub struct InjuryKindLayout {
 /// An award (`db::AWARD`), read as a competition is ([`CompetitionLayout`]); `competition`, `nation` and `continent`
 /// are the pointers it is linked by, the rest bytes: `prestige` 0 to 20, `period` and `recipients` codes,
 /// `goalkeepers_only` 1 for a goalkeepers' award, `women` 1 for a women's award and `max_age` the oldest a winner may
-/// be (0 for any age).
+/// be (0 for any age). `min_age` is the youngest (0 for any age) and `min_games` the share of the games a winner must
+/// have played, in percent. `live` points at the record the game keeps of an award it gives in this save, which
+/// points back at the award 8 bytes in; an award without one is not given.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AwardLayout {
@@ -295,6 +345,12 @@ pub struct AwardLayout {
     pub women: u64,
     pub recipients: u64,
     pub max_age: u64,
+    #[serde(default)]
+    pub min_age: Option<u64>,
+    #[serde(default)]
+    pub min_games: Option<u64>,
+    #[serde(default)]
+    pub live: Option<u64>,
 }
 
 /// A loaned player's loan: in the player's person block, a pointer to a slot that points at a contract of the class
@@ -304,12 +360,40 @@ pub struct AwardLayout {
 pub struct LoanLayout {
     pub slot: u64,
     pub class: String,
+    /// The class of a youth candidate's trial, which the game keeps in the same slot while he has no contract of his
+    /// own; laid out as a contract too. Where the profile names it.
+    #[serde(default)]
+    pub trial_class: Option<String>,
     /// The loan's future fee, a u32 in the contract, `u32::MAX` for none.
     pub future_fee: u64,
     /// The byte of the fee's condition (matches to play, mandatory or optional), where the profile places it: a loan
     /// with a future fee is ended early only where it does.
     #[serde(default)]
     pub fee_condition: Option<u64>,
+    /// What the borrower pays a month while he plays, an i32 in the contract, where the profile places it.
+    #[serde(default)]
+    pub monthly_playing: Option<u64>,
+    /// What the borrower pays a month while he does not play, an i32 in the contract.
+    #[serde(default)]
+    pub monthly_unused: Option<u64>,
+    /// The loan's rules, a u64 of flag bits the game sets when the loan starts, where the profile places it.
+    #[serde(default)]
+    pub flags: Option<u64>,
+    /// The copy of the rules the game reads in place of `flags` once it is not 0: it makes one when the terms change.
+    #[serde(default)]
+    pub current_flags: Option<u64>,
+    /// The competition a future fee depends on, an i32 place in the competition table, -1 for none.
+    #[serde(default)]
+    pub fee_competition: Option<u64>,
+}
+
+impl LoanLayout {
+    /// Where the rules the game goes by are in the loan whose `flags` and `current_flags` words hold these values:
+    /// the copy once it is set, else the first.
+    pub fn rules(&self, flags: u64, current: u64) -> Option<(u64, u64)> {
+        let (first, copy) = (self.flags?, self.current_flags?);
+        Some(if current != 0 { (copy, current) } else { (first, flags) })
+    }
 }
 
 /// A club's board: at `list` of the club, a pointer to a block that starts with a (begin, end, capacity) list of
@@ -1443,6 +1527,16 @@ pub struct CallRvas {
     /// `TRANSFER_MANAGER::withdraw_offers(manager, identity block, 1, 0, 0, 0, 0)`: withdraws the offers clubs have made
     /// for the person, as the game's editor does before it releases a player. Returns nothing.
     pub withdraw_offers: Option<u64>,
+    /// `(person block, club)`: lists the club among the clubs interested in the person, in the list's order, unless
+    /// it is his own club or is listed already.
+    pub add_interest: Option<u64>,
+    /// `(person block, club)`: takes the club out of the clubs interested in the person.
+    pub remove_interest: Option<u64>,
+    /// `(manager, &offer slot, 0, 1, 0, 1, 0)`: the bidding club withdraws the one offer, as FM's own Withdraw does.
+    /// The slot holds a counted reference to the offer.
+    pub withdraw_offer: Option<u64>,
+    /// `(manager, &offer slot, 0, 0, 0, 0)`: the offer is rejected, as the game does for the club it was made to.
+    pub reject_offer: Option<u64>,
     /// `TRANSFER_MANAGER::leave_team(manager, identity block, team, reason, 0, 0, 0, 1, [1, 0])`: has the person leave
     /// the team that employs him. Reason 9 is a release, as the game's editor does it: he becomes a free agent.
     /// Returns nothing.
@@ -1532,6 +1626,9 @@ pub struct CallRvas {
     /// `(club, old stadium, new stadium, 0, rent, 0, news)`: moves the club's teams from the one stadium to the
     /// other as a tenant, writes the move into the club's history, and makes a news item when `news` is not 0.
     pub move_to_stadium: Option<u64>,
+    /// `(0, loaded rule data, rule)`: gives every match the competition has yet to play the substitution rule, or
+    /// its stage's own for -1, and drops the selections its two teams made.
+    pub set_substitutions: Option<u64>,
 }
 
 impl CallRvas {
@@ -1577,8 +1674,13 @@ impl CallRvas {
             self.free_sponsorship,
             self.add_club_link,
             self.remove_club_link,
+            self.add_interest,
+            self.remove_interest,
+            self.withdraw_offer,
+            self.reject_offer,
             self.stadium_rent,
             self.move_to_stadium,
+            self.set_substitutions,
         ]
         .into_iter()
         .flatten()
@@ -1743,6 +1845,19 @@ mod tests {
 
     const WINDOWS: &str = include_str!("../../../profiles/fm27/layout.toml");
     const MACOS: &str = include_str!("../../../profiles/fm27/layout-macos.toml");
+
+    /// The same code reads a competition's match technology on every platform.
+    #[test]
+    fn both_layouts_place_a_competitions_match_technology() {
+        for text in [WINDOWS, MACOS] {
+            let layout = parse::<Layout>(text);
+            let c = layout.competition.as_ref().expect("competitions");
+            let t = c.technology.as_ref().expect("match technology");
+            assert_eq!((t.var, t.goal_line, t.size), (0xD0, 0xD8, 0x18));
+            assert_eq!((t.starts, t.kind, t.televised, t.by_record), (0x10, 0x14, 0x15, 0x16));
+            assert!(t.goal_line + 8 <= c.size);
+        }
+    }
 
     /// A like or dislike keeps a person as his identity block and reads its UID where a club's record keeps one, so
     /// pointing one at a player or member of staff needs both layouts to agree.
@@ -2480,7 +2595,13 @@ mod tests {
                 (new.work_permit_check.take().expect("check"), old.work_permit_check.take().expect("check"));
             assert_eq!((check.enabled, check.rules), (was.enabled, was.rules));
             assert_eq!(check.no_date as i64, was.no_date as i64 + constants);
-            let (calls, was) = (new.calls.take().expect("27.2.1's calls"), old.calls.take().expect("27.2.0's calls"));
+            let (mut calls, was) =
+                (new.calls.take().expect("27.2.1's calls"), old.calls.take().expect("27.2.0's calls"));
+            // The routines for the interested clubs and a competition's substitutions were traced on 27.2.1 only.
+            assert!(calls.add_interest.take().is_some() && calls.remove_interest.take().is_some());
+            assert!(calls.set_substitutions.take().is_some());
+            // So were the routines that withdraw and reject one offer.
+            assert!(calls.withdraw_offer.take().is_some() && calls.reject_offer.take().is_some());
             assert_eq!(calls.all().len(), was.all().len());
             for (at, was) in calls.all().into_iter().zip(was.all()) {
                 assert!((was..=was + step).contains(&at) || at == 0x4BF_0A70, "{was:#x} -> {at:#x}");
@@ -2586,7 +2707,10 @@ mod tests {
         assert_eq!(new.human_manager, old.human_manager);
         assert!(new.editor_stand_in.is_some());
         let (old, new) = (old.calls.expect("27.2.0's calls"), new.calls.expect("27.2.1's calls"));
-        assert_eq!(new.all().len(), old.all().len());
+        // The routines for the interested clubs and a competition's substitutions were traced on 27.2.1 only.
+        assert_eq!(new.all().len(), old.all().len() + 5);
+        assert_eq!(new.set_substitutions, Some(0xE8_A160));
+        assert_eq!((new.withdraw_offer, new.reject_offer), (Some(0xCD_6CD0), Some(0xD4_1120)));
         assert_eq!(new.map_new, old.map_new);
         assert_eq!(new.entity_changed, old.entity_changed.map(|rva| rva + 0x440));
         assert_eq!(new.appoint_staff, Some(0x270_7650));
@@ -2714,8 +2838,13 @@ mod tests {
                 free_sponsorship: None,
                 add_club_link: None,
                 remove_club_link: None,
+                add_interest: None,
+                remove_interest: None,
+                withdraw_offer: None,
+                reject_offer: None,
                 stadium_rent: None,
                 move_to_stadium: None,
+                set_substitutions: None,
             }
         );
         assert_eq!(calls.all().len(), 26);

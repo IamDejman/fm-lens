@@ -6,8 +6,11 @@ import type {
   ApplyReport,
   BatchUndo,
   BoardMember,
+  BonusCondition,
+  BonusTarget,
   CaptainRole,
   Clause,
+  CompetitionBonus,
   ClubTeam,
   EditField,
   Entity,
@@ -25,6 +28,7 @@ import type {
   LoanEndPreview,
   MovePreview,
   CancelPreview,
+  Offer,
   MoveTerms,
   Nation,
   PersonTie,
@@ -347,15 +351,39 @@ export const changeTie = (uid: number, index: number, change: { nation?: number;
 export const changeClause = (uid: number, expected: Clause, change: { amount?: number; condition?: number }) =>
   call<LoggedChange>("change_clause", { uid, expected, ...change });
 
+/**
+ * Pays `amount` pounds for the contract bonus shown as `expected`, which keeps its competition or award and its
+ * condition. Logged and undone like any change.
+ */
+export const changeBonus = (uid: number, expected: CompetitionBonus, amount: number) =>
+  call<LoggedChange>("change_bonus", { uid, index: expected.index, key: expected.key, expected: expected.amount, amount });
+
+/**
+ * Pays the competition bonus shown as `expected` for `to`, one of its `choices`; `target` is the competition a
+ * qualification bonus is for, one of `bonusTargets`. Logged and undone like any change.
+ */
+export const changeBonusCondition = (uid: number, expected: CompetitionBonus, to: BonusCondition, target: number | null) =>
+  call<LoggedChange>("change_bonus_condition", {
+    uid,
+    index: expected.index,
+    key: expected.key,
+    expected: expected.condition,
+    to,
+    target,
+  });
+
+/** The competitions a qualification bonus of the competition at `key` can be for, the best known first. */
+export const bonusTargets = (key: number) => call<BonusTarget[]>("bonus_targets", { key });
+
 /** Takes the clause shown as `expected` out of the player's contract. Logged and undone like any change. */
 export const removeClause = (uid: number, expected: Clause) => call<LoggedChange>("remove_clause", { uid, expected });
 
 /**
- * Gives the player's contract, which has none, a release clause of `amount` pounds, where its list has room (see
- * `PlayerDetails.clauseRoom`). Logged and undone like any change.
+ * Gives the player's contract a clause of `kind` (see `ADDABLE_CLAUSES`) of `amount` pounds, where it has none of that
+ * kind and its list has room (see `PlayerDetails.clauseRoom`). Logged and undone like any change.
  */
-export const addReleaseClause = (uid: number, amount: number) =>
-  call<LoggedChange>("add_release_clause", { uid, amount });
+export const addClause = (uid: number, kind: number, amount: number) =>
+  call<LoggedChange>("add_clause", { uid, kind, amount });
 
 /** Takes the player's tie `index` out of his list. Logged and undone like any change. */
 export const removeTie = (uid: number, index: number) => call<LoggedChange>("remove_tie", { uid, index });
@@ -617,6 +645,21 @@ export const planCancelFutureTransfers = (uid: number) =>
 /** Has the game cancel every move it agreed for the player on a later day. Nothing undoes it. */
 export const cancelFutureTransfers = (uid: number, preview: number) =>
   call<LoggedChange[]>("cancel_future_transfers", { uid, preview });
+
+/** The live offers for the player that withdrawing would withdraw; rejects when they cannot be. */
+export const planWithdrawOffers = (uid: number) => call<Offer[]>("plan_withdraw_offers", { uid });
+
+/** Has the game withdraw the offers made for the player: `offers` are the ids shown. Nothing undoes it. */
+export const withdrawOffers = (uid: number, offers: number[]) =>
+  call<LoggedChange[]>("withdraw_offers", { uid, offers });
+
+/** Has the game end one offer for the player: withdrawn by the bidding club, or rejected. Nothing undoes it. */
+export const endOffer = (uid: number, offer: number, reject: boolean) =>
+  call<LoggedChange>("end_offer", { uid, offer, reject });
+
+/** Has the game list the club as interested in the player, or take it out of that list. */
+export const setInterest = (uid: number, club: number, interested: boolean) =>
+  call<LoggedChange>("set_interest", { uid, club, interested });
 
 /** Has the game sign the free agent for the senior team of `club` on its own terms; `terms` then replace them. */
 export const signFreeAgent = (uid: number, club: number, terms: MoveTerms) =>

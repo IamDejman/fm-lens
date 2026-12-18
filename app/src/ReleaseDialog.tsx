@@ -9,6 +9,9 @@
 //
 // So is cancelling a move FM agreed for a later day: a player with one has Cancel transfer, which has the game cancel
 // it as its own editor does. Only a signing scheduled here in this session can be agreed again.
+//
+// And withdrawing the offers clubs have made for him: a player with live offers has Withdraw offers, which has the
+// game withdraw them all. Nothing undoes it.
 
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { useDialogReturn } from "./MoreMenu";
@@ -17,14 +20,16 @@ import {
   cancelFutureTransfers,
   endLoan,
   planCancelFutureTransfers,
+  planWithdrawOffers,
   planEndLoan,
   planRelease,
   releasePlayer,
+  withdrawOffers,
 } from "./editing";
 import { describeError, formatDate, formatMoney } from "./format";
-import { cancelTransferText, endLoanText, moveText, profileText, releaseText } from "./labels";
+import { cancelTransferText, endLoanText, moveText, profileText, releaseText, withdrawOffersText } from "./labels";
 import { ClubLine } from "./MoveDialog";
-import type { PlannedCancel } from "./types";
+import type { Offer, PlannedCancel } from "./types";
 import { useModal } from "./useModal";
 import { EditorContext } from "./useProfileEditing";
 
@@ -66,6 +71,19 @@ const ENDINGS = {
         return { message: "", transfers, make: () => cancelFutureTransfers(uid, id) };
       }),
   },
+  withdrawOffers: {
+    text: { ...withdrawOffersText, act: withdrawOffersText.confirm, busy: withdrawOffersText.withdrawing },
+    plan: (uid: number) =>
+      planWithdrawOffers(uid).then((offers) => ({
+        message: withdrawOffersText.permanent,
+        offers,
+        make: () =>
+          withdrawOffers(
+            uid,
+            offers.map((offer) => offer.offer),
+          ),
+      })),
+  },
 } satisfies Record<
   string,
   { text: object; plan: (uid: number) => Promise<Ready> }
@@ -89,6 +107,11 @@ export function EndLoanButton({ player }: { player: ReleasingPlayer }) {
  */
 export function CancelTransferButton({ player }: { player: ReleasingPlayer }) {
   return <EndingButton ending="cancelTransfer" player={player} />;
+}
+
+/** The Withdraw offers button of the profile of a player clubs have live offers in for. */
+export function WithdrawOffersButton({ player }: { player: ReleasingPlayer }) {
+  return <EndingButton ending="withdrawOffers" player={player} />;
 }
 
 function EndingButton({ ending, player }: { ending: Ending; player: ReleasingPlayer }) {
@@ -121,7 +144,7 @@ function EndingButton({ ending, player }: { ending: Ending; player: ReleasingPla
 }
 
 /** What the game said to the plan: the line that says what it comes to, or why it cannot be made. */
-type Ready = { message: string; transfers?: PlannedCancel[]; make: () => Promise<unknown> };
+type Ready = { message: string; transfers?: PlannedCancel[]; offers?: Offer[]; make: () => Promise<unknown> };
 type Planned = Ready | { error: string };
 
 interface ReleaseDialogProps {
@@ -181,6 +204,7 @@ function ReleaseDialog({ ending, player, onReleased, onClose }: ReleaseDialogPro
   }, [askPlan, player.uid, replans]);
 
   const transfers = planned && "message" in planned ? planned.transfers : undefined;
+  const offers = planned && "message" in planned ? planned.offers : undefined;
   const canRelease = planned !== null && "message" in planned && !releasing;
 
   const release = async () => {
@@ -257,6 +281,10 @@ function ReleaseDialog({ ending, player, onReleased, onClose }: ReleaseDialogPro
                   {cancelTransferText.ready(formatDate(transfer.joins) || profileText.none)}
                   {!transfer.undoable && `\n${cancelTransferText.permanent}`}
                 </p>
+              </div>
+            )) : offers ? offers.map((offer) => (
+              <div key={offer.offer} className="move-club">
+                <ClubLine uid={offer.clubUid} name={offer.club ?? profileText.none} />
               </div>
             )) : (
               <div className="move-club">

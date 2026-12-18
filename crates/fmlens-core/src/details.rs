@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use fmlens_mem::{Process, is_user_pointer};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::date::FmDate;
 use crate::languages::Language;
@@ -146,10 +146,16 @@ pub struct PlayerDetails {
     pub clause_room: usize,
     /// The terms of the loan he is on (see [`crate::Session::loan`]).
     pub loan: Option<crate::loans::LoanTerms>,
+    /// The trial he is on as a youth candidate (see [`crate::Session::youth_trial`]).
+    pub youth_trial: Option<crate::loans::YouthTrial>,
     /// His work permits (see [`crate::Session::work_permits`]).
     pub work_permits: Vec<crate::work_permits::WorkPermit>,
     /// The transfers the game agreed for him on a later day (see [`crate::Session::future_transfers`]).
     pub future_transfers: Vec<crate::game_calls::FutureTransfer>,
+    /// The live offers for him that are not yet agreed for a later day (see [`crate::Session::bids`]).
+    pub offers: Vec<crate::bids::Bid>,
+    /// The clubs interested in him that have no live offer in (see [`crate::Session::interested_clubs`]).
+    pub interest: Vec<crate::bids::InterestedClub>,
     /// The fees still being paid for him (see [`crate::Session::instalments`]).
     pub instalments: Vec<crate::fee_terms::Instalment>,
     /// The buy-back clause a club holds on him (see [`crate::Session::buy_back`]).
@@ -308,7 +314,7 @@ pub struct Clause {
     pub condition: Option<u16>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum BonusCondition {
     Win,
@@ -317,6 +323,37 @@ pub enum BonusCondition {
     LeaguePhase,
     Qualify,
 }
+
+impl BonusCondition {
+    /// The game's code for it, the byte at +0x10 of a bonus entry.
+    pub fn code(self) -> u8 {
+        match self {
+            Self::Win => 0,
+            Self::LeaguePhase => 1,
+            Self::Promotion => 3,
+            Self::AvoidRelegation => 6,
+            Self::Qualify => 10,
+        }
+    }
+
+    /// The conditions the editor gives a bonus for a competition: winning it; staying in it or qualifying from it
+    /// where it belongs to a nation; and promotion from the one league (UID 12) a promotion bonus was read in. Reaching
+    /// the league phase is never one: what its stage names is not known.
+    pub fn offered(competition_uid: u32, domestic: bool) -> Vec<Self> {
+        let mut offered = vec![Self::Win];
+        if domestic {
+            offered.extend([Self::AvoidRelegation, Self::Qualify]);
+        }
+        if competition_uid == PROMOTION_LEAGUE {
+            offered.push(Self::Promotion);
+        }
+        offered
+    }
+}
+
+/// The one competition a promotion bonus was read in and checked against the contract screen (Diakité): the reader
+/// names a promotion bonus there and nowhere else.
+const PROMOTION_LEAGUE: u32 = 12;
 
 /// Read-only contract bonus. Resolve the names and condition only after checking the build.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -340,9 +377,22 @@ pub struct CompetitionBonus {
     pub condition: Option<BonusCondition>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub qualification: Option<String>,
+    /// The conditions the editor can give it (see [`BonusCondition::offered`]); none for a bonus whose own condition
+    /// is not one it changes.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub choices: Vec<BonusCondition>,
 }
 
 impl CompetitionBonus {
+    /// Lists the conditions it can be given, once its own is resolved: only a bonus whose condition the reader
+    /// names, other than the league phase, has any.
+    pub fn offer_conditions(&mut self, competition_uid: u32, domestic: bool) {
+        self.choices = match self.condition {
+            Some(BonusCondition::LeaguePhase) | None => Vec::new(),
+            Some(_) => BonusCondition::offered(competition_uid, domestic),
+        };
+    }
+
     /// A qualification entry names the league at +20 and its target competition at +4.
     pub fn resolve_condition(
         &mut self,
@@ -359,7 +409,9 @@ impl CompetitionBonus {
             Some([u32::MAX, 20 | u32::MAX, u32::MAX, 0]) => Some(BonusCondition::Win),
             Some([u32::MAX, u32::MAX, u32::MAX, 6]) => Some(BonusCondition::AvoidRelegation),
             // Championship promotion was checked on Diakité. The table index is not its UID.
-            Some([u32::MAX, u32::MAX, u32::MAX, 3]) if competition_uid == 12 => Some(BonusCondition::Promotion),
+            Some([u32::MAX, u32::MAX, u32::MAX, 3]) if competition_uid == PROMOTION_LEAGUE => {
+                Some(BonusCondition::Promotion)
+            }
             // Kramarić's scouted contract. Do not generalize this stage to other cups.
             Some([u32::MAX, 0x7738_fb63, u32::MAX, 1]) if competition_uid == 31_051_584 => {
                 Some(BonusCondition::LeaguePhase)
@@ -393,9 +445,11 @@ fn bonus_at(index: usize, entry: &[u8; BONUS_ENTRY]) -> CompetitionBonus {
         competition: None,
         amount: (amount != u32::MAX).then_some(amount),
         award: false,
-        terms: Some([u32_at(4), u32_at(8), u32_at(12), u32_at(16)]),
+        // The code is one byte to the game; the three after it are not part of it.
+        terms: Some([u32_at(4), u32_at(8), u32_at(12), u32::from(entry[16])]),
         condition: None,
         qualification: None,
+        choices: Vec::new(),
     }
 }
 
@@ -414,6 +468,31 @@ pub(crate) fn read_competition_bonuses(process: &Process, layout: &Layout, contr
         return Vec::new();
     };
     bytes.as_chunks::<BONUS_ENTRY>().0.iter().enumerate().map(|(index, entry)| bonus_at(index, entry)).collect()
+}
+
+/// Where the bonus at `index` of the contract at `contract` is stored, competition bonuses numbered first and award
+/// bonuses after them as the contract's details list them: the address of its entry, the entry, and where in it
+/// the amount is. None where the lists do not hold it.
+pub(crate) fn bonus_entry(
+    process: &Process,
+    layout: &Layout,
+    contract: u64,
+    index: usize,
+) -> Option<(u64, Vec<u8>, usize)> {
+    let competitions = read_competition_bonuses(process, layout, contract).len();
+    let (begin, at, size, amount) = if index < competitions {
+        let begin = process.read_u64(contract + layout.contract.competition_bonuses).ok()?;
+        (begin, index, BONUS_ENTRY, BONUS_AMOUNT)
+    } else {
+        let at = index - competitions;
+        if at >= read_award_bonuses(process, layout, contract, competitions).len() {
+            return None;
+        }
+        let list = process.read_u64(contract + layout.contract.award_bonuses?).ok()?;
+        (process.read_u64(list).ok()?, at, AWARD_BONUS_ENTRY, 8)
+    };
+    let address = begin + (at * size) as u64;
+    Some((address, process.read_bytes(address, size).ok()?, amount))
 }
 
 /// Bytes per award bonus: a pointer to the award, then the amount in pounds. Read on Windows (Steam 26577676): Declan
@@ -468,6 +547,7 @@ pub(crate) fn read_award_bonuses(
             terms: None,
             condition: None,
             qualification: None,
+            choices: Vec::new(),
         });
     }
     bonuses
@@ -573,8 +653,11 @@ pub fn read_player_details(
         retires: None,
         clause_room: 0,
         loan: None,
+        youth_trial: None,
         work_permits: Vec::new(),
         future_transfers: Vec::new(),
+        offers: Vec::new(),
+        interest: Vec::new(),
         instalments: Vec::new(),
         buy_back: None,
     }))
@@ -693,13 +776,30 @@ mod tests {
                 award: false,
                 terms: Some([u32::MAX, 20, u32::MAX, 0]),
                 condition: None,
-                qualification: None
+                qualification: None,
+                choices: Vec::new(),
             }
         );
         // An entry that holds no amount gives none.
         let mut none = entry;
         none[BONUS_AMOUNT..BONUS_AMOUNT + 4].copy_from_slice(&u32::MAX.to_le_bytes());
         assert_eq!(bonus_at(0, &none).amount, None);
+    }
+
+    #[test]
+    fn a_bonus_offers_the_conditions_its_competition_can_take() {
+        use BonusCondition::{AvoidRelegation, LeaguePhase, Promotion, Qualify, Win};
+        assert_eq!(BonusCondition::offered(637, true), [Win, AvoidRelegation, Qualify]);
+        assert_eq!(BonusCondition::offered(PROMOTION_LEAGUE, true), [Win, AvoidRelegation, Qualify, Promotion]);
+        assert_eq!(BonusCondition::offered(1_301_394, false), [Win]);
+        assert_eq!([Win, LeaguePhase, Promotion, AvoidRelegation, Qualify].map(BonusCondition::code), [0, 1, 3, 6, 10]);
+        // Only a bonus whose condition is read, and is not the league phase, is offered another.
+        let mut bonus = bonus_at(0, &[0u8; BONUS_ENTRY]);
+        for (condition, offered) in [(None, false), (Some(LeaguePhase), false), (Some(Win), true)] {
+            bonus.condition = condition;
+            bonus.offer_conditions(637, true);
+            assert_eq!(!bonus.choices.is_empty(), offered);
+        }
     }
 
     #[test]

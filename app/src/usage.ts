@@ -34,7 +34,7 @@ export const EDITS = new Set([
   "add_injury",
   "add_preference",
   "add_language",
-  "add_release_clause",
+  "add_clause",
   "add_rival",
   "set_kit_colour",
   "set_club_debt",
@@ -46,6 +46,7 @@ export const EDITS = new Set([
   "apply_edits",
   "apply_mass_edit",
   "cancel_future_transfers",
+  "change_bonus",
   "change_clause",
   "change_injury",
   "change_language",
@@ -83,6 +84,8 @@ export const EDITS = new Set([
   "swap_board",
   "swap_players",
   "team_action",
+  "withdraw_offers",
+  "set_interest",
 ]);
 const UNDOS = new Set(["undo_change", "undo_batch"]);
 

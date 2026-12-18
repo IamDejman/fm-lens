@@ -54,6 +54,12 @@ pub struct GameActions {
     pub release: bool,
     /// Signing a free agent on a later day, and cancelling any transfer agreed for a later day.
     pub future_transfer: bool,
+    /// Withdrawing the offers made for a player, as the game's editor does before a release.
+    pub withdraw_offers: bool,
+    /// Withdrawing or rejecting one offer for a player, as FM does it.
+    pub end_offer: bool,
+    /// Adding a club to the clubs interested in a player and taking one out, with the game's routines for the list.
+    pub interest: bool,
     /// Every player of a team fully familiar with its tactic, as the game's editor does it.
     pub max_tactics: bool,
     /// The human manager made the manager of a club, as the game's editor does it.
@@ -379,6 +385,20 @@ impl Session {
                 && profile.transfer_manager.is_some()
                 && self.layout.work_permit.is_some()
                 && self.layout.future_transfer.is_some(),
+            withdraw_offers: available(calls.withdraw_offers)
+                && profile.transfer_manager.is_some()
+                && self.layout.bid.is_some()
+                && self.layout.future_transfer.is_some(),
+            end_offer: available(calls.withdraw_offer)
+                && available(calls.reject_offer)
+                && available(calls.ref_copy)
+                && (available(calls.ref_drop) || available(calls.ref_assign))
+                && profile.transfer_manager.is_some()
+                && self.layout.bid.is_some()
+                && self.layout.future_transfer.is_some(),
+            interest: available(calls.add_interest)
+                && available(calls.remove_interest)
+                && self.layout.bid.as_ref().is_some_and(|b| b.interest_owner.is_some()),
             max_tactics: available(calls.maximise_tactics)
                 && available(calls.struct_value)
                 && available(calls.map_new)
@@ -498,7 +518,7 @@ impl Session {
 
     /// `player`'s object, checked to still be his: a player-coach's too, whose fields from the person block on are
     /// read with his shift.
-    fn person_object(&self, player: &PlayerSummary) -> Result<u64, MoveError> {
+    pub(crate) fn person_object(&self, player: &PlayerSummary) -> Result<u64, MoveError> {
         let p = &self.layout.player;
         if self.process.read_u32(player.address + p.at(p.uid, player.shift))? != player.uid {
             return Err(MoveError::Moved { uid: player.uid });
@@ -1179,7 +1199,7 @@ impl Session {
 
     /// Whether the person reference `person` is the player whose identity block is `identity`: that block, or a
     /// stand-in for it the game has not looked up yet.
-    fn names(&self, person: u64, identity: u64, f: &FutureTransferLayout) -> Result<bool, MoveError> {
+    pub(crate) fn names(&self, person: u64, identity: u64, f: &FutureTransferLayout) -> Result<bool, MoveError> {
         if person == identity {
             return Ok(true);
         }
@@ -1205,6 +1225,39 @@ impl Session {
         })
     }
 
+    /// A program that takes a reference to the offer `offer` into the slot at [`OFFER_HELD`], as the game's own
+    /// callers hold one while they end an offer, and the step that gives it back, to run last.
+    fn hold_offer(&self, offer: u64) -> Result<(Program, Step), MoveError> {
+        let ref_copy = self.game_function(|calls| calls.ref_copy)?;
+        // Builds without ref_drop give the reference back by emptying the slot that holds it.
+        let release = match self.game_function(|calls| calls.ref_drop) {
+            Ok(ref_drop) => Step::new(ref_drop, &[Arg::value(offer)]),
+            Err(MoveError::CallUnavailable) => {
+                let ref_assign = self.game_function(|calls| calls.ref_assign)?;
+                Step::new(ref_assign, &[Arg::scratch(OFFER_HELD), Arg::scratch(NO_OFFER)])
+            }
+            Err(error) => return Err(error),
+        };
+        let mut program = Program::new();
+        program.write_u64(OFFER_READ, offer);
+        program.push(Step::new(ref_copy, &[Arg::scratch(OFFER_HELD), Arg::scratch(OFFER_READ)]));
+        Ok((program, release.cleanup()))
+    }
+
+    /// Has the game end the one live offer `offer`: the bidding club withdraws it, or with `reject` it is rejected,
+    /// by the routines FM runs for either, with the arguments its own handlers pass.
+    pub(crate) fn run_end_offer(&self, manager: u64, offer: u64, reject: bool) -> Result<(), MoveError> {
+        let routine = self.game_function(|calls| if reject { calls.reject_offer } else { calls.withdraw_offer })?;
+        let (mut program, release) = self.hold_offer(offer)?;
+        let (zero, one) = (Arg::value(0), Arg::value(1));
+        let held = [Arg::value(manager), Arg::scratch(OFFER_HELD)];
+        let rest: &[Arg] = if reject { &[zero, zero, zero, zero] } else { &[zero, one, zero, one, zero] };
+        program.push(Step::new(routine, &[&held[..], rest].concat()));
+        program.push(release);
+        self.call_game(&program)?;
+        Ok(())
+    }
+
     /// Has the game cancel the pending offer `offer` for the team and kind `target`, then drop a dated record of the
     /// player whose identity block is `identity`, as its own editor does for each of a player's future transfers.
     fn run_cancel(
@@ -1217,21 +1270,8 @@ impl Session {
     ) -> Result<(), MoveError> {
         let cancel = self.game_function(|calls| calls.cancel_offer)?;
         let drop_dated = self.game_function(|calls| calls.drop_dated_transfer)?;
-        let ref_copy = self.game_function(|calls| calls.ref_copy)?;
-        // Builds without ref_drop give the reference back by emptying the slot that holds it.
-        let release = match self.game_function(|calls| calls.ref_drop) {
-            Ok(ref_drop) => Step::new(ref_drop, &[Arg::value(offer)]),
-            Err(MoveError::CallUnavailable) => {
-                let ref_assign = self.game_function(|calls| calls.ref_assign)?;
-                Step::new(ref_assign, &[Arg::scratch(OFFER_HELD), Arg::scratch(NO_OFFER)])
-            }
-            Err(error) => return Err(error),
-        };
+        let (mut program, release) = self.hold_offer(offer)?;
         let zero = Arg::value(0);
-        let mut program = Program::new();
-        program.write_u64(OFFER_READ, offer);
-        // The game's editor holds a reference to the offer while it cancels it, and gives it back after; so does this.
-        program.push(Step::new(ref_copy, &[Arg::scratch(OFFER_HELD), Arg::scratch(OFFER_READ)]));
         program.push(Step::new(
             cancel,
             &[
@@ -1252,7 +1292,7 @@ impl Session {
             drop_dated,
             &[Arg::value(manager + f.dated_owner), Arg::value(offer), Arg::value(identity)],
         ));
-        program.push(release.cleanup());
+        program.push(release);
         self.call_game(&program)?;
         Ok(())
     }
@@ -1576,13 +1616,13 @@ impl Session {
     }
 
     /// The transfer manager, which the build profile points at.
-    fn transfer_manager(&self) -> Result<u64, MoveError> {
+    pub(crate) fn transfer_manager(&self) -> Result<u64, MoveError> {
         let class = self.layout.work_permit.as_ref().map(|w| w.class.as_str()).unwrap_or_default();
         self.singleton(self.profile.as_ref().and_then(|p| p.transfer_manager), class)
     }
 
     /// A malformed list must not count as evidence that a player is clear to sign or an offer is gone.
-    fn transfer_list(&self, header: u64) -> Result<Option<PointerList>, MoveError> {
+    pub(crate) fn transfer_list(&self, header: u64) -> Result<Option<PointerList>, MoveError> {
         let list = PointerList::read_up_to(&self.process, header, LONGEST_OFFERS)?;
         if list.is_none() && self.process.read_bytes(header, 24)?.iter().any(|&byte| byte != 0) {
             return Err(MoveError::Changed { address: header });
@@ -1807,7 +1847,7 @@ impl Session {
 
     /// The player object's identity block: where its vtable says its virtual base starts, whatever his `shift`.
     #[cfg(target_os = "macos")]
-    fn identity_block(&self, object: u64, _shift: u64) -> Result<u64, MoveError> {
+    pub(crate) fn identity_block(&self, object: u64, _shift: u64) -> Result<u64, MoveError> {
         let vtable = self.process.read_u64(object)?;
         Ok(object.wrapping_add_signed(self.process.read_u64(vtable - 0x18)? as i64))
     }
@@ -1815,7 +1855,7 @@ impl Session {
     /// The player object's identity block, his person block shifted by `shift`. MSVC's vtables keep no offset to it,
     /// so the layout places it.
     #[cfg(windows)]
-    fn identity_block(&self, object: u64, shift: u64) -> Result<u64, MoveError> {
+    pub(crate) fn identity_block(&self, object: u64, shift: u64) -> Result<u64, MoveError> {
         Ok(object + self.layout.player.at(self.layout.player.identity(), shift))
     }
 }

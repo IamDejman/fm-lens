@@ -10,7 +10,7 @@ import { describeError } from "./format";
 import { profileText, squadText } from "./labels";
 import { MoreMenu } from "./MoreMenu";
 import { MoveButton } from "./MoveDialog";
-import { CancelTransferButton, EndLoanButton, ReleaseButton } from "./ReleaseDialog";
+import { CancelTransferButton, EndLoanButton, ReleaseButton, WithdrawOffersButton } from "./ReleaseDialog";
 import type { PlayerDetails } from "./types";
 import { EditorContext } from "./useProfileEditing";
 
@@ -19,6 +19,8 @@ export function PlayerActions({ details }: { details: PlayerDetails }) {
   const { uid, name, club, clubUid } = details;
   // A move FM agreed for him on a later day: the dialog refreshes the full list before confirmation.
   const agreed = details.futureTransfers[0];
+  // An offer a club has in for him: the dialog reads the full list again before confirmation.
+  const offer = details.offers[0];
   // A player-coach works as staff too, so he is not moved or released.
   const playerCoach = details.contract?.playerCoach === true;
   // For a player who has a club to leave, or a free agent where the game signs them.
@@ -40,6 +42,9 @@ export function PlayerActions({ details }: { details: PlayerDetails }) {
             ))}
           {gameActions.futureTransfer && agreed !== undefined && (
             <CancelTransferButton player={{ ...player, club: agreed.club ?? profileText.none, clubUid: agreed.clubUid }} />
+          )}
+          {gameActions.withdrawOffers && agreed === undefined && offer !== undefined && (
+            <WithdrawOffersButton player={{ ...player, club: offer.club ?? profileText.none, clubUid: offer.clubUid }} />
           )}
           <div className="menu-separator" />
         </>
