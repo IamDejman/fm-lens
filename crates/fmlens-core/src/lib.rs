@@ -86,7 +86,7 @@ pub use clubs::{
     stadium_owner,
 };
 pub use coded::Coded;
-pub use cohesion::{Cohered, CohesionPlan, MOST_FAMILIARITY};
+pub use cohesion::{Cohered, CohesionPlan, LEAST_FAMILIARITY, MOST_FAMILIARITY};
 pub use competitions::{AwardSummary, CompetitionRule, CompetitionSummary, RuleValue, SeasonStage, SubsRules};
 pub use date::FmDate;
 pub use details::{

@@ -3132,7 +3132,7 @@ function undoOne(id: number): LoggedChange {
     return { ...entry };
   }
   if (entry.field === "tactics") {
-    tacticsRaised.delete(entry.uid);
+    tacticsKnown.set(entry.uid, entry.old ?? 0);
     entry.undoneAt = Date.now();
     return { ...entry };
   }
@@ -3886,39 +3886,42 @@ function teamAction(clubUid: number, index: number, action: TeamAction): MassRep
     }
     return report;
   }
-  if (action === "maxCohesion") {
+  if (action === "maxCohesion" || action === "minCohesion") {
     for (const player of team.players) {
-      raiseFamiliarity(player, report);
+      setFamiliarity(player, action === "maxCohesion" ? 100 : 0, report);
     }
     return report;
   }
-  if (action === "maxTactics") {
+  if (action === "maxTactics" || action === "minTactics") {
     for (const player of team.players) {
-      raiseTactics(player, report);
+      setTactics(player, action === "maxTactics" ? 100 : 0, report);
     }
     return report;
   }
   const values: [string, number][] =
     action === "maxMorale"
       ? [["morale", 20]]
-      : action === "refresh"
-        ? [["condition", 10_000], ["match_sharpness", 10_000], ["jadedness", -500]]
-        : ATTRIBUTES.map(bestAttribute);
+      : action === "minMorale"
+        ? [["morale", 1]]
+        : action === "refresh"
+          ? [["condition", 10_000], ["match_sharpness", 10_000], ["jadedness", -500]]
+          : ATTRIBUTES.map((key) => attributeAt(key, action === "minAttributes" ? 1 : 20));
   for (const player of team.players) {
     setValues(player, values, report);
   }
   return report;
 }
 
-/** Fixture players Max tactics made fully familiar with the tactic, by UID. */
-const tacticsRaised = new Set<number>();
+/** Fixture familiarity with the tactic, by UID, once Max tactics or Min tactics changed it. */
+const tacticsKnown = new Map<number, number>();
 
-/** Max tactics for one fixture player: every fifth knows the tactic fully already, the rest 30 to 89 before. */
-function raiseTactics(player: { uid: number; name: string }, report: MassReport): void {
-  if (player.uid % 5 === 0 || tacticsRaised.has(player.uid)) {
+/** Max or Min tactics for one fixture player: every fifth knows the tactic fully at first, the rest 30 to 89. */
+function setTactics(player: { uid: number; name: string }, to: number, report: MassReport): void {
+  const before = tacticsKnown.get(player.uid) ?? (player.uid % 5 === 0 ? 100 : 30 + (player.uid % 60));
+  if (before === to) {
     return;
   }
-  tacticsRaised.add(player.uid);
+  tacticsKnown.set(player.uid, to);
   changes.push({
     id: changes.length + 1,
     at: Date.now(),
@@ -3926,29 +3929,34 @@ function raiseTactics(player: { uid: number; name: string }, report: MassReport)
     entity: "player",
     uid: player.uid,
     field: "tactics",
-    old: 30 + (player.uid % 60),
-    new: 100,
+    old: before,
+    new: to,
     undoneAt: null,
     batch: report.batch,
   });
   report.applied++;
 }
 
-/** Fixture familiarity with the club, by UID, once Max cohesion changed it. */
+/** Fixture familiarity with the club, by UID, once Max cohesion or Min cohesion changed it. */
 const familiarity = new Map<number, number>();
 
-/** Max cohesion for one fixture player: every seventh has no familiarity with the club yet, the rest 40 to 99, or 100. */
-function raiseFamiliarity(player: { uid: number; name: string }, report: MassReport): void {
+/**
+ * Max or Min cohesion for one fixture player: every seventh has no familiarity with the club yet, which cannot be
+ * raised and has nothing to lower; the rest 40 to 99, or 100.
+ */
+function setFamiliarity(player: { uid: number; name: string }, to: number, report: MassReport): void {
   if (player.uid % 7 === 0) {
-    const message = "the game has not started the player's familiarity with this club yet, and the editor cannot add it";
-    report.failed.push({ uid: player.uid, name: player.name, field: "cohesion", error: failure("cohesion.none", message) });
+    if (to > 0) {
+      const message = "the game has not started the player's familiarity with this club yet, and the editor cannot add it";
+      report.failed.push({ uid: player.uid, name: player.name, field: "cohesion", error: failure("cohesion.none", message) });
+    }
     return;
   }
   const before = familiarity.get(player.uid) ?? Math.min(100, 40 + (player.uid % 70));
-  if (before >= 100) {
+  if (before === to) {
     return;
   }
-  familiarity.set(player.uid, 100);
+  familiarity.set(player.uid, to);
   changes.push({
     id: changes.length + 1,
     at: Date.now(),
@@ -3957,21 +3965,18 @@ function raiseFamiliarity(player: { uid: number; name: string }, report: MassRep
     uid: player.uid,
     field: "cohesion",
     old: before,
-    new: 100,
+    new: to,
     undoneAt: null,
     batch: report.batch,
   });
   report.applied++;
 }
 
-/** An attribute at its best, as Max attributes writes it: 20, stored as 100, and 1 (stored as 5) where lower is better. */
 /** `key` at `level` as stored (shown × 5); lower is better for injury proneness and dirtiness, so they get 21 − level. */
 const attributeAt = (key: string, level: number): [string, number] => [
   `attribute.${key}`,
   (key === "injury_proneness" || key === "dirtiness" ? 21 - level : level) * 5,
 ];
-
-const bestAttribute = (key: string): [string, number] => attributeAt(key, 20);
 
 /** Writes `values` (field, value as stored) to the player, each logged in the batch of `report`, which counts them. */
 function setValues(player: { uid: number; name: string }, values: [string, number][], report: MassReport): void {
@@ -4901,7 +4906,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         knownBuild: !unknownBuild,
         health: mockHealth(),
         career: mockCareer(),
-        gameActions: { addInjury: true, workPermit: true, startLoan: true, signFreeAgent: true, transfer: true, endLoan: true, release: true, futureTransfer: true, withdrawOffers: true, endOffer: true, interest: true, maxTactics: true, moveManager: true, moveToNation: true, signStaff: true, addPreference: true, addLanguage: true, renameClub: true, objectives: true, sponsorships: true, clubLinks: true, groundMoves: true },
+        gameActions: { addInjury: true, workPermit: true, startLoan: true, signFreeAgent: true, transfer: true, endLoan: true, release: true, futureTransfer: true, withdrawOffers: true, endOffer: true, interest: true, maxTactics: true, minTactics: true, moveManager: true, moveToNation: true, signStaff: true, addPreference: true, addLanguage: true, renameClub: true, objectives: true, sponsorships: true, clubLinks: true, groundMoves: true },
       };
       if (restarted && changes.length === 0) {
         changes.push(...earlierChanges());
