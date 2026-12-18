@@ -355,7 +355,7 @@ A menu is the panel colour, a border-strong frame, 10px radius, 4px padding, the
 
 ### The Mark and the Icon
 - **The mark:** the camera shutter with a football at its centre and one green blade, in `app/src/assets/brand/` (see `docs/brand/FM-LENS.md`). The rail shows it on a white tile. The interface takes its ink, its white and its green from it, and the blade from its shutter.
-- **The app icon:** still the earlier one, "FML" in white on an ink tile over a bar of the four band tints, made by `app/src-tauri/icons/make-icon.py`. It has not been redrawn around the mark.
+- **The app icon:** the mark on an ink tile, as the rail is ink. The disc joins the tile and keeps a white rim, the lines and the ball are white, and the one blade keeps the green. macOS gets the tile with its margin; Windows and the plain images get it edge to edge. At 48 pixels and under, a small cut drops the rim and draws the mark larger with heavier lines. `app/src-tauri/icons/make-icon.py` draws every size into `app/src-tauri/icons/fm-lens/` from the mark's master.
 
 ## The website
 
