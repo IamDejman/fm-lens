@@ -1,6 +1,7 @@
 """Draws every icon in this folder.
 
-The almanac's mark: "FML" in Archivo (the app's bundled typeface, condensed and bold), white on an ink tile, under a
+The app icon: "FML" in Archivo, condensed and bold (the app no longer bundles it: run
+`npm install --no-save @fontsource-variable/archivo` in app/ first), white on an ink tile, under a
 thick rule as the almanac sets its headings, over a bar of FM's four attribute bands. The tile keeps macOS's margin.
 At 48 pixels and under, where the rule and the bands would blur to nothing, a small cut drops the rule and draws the
 letters and the bands larger.

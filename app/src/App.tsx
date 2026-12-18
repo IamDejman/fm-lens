@@ -100,7 +100,7 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "top", label: scoutText.top.nav },
 ];
 
-/** The views of the masthead's Lists menu; the rest are tabs of their own. */
+/** The views of the side rail's Lists menu; the rest are sections of their own. */
 const LISTS: ReadonlySet<View> = new Set(["nations", "competitions", "awards", "stadiums", "officials", "top"]);
 
 /** How often the app looks at the game: FM may have closed, moved its lists or moved on a day. */
@@ -121,13 +121,49 @@ const readView = (value: unknown): View => VIEWS.find(({ id }) => id === value)?
 /** What tells one career from another: its manager. A manager who changes clubs is still in the same career. */
 const careerKey = (career: Career | null): string => (career ? `${career.uid}:${career.manager}` : "");
 
-/** The app's own football-lens symbol and wordmark. */
+/** The app's own football-lens symbol, at the head of the side rail. */
 function BrandMark() {
   return (
-    <h1 className="brand" data-tour="brand" title="FM Lens">
-      <img className="brand-symbol" src={lensSymbol} alt="" width="40" height="40" />
-      <span className="brand-word">FM Lens</span>
-    </h1>
+    <div className="brand" data-tour="brand" title="FM Lens">
+      <img className="brand-symbol" src={lensSymbol} alt="FM Lens" width="32" height="32" />
+    </div>
+  );
+}
+
+/** The drawings of the side rail's sections, in a 24 by 24 box. */
+const SECTION_ICONS: Partial<Record<View | "lists", ReactNode>> = {
+  players: (
+    <>
+      <circle cx="12" cy="8" r="3.6" />
+      <path d="M4.8 20c.7-3.9 3.5-6.2 7.2-6.2s6.5 2.3 7.2 6.2" />
+    </>
+  ),
+  staff: (
+    <>
+      <rect x="5.5" y="4.5" width="13" height="16" rx="2.5" />
+      <path d="M9.5 4.5v-1h5v1M9 10.5h6M9 14.5h4" />
+    </>
+  ),
+  clubs: <path d="M12 3.4l7 2.4v5.6c0 4.4-2.9 7.6-7 9.2-4.1-1.6-7-4.8-7-9.2V5.8z" />,
+  lists: (
+    <>
+      <path d="M9.5 6.5h10M9.5 12h10M9.5 17.5h10" />
+      <path d="M4.8 6.5h.01M4.8 12h.01M4.8 17.5h.01" />
+    </>
+  ),
+  changes: (
+    <>
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5" />
+      <path d="M4.5 4.5v4h4M12 8v4.3l2.800 1.700" />
+    </>
+  ),
+};
+
+function SectionIcon({ name }: { name: View | "lists" }) {
+  return (
+    <svg className="tab-icon" viewBox="0 0 24 24" aria-hidden="true">
+      {SECTION_ICONS[name]}
+    </svg>
   );
 }
 
@@ -633,9 +669,9 @@ function App() {
   if (emailAsked) {
     return (
       <div className="app">
-        <header className="masthead">
+        <aside className="rail">
           <BrandMark />
-        </header>
+        </aside>
         <EmailGate onGiven={() => setEmailAsked(false)} />
         {/* The menu of the app is there before the email is: what it opens is shown here too. */}
         {supporting && <SupportDialog onClose={() => setSupporting(false)} />}
@@ -645,7 +681,7 @@ function App() {
 
   return (
     <div className="app">
-      <header className="masthead">
+      <aside className="rail">
         <BrandMark />
         {/* The sections only have something to show once connected. */}
         {connection && (
@@ -656,10 +692,16 @@ function App() {
                 id === "nations" && (
                   <DropMenu
                     key="lists"
-                    label={appText.lists}
+                    label={
+                      <>
+                        <SectionIcon name="lists" />
+                        <span className="tab-label">{appText.lists}</span>
+                      </>
+                    }
                     menuLabel={appText.lists}
                     className={LISTS.has(view) ? "tab active" : "tab"}
                     current={LISTS.has(view)}
+                    beside
                   >
                     {(close) =>
                       VIEWS.map(
@@ -696,14 +738,36 @@ function App() {
                   data-tour={id === "changes" ? "changes" : undefined}
                   onClick={() => show(id)}
                 >
-                  {label}
+                  <SectionIcon name={id} />
+                  <span className="tab-label">{label}</span>
                   {id === "changes" && standing > 0 && <span className="tab-count">{formatNumber(standing)}</span>}
                 </button>
               ),
             )}
           </nav>
         )}
-        <div className="masthead-side">
+        <span className="rail-foot" data-tour="settings">
+          <Settings
+            busy={busy !== null}
+            onCheckForUpdates={inTauri && !MAC ? () => void checkNow() : undefined}
+            onSupport={() => support("settings")}
+            details={[
+              `FM Lens${version ? ` ${version}` : ""}`,
+              connection
+                ? describeBuild(connection.game)
+                : detection?.games[0]?.info && describeBuild(detection.games[0].info),
+            ]
+              .filter(Boolean)
+              .map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+          />
+        </span>
+      </aside>
+
+      <header className="topbar">
+        <h1 className="topbar-title">{connection ? VIEWS.find(({ id }) => id === view)?.label : "FM Lens"}</h1>
+        <div className="topbar-side">
           <span className="busy live-region" role="status">
             {busy}
           </span>
@@ -748,23 +812,6 @@ function App() {
               {appText.reload}
             </button>
           )}
-          <span data-tour="settings">
-            <Settings
-              busy={busy !== null}
-              onCheckForUpdates={inTauri && !MAC ? () => void checkNow() : undefined}
-              onSupport={() => support("settings")}
-              details={[
-                `FM Lens${version ? ` ${version}` : ""}`,
-                connection
-                  ? describeBuild(connection.game)
-                  : detection?.games[0]?.info && describeBuild(detection.games[0].info),
-              ]
-                .filter(Boolean)
-                .map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
-            />
-          </span>
         </div>
       </header>
 

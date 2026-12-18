@@ -193,8 +193,10 @@ Original implementation: [FMLibreEditor](https://github.com/tozmoz/FMLibreEditor
 and its contributors. Upstream credits memory-layout leads to
 [fm-editor](https://github.com/barak14/fm-editor) by barak14.
 
-The bundled [Archivo](https://github.com/Omnibus-Type/Archivo) typeface by
-Omnibus-Type uses the SIL Open Font License 1.1; see
-[app/licenses/Archivo-OFL.txt](app/licenses/Archivo-OFL.txt).
+The bundled [Geologica](https://github.com/googlefonts/geologica) and
+[Instrument Sans](https://github.com/Instrument/instrument-sans) typefaces use the
+SIL Open Font License 1.1; see
+[app/licenses/Geologica-OFL.txt](app/licenses/Geologica-OFL.txt) and
+[app/licenses/InstrumentSans-OFL.txt](app/licenses/InstrumentSans-OFL.txt).
 
 FM Lens is not affiliated with or endorsed by Sports Interactive or SEGA.

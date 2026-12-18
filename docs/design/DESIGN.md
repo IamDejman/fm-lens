@@ -1,27 +1,28 @@
 ---
 name: FM Lens
-description: A free real-time editor for Football Manager 27, set like a season almanac under a plum masthead.
+description: A free real-time editor for Football Manager 27, built around its own mark, an ink rail, white cards and one green.
 colors:
-  bg: "#eef0f5"
+  bg: "#edefee"
   panel: "#ffffff"
-  raised: "#f4f5f9"
-  hover: "#e4e7f0"
+  raised: "#f3f5f4"
+  hover: "#e4e8e5"
   field: "#ffffff"
-  zebra: "rgb(88 97 116 / 0.055)"
-  border: "#d5d9e4"
-  border-strong: "#7f879c"
-  text: "#191b28"
-  muted: "#586174"
-  scroll: "#b5bbca"
-  accent: "#8338c4"
-  accent-hover: "#6f25b0"
-  accent-soft: "rgb(131 56 196 / 0.1)"
-  accent-faint: "rgb(131 56 196 / 0.06)"
-  on-accent: "#ffffff"
-  strip: "#251b37"
+  zebra: "rgb(14 16 32 / 0.035)"
+  border: "#dde1de"
+  border-strong: "#7c847f"
+  text: "#0e1020"
+  muted: "#586069"
+  accent: "#45d50b"
+  accent-hover: "#3bbd08"
+  accent-soft: "rgb(69 213 11 / 0.2)"
+  accent-faint: "rgb(69 213 11 / 0.1)"
+  on-accent: "#0e1020"
+  accent-line: "#0e1020"
+  strip: "#0e1020"
   on-strip: "#ffffff"
-  accent-text: "#2457c5"
+  slab: "#0e1020"
   strip-focus: "#8fb1ff"
+  accent-text: "#2457c5"
   pending: "#8a6a00"
   pending-soft: "#ffe27a"
   on-pending: "#16181d"
@@ -40,21 +41,25 @@ colors:
   mix-4: "#2f7a52"
   mix-5: "#4f5b6b"
   mix-6: "#7c4a6e"
-  dark-bg: "#11131f"
-  dark-panel: "#1c1f2b"
-  dark-raised: "#262a39"
-  dark-hover: "#2c3142"
-  dark-field: "#141722"
-  dark-zebra: "rgb(244 245 250 / 0.035)"
-  dark-border: "#34394c"
-  dark-border-strong: "#6b7390"
-  dark-text: "#f4f5fa"
-  dark-muted: "#afb6c7"
-  dark-scroll: "#474d63"
-  dark-accent: "#b442d1"
-  dark-accent-hover: "#a232c0"
-  dark-accent-soft: "rgb(180 66 209 / 0.18)"
-  dark-accent-faint: "rgb(180 66 209 / 0.1)"
+  scroll: "#b9c0bb"
+  dark-bg: "#090b14"
+  dark-panel: "#141726"
+  dark-raised: "#1c2032"
+  dark-hover: "#252a3f"
+  dark-field: "#0e101b"
+  dark-zebra: "rgb(242 244 243 / 0.03)"
+  dark-border: "#2c3146"
+  dark-border-strong: "#6d7590"
+  dark-text: "#f2f4f3"
+  dark-muted: "#aab2c0"
+  dark-accent: "#45d50b"
+  dark-accent-hover: "#5fe02a"
+  dark-accent-soft: "rgb(69 213 11 / 0.2)"
+  dark-accent-faint: "rgb(69 213 11 / 0.1)"
+  dark-on-accent: "#0e1020"
+  dark-accent-line: "#45d50b"
+  dark-strip: "#04050b"
+  dark-slab: "#2b3150"
   dark-accent-text: "#8fb1ff"
   dark-pending: "#e8c547"
   dark-pending-soft: "#e8c547"
@@ -66,116 +71,66 @@ colors:
   dark-tier-2: "#dca244"
   dark-tier-3: "#a8c45e"
   dark-tier-4: "#57b784"
-  dark-on-tier: "#11131f"
+  dark-on-tier: "#090b14"
   dark-mix-1: "#d4765f"
   dark-mix-2: "#d6a24a"
   dark-mix-3: "#a3bd5c"
   dark-mix-4: "#5bb383"
   dark-mix-5: "#8d9aab"
   dark-mix-6: "#b87fa8"
+  dark-scroll: "#3b4159"
 typography:
-  mark:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "20px"
-    fontWeight: 800
-    lineHeight: 1
-    letterSpacing: "0.5px"
-    fontVariation: "'wdth' 72"
-  display:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "28px"
-    fontWeight: 800
-    lineHeight: 1.05
-    fontVariation: "'wdth' 75"
-  figure-large:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "28px"
-    fontWeight: 800
-    lineHeight: 1
-    fontFeature: "'tnum' 1"
-    fontVariation: "'wdth' 76"
-  headline:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "28px"
-    fontWeight: 800
-    lineHeight: 1.1
-    fontVariation: "'wdth' 78"
-  dialog-title:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
+  title:
+    fontFamily: "Geologica Variable, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "24px"
     fontWeight: 800
-    fontVariation: "'wdth' 78"
-  dateline:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "16px"
-    fontWeight: 800
-    fontVariation: "'wdth' 85"
-  title:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
+    lineHeight: 1.1
+    letterSpacing: "-0.02em"
+  display:
+    fontFamily: "Geologica Variable, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "24px"
+    fontWeight: 700
+    lineHeight: 1
+  group-head:
+    fontFamily: "Geologica Variable, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "14px"
-    fontWeight: 800
-    fontVariation: "'wdth' 86"
-  tab:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "14px"
-    fontWeight: 800
-    fontVariation: "'wdth' 88"
-  figure:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "16px"
-    fontWeight: 800
-    fontFeature: "'tnum' 1"
-    fontVariation: "'wdth' 82"
-  rating:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "16px"
-    fontWeight: 800
-    fontFeature: "'tnum' 1"
-    fontVariation: "'wdth' 85"
+    fontWeight: 700
+  label:
+    fontFamily: "Geologica Variable, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "12px"
+    fontWeight: 700
+    lineHeight: "16px"
   body:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Instrument Sans Variable, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.45
-    fontVariation: "'wdth' 100"
   body-small:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Instrument Sans Variable, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.3
     fontFeature: "'tnum' 1"
   button:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Instrument Sans Variable, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "13px"
     fontWeight: 600
     lineHeight: 1.3
-    fontVariation: "'wdth' 94"
-  group-head:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "13px"
-    fontWeight: 800
-    fontVariation: "'wdth' 85"
   column-head:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Instrument Sans Variable, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "12px"
-    fontWeight: 800
+    fontWeight: 600
     letterSpacing: "0.5px"
-    fontVariation: "'wdth' 88"
   small-print:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Instrument Sans Variable, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "12px"
     fontWeight: 400
     lineHeight: "27px"
-  label:
-    fontFamily: "Archivo Variable, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "12px"
-    fontWeight: 800
-    lineHeight: "16px"
 rounded:
-  none: "0px"
-  sm: "2px"
-  base: "4px"
-  lg: "8px"
+  sm: "6px"
+  base: "10px"
+  lg: "16px"
+  pill: "999px"
   dot: "50%"
 spacing:
   space-1: "4px"
@@ -185,115 +140,24 @@ spacing:
   space-5: "24px"
   space-6: "32px"
 components:
-  masthead:
+  rail:
     backgroundColor: "{colors.strip}"
     textColor: "{colors.on-strip}"
-    height: "48px"
-    padding: "0 16px"
-  tab:
-    backgroundColor: "transparent"
-    textColor: "rgb(255 255 255 / 0.7)"
-    typography: "{typography.tab}"
-    padding: "0 16px"
-    height: "38px"
-  tab-active:
+    width: "88px"
+  rail-tab:
+    textColor: "rgb(255 255 255 / 0.64)"
+    height: "58px"
+  rail-tab-active:
     textColor: "{colors.on-strip}"
-    typography: "{typography.tab}"
-  button:
-    backgroundColor: "transparent"
-    textColor: "{colors.text}"
-    typography: "{typography.button}"
-    rounded: "{rounded.base}"
-    padding: "4px 12px"
-    height: "30px"
-  button-hover:
-    backgroundColor: "{colors.hover}"
-    textColor: "{colors.text}"
+  topbar:
+    height: "60px"
+    typography: "{typography.title}"
+  open-row:
+    backgroundColor: "{colors.slab}"
+    textColor: "{colors.on-strip}"
   button-primary:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.on-accent}"
-    typography: "{typography.button}"
-    rounded: "{rounded.base}"
-  button-primary-hover:
-    backgroundColor: "{colors.accent-hover}"
-    textColor: "{colors.on-accent}"
-  segmented-pressed:
-    backgroundColor: "{colors.text}"
-    textColor: "{colors.panel}"
-    padding: "3px 12px"
-    height: "26px"
-  search:
-    backgroundColor: "{colors.field}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.base}"
-    padding: "0 12px"
-    height: "36px"
-  filter-chip:
-    backgroundColor: "{colors.accent-soft}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.base}"
-    padding: "3px 8px 3px 12px"
-  table-head:
-    backgroundColor: "{colors.raised}"
-    textColor: "{colors.muted}"
-    typography: "{typography.column-head}"
-    padding: "0 12px"
-    height: "32px"
-  table-row:
-    backgroundColor: "transparent"
-    textColor: "{colors.text}"
-    padding: "3px 12px"
-    height: "34px"
-  table-row-zebra:
-    backgroundColor: "{colors.zebra}"
-  table-row-selected:
-    backgroundColor: "{colors.accent-soft}"
-    textColor: "{colors.text}"
-  status-chip:
-    backgroundColor: "{colors.raised}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.base}"
-    padding: "1px 12px"
-    height: "24px"
-  group-head:
-    textColor: "{colors.muted}"
-    typography: "{typography.group-head}"
-    padding: "4px 2px"
-  stat-row:
-    textColor: "{colors.muted}"
-    typography: "{typography.body-small}"
-    padding: "2px 8px"
-    height: "29px"
-  edit-input:
-    backgroundColor: "{colors.field}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.base}"
-    padding: "2px 8px"
-  edit-input-changed:
-    backgroundColor: "{colors.pending-soft}"
-    textColor: "{colors.on-pending}"
-    borderColor: "{colors.text}"
-  tag:
-    backgroundColor: "transparent"
-    textColor: "{colors.muted}"
-    typography: "{typography.label}"
-    rounded: "{rounded.sm}"
-    padding: "0 4px"
-  menu:
-    backgroundColor: "{colors.panel}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.base}"
-    padding: "4px"
-  dialog:
-    backgroundColor: "{colors.panel}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.none}"
-    width: "min(960px, 100%)"
-  settings-dialog:
-    backgroundColor: "{colors.panel}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.none}"
-    width: "min(520px, 100%)"
   colophon:
     textColor: "{colors.muted}"
     typography: "{typography.small-print}"
@@ -304,32 +168,33 @@ components:
 
 ## Overview
 
-**Creative North Star: "The Season Almanac"**
+**Creative North Star: "The Aperture"**
 
-FM Lens is still set like a football yearbook, the annual that prints every squad as a table. It now wears the operational look of Football Manager so it is quick to recognise: a dark plum masthead with underlined section tabs, compact striped tables, grouped label and value rows, and violet for the main action and the open row. A cool grey-white page carries near-black text, and thin rules part the rows.
+FM Lens is built around its own mark, the camera shutter with a football at its centre. The mark gives the app its three parts: ink, white and one green. An ink side rail holds the sections. White rounded cards sit on a cool grey page. The mark's green is the one accent, always a fill with ink on it: the main action, the blade beside what is open, the count of changes.
 
-One typeface does the work: Archivo, bundled with the app so Windows (WebView2) and macOS (WKWebView) read alike. It is condensed and heavy for names, headings and big figures, and regular width for running text. The page is dense: rows of 34px, small print in the margins, figures that line up down every column.
+Two typefaces are bundled with the app so Windows (WebView2) and macOS (WKWebView) read alike. Geologica sets names, headings and figures. Instrument Sans sets everything read as text. The page stays dense enough to scan a squad: rows of 40px, small print at the foot, figures that line up down every column.
 
-Colour other than violet means something. FM's four attribute bands rate every 1 to 20 value and every position on the pitch. Amber marks an edit not yet applied, and green one that was. Red is danger. Blue is the keyboard's focus. Light and dark are the same layout in two lightings.
+Colour other than green means something. FM's four attribute bands rate every 1 to 20 value and every position on the pitch. Amber marks an edit not yet applied, and green one that was. Red is danger. Blue is the keyboard's focus. Light and dark are the same layout in two lightings.
 
-An earlier version used an ink masthead, reverse-print selection and no accent. That look is gone. The almanac survives in the typography, the dense rows and the one flat sheet.
+Two earlier looks are gone: the season almanac under an ink masthead, and the plum masthead with violet for the main action. Nothing of either should come back: no masthead across the top, no violet, no condensed type.
 
 **Key Characteristics:**
-- Dark plum masthead in both lightings; light and dark pages under it.
-- One family, Archivo, with its width axis doing the work of a second face.
-- Violet for the main action and the open row, and nothing else.
-- Faint stripes and hairlines on tables; no cards, no rounded panels.
+- An ink side rail in both lightings; light and dark pages beside it.
+- White rounded cards on a cool grey page, with no shadow.
+- Green is a fill with ink on it, never a line or text on a light surface.
+- The open row of a list is an ink slab with the green blade at its edge.
+- Two families: Geologica for names, headings and figures, Instrument Sans for text.
 - Colour by meaning: four bands, amber pending, green applied, red danger, blue focus.
-- Flat surfaces; shadows only on what floats over the page.
 
 ## Colors
 
 Every token has a light value and a dark value. The dark set is applied through `:root[data-appearance="dark"]`, which `appearance.ts` sets from the Theme choice (System follows the OS). It swaps the same custom properties; it is never a second stylesheet.
 
 ### Primary
-- **Violet** (accent / accent-hover): the main action (Edit, Apply, Connect), the row whose profile is open, the "you" tag, the selection highlight. A choice picked inside a control (a segment, a position, a day, the filter count, a filled star) is ink: text colour as the fill, panel colour on it. Hover darkens it in both lightings so white text keeps 4.5:1. In dark it is a brighter `#b442d1`.
-- **Violet washes** (accent-soft, accent-faint): a picked or pressed secondary control, a filter chip, an update notice. The picked row uses 14% of accent over the panel.
-- **Plum** (strip): the masthead, `#251b37` in both lightings. Text on it is on-strip. Its open tab is marked by a 3px white underline.
+- **Green** (accent / accent-hover / on-accent): `#45d50b`, the green of the mark, the same in both lightings. It fills the main action (Edit, Apply, Connect), the blade beside the open section and the open row, the count of changes, the "you" tag and the current-ability arc of the ring. What sits on it is on-accent, ink `#0e1020`. Hover is a shade darker by day and a shade brighter by night.
+- **Green washes** (accent-soft, accent-faint): a pressed secondary control, a filter chip, an update notice.
+- **Accent line** (accent-line): where the accent has to be a line and not a fill (a field in use, the best value of a comparison, the edge of a pressed Compare). Ink by day, because green on white does not reach 3:1; green by night.
+- **Ink** (strip, slab): the side rail, `#0e1020` by day and `#04050b` by night. The open row of a list is the slab: the same ink by day, a step up from the panel (`#2b3150`) by night. Text on both is on-strip.
 
 ### Secondary
 - **Pending** (pending-soft, pending, on-pending): an edit not yet applied. It fills a changed input, the review list, the swatch before the change count, and draws the 4px rule under a profile head while Edit is on. `pending` is the edge and the words on the page.
@@ -337,201 +202,189 @@ Every token has a light value and a dark value. The dark set is applied through 
 - **OK** (ok): the connected dot in the colophon, and an input or move the game accepted.
 
 ### Tertiary
-- **Focus** (accent-text): the 2px focus ring, offset 2px, inset where the control sits flush. On the masthead the ring is strip-focus (`#8fb1ff`) in both lightings. Blue is for focus and for the resizer edge that the keyboard or pointer holds.
-- **The Four Bands** (tier-1 to tier-4): brick, ochre, olive and pitch green. They colour a rating's digits by value (1 to 5, 6 to 10, 11 to 15, 16 to 20) and the pitch map's markers. Text on a band's fill is on-tier. A status chip's dot reuses them for good (tier-4) and warn (tier-2).
+- **Focus** (accent-text): the 2px focus ring, offset 2px, inset where the control sits flush. On the rail and on the open row the ring is strip-focus (`#8fb1ff`) in both lightings. Blue is for focus only.
+- **The Four Bands** (tier-1 to tier-4): brick, ochre, olive and pitch green. They colour a rating's digits by value (1 to 5, 6 to 10, 11 to 15, 16 to 20) and the pitch map's markers. Text on a band's fill is on-tier. A status chip's dot reuses them for good (tier-4) and warn (tier-2). On the open row they take their dark values, so they keep their contrast on ink.
 - **Supporter Mix** (mix-1 to mix-6): six hues for the supporter-mix bar only, in a fixed order.
 
 ### Neutral
-- **Bg / Panel**: the window and the panels on it. Panels are white by day and `#1c1f2b` by night.
-- **Raised**: one step off a panel: table heads, profile heads, status chips, a pressed control.
-- **Hover**: the row and button hover.
-- **Zebra**: alternate table and stat rows.
-- **Field**: inputs; deeper than the panel by night.
-- **Border / Border strong**: hairlines between rows; outlines of buttons, inputs, tags and the profile's left edge.
+- **Bg / Panel**: the page and the cards on it. The page is a cool grey (`#edefee`) by day and near-black ink (`#090b14`) by night; cards are white by day and `#141726` by night.
+- **Raised**: one step off a card: a row under the pointer, status chips, a pressed control.
+- **Hover**: the button hover and the track of the ability ring.
+- **Zebra**: alternate stat rows, faintly.
+- **Field**: inputs; deeper than the card by night.
+- **Border / Border strong**: hairlines between rows and under headings; outlines of buttons, inputs, tags and menus.
 - **Muted**: small print, labels, column heads, the sub-line of a row.
 - **Scrim**: dims the app behind a dialog.
 
 ### Named Rules
-**The One Meaning Rule.** Every colour other than violet, plum and the neutrals means one thing. Amber is pending, green is applied, red is danger, blue is focus, the bands rate. A new element that needs colour for another reason gets violet or none.
+**The One Meaning Rule.** Every colour other than green, ink and the neutrals means one thing. Amber is pending, green `ok` is applied, red is danger, blue is focus, the bands rate. A new element that needs colour for another reason gets none.
 
-**The Violet Rule.** Violet is the main action and the open row: a filled primary button, a row tinted 14%. A choice picked inside a control is ink, never violet, and no bar runs down a row's edge. Never a second accent.
+**The Fill Rule.** Green is a fill with ink on it. It is never text, an underline, an outline or an icon on a light surface: there it fails contrast, so `accent-line` (ink) does that job. On ink (the rail, the open row) green may be a shape of its own, the blade.
+
+**The Ink Rule.** What is open or picked is ink: the open row is a slab, an open profile tab and a picked filter section are ink pills, a choice picked inside a control (a segment, a position, a day, a filled star) is the text colour as the fill with the panel colour on it.
 
 ## Typography
 
-**Display Font:** Archivo Variable (with system-ui, -apple-system, Segoe UI, sans-serif)
-**Body Font:** Archivo Variable, the same family at regular width
+**Display Font:** Geologica Variable (with system-ui, -apple-system, Segoe UI, sans-serif), `--display`
+**Body Font:** Instrument Sans Variable (same fallbacks), `--body`
 **Mono Font:** Cascadia Mono, SF Mono, Menlo, Consolas, monospace, only for the launch option string in the macOS bridge setup
 
-**Character:** One grotesque, two voices. Narrowed to 72 to 88% of its width and set at 800 weight, Archivo is the heading and figure face. At 100% width and 400 weight it is the quiet text face. The width axis comes from `@fontsource-variable/archivo/wdth.css`, set through `font-stretch`.
+**Character:** Geologica is round and wide, set heavy for the few things that name a screen or a person: section titles, names, group heads, abilities, tags, counts. Instrument Sans is the quiet text face for rows, labels, buttons and notes. The files come from `@fontsource-variable/geologica` and `@fontsource-variable/instrument-sans`, imported in `main.tsx`.
 
 ### Scale
-Every font size is one of seven tokens: `--type-sm` 12, `--type-base` 13, `--type-md` 14, `--type-lg` 16, `--type-xl` 20, `--type-2xl` 24, `--type-3xl` 28. 12px is the floor. The root is 14px at 1.45. Weight is one of three tokens: `--weight-regular` 400, `--weight-medium` 600, `--weight-bold` 800.
+Every font size is one of seven tokens: `--type-sm` 12, `--type-base` 13, `--type-md` 14, `--type-lg` 16, `--type-xl` 20, `--type-2xl` 24, `--type-3xl` 28. 12px is the floor. The root is 14px at 1.45. Weight is one of four tokens: `--weight-regular` 400, `--weight-medium` 600, `--weight-bold` 700, `--weight-black` 800.
 
 ### Hierarchy
-- **Mark** (800, 20px, width 72%, 1): FM Lens in the masthead, shown beside the 40px symbol. Below 1100px the word is dropped.
-- **Display** (800, 28px, width 75%, 1.05): a person's or club's name at the head of a profile.
-- **Large Figure** (800, 28px, width 76%, 1; a range at 24px in muted 600): current and potential ability in a profile head.
-- **Headline** (800, 28px, width 78%, 1.1): the connect card.
-- **Dialog Title** (800, 24px, width 78%): the title of a dialog, including Settings.
-- **Dateline** (800, 16px, width 85%): the in-game date in the masthead.
-- **Title** (800, 14px, width 86%): a name in a table row. Section tabs and profile tabs use 14px at width 88%.
-- **Figure** (800, 16px, width 82%, tabular): ability and reputation in tables. **Rating** (800, 16px, width 85%, tabular) is a 1 to 20 value, coloured by its band.
-- **Body** (400, 14px, 1.45): running text. Stat rows and notes step down to 13px at 1.3.
-- **Button** (600, 13px, width 94%, 1.3).
-- **Group Head** (800, 13px, width 85%, sentence case, muted): the heading of a profile group, a dialog section or a Settings section.
-- **Column Head** (800, 12px, width 88%, 0.5px tracking, uppercase): table headers in muted text, full text when the column is the sort.
-- **Small Print** (400, 12px, 27px line): the colophon, a row's sub-line, legends.
-- **Label** (800, 12px, sentence case): tags.
+- **Title** (Geologica 800, 24px, -0.02em): the name of the open section in the strip over the page.
+- **Display** (Geologica 700): a person's or club's name at the head of a profile, and current and potential ability beside the ring at 24px.
+- **Group Head** (Geologica 700, 14px, sentence case): the heading of a profile group, over a hairline.
+- **Label** (Geologica 700, 12px): tags, the CA and PA labels, the count of changes.
+- **Body** (Instrument Sans 400, 14px, 1.45): running text. Stat rows and notes step down to 13px at 1.3.
+- **Button** (Instrument Sans 600, 13px, 1.3). Rail sections and tabs are 600 too.
+- **Column Head** (Instrument Sans 600, 12px, 0.5px tracking, uppercase): table headers in muted text.
+- **Small Print** (Instrument Sans 400, 12px, 27px line): the colophon, a row's sub-line, legends.
 
 ### Named Rules
 **The Lined Figures Rule.** Every number sits in tabular figures: tables, definition values, abilities, ratings and deltas.
 
-**The One Family Rule.** Archivo only. Width and weight make the hierarchy; no second display face.
+**The Two Families Rule.** Geologica names things, Instrument Sans says things. No third face, and no system face for a heading.
 
 ## Layout
 
-The window opens at 1280×800 and holds down to 960×600. The shell is a column: the top bar, the page, the colophon. Zoom (80 to 150%) scales the whole UI; heights follow `--ui-scale`.
+The window opens at 1280×800 and holds down to 960×600. The shell is a grid: the side rail down the left edge (88px), and beside it the strip, the page and the colophon. Zoom (80 to 150%) scales the whole UI; heights follow `--ui-scale`.
 
-A list workspace puts the search, the toolbar, the filters and the table on the left, with `14px 18px 0` around them. A picked row opens its profile beside it (`flex: 0 1 560px`, at least 440px; a club's squad widens it to 880px), parted by a 1px border-strong rule that doubles as a drag handle. The list keeps at least 360px. Below 800px of workspace the profile takes the list's place, and closing it brings the list back. The table sits in a size container and sheds columns as its own width falls (steps at 1200, 960, 880, 780, 580, 560 and 320px): Born and UID go first, then Contract, then Nation and Positions, down to name, CA and PA beside a profile in the smallest window. Text cut short keeps its whole value in the hover. A list whose rows hold little more than their cells opens no profile: a competition's short name and rules open in a row under it, and the nations list opens nothing on a build that does not place nations' details.
+A list workspace is a card with the search, the toolbar, the filters and the table. A picked row opens its profile as a second card beside it (`flex: 0 1 560px`, at least 440px; a club's squad widens it), 12px away, with a drag handle between them. Below 800px of workspace the profile takes the list's place, and closing it brings the list back. The table sits in a size container and sheds columns as its own width falls, down to name, CA and PA beside a profile in the smallest window. Text cut short keeps its whole value in the hover. A list whose rows hold little more than their cells opens no profile: a competition's short name and rules open in a row under it.
 
-A profile is a head, tabs, then a body with 16px padding that scrolls. Space follows one rule: 8px inside a group, 16px between groups (side by side and one over the other), 32px between the two halves of a wide profile. Attribute groups sit in three columns, two in a narrow staff profile; split groups in two. Dialogs centre over a scrim with 24px around them, 24px gutters inside, 16px body padding and 16px between blocks.
+A profile is a head, tabs, then a body with 16px padding that scrolls. Dialogs centre over a scrim.
 
 ### Spacing
-The scale is 4, 8, 12, 16, 24, 32px (`--space-1` to `--space-6`). Every margin, padding and gap is one of these tokens. Under 4px (1, 2, 3px) is an optical nudge inside a control, such as a chip, a table cell or a border's width, not spacing. Room reserved for something else, such as the 44px a report keeps for its close button, is not spacing either.
+The scale is 4, 8, 12, 16, 24, 32px (`--space-1` to `--space-6`). Every margin, padding and gap is one of these tokens. Under 4px (1, 2, 3px) is an optical nudge inside a control, such as a chip, a table cell or a border's width, not spacing.
 
-Rows are 34px in tables and 29px in stat lists; both have a 1px border below them.
+Rows are 40px in tables under a 34px head, and 29px in stat lists.
 
 ## Elevation & Depth
 
-Surfaces are flat. Depth comes from rules, tint and the raised tone. Only what floats casts a shadow.
+Cards are flat: a card is told from the page by its colour and its corners, not by a shadow. Only what floats casts one.
 
 ### Shadow Vocabulary
 - **Dialog** (`0 18px 48px rgb(0 0 0 / 0.3)`): a modal over the scrim.
-- **Menu** (`0 10px 28px rgb(0 0 0 / 0.25)`): the Lists menu, More, and the captain menu.
+- **Menu** (`0 10px 28px rgb(0 0 0 / 0.25)`): the Lists menu, More, Actions and the captain menu.
 - **Tour card** (`0 12px 32px rgb(0 0 0 / 0.28)`): the guided tour.
 - **Ring** (`0 0 0 1px` text colour, or `inset 0 0 0 1px`): a doubled line, not depth: the focused search box, the pressed Edit toggle, an invalid or changed input.
 
 ### Rule Weights
-- **Hairline** (1px, border): between rows, under heads, above the colophon.
-- **Frame** (1px, border-strong): buttons, inputs, tags, segmented switches, menus, the profile's left edge, group headings.
-- **Section rule** (3px, text): the top of a dialog and of the connect card.
-- **Footer rule** (2px, text): over the edit footer.
+- **Hairline** (1px, border): between rows, under heads and group headings, under the profile tabs, over the edit footer.
+- **Frame** (1px, border-strong): buttons, inputs, tags, segmented switches, menus.
 - **Pending rule** (4px, pending-soft): under a profile head while Edit is on.
 
 ## Shapes
 
-Corners are slightly softened, on three steps. Buttons, inputs, the search box, chips, status chips, menus and the stand-in club badge (initials on a muted hue taken from the club's name, saturation 28%, lightness 32%) take 4px (`--radius`). Tags, menu items, sort buttons, count chips on filters, swatches and the "C" badges take 2px (`--radius-sm`). The brand symbol and the tab count take 8px (`--radius-lg`). Dialogs and tabs are square. Circles are kept for the status dot; a person without a face gets initials in a 2px-cornered frame.
+Corners are round, on four steps. Tags, sort buttons, swatches and other small marks take 6px (`--radius-sm`). Buttons, inputs, the search box, menus, a row under the pointer and the open row take 10px (`--radius`). Cards, profiles and dialogs take 16px (`--radius-lg`). Profile tabs, filter sections, status chips and counts are pills (`--radius-pill`). The mark sits on a white tile with 12px corners. Circles are kept for dots and the ability ring. The stand-in club badge is initials on a muted hue taken from the club's name (saturation 28%, lightness 32%).
 
-Icons are inline SVG line drawings at 10 to 16px, stroke 1.6 to 1.8, round caps, in currentColor.
+The blade is the one shape that is not a rounded rectangle: a green wedge cut with `clip-path`, 9px wide beside the open section and 8px wide at the head of the open row. It is the shutter blade of the mark.
+
+Icons are inline SVG line drawings, stroke 1.6 to 1.8, round caps, in currentColor. The rail's are 22px.
 
 ## Components
 
-### Top Bar
-One row, 48px at least, plum in both lightings. It follows `.masthead` and `App.tsx`.
-- **Left:** the brand mark (a 40px symbol and the word FM Lens), then the tabs: Players, Staff, Clubs, a Lists menu, and Changes. The tabs only show once a game is connected.
-- **Tabs:** 38px, 14px type, white text at 70%; hover adds a 6% white wash and a 3px white underline at 30%; the open tab is full white with a 3px white underline. The ring is strip-focus, inset.
-- **Lists:** a tab that opens a menu of Nations, Officials, Stadiums and the other reference lists, each with its shortcut at the right and the open one marked by a tick and bold. It is the open tab when one of them is showing.
-- **Changes:** carries a count chip (white at 16%, 8px radius) when changes stand.
-- **Right:** the busy message, your manager and club (two quiet buttons that open your profile and your squad, a dot between them), the game date as a dateline, Reload, and the settings gear. Buttons here are outlined in white at 40% with a 10% wash on hover.
-- **Narrow:** under 1100px the mark loses its word and tabs tighten; under 900px the tabs take a row of their own under the mark.
+### Side Rail
+A column 88px wide, ink in both lightings. It follows `.rail` and `App.tsx`.
+- **Head:** the mark on a white 44px tile.
+- **Sections:** Players, Staff, Clubs, a Lists menu, and Changes, each a 22px drawing over its name in 12px. They only show once a game is connected. A section is white at 64%; hover adds a 7% white wash; the open one is full white with the green blade at the rail's edge.
+- **Lists:** opens a menu beside the rail of Nations, Officials, Stadiums and the other reference lists, each with its shortcut at the right. It is the open section when one of them is showing.
+- **Changes:** carries a green count with ink digits at the drawing's shoulder when changes stand.
+- **Foot:** the settings gear.
+- **Focus:** the ring is strip-focus, inset.
+
+### Strip
+One row over the page, 60px at least, on the page colour. The name of the open section is at the left in Title type. At the right: the busy message, your manager and club (two quiet links that open your profile and your squad), the save, the game date and Reload. The manager and the save give way when the strip is short of room; the club keeps its whole name.
 
 ### List Workspace
-- **Toolbar:** the search (36px, 200 to 440px, 16px magnifier; hover and focus turn the outline to the text colour, and focus doubles it with a 1px ring), then a Filters button and a More menu at the right. Gaps are 8px and 16px.
-- **Filters:** the button shows an ink count of filters in effect. Each filter in effect is a removable chip (violet 10% fill, violet 45% edge, an x to remove it), and Clear sits at the end as an underlined text action. The form of fields opens under it as a grid of equal cells, each a muted label over its control.
-- **More:** one menu for the less common list actions (export and the rest), the same with or without a profile open.
-- **Table:** sticky 32px head on the raised tone over a 1px border-strong rule, column heads in muted uppercase. Rows are 34px with a 1px hairline and a faint zebra on every second row, a detail row not counted. A sortable head is a button that looks like the head; its arrow is always laid out and hidden until it is the sort. Names are Title type with a muted sub-line; ability and reputation are Figure type, right-aligned.
-- **Hover:** the hover tone.
-- **Selected:** the row whose profile or detail is open fills with 14% violet. Text keeps its colour. A row that opens nothing keeps the default cursor.
-- **Detail row:** under a picked competition, its short name and rules on 6% violet, the facts in 240px columns 32px apart. Picking the row again, or Escape, folds it away.
-- **Empty:** a list with no rows says so under its head. The Changes view with nothing logged says "No changes yet." beside its title, with no table.
+- **Toolbar:** the search (36px, 200 to 440px), then a Filters button and a More menu at the right.
+- **Filters:** each filter in effect is a removable chip (green 10% fill, an ink-tinted edge, an x to remove it), with Clear at the end as a text action. The form of fields opens under it; its sections are pills, the open one ink.
+- **Table:** a sticky 34px head on the card colour over a hairline, column heads in muted uppercase. Rows are 40px on hairlines. A sortable head is a button that looks like the head; its arrow shows once it is the sort.
+- **Hover:** the raised tone, clipped to 10px corners.
+- **Selected:** the row whose profile or detail is open is the ink slab, with white text, the green blade at its head and the bands in their dark values. A row that opens nothing keeps the default cursor.
+- **Empty:** a list with no rows says so under its head.
 - **Focus:** a 2px blue ring inset by 2px.
 
 ### Profile
-A page that opens beside the row.
-- **Head:** the raised tone, `14px 16px 12px`. A picture, then the name in Display type with the head actions at the end of its line (Compare and Move as outline buttons, Edit as the violet main action, panel width and close as 30px icon buttons). Under it what the person is (a player's age and first position), the vitals in muted small print, and CA and PA as Large Figures after their labels at the end of that line; in a narrow panel they wrap under it. A club shows its short name there.
-- **Status row:** across the head under the picture: a player's status chips, 24px with 4px corners on the raised tone with a 7px dot for how good the news is (tier-4, tier-2, danger), each a button that opens the tab holding it; Transfer and Release as 24px buttons at the end of the row.
-- **Tabs:** a hairline under a row of tabs, 14px at width 88%, muted; hover adds a hairline underline; the open tab has a 3px underline in the text colour. A player has Attributes, Mood, Contract, Medical and Career. A member of staff has Attributes, Contract and Career. A club has Overview and Squad. Career opens with Personal details: the full name where it differs, the date of birth, a player's height and the ID.
-- **Attributes:** six groups in two rows of three. Technical (Goalkeeping for a keeper), Mental and Physical; then Hidden, Personality with the trait tags under it, and Positions (the pitch map, its key, then left and right foot). Edit adds the position ratings and the traits as inputs, full width, below.
-- **Squad actions:** a club's squad bar on one row: Heal, Lift bans, Refresh fitness, Remove unhappiness and More. A button that acts on some of the squad ends with their count in an 18px badge with 8px corners (currentColor at 14%).
-- **Tools:** a button at the end of a player's tab row, with a chevron, that opens a panel of Set all attributes and Freeze attributes. It stays out of the way of the data.
-- **Groups:** a Group Head over a 1px border-strong rule, then label and value rows (29px, hairline between, zebra, muted label, value right-aligned). A 1 to 20 value is Rating type in its band's colour. A group's own actions sit at the right of its heading.
+A card that opens beside the row.
+- **Head:** the toolbar on its own line at the top right (Compare, Actions, Edit as the green main action, panel width and close as 30px icon buttons). Under it the picture, with the name on a line of its own so it is never cut short, then what the person is and the vitals. CA and PA follow their labels beside the ability ring: a 40px ring whose track is the hover tone, potential an ink arc and current a green arc.
+- **Status row:** a player's status chips, 24px pills on the raised tone with a dot for how good the news is (tier-4, tier-2, danger), each a button that opens the tab holding it.
+- **Tabs:** a row of pills, 14px at 600, muted, over a hairline. The open tab is an ink pill, and stays ink under the pointer. A player has Attributes, Mood, Contract, Medical, Career and Scout. A member of staff has Attributes, Contract and Career. A club has Overview and Squad.
+- **Groups:** a Group Head over a hairline, then label and value rows (29px, muted label, value right-aligned). A 1 to 20 value is coloured by its band. A group's own actions sit at the right of its heading.
 - **Other parts:** the pitch map (band-coloured markers), the legend, the supporter-mix bar, progress bars.
-- **Edit mode:** every value that can be edited is shown while the profile is read, and Edit turns it into an input where it is. The Edit toggle turns from violet-filled to pressed (raised fill, text colour, inset ring). A 4px pending rule appears under the head. Inputs are right-aligned, tabular, sized to their largest value (`--digits`), with no spin buttons. A changed input fills with pending-soft inside an ink frame (text colour); an invalid one turns danger-soft; an applied one takes a green edge, kept while its change stands in Changes. The footer has a 2px rule, the change count led by a pending swatch, then Review, Discard, Apply (violet) and Done. The review list opens above it on pending-soft.
+- **Edit mode:** every value that can be edited is shown while the profile is read, and Edit turns it into an input where it is. A 4px pending rule appears under the head. Inputs are right-aligned, tabular, with no spin buttons. A changed input fills with pending-soft inside an ink frame; an invalid one turns danger-soft; an applied one takes a green `ok` edge, kept while its change stands in Changes. The footer sits over a hairline: the change count led by a pending swatch, then Review, Discard, Apply (green) and Done.
 
 ### Dialogs
-- **Box:** square corners, a 3px rule across the top in the text colour, the panel colour, the Dialog shadow, over the scrim. Up to 960px wide (comparison to 1120px; export 620px; move and confirm 560 and 440px).
-- **Head:** the title in Dialog Title type with a muted sub-line, a hairline under it. The body scrolls; tables inside scroll on their own with sticky heads. Sections inside take Group Heads.
+- **Box:** 16px corners, the panel colour, the Dialog shadow, over the scrim. Up to 960px wide; narrower for export, move and confirm.
+- **Head:** the title with a muted sub-line, a hairline under it. The body scrolls; tables inside scroll on their own with sticky heads.
 - **Foot:** a note at the left, actions at the right; failures show as a danger bar across the foot.
 - **Focus:** the box takes focus on open, with no ring. `useModal.ts` keeps Tab inside and closes on Escape; focus goes back to what opened the dialog.
 
 ### Settings Window
-The gear at the right of the top bar, or Cmd+, (Ctrl+, off a Mac), opens a Settings dialog: a `.modal` up to 520px wide. It replaces the old dropdown menu.
-- **Sections**, 24px apart, each under a muted 13px heading over a hairline. A row is the label in an 8rem column, then its control.
-  - **General:** Language as a segmented switch, each segment with its flag and its own name; Currency as a select.
-  - **Appearance:** Theme as a segmented switch (System, Light, Dark); Zoom as a segmented switch (80, 90, 100, 110, 125, 150%).
-  - **Privacy:** a checkbox for sharing anonymous usage.
-  - **About:** the app version and the game build, as muted small print.
+The gear at the foot of the rail, or Cmd+, (Ctrl+, off a Mac), opens a Settings dialog.
+- **Sections:** General (Language as a segmented switch, each segment with its flag and its own name; Currency as a select), Appearance (Theme: System, Light, Dark; Zoom: 80 to 150%), Privacy (a checkbox for sharing anonymous usage) and About (the app version and the game build).
 - **Behaviour:** changes apply at once. Language and currency reload the window, and the dialog reopens after the reload. With edits pending in a profile, the dialog closes so the profile can ask first. Done, Escape or a click beside it closes it.
-- Flags are 21×14 (3:2) with a faint hairline at the edge.
 
 ### Colophon
-Small print along the foot, over a hairline, 27px a line.
-- **Line one:** "FM Lens" in text colour (width 88%, weight 800) with the version, a Report a problem text action, the connection status with its dot (border-strong, green when connected) and the game, and counts. A debug build or the browser preview adds a framed tag. "Relaunch to update" shows as a small violet button.
-- **Two lines:** where the game and the notes fit, they share one line and the notes sit to the right. Where they do not (Turkish strings run long), the notes wrap to a second line. The note on applying edits and backing up is never cut except, with an ellipsis, in a window too narrow for it alone.
+Small print along the foot of the page, 27px a line: "FM Lens" with the version, a Report a problem text action, the connection status with its dot (green when connected) and the game, and counts. Where the notes do not fit beside them, they wrap to a second line.
 
 ### Buttons
-- **Shape:** 4px radius, 30px tall, `5px 12px`, Button type. Compact variants inside rows and headings run 24 to 28px.
+- **Shape:** 10px radius, 30px tall, Button type. Compact variants inside rows and headings run 24 to 28px.
 - **Default:** transparent with a border-strong outline. Hover: text-colour outline on the hover tone. Active: raised tone.
-- **Primary:** violet fill, white text; hover accent-hover. One main action per surface (Connect, Edit, Apply).
-- **Pressed toggle:** Compare turns accent-soft with a violet edge; Edit turns raised with an inset ring.
+- **Primary:** green fill, ink text; hover accent-hover. One main action per surface (Connect, Edit, Apply).
 - **Danger:** danger outline and text; hover danger-soft.
 - **Text action:** underlined text with no frame (Clear).
-- **Icon button:** 30px square, transparent, muted icon; hover tone on hover.
-- **Segmented switch:** two to six buttons in one 4px frame with border-strong dividers; 26px tall (28px in Settings), 12px type, 800 weight, muted until pressed; the pressed one is ink-filled with the panel colour as its text. Used for move or swap, squad teams, and the Settings choices.
-- **Disabled:** 45% opacity. Controls that must stay Tab stops use `aria-disabled` at 55%.
+- **Icon button:** 30px square, transparent; hover tone on hover.
+- **Segmented switch:** buttons in one frame; the pressed one is ink-filled with the panel colour as its text.
+- **Disabled:** dimmed. Controls that must stay Tab stops use `aria-disabled`.
 
 ### Menus
-A menu is the panel colour, a border-strong frame, 4px radius, 4px padding, the Menu shadow, `min-width: 12rem`. Items are 2px-cornered, `8px 12px`, transparent; hover and focus take the hover tone. A drop button ends with a 10px chevron that turns when open. An item may end with a tag or a shortcut in muted 12px. A checked item is bold with a tick before it. A 1px rule sets apart the item that changes the most.
+A menu is the panel colour, a border-strong frame, 10px radius, 4px padding, the Menu shadow, `min-width: 12rem`. Items are transparent; hover and focus take the hover tone. A drop button ends with a chevron that turns when open. An item may end with a tag or a shortcut in muted 12px. A checked item is bold with a tick before it.
 
 ### Tags and Badges
-- **Tag:** Label type in a 2px-cornered frame, muted. "You" is violet-filled; injured is danger; loan is tier-2; listed takes the text colour; the women's-club tag is weight 600.
+- **Tag:** Label type in a 6px-cornered frame, muted. "You" is green-filled with ink text; injured is danger; loan is tier-2.
 - **Captain badges:** C filled, VC outlined, in the text colour.
 
 ### Motion
 - **State changes:** buttons fade background, border and colour over 120ms ease-out.
 - **Entry open:** the profile slides in and fades over 200ms, `cubic-bezier(0.2, 0.7, 0.2, 1)`.
-- **Loading:** the profile's status line pulses to 45% opacity on a 1.4s loop.
 - **Reduced motion:** under `prefers-reduced-motion: reduce` the entry and the pulse are off, and all transitions drop to 0s.
 
-### The Icon and Mark
-- **App icon:** "FML" in Archivo at weight 850 and width 72, white on a rounded tile with macOS's margin, over a bar of the four band tints. Generated by `app/src-tauri/icons/make-icon.py` from the bundled font.
-- **In-app mark:** the masthead shows the lens symbol (a 40px on-strip tile, 8px corners) and the word FM Lens.
-- The icon's letters are always "FML".
+### The Mark and the Icon
+- **The mark:** the camera shutter with a football at its centre and one green blade, in `app/src/assets/brand/` (see `docs/brand/FM-LENS.md`). The rail shows it on a white tile. The interface takes its ink, its white and its green from it, and the blade from its shutter.
+- **The app icon:** still the earlier one, "FML" in white on an ink tile over a bar of the four band tints, made by `app/src-tauri/icons/make-icon.py`. It has not been redrawn around the mark.
+
+## The website
+
+getfmlens.com (`site/styles.css`) wears the same look with its own, smaller set of tokens: an ink masthead with the mark on a white tile, the cool grey page, white 16px cards for what the app does, green buttons with ink text, and step numbers as green circles with ink digits. Links are underlined ink by day and green by night. It self-hosts the same two typefaces from `site/fonts/`.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the masthead plum in both lightings, and the page cool (`bg`, `panel`) by day and deep navy by night.
-- **Do** use violet for the main action and the open row, and ink for a choice picked inside a control.
+- **Do** keep the rail ink in both lightings, and the page cool grey by day and near-black by night.
+- **Do** use green as a fill with ink on it, for the main action and for what marks the open thing.
+- **Do** use ink for what is open or picked: the slab, the pills, a choice inside a control.
 - **Do** use blue only for focus.
-- **Do** use amber only for an edit not yet applied, green for one that was, and red only for danger.
+- **Do** use amber only for an edit not yet applied, green `ok` for one that was, and red only for danger.
 - **Do** colour 1 to 20 values and pitch positions by FM's four bands, and nothing else by them.
 - **Do** put one main action on a surface, and the data before the tools.
-- **Do** set every number in tabular figures, and names, headings and figures in condensed heavy Archivo.
+- **Do** set every number in tabular figures, names, headings and figures in Geologica, and text in Instrument Sans.
 - **Do** define every colour as a custom property with a dark value; dark is a swap of tokens.
 - **Do** use the spacing scale (4, 8, 12, 16, 24, 32px) for every margin, padding and gap, and every font size from the `--type-*` scale.
-- **Do** let the colophon's notes take a second line rather than cut the advice on applying edits.
 - **Do** switch off the entry slide and the pulse under reduced motion.
 
 ### Don't:
+- **Don't** set green text, a green underline or a green outline on a light surface. Use `--accent-line`.
+- **Don't** put white on green. What sits on green is ink.
+- **Don't** bring back violet, plum, a masthead across the top or condensed type.
 - **Don't** use blue for a tag, a link, a selection or a brand accent.
 - **Don't** use amber for a warning, a highlight of interest or a selection.
 - **Don't** use red for anything but danger.
-- **Don't** fill a picked row with ink, run a bar down its edge or put a second accent beside violet.
-- **Don't** add cards with shadows, rounded panels or a sidebar of tinted surfaces.
-- **Don't** imitate FM's skin beyond what is here (royal-blue selection, raised panel heads on every block).
-- **Don't** add a second typeface or fall back to a system display face for headings.
+- **Don't** put a shadow on a card, or a second accent beside green.
+- **Don't** add a third typeface or fall back to a system face for headings.
 - **Don't** use glyph characters as icons; icons are inline SVG line drawings.
 - **Don't** add off-scale spacing or a font size outside `--type-*`.
-- **Don't** put any letters other than "FML" in the icon.
 - **Don't** use em dashes in user-facing text.
