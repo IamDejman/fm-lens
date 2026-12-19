@@ -108,12 +108,34 @@ pub enum ArraySource {
     ScanOnly,
 }
 
-/// Where the game keeps its players, staff and clubs, and how many of each; none for a list that cannot be read.
-pub type Lists = [Option<(u64, u64)>; 3];
+/// Where the game keeps its players, staff and clubs, how many of each, and a sum over who is in each (see
+/// [`members_sum`]); none for a list that cannot be read.
+pub type Lists = [Option<(u64, u64, u64)>; 3];
+
+/// More than any list of the game holds: a count above it is one read while FM was changing the list.
+const MOST_LISTED: u64 = 1 << 22;
+
+/// Where each list begins; none for a list that cannot be found.
+fn list_begins(process: &Process, plugin: &Module, arrays: &EntityArrays) -> [Option<u64>; 3] {
+    [&arrays.players, &arrays.staff, &arrays.clubs]
+        .map(|array| array.as_ref().and_then(|array| array.locate(process, plugin).ok()).map(|(begin, _)| begin))
+}
 
 fn lists_now(process: &Process, plugin: &Module, arrays: &EntityArrays) -> Lists {
-    [&arrays.players, &arrays.staff, &arrays.clubs]
-        .map(|array| array.as_ref().and_then(|array| array.locate(process, plugin).ok()))
+    [&arrays.players, &arrays.staff, &arrays.clubs].map(|array| {
+        let (begin, count) = array.as_ref()?.locate(process, plugin).ok().filter(|&(_, count)| count <= MOST_LISTED)?;
+        let members = process.read_bytes(begin, (count * 8) as usize).ok()?;
+        Some((begin, count, members_sum(&members)))
+    })
+}
+
+/// A sum over the objects a list points at, the same in any order. It changes when FM puts another object in the
+/// place of one, which leaves the list where it was and as long as it was.
+fn members_sum(pointers: &[u8]) -> u64 {
+    pointers.as_chunks::<8>().0.iter().fold(0, |sum, pointer| {
+        let pointer = u64::from_le_bytes(*pointer);
+        sum.wrapping_add((pointer ^ (pointer >> 29)).wrapping_mul(0x9E37_79B9_7F4A_7C15))
+    })
 }
 
 /// A game process with its data located and ready to read.
@@ -193,13 +215,13 @@ impl Session {
 
     /// Fails closed if FM has replaced its entity storage or can no longer be read.
     pub fn current_career(&self) -> bool {
-        let begins = |lists: Lists| lists.map(|list| list.map(|(begin, _)| begin));
-        begins(lists_now(&self.process, &self.plugin, &self.arrays)) == begins(self.array_storage)
+        list_begins(&self.process, &self.plugin, &self.arrays) == self.array_storage.map(|list| list.map(|list| list.0))
     }
 
     /// The game's lists as they are now, once they are no longer as this session found them: FM has moved them, or
-    /// has added to them or taken from them where they are. A youth intake adds its players that way, which leaves
-    /// the career current, but what was read before has none of them. None while the lists are as they were.
+    /// has added to them or taken from them where they are, or has put another object in the place of one. A youth
+    /// intake adds its players that way, which leaves the career current, but what was read before has none of them;
+    /// and a player FM has moved is no longer where it was read. None while the lists are as they were.
     pub fn changed_lists(&self) -> Option<Lists> {
         let now = lists_now(&self.process, &self.plugin, &self.arrays);
         (now != self.array_storage).then_some(now)
@@ -397,5 +419,19 @@ impl Session {
             (details.retirement_known, details.retires) = (true, date);
         }
         Ok(Some(details))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::members_sum;
+
+    #[test]
+    fn a_list_sums_the_same_in_any_order_and_otherwise_once_a_member_is_replaced() {
+        let list = |members: &[u64]| members.iter().flat_map(|member| member.to_le_bytes()).collect::<Vec<u8>>();
+        let read = members_sum(&list(&[0x76_8d17_f448, 0x76_991f_b6c8, 0x76_a158_9568]));
+        assert_eq!(members_sum(&list(&[0x76_a158_9568, 0x76_8d17_f448, 0x76_991f_b6c8])), read);
+        // The second player is somewhere else now.
+        assert_ne!(members_sum(&list(&[0x76_8d17_f448, 0x76_991f_b6d0, 0x76_a158_9568])), read);
     }
 }

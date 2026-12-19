@@ -6748,3 +6748,32 @@ Windows.
 
 1.2.7 was released on request with these two actions and without the run
 above.
+
+## A squad shown empty from an out-of-date player list (19 December 2026)
+
+Reported on 1.2.7, Apple Silicon, build 27314995: a club's first team showed
+0 players and no captain while FM listed 34 senior players. Reload brought
+them back.
+
+Cause: the squad view matches the team's live list against the players as
+last read, and leaves out anyone no longer at the place he was read at. FM
+Lens read the game again by itself only when a list of players, staff or
+clubs moved or changed length, so a player FM had given a new object, in a
+list left where it was, went unnoticed.
+
+Seen with the read-only probe on the same career, 22 May to 31 May 2027 in
+game: of that club's 94 players one had a new object, Kenny McLean
+(61014825), who became a player with a staff record over those days (person
+block 0x278 after the object before, 0x370 after). The other 93 were where
+they had been. What moved a whole first team at once was not seen again.
+
+Change: the check now also sums the objects each list points at, in any
+order, so a member replaced where the list stands counts as a change and
+the game is read again. Until it is, a team that would lose a moved player
+answers with the "FM has moved its data" message, not a shorter squad.
+
+Checks: `cargo fmt --all --check`, Clippy on the app and the core,
+`cargo test --locked -p fmlens-core` (232), `cargo test --locked -p
+fmlens-app` (25). The probe built from this change listed the club's three
+teams as before (34, 36 and 24 players). Not run: the app itself against a
+game through a player's object being replaced, Intel, Windows.
