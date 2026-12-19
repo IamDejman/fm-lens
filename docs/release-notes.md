@@ -1,6 +1,8 @@
 ## What's new
 
-FM Lens 1.3.0 is a new FM Lens to look at. Every screen has been redrawn: the sections sit in a rail down the side, your lists and profiles live on clean cards, and one bright green points at the thing that matters. Everything works the way it did, so there is nothing to relearn.
+FM Lens 1.3.1 is a small upkeep release. The tools that build the app are up to date, and nothing else changes in how FM Lens looks or works. If you are already on 1.3.0, that is all there is to it.
+
+Coming from 1.2.9 or earlier? This update brings you the whole new look of 1.3.0 as well. Every screen has been redrawn: the sections sit in a rail down the side, your lists and profiles live on clean cards, and one bright green points at the thing that matters. Everything works the way it did, so there is nothing to relearn. Here is what is waiting for you.
 
 ### A new look
 
@@ -29,6 +31,6 @@ FM Lens 1.3.0 is a new FM Lens to look at. Every screen has been redrawn: the se
 
 ### Updating
 
-Open FM Lens and press Relaunch when the update is ready, or [download 1.3.0](https://getfmlens.com/download/). As always, edit a copy of your save.
+Open FM Lens and press Relaunch when the update is ready, or [download 1.3.1](https://getfmlens.com/download/). As always, edit a copy of your save.
 
 FM Lens is free and open source. A [star on GitHub](https://github.com/IamDejman/fm-lens) encourages me.
