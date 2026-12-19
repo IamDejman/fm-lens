@@ -16,22 +16,25 @@ change a value, go back to FM. The app has to be quick to scan, quick to search,
 | `--text`, `--muted` | Body text; secondary text (still 4.5:1 on every surface) |
 | `--border` | Dividers only (decorative) |
 | `--border-strong` | Field and control edges (3:1 on `--field` in both themes) |
-| `--accent` | The main action and the row whose profile is open. One primary button per area. A choice picked inside a control is ink (`--text` fill, `--panel` on it) |
+| `--accent`, `--on-accent` | The mark's green, always a fill with ink (`--on-accent`) on it: the main action, the blade beside what is open, the count of changes. One primary button per area |
+| `--accent-line` | Where the accent must be a line: a field in use, the best of a comparison. Ink in light, green in dark |
+| `--slab` | The row whose profile is open: ink, with white on it. A choice picked inside a control is ink too (`--text` fill, `--panel` on it) |
 | `--accent-text` | Keyboard focus only |
 | `--pending`, `--pending-soft`, `--on-pending` | An edit not yet applied |
 | `--danger`, `--ok` | Errors and destructive actions; success |
 | `--tier-1..4`, `--on-tier` | FM's attribute bands 1-5, 6-10, 11-15, 16-20 |
-| `--strip` | The masthead, dark plum in both themes |
+| `--strip`, `--on-strip` | The side rail, ink in both themes |
 
 Rules:
 
+- Green is never text, an underline or an outline on a light surface, and white never sits on green.
 - Colour never carries meaning alone: a band also has its number, a pending edit also has its count.
 - Every text pair is at least 4.5:1, every control edge at least 3:1, in light and dark.
 - Don't add a token for one screen. If a new meaning is needed, add it here first.
 
 ## Type
 
-One family: Archivo (variable). The scale is fixed; 12px is the floor. Weights are `--weight-regular` (400), `--weight-medium` (600) and `--weight-bold` (800). Headings are sentence case; only table column heads are uppercase.
+Two families, both variable: Geologica (`--display`) for names, headings and figures, Instrument Sans (`--body`) for everything read as text. The scale is fixed; 12px is the floor. Weights are `--weight-regular` (400), `--weight-medium` (600), `--weight-bold` (700) and `--weight-black` (800). Headings are sentence case; only table column heads are uppercase.
 
 | Token | Size | Use |
 |---|---|---|
@@ -40,8 +43,8 @@ One family: Archivo (variable). The scale is fixed; 12px is the floor. Weights a
 | `--type-md` | 14px | Tabs, names in lists |
 | `--type-lg` | 16px | Section titles, key numbers |
 | `--type-xl` | 20px | Profile names in compact views |
-| `--type-2xl` | 24px | Dialog titles |
-| `--type-3xl` | 28px | Page titles, CA/PA in a profile header |
+| `--type-2xl` | 24px | The section's title, dialog titles, CA/PA in a profile header |
+| `--type-3xl` | 28px | The connect card |
 
 - Numbers in columns use `font-variant-numeric: tabular-nums`.
 - IDs never get thousands separators. Counts and money always do (`Intl` via `format.ts`).
@@ -51,15 +54,15 @@ One family: Archivo (variable). The scale is fixed; 12px is the floor. Weights a
 
 - Spacing steps: 2, 4, 6, 8, 12, 16, 24px. Prefer 4, 8, 12.
 - Controls are at least 30px tall; icon buttons 30px; nothing clickable under 24px.
-- Corners: `--radius` (4px) for controls and panels, `--radius-sm` (2px) for tags and chips, `--radius-lg` (8px) for the brand tile, 50% only for dots.
-- Shadows only on things that float: menus, dialogs, the tour.
+- Corners: `--radius-sm` (6px) for tags and small marks, `--radius` (10px) for controls, menus and rows, `--radius-lg` (16px) for cards and dialogs, `--radius-pill` for tabs, chips and counts, 50% only for dots.
+- Cards are flat. Shadows only on things that float: menus, dialogs, the tour.
 
 ## Layout
 
-- Masthead (brand, sections, career, date, Reload, settings), then the workspace, then the status bar.
-- Workspace: a list on the left, the open profile on the right. The edge between them can be dragged.
+- The side rail (the mark, the sections, settings at its foot) down the left edge. Beside it: the strip (the section's title, career, date, Reload), the workspace, then the status bar.
+- Workspace: a list card on the left, the open profile card on the right. The edge between them can be dragged.
 - Container queries, not media queries, decide the layout, so zoom (80-150%) behaves like a smaller window:
-  - masthead under 1100px: brand mark only; under 900px: the sections take their own row;
+  - strip short of room: the manager and the save give way, the club keeps its whole name;
   - workspace under 800px: the profile replaces the list, Escape goes back with focus on the row.
 
 ## Components
@@ -69,7 +72,7 @@ One family: Archivo (variable). The scale is fixed; 12px is the floor. Weights a
 - **Lists**: search first, then filters, then the table. 200 rows, best first. The count says how many match.
   A list that reads the same search again keeps its rows on show until the new ones arrive, so it stays where
   it was scrolled to. What a list holds comes back when the app starts again (`restore.ts`).
-- **Profiles**: header (picture, name, club, nation, vitals, CA/PA), actions, then groups. Values that can be
+- **Profiles**: the toolbar, then the header (picture, name on its own line, club, nation, vitals, CA/PA with the ring), pill tabs, then groups. Values that can be
   edited are buttons that start editing at that field. A number's input is dragged sideways to change it
   (`useDragValue`); a press that does not move is still the click that types. A profile with 4 or more top-level groups gets the
   section bar (`SectionJump`): it stays at the top and links to each group. New groups appear in it by

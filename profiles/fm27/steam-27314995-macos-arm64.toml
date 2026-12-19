@@ -86,6 +86,7 @@ remove_club_link = 0x114EADC
 # moves a club to a rented one.
 stadium_rent = 0xEBE6F8
 move_to_stadium = 0x3A0E82C
+set_substitutions = 0x1BF8834
 # GAME_UI virtual slot +0xA0, used by FM's morale action with the person's identity.
 entity_changed = 0x32F74
 # Same rfui dispatcher; an empty reference vector requests an unfiltered view refresh.
@@ -127,6 +128,14 @@ end_contract = 0x2DA2F9C
 # See docs/recon/fm27-call-shapes.md section 4.
 withdraw_offers = 0x2DA6BA4
 leave_team = 0x2DA08F4
+# The clubs interested in a person: `(the object that holds the list, club)` adds the club in the list's order or
+# takes it out. See docs/recon/fm27-bids-interest.md.
+add_interest = 0xCE2288
+remove_interest = 0xCE37D8
+# One offer: `(manager, &offer slot, 0, 1, 0, 1, 0)` has the bidding club withdraw it, as FM's Withdraw passes
+# them, and `(manager, &offer slot, 0, 0, 0, 0)` rejects it. The slot holds a counted reference, as for cancel_offer.
+withdraw_offer = 0x2D711D0
+reject_offer = 0x2DD1110
 # The date term of a signing ('TrDt'), as the game's editor puts it in the terms map at 0x25D974: the date type
 # (no arguments), the Value of a date (type, &Value, &raw date), the map's insert (map, key, &Value) and the Value's
 # destructor. A date after today has the game agree the signing for that day. See section 5.

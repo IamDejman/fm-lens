@@ -3,8 +3,8 @@
 This catalog contains field definitions, not a claim that every operation has
 passed in-game save/reload validation. See ROADMAP.md and PERSONAL-SCOUT.md.
 
-The current FM27 layouts, macOS and Windows alike, define 171 player fields, 112 staff fields,
-14 static club fields, 37 nation fields and 11 official fields. The staff total excludes per-nation knowledge fields on Apple Silicon Steam 27154886. Two staff fields are manager-only bits of the human manager's
+The current FM27 layouts, macOS and Windows alike, define 180 player fields, 112 staff fields,
+14 static club fields, 37 nation fields, 11 official fields, 4 award fields and 3 competition fields. The staff total excludes per-nation knowledge fields on Apple Silicon Steam 27154886. Two staff fields are manager-only bits of the human manager's
 flags word, located only on FM27 Steam builds 26340721 (27.0.0), 26385295 and
 26577676 (both 27.0.1), 26620374 (27.1.0), 26797085 (27.1.1) 27154886 (27.2.0) and 27314995 (27.2.1), on macOS ARM64, macOS Intel and Windows, for an object of class
 `db::HUMAN_NON_PLAYER`; every other build and member of staff reads them as
@@ -134,6 +134,15 @@ records cannot be imported through a template.
 | `contract.unhappiness` | u32 | plain | 0–0 |
 | `loan.wage` | i32 | plain | 0–10000000 |
 | `loan.ends` | date | plain | 2000-01-01–2100-12-31 |
+| `loan.monthly_playing` | i32 | plain | 0–100000000 |
+| `loan.monthly_unused` | i32 | plain | 0–100000000 |
+| `loan.against_parent` | flag | plain | 0–1 |
+| `loan.cups` | flag | plain | 0–1 |
+| `loan.recall` | flag | plain | 0–1 |
+| `loan.cannot_terminate` | flag | plain | 0–1 |
+| `loan.against_reserves` | flag | plain | 0–1 |
+| `loan.future_fee` | i32 | plain | 1–2000000000 |
+| `loan.fee_condition` | u8 | plain | 100 (mandatory) or 254 (optional) |
 | `trait.0` | flag | plain | 0–1 |
 | `trait.1` | flag | plain | 0–1 |
 | `trait.2` | flag | plain | 0–1 |
@@ -377,6 +386,29 @@ One official at a time; none where the build's layout does not place officials.
 | `attribute.running_line` | u8 | plain | 1–20 |
 | `attribute.time_keeping` | u8 | plain | 1–20 |
 
+## Awards
+
+One award at a time, and only an award the game gives in the loaded save; none where the build's layout does
+not place them. A minimum age above the maximum is refused.
+
+| Field | Storage | Scale | Writable range |
+| --- | --- | --- | --- |
+| `prestige` | u16 | plain | 0–20 |
+| `min_age` | u8 | plain | 1–99, or none |
+| `max_age` | u8 | plain | 1–99, or none |
+| `min_games` | u8 | percent of the competition's matches | 0–100 |
+
+## Competitions
+
+One competition at a time, where the build's layout places its match technology and substitution rule. Built on
+18 December and not yet run in a game (see EDITING-VALIDATION.md).
+
+| Field | Storage | Scale | Writable range |
+| --- | --- | --- | --- |
+| `substitutions` | u8, then the game's own routine for the matches still to play | the game's rule code | one of 54 decoded rules, or default |
+| `var` | u8 in the VAR record | kind | 1–3 in use, 4 none |
+| `goal_line` | u8 in the goal-line record | kind | 100 on, 5 off |
+
 ## Changes made through the game
 
 Some changes are not field writes: the game makes them itself through the
@@ -394,8 +426,8 @@ checked in FM.
 
 ## Unsupported systems
 
-Competition and award editing, making or editing a promise and youth-intake
-records do not yet have validated editing layouts in this fork. Moving your
+Competition editing beyond the three fields above, award editing beyond the four above, making or editing a
+promise and youth-intake records do not yet have validated editing layouts in this fork. Moving your
 manager to a national team or out of a job, adding a ban, adding a
 like, dislike or language on the Macs, changing player registration or career plans, adding or removing staff knowledge entries, a tendency a member of staff does not hold, instalments
 and buy-backs, changing ownership, income or kit colours (shown on Windows, read-only), base staff limits, club vision edits beyond the mapped fields and actions

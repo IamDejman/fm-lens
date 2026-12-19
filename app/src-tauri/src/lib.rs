@@ -8,22 +8,23 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use fmlens_core::{
-    AddedInjury, AgreedSigning, ArraySource, AwardFilter, AwardSort, AwardSummary, BestFor, BoardPlan, BoardSwap,
-    CaptainRole, CaptainSet, Change, Clause, ClauseSet, ClubDetails, ClubFilter, ClubIndex, ClubLinkDeal, ClubLinkPlan,
-    ClubMove, ClubRenamed, ClubSort, Coded, Cohered, CompetitionBonus, CompetitionFilter, CompetitionRule,
-    CompetitionSort, CompetitionSummary, ConcernsEnded, DIRECTOR_JOB, DebtPlan, EditError, EndedLoan, Entity,
-    EntityArrays, ExportFormat, ExportHeader, FeePlan, Field, Fit, FmDate, FutureTransfer, GAME_EXE, GAME_PLUGIN,
-    GameActions, GameInfo, GameNames, GameRelease, GraphicsCounts, GraphicsIndex, GroundMove, HOMEGROWN_RULES, Healed,
-    Health, Injury, InjuryKind, InjurySet, Kind, KitPlan, Language, LanguageChoice, LanguageSet, Lifted, Listed, Lists,
-    Loan, MANAGER_JOB, MoveError, MovePlan, MoveTerms, MovedManager, Nation, NationDetails, NationFilter, NationSort,
-    NationSummary, NationalJob, OfficialFilter, OfficialSort, OfficialSummary, Operation, Order, Paid, PermitChange,
-    PersonRef, PersonTie, Picture, Planned, PlayerDetails, PlayerFilter, PlayerIndex, PlayerOrder, PlayerSummary,
-    PlayerTemplate, Preference, PreferenceKind, PreferenceSet, PreferenceTarget, Promise, PromiseClosed, RelationSet,
-    RetirementSet, RivalPlan, STAFF_JOBS, SearchIndex, Session, SessionError, SignedPlayer, Skipped, SortColumn,
-    SponsorshipDeal, SponsorshipPlan, StadiumFilter, StadiumRenamed, StadiumSort, StadiumSummary, StaffChange,
-    StaffDetails, StaffFilter, StaffIndex, StaffPlan, StaffSigning, StaffSort, StartedLoan, Target, TeamId,
-    TemplateGroup, Tie, TieTarget, TransferPlan, TransferredPlayer, find_game, nation_summaries, nations,
-    read_player_details, read_stadiums, sort_players, sort_rows, stadium_owner,
+    AddedInjury, AgreedSigning, ArraySource, AwardFilter, AwardSort, AwardSummary, BestFor, Bid, BoardPlan, BoardSwap,
+    BonusCondition, BonusSet, CaptainRole, CaptainSet, Change, Clause, ClauseSet, ClubDetails, ClubFilter, ClubIndex,
+    ClubLinkDeal, ClubLinkPlan, ClubMove, ClubRenamed, ClubSort, Coded, Cohered, CompetitionBonus, CompetitionFilter,
+    CompetitionRule, CompetitionSort, CompetitionSummary, ConcernsEnded, DIRECTOR_JOB, DebtPlan, EditError, EndedLoan,
+    Entity, EntityArrays, ExportFormat, ExportHeader, FeePlan, Field, Fit, FmDate, FutureTransfer, GAME_EXE,
+    GAME_PLUGIN, GameActions, GameInfo, GameNames, GameRelease, GraphicsCounts, GraphicsIndex, GroundMove,
+    HOMEGROWN_RULES, Healed, Health, Injury, InjuryKind, InjurySet, InterestChange, Kind, KitPlan, Language,
+    LanguageChoice, LanguageSet, Lifted, Listed, Lists, Loan, MANAGER_JOB, MoveError, MovePlan, MoveTerms,
+    MovedManager, Nation, NationDetails, NationFilter, NationSort, NationSummary, NationalJob, OfficialFilter,
+    OfficialSort, OfficialSummary, Operation, Order, Paid, PermitChange, PersonRef, PersonTie, Picture, Planned,
+    PlayerDetails, PlayerFilter, PlayerIndex, PlayerOrder, PlayerSummary, PlayerTemplate, Preference, PreferenceKind,
+    PreferenceSet, PreferenceTarget, Promise, PromiseClosed, RelationSet, RetirementSet, RivalPlan, STAFF_JOBS,
+    SearchIndex, Session, SessionError, SignedPlayer, Skipped, SortColumn, SponsorshipDeal, SponsorshipPlan,
+    StadiumFilter, StadiumRenamed, StadiumSort, StadiumSummary, StaffChange, StaffDetails, StaffFilter, StaffIndex,
+    StaffPlan, StaffSigning, StaffSort, StartedLoan, Target, TeamId, TemplateGroup, Tie, TieTarget, TransferPlan,
+    TransferredPlayer, find_game, nation_summaries, nations, read_player_details, read_stadiums, sort_players,
+    sort_rows, stadium_owner,
 };
 use fmlens_core::{Likeness, PlayerSort, Scores, SimilarTo, scores, sort_by_likeness};
 use fmlens_mem::{Process, find_processes, is_current_process_elevated, list_modules};
@@ -117,7 +118,7 @@ impl Settling {
 
 /// The attributes of a player that are at their best at 1, not at 20.
 const LOWER_IS_BETTER: [&str; 2] = ["attribute.injury_proneness", "attribute.dirtiness"];
-/// What Max attributes raises to 200 with the attributes.
+/// What Max attributes raises to 200 with the attributes, and Min attributes lowers to 1.
 const ABILITY: [&str; 2] = ["current_ability", "potential_ability"];
 
 /// What falls as a player's attributes do, so a freeze of his attributes holds it with them.
@@ -485,7 +486,7 @@ impl Connection {
             Entity::Player => self.frozen.attributes.contains_key(&uid),
             Entity::Staff => self.frozen.staff_attributes.contains_key(&uid),
             Entity::Club => self.frozen.money.contains_key(&uid),
-            Entity::Nation | Entity::Official => false,
+            Entity::Nation | Entity::Official | Entity::Award | Entity::Competition => false,
         }
     }
 
@@ -495,7 +496,7 @@ impl Connection {
             Entity::Player => drop(self.frozen.attributes.remove(&uid)),
             Entity::Staff => drop(self.frozen.staff_attributes.remove(&uid)),
             Entity::Club => drop(self.frozen.money.remove(&uid)),
-            Entity::Nation | Entity::Official => {}
+            Entity::Nation | Entity::Official | Entity::Award | Entity::Competition => {}
         }
     }
 
@@ -506,7 +507,7 @@ impl Connection {
             Entity::Player => self.freeze_player(uid),
             Entity::Staff => self.freeze_staff(uid),
             Entity::Club => self.freeze_club(uid),
-            Entity::Nation | Entity::Official => Ok(()),
+            Entity::Nation | Entity::Official | Entity::Award | Entity::Competition => Ok(()),
         }
     }
 
@@ -532,7 +533,7 @@ impl Connection {
                 Entity::Player => &mut save.players,
                 Entity::Staff => &mut save.staff,
                 Entity::Club => &mut save.clubs,
-                Entity::Nation | Entity::Official => return,
+                Entity::Nation | Entity::Official | Entity::Award | Entity::Competition => return,
             };
             if frozen {
                 kept.extend(&froze.done);
@@ -707,8 +708,8 @@ impl Connection {
                 let hits = self.clubs.search(query).into_iter().filter(|c| filter.matches(c));
                 hits.map(|c| (c.target(), c.name.clone())).collect()
             }
-            // A nation or an official is edited one at a time.
-            Entity::Nation | Entity::Official => Vec::new(),
+            // A nation, an official, an award or a competition is edited one at a time.
+            Entity::Nation | Entity::Official | Entity::Award | Entity::Competition => Vec::new(),
         }
     }
 
@@ -1147,6 +1148,38 @@ impl Connection {
         logged
     }
 
+    /// Logs an offer for a player the game withdrew, as a change of his `offer` from the bidding club (its UID; 0 when
+    /// the game names none) to none, with that club. Nothing undoes it.
+    fn log_withdrawn_offer(&mut self, player: u32, bid: Bid) -> LoggedChange {
+        let logged = LoggedChange {
+            id: self.log.len() + 1,
+            at: now_ms(),
+            name: self.player_name(player),
+            change: Change {
+                entity: Entity::Player,
+                uid: player,
+                field: "offer".to_owned(),
+                old: bid.club_uid.map_or(0, i64::from),
+                new: 0,
+                record: Vec::new(),
+            },
+            undone_at: None,
+            earlier_game: false,
+            team: None,
+            batch: None,
+            moved: Some(MovedClubs { from: None, to: bid.club, with: None, fee: None, joins: None }),
+            captaincy: None,
+            tie: None,
+            clause: None,
+            renamed: None,
+            holds: None,
+            undo: Some(Undo::Permanent),
+        };
+        self.pending_refresh.push((logged.change.entity, logged.change.uid));
+        self.log.push(logged.clone());
+        logged
+    }
+
     /// Logs a transfer agreed for a later day the game cancelled, as a change of the player's `future_transfer` from
     /// the club he was to join (its UID; 0 when the game names none) to none, with that club and the day. A signing
     /// the editor agreed in this game is undone by agreeing it again; nothing undoes any other.
@@ -1362,6 +1395,7 @@ impl Connection {
             bonus.resolve_condition(verified, competition.uid, |target| {
                 index.iter().find(|c| c.index == target).map(|c| c.name.clone())
             });
+            bonus.offer_conditions(competition.uid, competition.nation_uid.is_some());
         }
         // An award bonus is read through a pointer: one that names no award is not shown.
         bonuses.retain(|bonus| !bonus.award || bonus.competition.is_some());
@@ -1506,15 +1540,15 @@ impl Connection {
         logged
     }
 
-    /// Logs raising a player's familiarity with his club just written, as a change of his `cohesion` from what it was
-    /// to the most.
+    /// Logs a player's familiarity with his club just written, as a change of his `cohesion` from what it was to the
+    /// most or the least.
     fn log_cohesion(&mut self, done: Cohered, batch: Option<u32>) -> LoggedChange {
         let change = Change {
             entity: Entity::Player,
             uid: done.player,
             field: "cohesion".to_owned(),
             old: i64::from(done.before),
-            new: i64::from(fmlens_core::MOST_FAMILIARITY),
+            new: i64::from(done.after),
             record: Vec::new(),
         };
         let logged = LoggedChange {
@@ -1539,8 +1573,9 @@ impl Connection {
         logged
     }
 
-    /// Logs a player the game made fully familiar with his team's tactic, as a change of his `tactics` from how
-    /// familiar he was with the parts it changed to how familiar he is now, as percentages.
+    /// Logs a player the game made fully familiar with his team's tactic, or FM Lens made unfamiliar with it, as a
+    /// change of his `tactics` from how familiar he was with the parts that changed to how familiar he is now, as
+    /// percentages.
     fn log_tactics(&mut self, done: fmlens_core::RaisedTactics, batch: Option<u32>) -> LoggedChange {
         let change = Change {
             entity: Entity::Player,
@@ -1718,6 +1753,40 @@ impl Connection {
         logged.clone()
     }
 
+    /// Logs a club the game listed as interested in a player, or took out of that list, as his `interest.added` or
+    /// `interest.removed`: the club, before and after.
+    fn log_interest(&mut self, done: InterestChange) -> LoggedChange {
+        let club = Some(TieEnd { name: self.club_name(done.club), rule: None, value: None });
+        let (way, from, to) = if done.added { ("added", None, club) } else { ("removed", club, None) };
+        let logged = LoggedChange {
+            id: self.log.len() + 1,
+            at: now_ms(),
+            name: self.player_name(done.player),
+            change: Change {
+                entity: Entity::Player,
+                uid: done.player,
+                field: format!("interest.{way}"),
+                old: 0,
+                new: 0,
+                record: Vec::new(),
+            },
+            undone_at: None,
+            earlier_game: false,
+            team: None,
+            batch: None,
+            moved: None,
+            captaincy: None,
+            tie: Some(TieChange { from, to }),
+            clause: None,
+            renamed: None,
+            holds: None,
+            undo: Some(Undo::Interest(done)),
+        };
+        self.pending_refresh.push((Entity::Player, done.player));
+        self.log.push(logged.clone());
+        logged
+    }
+
     /// Logs an affiliation added between two clubs or removed, as `link.added` or `link.removed` of the club it was
     /// done from: the other club, before and after.
     fn log_club_link_deal(&mut self, done: ClubLinkDeal) -> LoggedChange {
@@ -1851,6 +1920,37 @@ impl Connection {
             renamed: None,
             holds: None,
             undo: Some(Undo::Tie(done)),
+        };
+        self.pending_refresh.push((logged.change.entity, logged.change.uid));
+        self.log.push(logged.clone());
+        logged
+    }
+
+    /// Logs a change to what one of a player's contract bonuses pays, as a change of his field `bonus`, or to what it
+    /// is paid for, as a change of `bonus.condition` from one of the game's codes to another.
+    fn log_bonus(&mut self, done: BonusSet) -> LoggedChange {
+        let (field, old, new) = match done.condition {
+            Some((from, to)) => ("bonus.condition", from.code().into(), to.code().into()),
+            None => ("bonus", done.before.amount.map_or(0, i64::from), done.amount.into()),
+        };
+        let change =
+            Change { entity: Entity::Player, uid: done.player, field: field.to_owned(), old, new, record: Vec::new() };
+        let logged = LoggedChange {
+            id: self.log.len() + 1,
+            at: now_ms(),
+            name: self.player_name(done.player),
+            change,
+            undone_at: None,
+            earlier_game: false,
+            team: None,
+            batch: None,
+            moved: None,
+            captaincy: None,
+            tie: None,
+            clause: None,
+            renamed: None,
+            holds: None,
+            undo: Some(Undo::Bonus(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
         self.log.push(logged.clone());
@@ -2617,6 +2717,11 @@ impl Connection {
                 let club = |uid: u32| self.clubs.get(uid).ok_or_else(|| not_found(Entity::Club, uid));
                 self.session.undo_club_link(club(deal.first)?, club(deal.second)?, &deal)?;
             }
+            Some(Undo::Interest(done)) => {
+                let player = self.players.get(done.player).ok_or_else(|| not_found(Entity::Player, done.player))?;
+                let club = self.clubs.get(done.club).ok_or_else(|| not_found(Entity::Club, done.club))?;
+                self.session.undo_interest(player, club, &done)?;
+            }
             Some(Undo::ClubLink(done)) => {
                 let club = self.clubs.get(done.club).ok_or_else(|| not_found(Entity::Club, done.club))?;
                 self.session.undo_club_link_terms(club, &done)?;
@@ -2633,6 +2738,7 @@ impl Connection {
             Some(Undo::Preference(preference)) => self.session.undo_preference(&preference)?,
             Some(Undo::Language(language)) => self.session.undo_language(&language)?,
             Some(Undo::Clause(clause)) => self.session.undo_clause(&clause)?,
+            Some(Undo::Bonus(bonus)) => self.session.undo_bonus(&bonus)?,
             Some(Undo::Staff(logged)) => {
                 self.session.undo_staff_change(&logged.done)?;
                 self.staff.update(logged.done.member, |member| {
@@ -2771,6 +2877,20 @@ impl Connection {
                 None => {
                     let officials = self.session.officials().unwrap_or_default();
                     officials.into_iter().find(|o| o.uid == uid).map(|o| (o.target(), o.name))
+                }
+            },
+            Entity::Award => match self.awards.as_ref() {
+                Some(index) => index.get(uid).map(|a| (a.target(), a.name.clone())),
+                None => {
+                    let awards = self.session.awards().unwrap_or_default();
+                    awards.into_iter().find(|a| a.uid == uid).map(|a| (a.target(), a.name))
+                }
+            },
+            Entity::Competition => match self.competitions.as_ref() {
+                Some(index) => index.get(uid).map(|c| (c.target(), c.name.clone())),
+                None => {
+                    let competitions = self.session.competitions().unwrap_or_default();
+                    competitions.into_iter().find(|c| c.uid == uid).map(|c| (c.target(), c.name))
                 }
             },
         }
@@ -2938,7 +3058,8 @@ impl Connection {
 
     /// Every attribute at `level` (1 to 20); where lower is better (injury proneness, dirtiness) at the same quality the
     /// other way round, 21 - `level`. At 20 this is every attribute at its best, with current and potential ability at
-    /// 200: left at his old ability, the game would fit the attributes back down to it.
+    /// 200: left at his old ability, the game would fit the attributes back down to it. At 1 it is every attribute at
+    /// its worst, with both abilities at 1, or the game would fit the attributes back up.
     fn attributes_at(&self, level: i64) -> Vec<(Field, Operation)> {
         self.session
             .fields(Entity::Player)
@@ -2948,6 +3069,8 @@ impl Connection {
                     if LOWER_IS_BETTER.contains(&field.key.as_str()) { 21 - level } else { level }
                 } else if level == 20 && ABILITY.contains(&field.key.as_str()) {
                     200
+                } else if level == 1 && ABILITY.contains(&field.key.as_str()) {
+                    1
                 } else {
                     return None;
                 };
@@ -3083,6 +3206,12 @@ impl Connection {
                 .officials
                 .as_mut()
                 .is_some_and(|index| index.update(change.uid, |o| o.note_change(&change.field, value, today))),
+            Entity::Award => self
+                .awards
+                .as_mut()
+                .is_some_and(|index| index.update(change.uid, |a| a.note_change(&change.field, value))),
+            // No row of the list shows what an edit changes.
+            Entity::Competition => false,
         };
     }
 }
@@ -3203,12 +3332,15 @@ enum Undo {
     SponsorshipDeal(SponsorshipDeal),
     ClubLinkDeal(ClubLinkDeal),
     ClubLink(ClubLinkPlan),
+    /// A club listed as interested in a player, or taken out: undone by having the game do the other.
+    Interest(InterestChange),
     StadiumName(StadiumRenamed),
     /// A club's move to another club's ground: undone by having the game move it back.
     Ground(GroundMove),
     Preference(PreferenceSet),
     Language(LanguageSet),
     Clause(ClauseSet),
+    Bonus(BonusSet),
     Captain(CaptainSet),
     Staff(LoggedStaff),
     /// Two board members' swap of seats.
@@ -3364,6 +3496,18 @@ enum TeamAction {
     MaxCohesion,
     /// Every player fully familiar with the team's tactic, as the game's own editor does it.
     MaxTactics,
+    /// Morale to the bottom.
+    MinMorale,
+    /// Morale, happiness and happiness with playing time to the bottom. No reason to be unhappy is added.
+    MinHappiness,
+    /// Energy and match sharpness to 0%, and jadedness to its most.
+    MinFitness,
+    /// Every attribute to its worst: 1, or 20 where lower is better, and current and potential ability to 1.
+    MinAttributes,
+    /// Every player's familiarity with the club to 0, where the game has given him one.
+    MinCohesion,
+    /// Every familiarity with a tactic the players hold to 0.
+    MinTactics,
 }
 
 /// A team action as the log keeps it, for the Changes view to name its changes by.
@@ -4590,8 +4734,15 @@ fn own_side_first(hits: &mut [&fmlens_core::ClubSummary], women: bool) {
     hits.sort_by_key(|club| club.women != women);
 }
 
+/// The clubs you manage (`yours`) first in a list picked for a person, but for the club that person is `at`.
+fn your_clubs_first(hits: &mut [&fmlens_core::ClubSummary], yours: &[u32], at: Option<u32>) {
+    // A stable sort: the rest stay in the order they were in.
+    hits.sort_by_key(|club| !yours.contains(&club.uid) || Some(club.uid) == at);
+}
+
 /// Clubs matching `query`, highest reputation first, or in `order`; at most `limit` rows. With `picked_for`, a
-/// picker's list for that person: the clubs of their own side of the game (men's or women's) before the others.
+/// picker's list for that person: the clubs you manage first, then the clubs of their own side of the game (men's or
+/// women's) before the others.
 #[tauri::command]
 fn search_clubs(
     state: State<'_, AppState>,
@@ -4605,14 +4756,15 @@ fn search_clubs(
     let guard = state.0.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let filter = filter.unwrap_or_default();
-    let women = picked_for.map(|person| {
+    // The club the person is at, and whether theirs is the women's game.
+    let picked = picked_for.map(|person| {
         let (club, national) = if person.staff {
             let member = connection.staff.get(person.uid);
             (member.and_then(|s| s.club_uid), member.and_then(|s| s.national.as_ref()).map(|job| job.women))
         } else {
             (connection.players.get(person.uid).and_then(|p| p.club_uid), None)
         };
-        club.and_then(|uid| connection.clubs.get(uid)).map(|club| club.women).or(national).unwrap_or(false)
+        (club, club.and_then(|uid| connection.clubs.get(uid)).map(|club| club.women).or(national).unwrap_or(false))
     });
     Ok(page(
         &connection.clubs,
@@ -4622,8 +4774,9 @@ fn search_clubs(
         |c| filter.matches(c),
         |hits| {
             by_column(order)(hits);
-            if let Some(women) = women {
+            if let Some((at, women)) = picked {
                 own_side_first(hits, women);
+                your_clubs_first(hits, &connection.human_clubs, at);
             }
         },
     ))
@@ -6029,6 +6182,51 @@ fn cancel_future_transfers(state: State<'_, AppState>, uid: u32, preview: u32) -
     Ok(cancelled.into_iter().map(|transfer| connection.log_cancelled_transfer(uid, transfer)).collect())
 }
 
+/// The live offers for the player `uid` that withdrawing would withdraw; the error says why they cannot be. Nothing
+/// is written.
+#[tauri::command]
+fn plan_withdraw_offers(state: State<'_, AppState>, uid: u32) -> Result<Vec<Bid>, Failure> {
+    let guard = state.0.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+    Ok(connection.session.plan_withdraw_offers(player)?)
+}
+
+/// Has the game withdraw the offers made for the player `uid`, as its own editor does before a release. `offers` are
+/// the ids the user was shown: any other set of live offers is refused. Each withdrawn offer is logged as a change of
+/// his `offer` to none, and nothing undoes it.
+#[tauri::command]
+fn withdraw_offers(state: State<'_, AppState>, uid: u32, offers: Vec<u32>) -> Result<Vec<LoggedChange>, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+    let withdrawn = connection.session.withdraw_offers(player, &offers)?;
+    Ok(withdrawn.into_iter().map(|bid| connection.log_withdrawn_offer(uid, bid)).collect())
+}
+
+/// Has the game end the one offer `offer` for the player `uid`: withdrawn by the bidding club, or with `reject`
+/// rejected. Logged as a change of his `offer` to none, and nothing undoes it.
+#[tauri::command]
+fn end_offer(state: State<'_, AppState>, uid: u32, offer: u32, reject: bool) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+    let ended = connection.session.end_offer(player, offer, reject)?;
+    Ok(connection.log_withdrawn_offer(uid, ended))
+}
+
+/// Has the game list the club `club` as interested in the player `uid`, or take it out of that list. Refused when
+/// the list already says so, or the club is his own. Undone by having the game do the other.
+#[tauri::command]
+fn set_interest(state: State<'_, AppState>, uid: u32, club: u32, interested: bool) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+    let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
+    let done = connection.session.set_interest(player, summary, interested)?;
+    Ok(connection.log_interest(done))
+}
+
 /// Has the game sign the free agent `uid` for the senior team of the club `club`, on its own terms; `terms` then replace
 /// its wage and contract end where given. Logged as a change of his `club` from none, and undone by releasing him again.
 #[tauri::command]
@@ -6563,6 +6761,97 @@ fn change_clause(
     Ok(connection.log_clause(done))
 }
 
+/// Pays `amount` pounds for the bonus at `index` of the contract of the player `uid`, shown as the one for `key`
+/// paying `expected`. Logged and undone like any change.
+#[tauri::command]
+fn change_bonus(
+    state: State<'_, AppState>,
+    uid: u32,
+    index: usize,
+    key: u32,
+    expected: u32,
+    amount: u32,
+) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+    let plan = connection.session.plan_bonus_amount(player, index, key, expected, amount)?;
+    connection.session.apply_bonus(&plan)?;
+    Ok(connection.log_bonus(plan))
+}
+
+/// Pays the competition bonus at `index` of the contract of the player `uid` for `to`, which the caller saw as the one
+/// for the competition `key` paid for `expected`. `target` is the UID of the competition a qualification bonus is for.
+/// Only on a build whose bonus terms are checked, and only a condition the bonus offers. Logged and undone like any
+/// change.
+#[tauri::command]
+fn change_bonus_condition(
+    state: State<'_, AppState>,
+    uid: u32,
+    index: usize,
+    key: u32,
+    expected: BonusCondition,
+    to: BonusCondition,
+    target: Option<u32>,
+) -> Result<LoggedChange, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    if !connection.session.profile.as_ref().is_some_and(|p| p.bonus_conditions) {
+        return Err(MoveError::CallUnavailable.into());
+    }
+    let competitions = connection.competition_index()?;
+    let competition = competitions.iter().find(|c| c.index == key).ok_or(MoveError::CallUnavailable)?;
+    if !BonusCondition::offered(competition.uid, competition.nation_uid.is_some()).contains(&to) {
+        return Err(MoveError::CallUnavailable.into());
+    }
+    let target = match target {
+        Some(target) => Some(
+            qualification_targets(competitions, key).find(|c| c.uid == target).ok_or(MoveError::WrongTarget)?.index,
+        ),
+        None => None,
+    };
+    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+    let plan = connection.session.plan_bonus_condition(player, index, key, expected, to, target)?;
+    connection.session.apply_bonus(&plan)?;
+    Ok(connection.log_bonus(plan))
+}
+
+/// A competition a qualification bonus can be for.
+#[derive(Serialize)]
+struct BonusTarget {
+    uid: u32,
+    name: String,
+}
+
+/// The competitions a qualification bonus of the competition `key` can be for, the best known first.
+#[tauri::command]
+fn bonus_targets(state: State<'_, AppState>, key: u32) -> Result<Vec<BonusTarget>, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let competitions = connection.competition_index()?;
+    let mut targets: Vec<&CompetitionSummary> = qualification_targets(competitions, key).collect();
+    targets.sort_by(|a, b| b.reputation.cmp(&a.reputation).then_with(|| a.name.cmp(&b.name)));
+    Ok(targets.into_iter().map(|c| BonusTarget { uid: c.uid, name: c.name.clone() }).collect())
+}
+
+/// The international competitions of the continent of the competition at `key` of the game's table, for the same
+/// sex: where a place in that competition can lead.
+fn qualification_targets(
+    competitions: &SearchIndex<CompetitionSummary>,
+    key: u32,
+) -> impl Iterator<Item = &CompetitionSummary> {
+    let of = competitions.iter().find(|c| c.index == key);
+    competitions.iter().filter(move |c| {
+        of.is_some_and(|of| {
+            of.nation_uid.is_some()
+                && c.nation_uid.is_none()
+                && c.continent.is_some()
+                && c.continent == of.continent
+                && c.women == of.women
+        })
+    })
+}
+
 /// Takes the clause shown as `expected` out of the contract of the player `uid`. Logged and undone like any change.
 #[tauri::command]
 fn remove_clause(state: State<'_, AppState>, uid: u32, expected: Clause) -> Result<LoggedChange, Failure> {
@@ -6575,14 +6864,14 @@ fn remove_clause(state: State<'_, AppState>, uid: u32, expected: Clause) -> Resu
     Ok(connection.log_clause(done))
 }
 
-/// Gives the contract of the player `uid`, which has none, a release clause of `amount` pounds, where its list has
-/// room. Logged and undone like any change.
+/// Gives the contract of the player `uid` a clause of `kind` of `amount` pounds, where it has none of that kind and
+/// its list has room. Logged and undone like any change.
 #[tauri::command]
-fn add_release_clause(state: State<'_, AppState>, uid: u32, amount: u32) -> Result<LoggedChange, Failure> {
+fn add_clause(state: State<'_, AppState>, uid: u32, kind: u16, amount: u32) -> Result<LoggedChange, Failure> {
     let mut guard = state.0.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
-    let plan = connection.session.plan_release_clause(player, amount)?;
+    let plan = connection.session.plan_clause_add(player, kind, amount)?;
     let done = connection.session.apply_clause(&plan)?;
     Ok(connection.log_clause(done))
 }
@@ -6693,6 +6982,13 @@ fn team_action(state: State<'_, AppState>, club: u32, team: usize, action: TeamA
 /// A player rested as the game rests him: full energy and sharpness, and jadedness at its least.
 const RESTED: &[(&str, i64)] = &[("condition", 10_000), ("match_sharpness", 10_000), ("jadedness", -500)];
 
+/// A player worn out: no energy or sharpness, and jadedness at the most the editor takes.
+const DRAINED: &[(&str, i64)] = &[("condition", 0), ("match_sharpness", 0), ("jadedness", 1_000)];
+
+/// A player as low as his mood goes, in the order it is written: morale first, which the game holds happiness by.
+const MOOD_SUNK: &[(&str, i64)] =
+    &[("morale", 1), ("contract.happiness", -100), ("contract.playing_time_happiness", -100)];
+
 /// The edits that rest a player (see `RESTED`).
 fn rest_operations(connection: &Connection) -> Result<Vec<(Field, Operation)>, EditError> {
     RESTED
@@ -6766,7 +7062,12 @@ fn act_on_team(
             }
             return Ok(report);
         }
-        TeamAction::MaxCohesion => {
+        TeamAction::MaxCohesion | TeamAction::MinCohesion => {
+            let after = if action == TeamAction::MaxCohesion {
+                fmlens_core::MOST_FAMILIARITY
+            } else {
+                fmlens_core::LEAST_FAMILIARITY
+            };
             let mut report = MassReport { batch, applied: 0, failed: Vec::new(), freeze: None };
             for member in members {
                 let Some(player) = connection.players.get(member.uid) else {
@@ -6775,7 +7076,7 @@ fn act_on_team(
                 let name = player.name.clone();
                 let raised = connection
                     .session
-                    .plan_cohesion(player, summary)
+                    .plan_cohesion(player, summary, after)
                     .and_then(|plan| plan.map(|plan| connection.session.apply_cohesion(&plan)).transpose());
                 match raised {
                     Ok(Some(done)) => {
@@ -6801,6 +7102,29 @@ fn act_on_team(
             }
             return Ok(MassReport { batch, applied, failed: Vec::new(), freeze: None });
         }
+        TeamAction::MinTactics => {
+            let mut report = MassReport { batch, applied: 0, failed: Vec::new(), freeze: None };
+            for member in members {
+                let Some(player) = connection.players.get(member.uid) else {
+                    continue;
+                };
+                let name = player.name.clone();
+                match connection.session.minimise_tactics(player) {
+                    Ok(Some(done)) => {
+                        connection.log_tactics(done, Some(batch));
+                        report.applied += 1;
+                    }
+                    Ok(None) => {}
+                    Err(err) => report.failed.push(MassFailure {
+                        uid: member.uid,
+                        name,
+                        field: "tactics".to_owned(),
+                        error: err.into(),
+                    }),
+                }
+            }
+            return Ok(report);
+        }
         TeamAction::RemoveUnhappiness => {
             let mut report = MassReport { batch, applied: 0, failed: Vec::new(), freeze: None };
             for member in members.iter().filter(|member| member.unhappy) {
@@ -6818,8 +7142,11 @@ fn act_on_team(
             return Ok(report);
         }
         TeamAction::MaxMorale => &[("morale", 20)],
+        TeamAction::MinMorale => &[("morale", 1)],
+        TeamAction::MinHappiness => MOOD_SUNK,
+        TeamAction::MinFitness => DRAINED,
         TeamAction::Refresh => RESTED,
-        TeamAction::MaxAttributes => &[],
+        TeamAction::MaxAttributes | TeamAction::MinAttributes => &[],
     };
     let targets: Vec<(Target, String)> = members
         .iter()
@@ -6828,6 +7155,8 @@ fn act_on_team(
         .collect();
     let operations = if action == TeamAction::MaxAttributes {
         connection.attributes_at(20)
+    } else if action == TeamAction::MinAttributes {
+        connection.attributes_at(1)
     } else {
         values
             .iter()
@@ -6839,7 +7168,8 @@ fn act_on_team(
 }
 
 /// Sets every attribute of the player `uid` to `level` (1 to 20), and injury proneness and dirtiness, where lower is
-/// better, to 21 - `level`; at 20 also his current and potential ability to 200: what Max attributes does for a team. The changes are logged as one batch, which
+/// better, to 21 - `level`; at 20 also his current and potential ability to 200, and at 1 to 1: what Max attributes and
+/// Min attributes do for a team. The changes are logged as one batch, which
 /// `undo_batch` undoes.
 #[tauri::command]
 fn set_attributes(state: State<'_, AppState>, uid: u32, level: i64) -> Result<MassReport, Failure> {
@@ -7289,6 +7619,10 @@ pub fn run() {
             sign_free_agent_later,
             plan_cancel_future_transfers,
             cancel_future_transfers,
+            plan_withdraw_offers,
+            withdraw_offers,
+            end_offer,
+            set_interest,
             keep_playing,
             keep_working,
             change_tie,
@@ -7305,8 +7639,11 @@ pub fn run() {
             change_injury,
             remove_injury,
             change_clause,
+            change_bonus,
+            change_bonus_condition,
+            bonus_targets,
             remove_clause,
-            add_release_clause,
+            add_clause,
             homegrown_rules,
             club_squads,
             club_staff,
@@ -7483,6 +7820,16 @@ mod tests {
         };
         assert_eq!(order(false), [2, 4, 1, 3]);
         assert_eq!(order(true), [1, 3, 2, 4]);
+        // The club you manage before them all, unless the person is at it.
+        let yours = |at: Option<u32>| {
+            let mut hits: Vec<&fmlens_core::ClubSummary> = found.iter().collect();
+            own_side_first(&mut hits, false);
+            your_clubs_first(&mut hits, &[4], at);
+            hits.iter().map(|club| club.uid).collect::<Vec<_>>()
+        };
+        assert_eq!(yours(None), [4, 2, 1, 3]);
+        assert_eq!(yours(Some(2)), [4, 2, 1, 3]);
+        assert_eq!(yours(Some(4)), [2, 4, 1, 3]);
     }
 
     #[test]
@@ -7731,7 +8078,8 @@ mod tests {
 
     #[test]
     fn changed_lists_are_read_once_they_settle() {
-        let lists = |players: u64| -> Lists { [Some((0x1000, players)), Some((0x2000, 5)), None] };
+        let listed = |players: u64, sum: u64| -> Lists { [Some((0x1000, players, sum)), Some((0x2000, 5, 9)), None] };
+        let lists = |players: u64| listed(players, 7);
         let mut settling = Settling::default();
         // As the connection read them.
         assert!(!settling.settled(None));
@@ -7744,6 +8092,9 @@ mod tests {
         // Read again: a later change starts over.
         assert!(!settling.settled(None));
         assert!(!settling.settled(Some(lists(12))));
+        // FM put a player elsewhere: the list is where it was and as long, and is read again all the same.
+        assert!(!settling.settled(Some(listed(12, 8))));
+        assert!(settling.settled(Some(listed(12, 8))));
     }
 }
 

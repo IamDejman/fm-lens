@@ -10,6 +10,7 @@ use fmlens_mem::{Process, is_user_pointer};
 use serde::{Deserialize, Serialize};
 
 use crate::clubs::ClubSummary;
+use crate::health::Lock;
 use crate::players::{PlayerIndex, PlayerSummary};
 use crate::profile::{Layout, TeamLayout};
 use crate::session::Session;
@@ -271,13 +272,31 @@ impl Session {
             None => Vec::new(),
         };
         let age_limit = bytes[t.age_limit as usize];
+        let members: Vec<SquadMember> =
+            elements.iter().filter_map(|&object| self.squad_member(club, team, object, players)).collect();
+        // A player FM has moved since `players` was read would be left out, and the team shown without him.
+        if members.len() < elements.len()
+            && elements.iter().any(|&object| self.moved(object, players))
+            && self.changed_lists().is_some()
+        {
+            return Err(MoveError::Locked(Lock::CareerChanged));
+        }
         Ok(ClubTeam {
             index,
             kind: bytes[t.kind as usize],
             age_limit: (age_limit != NO_AGE_LIMIT).then_some(age_limit),
             captain: self.captain_uid(u64_at(t.captain), players),
             vice_captain: self.captain_uid(u64_at(t.vice_captain), players),
-            players: elements.into_iter().filter_map(|object| self.squad_member(club, team, object, players)).collect(),
+            players: members,
+        })
+    }
+
+    /// Whether `object`, of a team's list, is a player the index has somewhere else: FM has moved him since.
+    fn moved(&self, object: u64, players: &PlayerIndex) -> bool {
+        let p = &self.layout.player;
+        p.person_block_shifts.iter().any(|&shift| {
+            let uid = self.process.read_u32(object + p.at(p.uid, shift)).ok();
+            uid.and_then(|uid| players.get(uid)).is_some_and(|player| player.shift == shift && player.address != object)
         })
     }
 

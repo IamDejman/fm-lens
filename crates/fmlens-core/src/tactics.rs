@@ -10,6 +10,10 @@
 //! the old entries back there and shortens the list to its old length, provided the record still holds what the action
 //! left.
 //!
+//! The game has no action for the opposite. Lowering is the editor's own: it writes 0 over every familiarity a
+//! player's record holds, in place, and sets the dirty byte as the game does after a change of its own. No list changes
+//! length, and the same undo puts the old entries back.
+//!
 //! [`TacticsLayout`]: crate::profile::TacticsLayout
 
 use fmlens_mem::call::{Arg, Program, Step};
@@ -44,11 +48,14 @@ const OUTER_MAP: usize = 0x20;
 const REFERENCE_VALUE: usize = 0x40;
 const STRUCT_VALUE: usize = 0x60;
 
-/// A player whose familiarity with the team's tactic the game raised.
+/// What the dirty byte holds once the game has changed a record.
+const DIRTY: u8 = 1;
+
+/// A player whose familiarity with the team's tactic the game raised, or FM Lens lowered.
 #[derive(Debug, Clone)]
 pub struct RaisedTactics {
     pub player: u32,
-    /// How familiar he was with the parts of the tactic the action changed, and is now, as percentages: the average
+    /// How familiar he was with the parts of the tactic that changed, and is now, as percentages: the average
     /// of those values (0 for an entry the game added).
     pub before: u8,
     pub after: u8,
@@ -94,6 +101,18 @@ struct List {
 }
 
 impl List {
+    /// The entries with every familiarity at 0, whatever else an entry holds left as it is.
+    fn cleared(&self, value_at: u64) -> Vec<u8> {
+        let mut bytes = self.bytes.clone();
+        let at = value_at as usize;
+        for entry in bytes.chunks_exact_mut(self.entry as usize) {
+            entry[at] = 0;
+            // A list entry keeps two flags above its 14 bits of familiarity.
+            entry[at + 1] = if self.entry == LIST_ENTRY { entry[at + 1] & 0xC0 } else { 0 };
+        }
+        bytes
+    }
+
     /// The familiarity each entry holds.
     fn values(&self, value_at: u64) -> Vec<u32> {
         self.bytes
@@ -182,6 +201,36 @@ impl Session {
             }
         }
         Ok(raised)
+    }
+
+    /// Lowers every familiarity in `player`'s record to 0, in place. Gives back what undoing takes, or `None` for a
+    /// player without a record or with nothing above 0. It changes values, not the game's lists, so like a field edit
+    /// it is held back only by a build or career the editor cannot vouch for; the layout alone is needed, not the
+    /// game's own action.
+    pub fn minimise_tactics(&self, player: &PlayerSummary) -> Result<Option<RaisedTactics>, MoveError> {
+        if let Some(lock) = self.session_lock() {
+            return Err(MoveError::Locked(lock));
+        }
+        let layout = self.layout.tactics.as_ref().ok_or(MoveError::CallUnavailable)?;
+        let record = self.tactics_record(player, layout)?;
+        if !is_user_pointer(record) {
+            return Ok(None);
+        }
+        let old = self.read_record(record, layout)?;
+        let mut new = old.clone();
+        let mut patches = Patches::default();
+        for list in &mut new.lists {
+            let cleared = list.cleared(if list.entry == LIST_ENTRY { 0 } else { layout.store_value });
+            patches.push(list.begin, list.bytes.as_slice(), cleared.as_slice());
+            list.bytes = cleared;
+        }
+        let Some((before, after)) = raised_values(&old, &new, layout) else {
+            return Ok(None);
+        };
+        new.dirty = DIRTY;
+        patches.push(record + layout.dirty, [old.dirty], [new.dirty]);
+        self.write_patches(&patches.0)?;
+        Ok(Some(RaisedTactics { player: player.uid, before, after, target: player.clone(), record, old, new }))
     }
 
     /// Puts a player's familiarity with the tactic back as it was, provided his record holds what the action left:
@@ -327,7 +376,7 @@ impl Session {
     }
 }
 
-/// What the action did to a record, as percentages: the average familiarity of the entries it changed or added, before
+/// What a change did to a record, as percentages: the average familiarity of the entries it changed or added, before
 /// (0 for an added one) and after. `None` when it changed none, or changed the record in a way the game's own doesn't
 /// (an entry gone), which undoing could not put back.
 fn raised_values(old: &Record, new: &Record, layout: &TacticsLayout) -> Option<(u8, u8)> {
@@ -388,6 +437,28 @@ mod tests {
     #[test]
     fn refuses_a_list_that_got_shorter() {
         assert_eq!(raised_values(&record(&[4_000, 5_000], 0), &record(&[10_000], 1), &LAYOUT), None);
+    }
+
+    #[test]
+    fn clears_the_familiarity_and_keeps_the_rest_of_an_entry() {
+        let entries = list(&[4_000, 10_000]);
+        let cleared = List { bytes: entries.cleared(0), ..entries.clone() };
+        assert_eq!(cleared.values(0), vec![0, 0]);
+        // The two flags above the familiarity, and the entry's other half, are as they were.
+        assert_eq!(cleared.bytes, [0, 0xC0, 0, 0, 0, 0xC0, 0, 0]);
+        let before = Record { lists: vec![entries], dirty: 0 };
+        let after = Record { lists: vec![cleared], dirty: 1 };
+        assert_eq!(raised_values(&before, &after, &LAYOUT), Some((70, 0)));
+    }
+
+    #[test]
+    fn clears_the_store_value_only() {
+        let mut entry = [0xAAu8; 16];
+        entry[0x0E..0x10].copy_from_slice(&7_500u16.to_le_bytes());
+        let store = List { at: 0xC0, entry: STORE_ENTRY, begin: 1, end: 17, capacity: 17, bytes: entry.to_vec() };
+        let cleared = store.cleared(0x0E);
+        assert_eq!(&cleared[..0x0E], &[0xAA; 14]);
+        assert_eq!(&cleared[0x0E..], &[0, 0]);
     }
 
     #[test]

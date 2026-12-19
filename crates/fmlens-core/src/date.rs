@@ -66,6 +66,15 @@ impl FmDate {
         Self::from_raw(day as u16, year).expect("a day within its year")
     }
 
+    /// Days from this date to `to`; negative when `to` is earlier.
+    pub fn days_to(self, to: FmDate) -> i64 {
+        let day = |date: FmDate| {
+            let years = i64::from(date.year) - 1;
+            years * 365 + years / 4 - years / 100 + years / 400 + i64::from(date.day_of_year())
+        };
+        day(to) - day(self)
+    }
+
     /// The date a number like 20290630 stands for, if it is a real one.
     pub fn from_number(number: i64) -> Option<Self> {
         let year = u16::try_from(number / 10_000).ok()?;
@@ -101,6 +110,15 @@ mod tests {
         assert_eq!(FmDate::from_raw(60, 2000), date(2000, 2, 29));
         assert_eq!(FmDate::from_raw(60, 2001), date(2001, 3, 1));
         assert_eq!(FmDate::from_raw(366, 2000), date(2000, 12, 31));
+    }
+
+    #[test]
+    fn days_to_undoes_plus_days() {
+        let start = FmDate { year: 2027, month: 7, day: 4 };
+        let end = FmDate { year: 2029, month: 2, day: 1 };
+        assert_eq!(start.days_to(end), 578); // across the leap day of 2028
+        assert_eq!(start.plus_days(578), end);
+        assert_eq!(end.days_to(start), -578);
     }
 
     #[test]

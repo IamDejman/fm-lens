@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EditableValue } from "./EditControls";
 import {
   chipLabel,
   FilterBar,
@@ -16,12 +17,13 @@ import { formatNumber } from "./format";
 import { competitionListText, editText, profileText } from "./labels";
 import { ListBrowser } from "./ListBrowser";
 import { CompetitionLogo, NationFlag, PICTURE_SIZE, WithPicture } from "./Picture";
-import { Fact, useProfileDetails } from "./ProfileParts";
+import { Fact, ProfileFrame, useProfileDetails } from "./ProfileParts";
 import { restored, useSnapshot } from "./restore";
 import { SavedFilterControls } from "./SavedFilterControls";
 import { readPlain, savedKind } from "./savedFilters";
 import { SortHeader, useListSort, type SortStart } from "./SortHeader";
 import type { CompetitionFilter, CompetitionRule, CompetitionSort, CompetitionSummary, ListOrder } from "./types";
+import { useProfileEditing } from "./useProfileEditing";
 
 const text = competitionListText;
 const columns = text.columns;
@@ -41,10 +43,7 @@ type CompetitionFields = typeof NO_FIELDS;
 
 const SAVED = savedKind<CompetitionFields, CompetitionSort>("competitions", (value) => readPlain(value, NO_FIELDS), SORT.sorts);
 
-/**
- * The competitions, highest reputation first. A row holds all FM Lens knows of a competition but its short name and
- * its rules: those open under it, and the table keeps its whole width.
- */
+/** The competitions, highest reputation first. A row opens the competition's profile, with its rules. */
 export function CompetitionBrowser({ version, active }: { version: number; active: boolean }) {
   // The filters start as they were before the language was switched, if it was (see `restore.ts`).
   const [kind, setKind] = useState(() => restored("competitionKind", readKind));
@@ -184,7 +183,14 @@ export function CompetitionBrowser({ version, active }: { version: number; activ
         </>
       }
       cells={(competition) => <CompetitionCells competition={competition} />}
-      detail={(competition) => <CompetitionDetail competition={competition} version={version} />}
+      profile={(competition, panel) => (
+        <CompetitionProfile
+          key={competition.uid}
+          competition={competition}
+          version={panel.version}
+          onClose={panel.onClose}
+        />
+      )}
     />
   );
 }
@@ -218,26 +224,57 @@ function CompetitionCells({ competition }: { competition: CompetitionSummary }) 
 
 const ruleNames: Record<string, string> = text.ruleNames;
 
+/** The rules whose values can be edited, by the field that holds each. */
+const RULE_FIELDS: Record<string, string> = {
+  subs_allowed: "substitutions",
+  uses_var: "var",
+  uses_goal_line: "goal_line",
+};
+
 /**
- * Under a competition's row: its short name where it differs, and the rules FM keeps as plain numbers and yes-or-no
- * values, or a hyphen where it has none to show.
+ * A competition's profile: the rules FM keeps as plain numbers and yes-or-no values, or a hyphen where it has none
+ * to show. The substitutions can be edited, and the video referee and goal-line technology where the database
+ * decides them.
  */
-function CompetitionDetail({ competition, version }: { competition: CompetitionSummary; version: number }) {
+function CompetitionProfile({
+  competition,
+  version,
+  onClose,
+}: {
+  competition: CompetitionSummary;
+  version: number;
+  onClose: () => void;
+}) {
   const loaded = useProfileDetails<CompetitionRule[] | null>("competition_rules", competition.uid, version);
-  if (loaded?.error !== undefined) {
-    return <p className="note">{loaded.error}</p>;
-  }
+  const editing = useProfileEditing("competition", competition.uid);
   const rules = loaded?.details ?? [];
-  const shortName = competition.shortName !== competition.name ? competition.shortName : null;
+  const shown = (rule: CompetitionRule) =>
+    typeof rule.value === "boolean" ? (rule.value ? editText.yes : editText.no) : formatNumber(rule.value);
   return (
-    <dl className="stats" aria-busy={loaded === null || undefined}>
-      {shortName && <Fact label={text.shortName}>{shortName}</Fact>}
-      {loaded !== null && rules.length === 0 && <Fact label={text.rules}>{profileText.none}</Fact>}
-      {rules.map((rule) => (
-        <Fact key={rule.key} label={ruleNames[rule.key] ?? rule.key}>
-          {typeof rule.value === "boolean" ? (rule.value ? editText.yes : editText.no) : formatNumber(rule.value)}
-        </Fact>
-      ))}
-    </dl>
+    <ProfileFrame
+      picture={<CompetitionLogo uid={competition.uid} name={competition.name} size={PICTURE_SIZE.clubLogo} />}
+      name={competition.name}
+      fullName={competition.shortName !== competition.name ? competition.shortName : null}
+      badge={competition.women ? <span className="tag women">{text.women}</span> : undefined}
+      meta={[competition.nation, competition.continent].filter(Boolean).join(", ") || undefined}
+      vitals={[`${profileText.uid} ${competition.uid}`]}
+      loaded={loaded}
+      onClose={onClose}
+      editing={editing}
+    >
+      <dl className="stats">
+        <Fact label={columns.reputation}>{formatNumber(competition.reputation)}</Fact>
+        {loaded?.details !== undefined && rules.length === 0 && <Fact label={text.rules}>{profileText.none}</Fact>}
+        {rules.map((rule) => (
+          <Fact key={rule.key} label={ruleNames[rule.key] ?? rule.key}>
+            {rule.key in RULE_FIELDS ? (
+              <EditableValue field={RULE_FIELDS[rule.key]}>{shown(rule)}</EditableValue>
+            ) : (
+              shown(rule)
+            )}
+          </Fact>
+        ))}
+      </dl>
+    </ProfileFrame>
   );
 }

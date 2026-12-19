@@ -256,7 +256,7 @@ itself, so it needs the key; `npm run release` and `npm run release:windows` do 
 ### The website
 
 [getfmlens.com](https://getfmlens.com) is the static site in `site/`: plain HTML and CSS
-with the app's Archivo typeface. `.github/workflows/site.yml` publishes it to GitHub Pages
+with the app's two typefaces. `.github/workflows/site.yml` publishes it to GitHub Pages
 when `site/` changes on `main`; the domain's DNS at Namecheap points at GitHub Pages. To look
 at it locally, run `python3 -m http.server 4321 --directory site`.
 

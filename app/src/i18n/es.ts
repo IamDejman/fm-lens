@@ -74,6 +74,8 @@ const recordNoun = (entity: string | undefined) =>
 const UNSUPPORTED: Partial<Record<string, string>> = {
   "a date can only be set": "una fecha solo se puede fijar",
   "it is changed one person at a time": "se cambia persona a persona",
+  "the game does not give this award in this save": "el juego no entrega este premio en esta partida",
+  "the youngest age is above the oldest": "la edad mínima supera la máxima",
   "the new value is not one of the game's own records of that kind":
     "el nuevo valor no es uno de los registros del propio juego de ese tipo",
   "it holds a value the editor cannot name": "tiene un valor que el editor no sabe nombrar",
@@ -135,6 +137,8 @@ const CLAUSE_NAMES_ES: Partial<Record<number, string>> = {
   40: "Prima por objetivo de asistencias en la temporada",
   41: "Prima combinada por objetivo de goles y asistencias en la temporada",
   55: "Cláusula de rescisión activa por descenso",
+  56: "Cláusula de rescisión activa si no asciende",
+  57: "Cláusula de rescisión por traspaso mínimo (fijada por comité)",
 };
 
 /** A member of staff's tendencies by the game's id for them (see `en.ts`). */
@@ -330,6 +334,7 @@ const errors: ErrorTexts = {
   "move.noNationalTeam": () => "Este país no tiene esa selección.",
   "move.managesAlready": () => "Ya diriges esta selección.",
   "move.transferPending": () => "El jugador ya tiene un traspaso acordado para más adelante.",
+  "move.noOffers": () => "Ningún club tiene una oferta por el jugador.",
   "move.onLoan": () => "El jugador está cedido; los jugadores cedidos aún no se pueden traspasar.",
   "move.playerCoach": () => "Los jugadores-entrenadores no se pueden traspasar: también trabajan como personal.",
   "move.unusualContract": () => "El contrato del jugador no es un contrato de jugador corriente.",
@@ -753,6 +758,13 @@ export const es: Strings = {
 
   fields: {
     current_ability: "Habilidad actual",
+    prestige: "Prestigio",
+    min_age: "Edad mínima",
+    max_age: "Edad máxima",
+    min_games: "Partidos mínimos (%)",
+    var: "Videoarbitraje",
+    goal_line: "Tecnología de línea de gol",
+    substitutions: "Cambios",
     potential_ability: "Habilidad potencial",
     height: "Altura (cm)",
     date_of_birth: "Fecha de nacimiento",
@@ -779,6 +791,15 @@ export const es: Strings = {
     "contract.joined": "Incorporación al club",
     "loan.wage": "Salario pagado por el club receptor",
     "loan.ends": "Fin de la cesión",
+    "loan.monthly_playing": "Cuota mensual de cesión si juega",
+    "loan.monthly_unused": "Cuota mensual de cesión si no juega",
+    "loan.future_fee": "Traspaso futuro de la cesión",
+    "loan.fee_condition": "Condición del traspaso futuro",
+    "loan.recall": "Cesión con repesca",
+    "loan.cups": "Cesión permite jugar en copas",
+    "loan.against_parent": "Cesión permite jugar contra su club",
+    "loan.against_reserves": "Cesión permite jugar contra el filial",
+    "loan.cannot_terminate": "Cesión sin rescisión anticipada",
     "buy_back.fee": "Precio de recompra",
     "buy_back.starts": "Inicio de la recompra",
     "buy_back.ends": "Fin de la recompra",
@@ -786,6 +807,7 @@ export const es: Strings = {
     "instalment.months": "Meses de plazo restantes",
     "transfer.joins": "Se incorpora",
     future_transfer: "Traspaso pendiente",
+    offer: "Oferta",
     loan: "Cesión",
     "contract.squad_number": "Dorsal",
     "contract.squad_status": "Estatus en la plantilla",
@@ -820,6 +842,8 @@ export const es: Strings = {
     tactics: "Familiaridad táctica",
     retirement: "Retirada",
     clause: "Cláusula del contrato",
+    bonus: "Prima del contrato",
+    "bonus.condition": "Condición de la prima",
     "clause.amount": "Importe de la cláusula",
     "clause.condition": "Condición de la cláusula",
     captain: "Capitán",
@@ -922,6 +946,10 @@ export const es: Strings = {
     signed: "Firmado",
     expires: "Vence",
     loan: "Cesión",
+    youthTrial: "Candidato juvenil",
+    youthTrialClub: "Club",
+    youthTrialStarted: "Día de la promoción",
+    youthTrialDecideBy: "Decidir antes del",
     loanFrom: "Cedido por",
     loanWage: "Paga el club receptor por semana",
     loanStarts: "Inicio de la cesión",
@@ -1001,6 +1029,15 @@ export const es: Strings = {
     futureTransfer: "Traspaso pendiente",
     futureClub: "Club",
     futureJoins: "Se incorpora",
+    offers: "Ofertas",
+    offerKind: { transfer: "Traspaso", loan: "Cesión", enquiry: "Consulta", trial: "Prueba", other: "Otra" },
+    interest: "Clubes interesados",
+    interestAdd: "Añadir club",
+    interestRemove: "Quitar",
+    offerWithdraw: "Retirar",
+    offerReject: "Rechazar",
+    offerKeep: "Mantenerla",
+    offerPermanent: "No se puede deshacer.",
     workPermit: "Permiso de trabajo",
     permitActive: "Activo",
     permitEsc: (date: string) => `Plaza ESC desde el ${date}`,
@@ -1120,7 +1157,16 @@ export const es: Strings = {
     bonusWin: (name) => `Ganar ${name}`,
     bonusStay: (name) => `Evitar el descenso de ${name}`,
     bonusQualify: (name, league) => `Clasificarse para ${name} vía ${league}`,
+    bonusConditions: {
+      win: "Ganar",
+      avoidRelegation: "Evitar el descenso",
+      promotion: "Ascenso",
+      leaguePhase: "Llegar a la fase de liga",
+      qualify: "Clasificarse",
+    },
     competitionBonus: (competition) => `Prima de ${competition ?? "competición desconocida"}`,
+    clauseExpires: (date) => `vence el ${date}`,
+    clauseExpiresAfter: (days) => `vence a los ${days} días`,
     clauseCondition: (kind, value) => {
       if (RELEASE_CLAUSES.has(kind)) {
         return null;
@@ -1859,6 +1905,8 @@ export const es: Strings = {
       daylight_offside_rule: "Fuera de juego con luz",
       yellow_cards_for_fine: "Amarillas para una multa",
       min_games_for_medal: "Partidos para una medalla",
+      uses_var: "Videoarbitraje",
+      uses_goal_line: "Tecnología de línea de gol",
       number_of_medals: "Medallas",
       min_stadium_capacity: "Aforo mínimo del estadio",
       min_stadium_seating: "Asientos mínimos del estadio",
@@ -1914,8 +1962,10 @@ export const es: Strings = {
     recipients: "Para",
     recipientName: (code) => ({ 1: "Un jugador", 2: "Un entrenador", 7: "Un equipo de jugadores" })[code] ?? null,
     goalkeepersOnly: "Solo porteros",
-    ageLimit: "Límite de edad",
-    ageLimitValue: (age) => `${age} años o menos`,
+    minAge: "Edad mínima",
+    maxAge: "Edad máxima",
+    minGames: "Partidos mínimos",
+    share: (percent) => `${percent} %`,
     women: "Femenino",
   },
 
@@ -2165,6 +2215,8 @@ export const es: Strings = {
     clubs: "los clubes",
     nations: "los países",
     officials: "los árbitros",
+    awards: "los premios",
+    competitions: "las competiciones",
   },
 
   update: {
@@ -2182,6 +2234,30 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.3.0": [
+        "Un nuevo aspecto: una barra lateral para las secciones, tarjetas limpias y un verde vivo para lo que importa en cada pantalla.",
+        "Un anillo junto a cada jugador y miembro del cuerpo técnico muestra la capacidad actual y el potencial de un vistazo.",
+        "Tema oscuro redibujado, nuevas tipografías y un nuevo icono de la app.",
+      ],
+      "1.2.9": [
+        "Traspasa a un miembro del cuerpo técnico y elige su nuevo puesto en el mismo paso.",
+        "Cinco puestos más: Analista de rendimiento jefe, Médico jefe, Médico, Gestor de cesiones y Director técnico.",
+        "Tu club aparece primero en la lista de clubes al fichar o mover a alguien.",
+      ],
+      "1.2.8": [
+        "La plantilla de un club ya no aparece vacía cuando FM mueve a sus jugadores. FM Lens vuelve a leer la partida por sí solo.",
+      ],
+      "1.2.7": [
+        "Físico al mínimo en la pestaña Plantilla: todo el equipo sin energía ni ritmo de competición y con la fatiga al máximo.",
+        "Felicidad al mínimo en la pestaña Plantilla: la moral y la felicidad de todos al mínimo.",
+      ],
+      "1.2.6": [
+        "Cada «al máximo» de la pestaña Plantilla tiene ya su «al mínimo»: moral, táctica, cohesión y atributos.",
+        "Edita las cuotas mensuales de una cesión, sus condiciones y su traspaso futuro.",
+        "Consulta las ofertas y los clubes interesados en un jugador, retira o rechaza una oferta, y añade o quita interés.",
+        "Fija cuándo vence una cláusula de rescisión, añade más tipos de cláusula y edita las primas del contrato.",
+        "Edita el prestigio y los requisitos de un premio, y los cambios, el videoarbitraje y la tecnología de línea de gol de una competición.",
+      ],
       "1.2.5": [
         "El campo Instalaciones corporativas de un club muestra y edita ya el valor correcto.",
         "FM Lens reconoce ya FM27 27.2.1 de Game Pass.",
@@ -2437,6 +2513,9 @@ export const es: Strings = {
     percent: "%",
     yes: "Sí",
     no: "No",
+    substitutions: (allowed: number, named: number, stoppages: number) =>
+      stoppages > 0 ? `${allowed} de ${named}, ${stoppages} paradas` : `${allowed} de ${named}`,
+    substitutionsUnset: "Por defecto",
     none: "ninguno",
 
     // El pie
@@ -2497,7 +2576,7 @@ export const es: Strings = {
       change: "Cambio",
       status: "Estado",
     },
-    kinds: { player: "Jugador", staff: "Personal", club: "Club", nation: "País", official: "Árbitro" },
+    kinds: { player: "Jugador", staff: "Personal", club: "Club", nation: "País", official: "Árbitro", award: "Premio", competition: "Competición" },
     stored: (change) => `valor interno ${change}`,
     undone: (time) => `Deshecho a las ${time}`,
     earlierGame: "Partida anterior",
@@ -2917,14 +2996,16 @@ export const es: Strings = {
     changeTitle: "Cambiar sus primas y cláusulas",
     title: "Primas y cláusulas",
     hint: "Los cambios llegan a FM al momento.",
-    full: "Este contrato no tiene sitio para una cláusula de rescisión.",
+    full: "Este contrato no tiene sitio para otra cláusula.",
     amountOf: (name) => `Importe de ${name}`,
     conditionOf: (name) => `Condición de ${name}`,
+    targetOf: (name) => `Competición a la que clasifica ${name}`,
     save: "Guardar",
     remove: "Quitar",
     removeTitle: (name) => `Quitar ${name}`,
-    addRelease: "Añadir una cláusula de rescisión",
-    releaseAmount: "Importe de la nueva cláusula de rescisión",
+    addKind: "Cláusula que añadir",
+    newAmount: "Importe de la nueva cláusula",
+    expiryOf: (name) => `Fecha de vencimiento de ${name}`,
     add: "Añadir",
     outOfRange: (max, min = 0) => `Escribe un número entero de ${min} a ${max}.`,
     working: "Escribiendo en el juego…",
@@ -3082,6 +3163,22 @@ export const es: Strings = {
     cancel: "Mantenerlo",
   },
 
+  withdrawOffers: {
+    button: "Retirar ofertas",
+    buttonTitle: "Haz que FM retire todas las ofertas por este jugador.",
+
+    // El diálogo
+    title: "Retirar ofertas",
+    from: "Ofertas",
+    checking: "Comprobando las ofertas…",
+    permanent: "No se puede deshacer.",
+
+    // El pie
+    confirm: "Retirar ofertas",
+    withdrawing: "Retirando…",
+    cancel: "Mantenerlas",
+  },
+
   squad: {
     teamsLabel: "Equipo",
     teams: {
@@ -3130,6 +3227,21 @@ export const es: Strings = {
     maxAllAsk: (count) =>
       `¿Todos los atributos al máximo para ${count === 1 ? "1 jugador" : `${format(count)} jugadores`}?`,
     maxAllConfirm: "Atributos al máximo",
+    minMorale: "Moral al mínimo",
+    minMoraleTitle: "Moral al mínimo para todos",
+    minHappiness: "Felicidad al mínimo",
+    minHappinessTitle: "Moral y felicidad al mínimo para todos",
+    minFitness: "Físico al mínimo",
+    minFitnessTitle: "Sin energía ni ritmo de competición, y la fatiga al máximo para todos",
+    minCohesion: "Cohesión al mínimo",
+    minCohesionTitle: "Ningún jugador familiarizado con el club",
+    minTactics: "Táctica al mínimo",
+    minTacticsTitle: "Ningún jugador familiarizado con ninguna táctica",
+    minAll: "Atributos al mínimo…",
+    minAllTitle: "Todos los atributos a 1 y HA y HP a 1 para todos (propensión a lesiones y juego sucio a 20)",
+    minAllAsk: (count) =>
+      `¿Todos los atributos al mínimo para ${count === 1 ? "1 jugador" : `${format(count)} jugadores`}?`,
+    minAllConfirm: "Atributos al mínimo",
     cancel: "Cancelar",
 
     // Lo que hizo una acción

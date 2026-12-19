@@ -3,8 +3,10 @@ import "./migrateStorage";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import React from "react";
 import ReactDOM from "react-dom/client";
-// Archivo, with its width axis: the app's one typeface, bundled so Windows and macOS read alike (SIL OFL 1.1).
-import "@fontsource-variable/archivo/wdth.css";
+// Geologica for names, headings and figures, Instrument Sans for text: bundled so Windows and macOS read alike (both
+// SIL OFL 1.1).
+import "@fontsource-variable/geologica/wght.css";
+import "@fontsource-variable/instrument-sans/wdth.css";
 import { inTauri } from "./api";
 import "./appearance";
 

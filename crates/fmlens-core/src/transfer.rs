@@ -179,6 +179,8 @@ pub enum MoveError {
     NotPending,
     /// The player has a transfer agreed for a later day already.
     TransferPending,
+    /// No club has a live offer in for the player.
+    NoOffers,
     /// A player-coach, who works as staff too.
     PlayerCoach,
     /// The contract does not point back at the player, is not a player's, or names two teams.
@@ -351,6 +353,7 @@ impl fmt::Display for MoveError {
                 f.write_str("the transfer is no longer waiting for its day: FM has made it or cancelled it")
             }
             MoveError::TransferPending => f.write_str("the player has a transfer agreed for a later day already"),
+            MoveError::NoOffers => f.write_str("no club has an offer in for the player"),
             MoveError::PlayerCoach => f.write_str("player-coaches cannot be moved: they work as staff too"),
             MoveError::UnusualContract => f.write_str("the player's contract is not a plain player's contract"),
             MoveError::MenAndWomen => f.write_str("one club is a men's club and the other a women's club"),
@@ -478,6 +481,7 @@ impl Coded for MoveError {
             MoveError::JoinedOther { .. } => "loan.joinedOther",
             MoveError::NotPending => "move.notPending",
             MoveError::TransferPending => "move.transferPending",
+            MoveError::NoOffers => "move.noOffers",
             MoveError::PlayerCoach => "move.playerCoach",
             MoveError::UnusualContract => "move.unusualContract",
             MoveError::MenAndWomen => "move.menAndWomen",

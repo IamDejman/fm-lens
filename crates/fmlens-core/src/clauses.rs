@@ -4,15 +4,21 @@
 //! A contract lists them at `clauses` (see [`ContractLayout`]): 8-byte entries of a `u32` amount in pounds
 //! (`0xFFFFFFFF` for none), a `u16` condition (`0xFFFF` for none: the goals, matches, years or percentage it depends
 //! on, by kind) and a `u16` kind. The editor changes an amount or a condition an entry has, and never gives one to an
-//! entry without; it takes an entry out, the ones after it moving up; and it adds a release clause to a contract
-//! without one where the list's block has room. Like the other lists, it allocates nothing: most lists are as long as
-//! the game made them, so a release clause can be added to few contracts.
+//! entry without; it takes an entry out, the ones after it moving up; and it adds a clause of a kind the contract
+//! does not have where the list's block has room. Like the other lists, it allocates nothing: most lists are as long
+//! as the game made them, so a clause can be added to few contracts until one is taken out.
+//!
+//! The condition of a minimum fee release clause (see [`expires`]) is when it runs out: days after the contract's
+//! start date. The editor sets it to a day inside the contract or clears it, also on a clause without one.
 //!
 //! [`ContractLayout`]: crate::profile::ContractLayout
 
 use fmlens_mem::is_user_pointer;
 
-use crate::details::Clause;
+use crate::date::FmDate;
+use crate::details::{
+    BonusCondition, Clause, CompetitionBonus, bonus_entry, read_award_bonuses, read_competition_bonuses,
+};
 use crate::edit::Target;
 use crate::players::PlayerSummary;
 use crate::session::Session;
@@ -27,6 +33,35 @@ pub const MOST_CLAUSE_AMOUNT: u32 = 2_000_000_000;
 
 /// Upper guard for count-based conditions. Percentages and years have narrower limits.
 pub const MOST_CLAUSE_CONDITION: u16 = 1_000;
+
+/// A condition a clause does not have.
+pub const NO_CONDITION: u16 = u16::MAX;
+
+/// Whether the condition of a clause of `kind` is when it runs out, in days after the contract's start date: the
+/// minimum fee release clauses. The game reads it as a signed number and takes a negative one for none.
+pub fn expires(kind: u16) -> bool {
+    matches!(kind, 0 | 16 | 17 | 18 | 27 | 31)
+}
+
+/// Whether a clause of `kind` is one of the two the game only keeps a day for, counted like a release clause's and
+/// read by the same routine: it drops them when the day passes. What they are for is not known, so they are shown
+/// with their day and not changed.
+pub fn dated(kind: u16) -> bool {
+    matches!(kind, 58 | 59)
+}
+
+/// The day a clause of `kind` with `condition` runs out, in a contract that started on `start`; none for other kinds,
+/// and for a clause that does not run out.
+pub fn expiry(kind: u16, condition: Option<u16>, start: Option<FmDate>) -> Option<FmDate> {
+    let days = condition.filter(|&days| (expires(kind) || dated(kind)) && days < 0x8000)?;
+    Some(start?.plus_days(days.into()))
+}
+
+/// Whether the editor adds a clause of `kind`: the release clauses and the bonuses that are an amount and nothing
+/// else, as the game's own entries of these kinds are.
+pub fn addable(kind: u16) -> bool {
+    matches!(kind, 0..=2 | 16..=18 | 27 | 31..=34 | 37..=39 | 55)
+}
 
 /// Bytes per entry.
 const ENTRY: usize = 8;
@@ -52,6 +87,22 @@ pub struct ClauseSet {
     pub before: Option<Clause>,
     pub after: Option<Clause>,
     list: Box<ClauseList>,
+    patches: Vec<Patch>,
+}
+
+/// A change to what one of a contract's competition or award bonuses pays, or to what a competition bonus is paid
+/// for, worked out or written: what writing and undoing it take. The bonus keeps its competition or award.
+#[derive(Debug, Clone)]
+pub struct BonusSet {
+    pub player: u32,
+    /// The bonus as it was, and the pounds it pays after.
+    pub before: CompetitionBonus,
+    pub amount: u32,
+    /// The condition it had and the one it has after, where that is what changes.
+    pub condition: Option<(BonusCondition, BonusCondition)>,
+    target: Target,
+    /// Where its entry was read; a list the game has rebuilt holds it elsewhere.
+    entry: u64,
     patches: Vec<Patch>,
 }
 
@@ -156,11 +207,21 @@ impl Session {
             after.amount = Some(amount);
         }
         if let Some(condition) = condition {
-            if before.condition.is_none() {
-                return Err(MoveError::NotInClause { field: "clause.condition" });
+            if expires(before.kind) {
+                // When it runs out: a day inside the contract, or none.
+                if condition != NO_CONDITION {
+                    let most =
+                        self.contract_days(player)?.ok_or(MoveError::NotInClause { field: "clause.condition" })?;
+                    check_from(condition.into(), "clause.condition", 1, most)?;
+                }
+                after.condition = (condition != NO_CONDITION).then_some(condition);
+            } else {
+                if before.condition.is_none() {
+                    return Err(MoveError::NotInClause { field: "clause.condition" });
+                }
+                check_condition(before.kind, condition)?;
+                after.condition = Some(condition);
             }
-            check_condition(before.kind, condition)?;
-            after.condition = Some(condition);
         }
         let mut patches = Patches::default();
         patches.push(list.begin + (index * ENTRY) as u64, entry, entry_of(&after));
@@ -199,18 +260,21 @@ impl Session {
         })
     }
 
-    /// Works out giving the contract of `player`, which has none, a release clause of `amount` pounds, where its list
-    /// has room. Nothing is written.
-    pub fn plan_release_clause(&self, player: &PlayerSummary, amount: u32) -> Result<ClausePlan, MoveError> {
+    /// Works out giving the contract of `player` a clause of `kind` (see [`addable`]) of `amount` pounds, where it
+    /// has none of that kind and its list has room. Nothing is written.
+    pub fn plan_clause_add(&self, player: &PlayerSummary, kind: u16, amount: u32) -> Result<ClausePlan, MoveError> {
+        if !addable(kind) {
+            return Err(MoveError::CallUnavailable);
+        }
         check(amount.into(), "clause.amount", MOST_CLAUSE_AMOUNT.into())?;
         let list = self.clause_list(player)?;
-        if list.entries.iter().any(|entry| clause_at(0, entry).kind == RELEASE_CLAUSE) {
+        if list.entries.iter().any(|entry| clause_at(0, entry).kind == kind) {
             return Err(MoveError::SameClause);
         }
         if list.begin == 0 || list.capacity - list.end < ENTRY as u64 {
             return Err(MoveError::ClausesFull);
         }
-        let after = Clause { index: list.entries.len(), kind: RELEASE_CLAUSE, amount: Some(amount), condition: None };
+        let after = Clause { index: list.entries.len(), kind, amount: Some(amount), condition: None };
         let mut patches = Patches::default();
         let slot = self.process.read_bytes(list.end, ENTRY)?;
         patches.push(list.end, slot, entry_of(&after));
@@ -246,12 +310,140 @@ impl Session {
         self.undo_patches(&done.patches)
     }
 
+    /// Works out paying `amount` pounds for the bonus at `index` of the contract of `player`, which the caller saw as
+    /// the one for `key` paying `expected`. Only a bonus with an amount can be changed. Nothing is written.
+    pub fn plan_bonus_amount(
+        &self,
+        player: &PlayerSummary,
+        index: usize,
+        key: u32,
+        expected: u32,
+        amount: u32,
+    ) -> Result<BonusSet, MoveError> {
+        let target = player.target();
+        let (address, entry, at, before) = self.bonus_for(target, index)?;
+        if before.key != key || before.amount != Some(expected) {
+            return Err(MoveError::Changed { address });
+        }
+        check_from(amount.into(), "bonus.amount", 1, MOST_CLAUSE_AMOUNT.into())?;
+        let mut after = entry.clone();
+        after[at..at + 4].copy_from_slice(&amount.to_le_bytes());
+        let mut patches = Patches::default();
+        patches.push(address, entry, after);
+        Ok(BonusSet { player: player.uid, before, amount, condition: None, target, entry: address, patches: patches.0 })
+    }
+
+    /// Works out paying the competition bonus at `index` of the contract of `player` for `to`, which the caller saw
+    /// as the one for `key` paid for `expected`. A qualification bonus names the competition qualified for by
+    /// `target`, its place in the game's table. The entry must hold the terms `expected` is read from and takes the
+    /// ones `to` is read from: its code, and nothing else but the target of a qualification, as the game's own
+    /// promotion and relegation bonuses are made. Reaching the league phase is neither changed nor given. Nothing is
+    /// written.
+    pub fn plan_bonus_condition(
+        &self,
+        player: &PlayerSummary,
+        index: usize,
+        key: u32,
+        expected: BonusCondition,
+        to: BonusCondition,
+        target: Option<u32>,
+    ) -> Result<BonusSet, MoveError> {
+        use BonusCondition::{AvoidRelegation, LeaguePhase, Promotion, Qualify, Win};
+        const NONE: u32 = u32::MAX;
+        let of = player.target();
+        let (address, entry, _, before) = self.bonus_for(of, index)?;
+        if before.award || entry.len() < 20 {
+            return Err(MoveError::CallUnavailable);
+        }
+        let word = |at: usize| u32::from_le_bytes(entry[at..at + 4].try_into().expect("4 bytes"));
+        let held = match expected {
+            Win => word(4) == NONE && matches!(word(8), 20 | NONE) && word(12) == NONE,
+            AvoidRelegation | Promotion => [word(4), word(8), word(12)] == [NONE; 3],
+            Qualify => word(4) != NONE && word(4) != key && [word(8), word(12)] == [NONE; 2],
+            LeaguePhase => return Err(MoveError::CallUnavailable),
+        };
+        if before.key != key || entry[16] != expected.code() || !held {
+            return Err(MoveError::Changed { address });
+        }
+        let first = match (to, target) {
+            (LeaguePhase, _) => return Err(MoveError::CallUnavailable),
+            (Qualify, Some(target)) if target != NONE && target != key => target,
+            (Qualify, _) => return Err(MoveError::WrongTarget),
+            _ => NONE,
+        };
+        let mut after = entry.clone();
+        after[4..8].copy_from_slice(&first.to_le_bytes());
+        after[8..16].fill(0xFF);
+        after[16] = to.code();
+        let mut patches = Patches::default();
+        patches.push(address, entry, after);
+        // The same condition with the same terms: there is nothing to write.
+        if patches.0.is_empty() || (to == expected && to != Qualify) {
+            return Err(MoveError::CallUnavailable);
+        }
+        let amount = before.amount.unwrap_or(0);
+        Ok(BonusSet {
+            player: player.uid,
+            before,
+            amount,
+            condition: Some((expected, to)),
+            target: of,
+            entry: address,
+            patches: patches.0,
+        })
+    }
+
+    /// Writes a planned bonus amount over the entry it was worked out from, where the contract still holds it there.
+    pub fn apply_bonus(&self, plan: &BonusSet) -> Result<(), MoveError> {
+        self.expect_bonus(plan)?;
+        self.apply_patches(&plan.patches)
+    }
+
+    /// Puts the bonus back as it was, provided its entry still holds what the change wrote.
+    pub fn undo_bonus(&self, done: &BonusSet) -> Result<(), MoveError> {
+        self.expect_bonus(done)?;
+        self.undo_patches(&done.patches)
+    }
+
+    fn expect_bonus(&self, bonus: &BonusSet) -> Result<(), MoveError> {
+        let (address, ..) = self.bonus_for(bonus.target, bonus.before.index)?;
+        if address == bonus.entry { Ok(()) } else { Err(MoveError::Changed { address: bonus.entry }) }
+    }
+
+    /// The bonus at `index` of the contract of `player`, once the contract is checked to point back at him: where
+    /// its entry is, the entry, where in it the amount is, and what it says.
+    fn bonus_for(&self, player: Target, index: usize) -> Result<(u64, Vec<u8>, usize, CompetitionBonus), MoveError> {
+        let contract = self.clause_contract(player)?;
+        let mut bonuses = read_competition_bonuses(&self.process, &self.layout, contract);
+        bonuses.extend(read_award_bonuses(&self.process, &self.layout, contract, bonuses.len()));
+        let bonus = bonuses.into_iter().nth(index).ok_or(MoveError::NoClause { index })?;
+        let (address, entry, at) =
+            bonus_entry(&self.process, &self.layout, contract, index).ok_or(MoveError::NotListed)?;
+        Ok((address, entry, at, bonus))
+    }
+
     /// The list of clauses of the contract of `player`, once the contract is checked to point back at him.
     fn clause_list(&self, player: &PlayerSummary) -> Result<ClauseList, MoveError> {
         self.clause_list_for(player.target())
     }
 
-    fn clause_list_for(&self, player: Target) -> Result<ClauseList, MoveError> {
+    /// How many days the contract of `player` runs, from its start date to its end; none where either is not a date.
+    fn contract_days(&self, player: &PlayerSummary) -> Result<Option<i64>, MoveError> {
+        let contract = self.clause_contract(player.target())?;
+        let c = &self.layout.contract;
+        let date = |at: u64| -> Result<Option<FmDate>, MoveError> {
+            let raw = self.process.read_u32(contract + at)?;
+            Ok(FmDate::from_raw(raw as u16, (raw >> 16) as u16))
+        };
+        let (Some(start), Some(end)) = (date(c.signed)?, date(c.expires)?) else {
+            return Ok(None);
+        };
+        // A condition is read as a signed number: the most days one holds.
+        Ok(Some(start.days_to(end).min(0x7FFF)).filter(|&days| days >= 1))
+    }
+
+    /// The contract of `player`, once it is checked to point back at him.
+    fn clause_contract(&self, player: Target) -> Result<u64, MoveError> {
         let p = &self.layout.player;
         if self.process.read_u32(player.address + p.at(p.uid, player.shift))? != player.uid {
             return Err(MoveError::Moved { uid: player.uid });
@@ -264,6 +456,11 @@ impl Session {
         if owner != player.address + p.identity() + player.shift {
             return Err(MoveError::UnusualContract);
         }
+        Ok(contract)
+    }
+
+    fn clause_list_for(&self, player: Target) -> Result<ClauseList, MoveError> {
+        let contract = self.clause_contract(player)?;
         let header = contract + self.layout.contract.clauses;
         let words = self.process.read_bytes(header, 24)?;
         let word = |i: usize| u64::from_le_bytes(words[i * 8..i * 8 + 8].try_into().expect("8 bytes"));
@@ -310,7 +507,11 @@ fn entry_of(clause: &Clause) -> [u8; ENTRY] {
 
 /// `value` for the field `field`, which takes 0 to `max`.
 fn check(value: i64, field: &'static str, max: i64) -> Result<(), MoveError> {
-    if (0..=max).contains(&value) { Ok(()) } else { Err(MoveError::OutOfRange { field, value, min: 0, max }) }
+    check_from(value, field, 0, max)
+}
+
+fn check_from(value: i64, field: &'static str, min: i64, max: i64) -> Result<(), MoveError> {
+    if (min..=max).contains(&value) { Ok(()) } else { Err(MoveError::OutOfRange { field, value, min, max }) }
 }
 
 #[cfg(test)]
@@ -355,6 +556,34 @@ mod tests {
         }
         for kind in [3, 10, 11, 19, 22, 40, 41] {
             assert!(check_condition(kind, 1).is_ok());
+        }
+    }
+
+    #[test]
+    fn release_clauses_run_out_days_after_the_contract_starts() {
+        let start = Some(FmDate { year: 2027, month: 7, day: 4 });
+        let day = FmDate { year: 2029, month: 2, day: 1 };
+        for kind in [0, 16, 17, 18, 27, 31] {
+            assert_eq!(expiry(kind, Some(578), start), Some(day));
+            assert_eq!(expiry(kind, None, start), None);
+            assert_eq!(expiry(kind, Some(0xFFEF), start), None); // negative to the game: none
+            assert_eq!(expiry(kind, Some(578), None), None);
+        }
+        assert_eq!(expiry(3, Some(50), start), None);
+        // The two dated kinds count their day the same way, and stay out of the kinds whose day is changed.
+        for kind in [58, 59] {
+            assert_eq!(expiry(kind, Some(578), start), Some(day));
+            assert!(!expires(kind));
+        }
+    }
+
+    #[test]
+    fn added_clauses_are_an_amount_and_nothing_else() {
+        for kind in [0, 1, 2, 16, 17, 18, 27, 31, 32, 33, 34, 37, 38, 39, 55] {
+            assert!(addable(kind), "{kind}");
+        }
+        for kind in [3, 15, 19, 22, 30, 35, 36, 40, 41, 54, 56, 57, 58, 59, 63, u16::MAX] {
+            assert!(!addable(kind), "{kind}");
         }
     }
 

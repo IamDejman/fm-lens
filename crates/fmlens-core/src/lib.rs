@@ -4,6 +4,7 @@
 #![cfg(any(windows, target_os = "macos"))]
 
 pub mod best;
+mod bids;
 mod board;
 mod board_objectives;
 #[cfg(target_os = "macos")]
@@ -72,9 +73,10 @@ mod transfer;
 mod work_permits;
 
 pub use best::{BestFor, Fit, Weight, board_job};
+pub use bids::{Bid, BidKind, InterestChange, InterestedClub};
 pub use board::{BoardPlan, BoardSeat, BoardSwap, SEAT_JOBS};
 pub use calibrate::{ArrayRef, EntityArrays, calibrate};
-pub use clauses::{ClausePlan, ClauseSet, MOST_CLAUSE_AMOUNT, MOST_CLAUSE_CONDITION, RELEASE_CLAUSE};
+pub use clauses::{BonusSet, ClausePlan, ClauseSet, MOST_CLAUSE_AMOUNT, MOST_CLAUSE_CONDITION, RELEASE_CLAUSE};
 pub use club_names::{ClubRenamed, GameNames, MOST_NAME_CHARS, StadiumRenamed, as_name};
 pub use club_vision::{BoardAudit, BoardComparison, BoardLookup, VisionTarget};
 pub use clubs::{
@@ -84,12 +86,12 @@ pub use clubs::{
     stadium_owner,
 };
 pub use coded::Coded;
-pub use cohesion::{Cohered, CohesionPlan, MOST_FAMILIARITY};
+pub use cohesion::{Cohered, CohesionPlan, LEAST_FAMILIARITY, MOST_FAMILIARITY};
 pub use competitions::{AwardSummary, CompetitionRule, CompetitionSummary, RuleValue, SeasonStage, SubsRules};
 pub use date::FmDate;
 pub use details::{
-    ATTRIBUTE_GROUPS, Attribute, Clause, CompetitionBonus, Contract, International, PERSONALITY, POSITIONS,
-    PlayerDetails, Reputation, read_player_details,
+    ATTRIBUTE_GROUPS, Attribute, BonusCondition, Clause, CompetitionBonus, Contract, International, PERSONALITY,
+    POSITIONS, PlayerDetails, Reputation, read_player_details,
 };
 pub use edit::{Change, EditError, Entity, Field, Kind, Scale, Target, fields};
 pub use export::{ExportFormat, ExportHeader, Exported};

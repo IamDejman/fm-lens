@@ -1308,6 +1308,10 @@ mod tests {
             recipients: 1,
             goalkeepers_only: false,
             max_age: None,
+            min_age: None,
+            min_games: None,
+            given: false,
+            address: 0,
         };
         let filter = AwardFilter {
             women: Some(true),

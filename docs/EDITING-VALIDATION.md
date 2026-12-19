@@ -6220,3 +6220,614 @@ on this machine.
 - Not checked: the macOS builds against FM (they take the same offset, as the record has the same shape there and upstream reads 0x8AD on them), builds 26620374, 26797085 and 27154886 on any platform, Epic, and an edit of the corrected field in the app.
 - After the fix: a probe rebuilt on the Windows box with the corrected profile read corporate facilities as 20 (Tottenham Hotspur), 16 (Liverpool), 15 (Bolton Wanderers), 11 (Burnley), 6 (Sheffield Wednesday) and 6 (Plymouth Argyle), in step with FM's labels.
 - Checks run: `cargo fmt --all --check`, `cargo test --locked -p fmlens-core`, Clippy on fmlens-core.
+
+## Monthly loan fees on Apple Silicon (16 December 2026)
+
+Debug build of branch Iamdejman/loan-terms, Steam build 27314995 (27.2.1),
+native ARM64, on the disposable copy FM-Lens-Loans-Dec16 dated 2 June 2028,
+made from FM-Lens-27314995-Mac-arm64. The two fields are the loan record's
+monthly fee when playing (+0xCC) and when unused (+0xD0), described in
+[recon/fm27-contracts.md](recon/fm27-contracts.md).
+
+1. Andre Harriman-Annous (ID 2000407507), Arsenal, on loan at Huddersfield
+   Town from 6 July 2027 to 29 June 2028. FM Lens showed both monthly fees as
+   £1,614.
+2. Edit, Contract, Loan: playing fee 1,614 to 5,000 and unused fee 1,614 to
+   3,000. FM Lens applied two changes and read back £5,000 and £3,000.
+3. Undo of the unused fee in Changes. FM Lens showed £1,614 again.
+4. FM, player, Contract, Loan Club: Monthly playing fee £5K, Unused Monthly
+   Fee £1.6K.
+5. Saved over the copy, quit FM (process exited), relaunched through Steam and
+   loaded FM-Lens-Loans-Dec16 by name. FM Lens, reconnected, listed the old
+   change as Earlier game with no Undo and showed £5,000 and £1,614. FM's Loan
+   Club tab showed £5K and £1.6K.
+
+The main career's SHA-256 was the same before and after.
+
+Not run: a refusal after the game changed a fee, a month end to see the fee
+paid (the loan ends on 29 June 2028), Intel under Rosetta and Windows. The
+fields are in both shared layouts, so Intel and Windows builds offer the edit
+unchecked. Checks that ran for the commit: `cargo fmt --all --check`,
+`cargo test --locked -p fmlens-core` (217 passed), the app type-check and
+`npm test --prefix app`.
+
+## Loan rules and future fee on Apple Silicon (17 December 2026)
+
+Debug build of branch Iamdejman/loan-terms, Steam build 27314995 (27.2.1),
+native ARM64, on the disposable copy FM-Lens-Loans-Dec16 dated 2 June 2028.
+The fields are the five loan rules in the record's rules word and the future
+fee with its condition, described in section 3.3 of
+[recon/fm27-contracts.md](recon/fm27-contracts.md).
+
+Rules, on Andre Harriman-Annous (ID 2000407507), Arsenal, on loan at
+Huddersfield Town:
+
+1. Before: FM Lens showed recall No, cups Yes, facing the parent club No, its
+   B team No, early termination barred No. FM's Loan Clauses listed only "Can
+   play in cup matches".
+2. Recall and facing the parent club set to Yes. FM Lens read both back. FM,
+   after leaving the page and finding the player again, listed "Can be
+   recalled", "Can play against own team" and "Can play in cup matches".
+3. B team and early termination barred set to Yes. FM added "Loan cannot be
+   terminated" and "Can play against parent club's B team".
+4. Undo of early termination barred in Changes. FM Lens showed No again.
+
+Future fee, on Cristhian Mosquera (ID 2000030816), Arsenal, on loan with an
+optional future fee of £50,747,118:
+
+5. Fee set to 40,000,000 and condition to Mandatory. FM Lens read both back.
+   FM's Loan Options showed "Mandatory Future Fee £40M".
+6. Undo of the fee in Changes: £50,747,118 again, the condition still
+   Mandatory. A fee typed above the limit was marked invalid and Apply stayed
+   off. Fee set to 45,000,000 and read back.
+7. Saved over the copy, quit FM (process exited), relaunched through Steam
+   and loaded FM-Lens-Loans-Dec16 by name. FM showed "Mandatory Future Fee
+   £45M" for Mosquera, and for Harriman-Annous the recall, own team, cup and
+   B-team clauses without "Loan cannot be terminated". FM Lens, reconnected,
+   read the same: recall, cups, parent club and B team Yes, early termination
+   barred No.
+
+The main career's SHA-256 was the same before and after.
+
+Before this, FM Lens showed recall, cups and facing the parent club only on
+Windows. The macOS layouts now read them from the same rules word, which is
+what step 1 compares with FM.
+
+A read of all 31,785 players in this copy (`fmlens-probe fields --stats
+player`) found 701 loans and 194 with a mandatory or optional fee; every fee
+and condition read was in range.
+
+Not run: the cup rule toggled, a refusal after the game changed a value, a
+recall or a purchase at the loan's end to see the game act on the edit, Intel
+under Rosetta and Windows. The fields are in both shared layouts, so Intel
+and Windows builds offer the edits unchecked.
+
+## Offers and interested clubs on Apple Silicon (17 December 2026)
+
+Debug build of branch Iamdejman/loan-terms, Steam build 27314995 (27.2.1),
+native ARM64, on the disposable copy FM-Lens-Loans-Dec16 dated 2 June 2028.
+Read-only: nothing was written. The records are described in
+[recon/fm27-bids-interest.md](recon/fm27-bids-interest.md).
+
+A player's profile lists the offers in for him (club, kind, value, the day
+it was made) and the clubs interested in him, under Contract. Each was
+compared with the Offers, Active Interest and Rumoured Interest tabs of FM's
+Transfer Status page:
+
+| Player | FM Lens | FM |
+| --- | --- | --- |
+| Andrian Kraev, Hapoel Tel-Aviv | Hapoel Be'er-Sheva, Transfer, £674,512+, 31 May 2028 | Hapoel Be'er-Sheva, Transfer, £675K+, 31/05/2028 |
+| Eddy Doué, Al Qadsiah | Middlesbrough, Transfer, £3,139,345+, 1 Jun 2028; interested: AFC Bournemouth | Middlesbrough, Transfer, £3.1M+, 01/06/2028; rumoured interest: Bournemouth |
+| Jakov Medić, Norwich City | N.E.C. Nijmegen and sc Heerenveen, Transfer, £0, 30 May 2028 | sc Heerenveen and N.E.C., Transfer, £0, 30/05/2028 |
+| Djené, Getafe | interested: Abha (probe read) | rumoured interest: Abha |
+
+The value is the fee up front plus the instalments, with a plus when the
+offer carries fees due on a condition, which is how FM's Value column reads.
+
+`fmlens-probe bids` over all 31,785 players: every offer list and interest
+list read, 1,380 players with interested clubs, 2,136 clubs in all, each
+resolved to a club. An offer agreed for a later day stays under Future
+transfer and is left out of Offers; a club with an offer in is left out of
+the interested clubs, as in FM.
+
+The main career's SHA-256 was the same before and after.
+
+Not established: whether a club's interest is active or rumoured (the app
+shows one list), a loan, trial or enquiry offer compared with FM, an offer
+from or for your own club, the lists after Continue, Intel under Rosetta and
+Windows. The Windows layout does not place these records, so the lists are
+empty there. Withdrawing or rejecting an offer and adding or removing
+interest are not built.
+
+## Withdraw offers on Apple Silicon (17 December 2026)
+
+Debug build of branch Iamdejman/loan-terms, Steam build 27314995 (27.2.1),
+native ARM64, on the disposable copy FM-Lens-Loans-Dec16 dated 2 June 2028.
+The action runs the game's own routine for a player's offers
+([recon/fm27-bids-interest.md](recon/fm27-bids-interest.md)); it has no
+Undo.
+
+Jakov Medić (UID 24055490, Norwich City) had two transfer offers in, 698
+from N.E.C. Nijmegen and 699 from sc Heerenveen, both live (status 8).
+
+1. His Actions menu showed Withdraw offers. The dialog named both clubs and
+   said it can't be undone.
+2. After confirming, `fmlens-probe bids 24055490` read both offers as
+   finished (status 16). Andrian Kraev's offer 702 and offer 700 on another
+   player were still live.
+3. Changes listed two Offer rows, sc Heerenveen and N.E.C. Nijmegen, each
+   to a hyphen, with no Undo.
+4. FM's Transfer Status page for Medić showed Offers (0), No Data Available.
+5. James Maddison, whose move is agreed for a later day, showed Cancel
+   transfer and no Withdraw offers.
+6. Saved in FM, quit FM, relaunched through Steam, confirmed the filename
+   FM-Lens-Loans-Dec16 in Load Game and loaded it. FM still showed Offers
+   (0) for Medić and the probe still read 698 and 699 as finished.
+
+The main career's SHA-256 was the same before and after.
+
+Checks: `cargo fmt --all --check`, workspace Clippy, `cargo test --locked
+--workspace` (313 passed), the `fmlens-mem` no-default-features test, app
+Clippy, `npm test --prefix app` and the Tauri debug bundle.
+
+Not established: a loan, trial or enquiry offer, an offer from or for your
+own club, the clubs' and player's reactions after Continue, Intel under
+Rosetta and Windows. The Windows layout places the two lists from reading
+the binary (0x30 further from the person block than on macOS), unread from
+a running game. One offer cannot be withdrawn alone, and rejecting an offer and
+adding or removing interest are not built.
+
+## Release clause expiry and more clause kinds on Apple Silicon (17 December 2026)
+
+Debug build of branch Iamdejman/loan-terms, Steam build 27314995 (27.2.1),
+native ARM64, on the disposable copy FM-Lens-Loans-Dec16. A release
+clause's condition is its expiry, counted in days from the contract's start
+([recon/fm27-contracts.md](recon/fm27-contracts.md), 1.2). The add row now
+offers fifteen clause kinds.
+
+Declan Rice (UID 28106491, Arsenal), contract from 28/7/2026 to 30/6/2030,
+had three clauses: a yearly wage drop, an appearance fee of £68,998 and an
+unused substitute fee of £17,249.
+
+1. The clause dialog said there was no room for another clause and showed
+   no add row.
+2. Removed the unused substitute fee. The add row appeared with a kind
+   picker.
+3. Added a minimum fee release clause of £90,000,000.
+   `fmlens-probe clauses 28106491` read kind 0, amount 90000000, condition
+   0xffff.
+4. Set its expiry to 1 Feb 2029. The probe read condition 0x0397 (919
+   days). FM's Contract page showed Minimum Fee Release Clause £90M, Expires
+   on 1/2/2029, and no unused substitute fee.
+5. Undo of the earlier add, with the expiry since changed, was refused: "FM
+   has changed this since. Press Reload and try again."
+6. Undo of the expiry change put the condition back to 0xffff.
+7. Set the expiry to 15 Mar 2029 (0x03c1, 961 days). Saved in FM, quit FM,
+   relaunched through Steam, confirmed the filename FM-Lens-Loans-Dec16 in
+   Load Game and loaded it. FM showed £90M, Expires on 15/3/2029, and the
+   probe read the wage drop, the appearance fee and kind 0 with 90000000
+   and 0x03c1.
+
+The main career's SHA-256 was the same before and after.
+
+A census on the copy found no contract with kinds 56 or 57, and none of
+30,785 clause lists with room for another entry.
+
+Checks: `cargo fmt --all --check`, workspace Clippy, `cargo test --locked
+--workspace` (316 passed), the `fmlens-mem` no-default-features test, app
+Clippy, `npm test --prefix app` (222 passed) and the Tauri debug bundle.
+
+Not established: adding any kind but the minimum fee release clause, an
+expiry on the other release clause kinds, whether FM honours the expiry
+after Continue, kinds 56 and 57 on a save that has them, Intel under
+Rosetta and Windows. Competition and award bonus amounts and conditions
+are still read-only.
+
+## Contract bonus amounts on Apple Silicon (17 December 2026)
+
+Debug build of branch Iamdejman/loan-terms, Steam build 27314995 (27.2.1),
+native ARM64, on the disposable copy FM-Lens-Loans-Dec16. The clause dialog
+now lists a contract's competition and award bonuses under its clauses,
+each with an amount and Save. Only the amount is written
+([recon/fm27-contracts.md](recon/fm27-contracts.md)); a bonus cannot be
+added, removed or given another condition.
+
+Declan Rice (UID 28106491, Arsenal) had a Champions League win bonus of
+£850,975 and World Footballer of the Year and World Golden Ball bonuses of
+£821,180 each.
+
+1. Set the Champions League bonus to 900,000 and the Golden Ball bonus to
+   750,000. `fmlens-probe clauses 28106491` read the competition entry's
+   amount as 0xdbba0 and the second award bonus as 750000; the first award
+   bonus was unchanged.
+2. Set the Champions League bonus to 910,000 and the World Footballer
+   bonus to 700,000. Changes listed four Contract bonus rows.
+3. Undo of the Golden Ball change put it back to 821,180.
+4. Undo of the first Champions League change, with the amount since
+   changed again, was refused: "FM has changed this since. Press Reload
+   and try again."
+5. FM's Contract page showed Winning the UEFA Champions League £900K (it
+   had shown £850K; FM rounds these to £25K), World Footballer of the Year
+   £700K and World Golden Ball £825K.
+6. Saved in FM, quit FM, relaunched through Steam, confirmed the filename
+   FM-Lens-Loans-Dec16 in Load Game and loaded it. The probe read 0xde2b0
+   (910,000), 700000 and 821180, and FM's Contract page showed £900K,
+   £700K and £825K.
+
+The main career's SHA-256 was the same before and after.
+
+Checks: `cargo fmt --all --check`, workspace Clippy, `cargo test --locked
+--workspace` (316 passed), the `fmlens-mem` no-default-features test, app
+Clippy, `npm test --prefix app` (223 passed) and the Tauri debug bundle.
+
+Not established: whether FM pays the edited amount when the bonus falls
+due, a bonus's condition, adding or removing a bonus, Intel under Rosetta
+and Windows.
+
+## Interested clubs added and removed on Apple Silicon (17 December 2026)
+
+Debug build of branch Iamdejman/loan-terms, Steam build 27314995 (27.2.1),
+native ARM64, on the disposable copy FM-Lens-Loans-Dec16 dated 2 June 2028,
+with the bridge of that build installed. With Edit on, a player's
+Interested clubs list has Add club and a Remove beside each club. Both run
+the game's own routines
+([recon/fm27-bids-interest.md](recon/fm27-bids-interest.md)) and have Undo.
+
+Declan Rice (UID 28106491, Arsenal) had no interested club. Djéné Dakonam
+(UID 211232, Getafe) had one of FM's own, Abha.
+
+1. Rice: Add club, Liverpool. FM Lens listed Liverpool and Changes showed
+   Interested clubs, a hyphen to Liverpool. `fmlens-probe bids 28106491`
+   read interest from Liverpool. FM's Transfer Status page showed Rumoured
+   Interest (1): Liverpool, Premier League, Transfer, reason Unknown, at
+   once and without Continue.
+2. Undo of that row: the probe read no interested club.
+3. Added Liverpool and Chelsea, then Remove on Liverpool: Chelsea only.
+   Undo of the older add row, with Liverpool already gone, was refused: FM
+   has changed this since. Undo of the removal: the probe read Chelsea and
+   Liverpool and FM showed Rumoured Interest (2).
+4. Djéné: added Sevilla beside Abha, removed Abha, undid the removal. FM
+   showed Rumoured Interest (2) with Abha's own reason still there. Removed
+   Abha again: FM showed Rumoured Interest (1), Sevilla.
+5. Saved in FM, quit FM, relaunched through Steam, confirmed the filename
+   FM-Lens-Loans-Dec16 in Load Game and loaded it. The probe, FM's Transfer
+   Status page and FM Lens all showed Chelsea and Liverpool for Rice and
+   Sevilla alone for Djéné.
+6. The club search lists the clubs of the player's own side of the game
+   first: for Rice, Sevilla, Sevilla B and the other men's clubs came before
+   Sevilla Women.
+
+The main career's SHA-256 was the same before and after.
+
+Checks: `cargo fmt --all --check`, workspace Clippy, `cargo test --locked
+--workspace`, the `fmlens-mem` no-default-features test, app Clippy,
+`npm test --prefix app` (223 passed), `npm run build --prefix app` and the
+Tauri debug bundle.
+
+Not established: what an added club does after Continue (an offer, a
+scouting report, the interest lapsing), a player whose club is yours being
+told of it, Active rather than Rumoured interest (an added club is always
+Rumoured, with reason Unknown), Intel under Rosetta and Windows. The
+Windows remove address is inferred from the add beside it and unrun. The
+refusals for the player's own club and a club already listed are covered by
+code only, since the search leaves those clubs out.
+
+## Award prestige and eligibility on Apple Silicon (17 December 2026)
+
+Build 27314995, native ARM64, the debug FM Lens bundle, on FM-Lens-Loans-Dec16
+(a copy; 2 June 2028). Four award fields are plain stores in the award record:
+prestige (0 to 20), minimum and maximum age (0 means none) and minimum games
+as a percent of the competition's matches. Only an award the game gives in
+the loaded save can be edited: 223 of the 3,902 here. The awards were the
+French Youth Invitational's, whose period ran 27 May to 10 June 2028.
+
+1. Baseline, no edits: a ten-day holiday to 12 June, then quit without
+   saving and restored the copy file. FM's award page gave Best Player 2028
+   to players aged 18, 20 and 19 (first to third) and Best Goalkeeper to 16,
+   19 and 16.
+2. Reloaded the copy. Health passed 13 of 13, awards 3,902 of 3,902. Both
+   awards read prestige 4, no age limits, minimum games 66.
+3. Best Goalkeeper (ID 208974): prestige 4 to 5 and minimum age none to 18.
+   The probe read 5 and 18. A maximum age of 17 beside the minimum of 18 was
+   refused: the youngest age is above the oldest.
+4. Best Player (ID 85092570): prestige 4 to 6 and maximum age none to 17,
+   read back. Prestige 6 to 7, then Undo on the older 4 to 6 change was
+   refused (changed again after this); Undo on 6 to 7 restored 6.
+5. An award the game does not give here (Vietnamese Golden Ball) showed no
+   Edit.
+6. Save Game As FM-Lens-Awards-Dec17, quit FM, relaunched through Steam,
+   confirmed that filename in Load Game and loaded it. The probe read
+   prestige 6 and maximum age 17, and prestige 5 and minimum age 18.
+7. The same ten-day holiday to 12 June. FM's award page gave Best Player
+   2028 to players aged 17, 16 and 16, and Best Goalkeeper to 19, 18 and 19.
+8. After the restart the earlier changes showed Earlier game with no Undo.
+   Best Goalkeeper minimum games 66 to 50 read back and Undo restored 66.
+
+The main career's SHA-256 was the same before and after.
+
+Checks: `cargo fmt --all --check`, workspace Clippy, `cargo test --locked
+--workspace`, the `fmlens-mem` no-default-features test, app Clippy,
+`npm test --prefix app` (223 passed), `npm run build --prefix app` and the
+Tauri debug bundle.
+
+Not established: the two holidays played different matches, so the placings
+compare age limits and not the same performances. Minimum games and prestige
+have readback and, for prestige, a reload; neither was seen changing who
+wins or how FM ranks the award. A monthly, yearly or staff award, Intel
+under Rosetta and Windows. The pointer that says the game gives an award is
+unrun on Intel and Windows; an edit is refused there if it does not check
+out. The refusal for an award the game does not give is covered by code
+only, since the profile hides Edit.
+
+## Competition match rules and single offers, not yet run in a game (18 December 2026)
+
+Branch Iamdejman/loan-terms, build 27314995 profiles. This is code and local
+checks only. No part of it has run against a game, on any platform, so none
+of it may merge or ship until the run below is done.
+
+What was built:
+
+- Competition profile, three fields: `substitutions`, `var` and `goal_line`.
+  VAR and goal-line technology are the kind byte of the two technology
+  records the competition points at (VAR 1 to 3 in use and 4 none; goal-line
+  100 on and 5 off), a plain guarded write. Substitutions writes the
+  competition's own rule byte and then runs the game's routine that gives
+  every match still to play that rule (-1 puts each stage's own rule back);
+  if the routine does not run, the byte is written back. The 54 rules offered
+  are the ones whose numbers were decoded from the ARM64 binary's rule
+  tables: 38 plain and 16 with three stoppages.
+- One offer: Withdraw and Reject on each live transfer or loan offer in a
+  player's Offers group, through the routines FM runs for each, holding a
+  reference to the offer as Cancel transfer does. No Undo. An agreed move is
+  refused, as are other offer kinds.
+
+Checks: `cargo fmt --all --check`, `cargo clippy --locked -p fmlens-core
+--all-targets -- -D warnings`, `cargo test --locked -p fmlens-core`,
+`npx tsc --noEmit` and `npm test --prefix app` (223 passed).
+
+To run on a disposable copy before this is enabled anywhere:
+
+1. VAR and goal-line: set each on a league, compare FM's Rules page, play a
+   match, save, quit, reload. Name VAR kinds 1, 2 and 3 from FM's screen;
+   the app shows them as Yes (1) to Yes (3) until then.
+2. Substitutions: pick a rule on a league and on a cup, compare the Rules
+   page and the bench size and substitutions FM allows in the next match,
+   undo, then Default. Save, quit, reload.
+3. Withdraw one of two offers for a player and reject the other; compare
+   FM's Transfer Status page and the news each side gets, Continue a day,
+   save, quit, reload. Try a loan offer and an offer made by your own club.
+4. The same on Intel under Rosetta and on Windows: every address there comes
+   from reading the binaries.
+
+Not built: a competition's level. A bonus's condition, the day of clause
+kinds 58 and 59 and the youth candidate mark were built the same day, also
+without a game: see the next section.
+
+## Bonus conditions, youth candidates and dated clauses, not yet run in a game (18 December 2026)
+
+Same branch and profiles, built on request before any game run. Code and
+local checks only: nothing here has run against a game on any platform, so
+none of it may merge or ship until the run below is done.
+
+What was built:
+
+- A competition bonus's condition, in the Bonuses and clauses dialog. Only a
+  bonus whose condition the app already names gets a choice, and never one
+  for reaching the league phase. Offered: Win for any competition; Avoid
+  relegation and Qualify for a competition that belongs to a nation;
+  Promotion only for the one league it was read on. Qualify takes a target
+  from the international competitions of the same continent and sex; that
+  list is a guess at what FM allows and may hold national-team competitions.
+  The write is one guarded entry: the condition code at +0x10, the target at
+  +0x04 (none for the others) and +0x08 and +0x0C set to none, after
+  checking the entry still holds the terms the old condition is read from.
+  Undo restores the entry. The 27314995 Windows profile now carries
+  `bonus_conditions`, unchecked there; 27154886 Windows still does not.
+- Youth candidates, read-only. A player with no contract of his own whose
+  loan slot holds a `db::YOUTH_TRIAL_CONTRACT` that is his shows a Youth
+  candidate group on the Contract tab: club, intake day and Decide by (the
+  trial's expiry). The class name is in both layouts. This comes from the
+  game's code alone (reports/youth-intake/findings.md): no save looked at
+  held a candidate. The count preview before the intake, signing and
+  releasing are not built: the manager static and both routines are located
+  on ARM64 only.
+- Clause kinds 58 and 59 show the day they run out, counted from the
+  contract's start as a release clause's is, and stay read-only. Kinds 54,
+  58, 59 and 63 are still Unknown clause: nothing in the game's data names
+  them, so naming them needs FM's contract screen.
+
+Checks on 18 December, none of them against a game: `npm test --prefix app` (225 tests), `npm run build --prefix app`, `cargo fmt --all --check`, workspace Clippy and tests, `cargo test --locked -p fmlens-mem --no-default-features`, app Clippy, and the probe and bridge build. In the browser preview with sample data: a bonus changed from Win to Qualify with a competition chosen, its Changes entry and Undo, and the Youth candidate group on a clubless player. The desktop bundle was not built.
+
+To run on a disposable copy before this is enabled anywhere:
+
+1. Bonus condition: on a player FM shows the contract of, change a league
+   Win bonus to Avoid relegation, compare FM's contract page, undo, then to
+   Qualify with a target, compare, save, quit, reload. Check that FM's own
+   contract offer screen can produce each result, and whether a cup takes
+   Avoid relegation or Qualify (the app offers both for any domestic
+   competition). Advance to a season end on a throwaway copy to see whether
+   the changed bonus pays.
+2. Youth candidates: load a save on its intake day (or holiday to it),
+   open a candidate in FM Lens, compare club, intake day and Decide by with
+   FM's Youth Candidates page; sign one and release one, and confirm the
+   group goes from both. Save, quit, reload on the day in between.
+3. Dated clauses: find a contract with kind 58 or 59 (two were seen on the
+   27.0.0 save), compare the day with anything FM shows, and note what FM
+   calls the clause.
+4. The same on Intel under Rosetta and on Windows.
+
+## Min team actions, not yet run in a game (18 December 2026)
+
+Branch `Iamdejman/min-actions`. Built and merged on request without a game
+run. Code and local checks only: nothing here has run against a game on any
+platform.
+
+What was built: a Min for each Max in the Squad tab's More menu.
+
+- Min morale: morale 1 for every player of the team, the same guarded field
+  write as Max morale. FM may raise it again at the next Continue.
+- Min attributes: every attribute to 1, injury proneness and dirtiness to
+  20, and CA and PA to 1, as Max attributes takes them to 200. It asks
+  first. The profile's "all attributes" control at 1 now lowers CA and PA
+  to 1 too; at other values it still leaves them alone.
+- Min cohesion: 0 over each player's existing familiarity with his club,
+  with the same compare-before-write and undo as Max cohesion. A player
+  with no entry has nothing to lower and is skipped without an error.
+- Min tactics: FM Lens's own write, since the game's editor action only
+  raises. For each player it writes 0 over every familiarity value in his
+  tactics record in place (each list and the store), keeps the two flag
+  bits above the 14-bit value in the 4-byte list entries, leaves every
+  list length alone and sets the record's changed byte to 1. Undo is Max
+  tactics' undo: it writes the old bytes back if the record still holds
+  what was written. It needs only the tactics layout, not the game call,
+  so it shows wherever a build places that layout.
+
+Unknown until it runs: whether FM accepts a familiarity of 0 or clamps it,
+whether the changed byte is enough for FM to recompute Tactical
+Effectiveness and Team Cohesion, whether CA and PA of 1 hold past a
+Continue, and what a human manager's own knowledge of his players does
+after Min tactics.
+
+Checks on 18 December, none of them against a game: `npm test --prefix app` (229 tests, 4 new in `min-actions.test.tsx`), `npm run build --prefix app`, `cargo fmt --all --check`, workspace Clippy and tests (fmlens-core 231), `cargo test --locked -p fmlens-mem --no-default-features`, app Clippy, and the probe and bridge build. In the browser preview with sample data: the More menu listed the four Max and four Min actions, Min morale gave "48 changes made" with every row at 1 / 20 and an Undo, and Min attributes asked "Lower every attribute of 48 players to 1?" first. The desktop bundle was not built locally.
+
+To run on a disposable copy:
+
+1. Min morale and Min attributes on a team: compare a player in FM, undo,
+   apply again, Continue a day, save, quit, reload.
+2. Min cohesion: FM's Dynamics > Team Cohesion before and after, undo, then
+   again with a save, quit and reload.
+3. Min tactics: FM's Tactical Effectiveness before and after on your own
+   team and an AI team, undo (byte compare with the probe), Continue a day
+   and confirm FM keeps running, save, quit, reload. Then Max tactics on
+   the lowered team.
+4. The same on Intel under Rosetta and on Windows.
+
+## Release 1.2.6 without the owed runs (18 December 2026)
+
+1.2.6 was released on request without the game runs listed in the three
+"not yet run in a game" sections above (competition match rules and single
+offers; bonus conditions, youth candidates and dated clauses; the Min team
+actions), and without the Intel and Windows runs for the loan, offer,
+clause, bonus, interest and award work of 16 and 17 December. Those
+sections' runs are still owed. The release notes tell people to try the
+unrun edits on a copy of their save first.
+
+## Min fitness and Min happiness, not yet run in a game (18 December 2026)
+
+Branch `Iamdejman/min-fitness-happiness`. Code and local checks only:
+nothing here has run against a game on any platform.
+
+What was built: two more entries in the Squad tab's More menu, under Min
+morale.
+
+- Min fitness: the opposite of Refresh fitness, through the same guarded
+  field writes: condition 0, match sharpness 0 and jadedness 1000, the
+  most the field table takes.
+- Min happiness: morale 1, then the contract's happiness -100 and playing
+  time happiness -100, written in that order because the game holds
+  happiness in a band set by morale when no reason to be unhappy lasts.
+  It adds no reason to be unhappy, so FM's Happiness panel lists no
+  complaint and Remove unhappiness, which counts lasting reasons, does not
+  count these players. Raising a real reason needs the game's own function
+  and the rest of the 28-byte record, neither of which is mapped.
+
+Both are logged per field as one batch and undone like Max morale.
+
+Unknown until it runs: what FM does with a player at 0% condition (it may
+clamp, or treat him as unable to play), whether jadedness 1000 shows as
+needing a rest, how far FM lets happiness sit below what morale 1 allows,
+and how quickly a Continue moves any of these back.
+
+Checks on 18 December, none of them against a game: `npm test --prefix app` (230 tests, one new in `min-actions.test.tsx`), `npm run build --prefix app`, `cargo fmt --all --check`, app Clippy and `cargo test --locked -p fmlens-app`. The rest of the Rust workspace ran in CI only. In the browser preview with sample data the More menu listed both, and they took a 48-player team to 0% energy and sharpness, Jaded and morale 1 as one batch with Undo.
+
+To run on a disposable copy: apply each to a team, compare a player's
+Condition, Match Sharpness and Happiness in FM, undo, apply again,
+Continue a day and a week, save, quit, reload; then Refresh fitness and
+Max morale on the same team. The same on Intel under Rosetta and on
+Windows.
+
+1.2.7 was released on request with these two actions and without the run
+above.
+
+## A squad shown empty from an out-of-date player list (19 December 2026)
+
+Reported on 1.2.7, Apple Silicon, build 27314995: a club's first team showed
+0 players and no captain while FM listed 34 senior players. Reload brought
+them back.
+
+Cause: the squad view matches the team's live list against the players as
+last read, and leaves out anyone no longer at the place he was read at. FM
+Lens read the game again by itself only when a list of players, staff or
+clubs moved or changed length, so a player FM had given a new object, in a
+list left where it was, went unnoticed.
+
+Seen with the read-only probe on the same career, 22 May to 31 May 2027 in
+game: of that club's 94 players one had a new object, Kenny McLean
+(61014825), who became a player with a staff record over those days (person
+block 0x278 after the object before, 0x370 after). The other 93 were where
+they had been. What moved a whole first team at once was not seen again.
+
+Change: the check now also sums the objects each list points at, in any
+order, so a member replaced where the list stands counts as a change and
+the game is read again. Until it is, a team that would lose a moved player
+answers with the "FM has moved its data" message, not a shorter squad.
+
+Checks: `cargo fmt --all --check`, Clippy on the app and the core,
+`cargo test --locked -p fmlens-core` (232), `cargo test --locked -p
+fmlens-app` (25). The probe built from this change listed the club's three
+teams as before (34, 36 and 24 players). Not run: the app itself against a
+game through a player's object being replaced, Intel, Windows.
+
+1.2.8 was released on request with this change and without those runs.
+
+## More staff jobs, a job on a staff move, your club first (19 December 2026)
+
+FM27 Steam build 27314995 ARM64, on `Iamdejman/staff-move-jobs` from `main`
+at 004d7dc8. Read-only against a running career (31 May 2027); nothing was
+written to the game.
+
+Where clubs keep each job: the probe's new `staff-jobs` command counts, for
+every job code, which staff list of their clubs holds its holders.
+
+| Job | Medical | Coaching | Scouting |
+|---|---|---|---|
+| 62 Head Performance Analyst | 0 | 164 | 6 |
+| 38 Chief Doctor | 255 | 0 | 0 |
+| 46 Doctor | 310 | 0 | 0 |
+| 86 Loan Manager | 0 | 3 | 89 |
+| 88 Technical Director | 1 | 3 | 128 |
+
+The fourteen jobs offered before read the same way as their table in
+`staff_move.rs` (Coach 863 coaching, Physio 1150 medical, Scout 1085
+scouting, and so on). The five are now given and taken away like them:
+Head Performance Analyst with the coaches, the doctors with the medical
+team, Loan Manager and Technical Director with the scouts.
+
+A move of a member of staff who has a club now offers the job too, with the
+one he has picked. Keeping it is the editor's move as before, with Undo.
+Another job is FM's own signing, which was already there for a full list and
+for staff without a club: it cannot be undone. The picker shows only where
+FM can be asked to sign.
+
+A club picker for a person lists the clubs you manage first, unless the
+person is at that club.
+
+Checks: `cargo fmt --all --check`, Clippy on the core, the app and the
+probe, `cargo test --locked -p fmlens-core -p fmlens-app` (232 and 25),
+`npm test --prefix app`, `npm run build --prefix app`. Not run in a game:
+giving or taking away any of the five jobs, a move with another job, FM's
+signing for the five jobs, and all of it on Intel and Windows.
+
+1.2.9 was released on request with this change and without those runs.
+
+## Release 1.3.0 without the packaged-app runs (19 December 2026)
+
+1.3.0 changes how every screen is drawn and nothing about what an edit
+does: no Rust, relay or game-data code changed. It was released on request
+without the packaged-app run against FM on Apple Silicon, Intel under
+Rosetta or Windows, so the new icon in the Dock, the taskbar and the
+installer was not seen there either. What ran: the 231 app tests, the app
+build, Validate FM Lens on macOS and Windows with the Windows installer
+build, and every screen in the browser preview with sample data, in light
+and dark. The three packaged-app runs are still owed, with the runs the
+sections above already list.

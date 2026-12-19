@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Ability } from "./Ability";
+import { Ability, AbilityRing } from "./Ability";
 import { call } from "./api";
 import { ActivatableValue, EditableValue, EditBar, EditButton, EditInput } from "./EditControls";
 import { converts, toShown } from "./currency";
@@ -234,6 +234,7 @@ export function ProfileFrame(props: ProfileFrameProps) {
               {side ??
                 (currentAbility !== undefined && potentialAbility !== undefined && (
                   <div className="profile-abilities">
+                    <AbilityRing current={currentAbility} potential={potentialAbility} />
                     <abbr title={profileText.currentAbility}>{profileText.currentAbilityShort}</abbr>
                     <EditableValue field="current_ability">
                       <Ability value={currentAbility} />

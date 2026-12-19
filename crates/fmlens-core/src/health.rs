@@ -73,6 +73,13 @@ pub enum Check {
     /// The match officials are all of one class, with a UID, a birth date and abilities and a reputation in range.
     /// Only on builds whose profile and layout place them.
     Officials,
+    /// The awards are the rows of the game's own table of them, with a UID, a reputation up to 20, ages up to 100
+    /// and a share of games up to 100. Only on builds whose profile and layout place them.
+    Awards,
+    /// The competitions are the rows of the game's own table of them, with a UID and a reputation up to 200, and
+    /// the database's records of their video referee and goal-line technology are of the game's kinds. Only on
+    /// builds whose profile and layout place them.
+    Competitions,
 }
 
 /// The checks a change to the game's lists and records needs (moves, swaps, healing, captains, ties, clauses,
@@ -80,7 +87,7 @@ pub enum Check {
 pub const STRUCTURE: [Check; 4] = [Check::Contracts, Check::Teams, Check::Staff, Check::Clubs];
 
 impl Check {
-    pub const ALL: [Check; 12] = [
+    pub const ALL: [Check; 14] = [
         Check::GameDate,
         Check::Players,
         Check::Positions,
@@ -93,6 +100,8 @@ impl Check {
         Check::Clubs,
         Check::Nations,
         Check::Officials,
+        Check::Awards,
+        Check::Competitions,
     ];
 
     /// The name of the check in error codes' parameters and in the app: `gameDate`, `liveValues`, ...
@@ -110,6 +119,8 @@ impl Check {
             Check::Clubs => "clubs",
             Check::Nations => "nations",
             Check::Officials => "officials",
+            Check::Awards => "awards",
+            Check::Competitions => "competitions",
         }
     }
 
@@ -121,6 +132,8 @@ impl Check {
             Entity::Club => Check::Clubs,
             Entity::Nation => Check::Nations,
             Entity::Official => Check::Officials,
+            Entity::Award => Check::Awards,
+            Entity::Competition => Check::Competitions,
             Entity::Player if key.starts_with("attribute.") => Check::Attributes,
             Entity::Player if key.starts_with("position.") => Check::Positions,
             Entity::Player if key.starts_with("personality.") => Check::Personality,
@@ -148,6 +161,8 @@ impl fmt::Display for Check {
             Check::Clubs => "the clubs",
             Check::Nations => "the nations",
             Check::Officials => "the officials",
+            Check::Awards => "the awards",
+            Check::Competitions => "the competitions",
         })
     }
 }
@@ -494,6 +509,8 @@ pub(crate) fn check(session: &Session, date: Option<FmDate>) -> Health {
     let clubs = check_clubs(session);
     let nations = check_nations(session, &players);
     let officials = check_officials(session);
+    let awards = check_awards(session);
+    let competitions = check_competitions(session);
 
     let mut attributes = attributes.result(Check::Attributes, 0.99, String::new());
     attributes.passed &= signature;
@@ -546,6 +563,8 @@ pub(crate) fn check(session: &Session, date: Option<FmDate>) -> Health {
         .into_iter()
         .chain(nations)
         .chain(officials)
+        .chain(awards)
+        .chain(competitions)
         .collect(),
     }
 }
@@ -599,19 +618,10 @@ fn date_fits(date: Option<FmDate>, signed: &[FmDate]) -> (bool, String) {
     let Some(&latest) = signed.iter().filter(|&&day| day <= date).max() else {
         return (false, format!("{} contract dates, none before it", signed.len()));
     };
-    let days = days_between(latest, date);
+    let days = latest.days_to(date);
     let note = format!("{after} of {} contract dates after it; the latest before it {days} days earlier", signed.len());
     let fits = signed.len() as u64 >= LEAST_SAMPLED && after * 100 <= signed.len() && days <= 366;
     (fits, note)
-}
-
-/// Days from `from` to `to`.
-fn days_between(from: FmDate, to: FmDate) -> i64 {
-    let day = |date: FmDate| {
-        let years = i64::from(date.year) - 1;
-        years * 365 + years / 4 - years / 100 + years / 400 + i64::from(date.day_of_year())
-    };
-    day(to) - day(from)
 }
 
 /// Members of staff: birth dates, abilities, attributes and ratings in range, and contracts that point back at them.
@@ -825,6 +835,57 @@ fn check_officials(session: &Session) -> Option<CheckResult> {
         tally.add(is_user_pointer(pointer) && fits(pointer).unwrap_or(false));
     }
     Some(tally.result(Check::Officials, 0.95, String::new()))
+}
+
+/// The awards: the rows of the game's table of them (all of one class, each knowing its place), every one with a
+/// UID, a reputation up to 20, ages up to 99 and a share of games up to 100. `None` where the build does not place
+/// awards; failed where the table does not check out.
+fn check_awards(session: &Session) -> Option<CheckResult> {
+    let a = session.layout.award.as_ref()?;
+    let slot = session.profile.as_ref().and_then(|p| p.awards)?;
+    let rows = crate::competitions::table_rows(session, slot, a.table_items, &a.class, a.index, a.size);
+    let mut tally = Tally::default();
+    for (_, bytes) in rows.unwrap_or_default() {
+        let byte = |at: u64| bytes[at as usize];
+        let age = |at: u64| matches!(byte(at), 0..=100 | 0xFF);
+        let uid = u32::from_le_bytes(bytes[a.uid as usize..a.uid as usize + 4].try_into().expect("4 bytes"));
+        tally.add(
+            uid != 0
+                && byte(a.prestige) <= 20
+                && age(a.max_age)
+                && a.min_age.is_none_or(age)
+                && a.min_games.is_none_or(|at| byte(at) <= 100),
+        );
+    }
+    Some(tally.result(Check::Awards, 0.95, String::new()))
+}
+
+/// The competitions: the rows of the game's table of them, every one with a UID and a reputation up to 200, and a
+/// record of the game's kinds wherever the database sets its video referee or goal-line technology. `None` where the
+/// build does not place competitions or their match technology; failed where the table does not check out.
+fn check_competitions(session: &Session) -> Option<CheckResult> {
+    let c = session.layout.competition.as_ref()?;
+    let t = c.technology.as_ref()?;
+    let slot = session.profile.as_ref().and_then(|p| p.competitions)?;
+    let rows = crate::competitions::table_rows(session, slot, c.table_items, &c.class, c.index, c.size);
+    let mut tally = Tally::default();
+    for (_, bytes) in rows.unwrap_or_default() {
+        let u64_at = |at: u64| u64::from_le_bytes(bytes[at as usize..at as usize + 8].try_into().expect("8 bytes"));
+        let uid = u32::from_le_bytes(bytes[c.uid as usize..c.uid as usize + 4].try_into().expect("4 bytes"));
+        let reputation = u16::from_le_bytes([bytes[c.reputation as usize], bytes[c.reputation as usize + 1]]);
+        let record = |at: u64| match u64_at(at) {
+            0 => true,
+            pointer => {
+                is_user_pointer(pointer)
+                    && session
+                        .process
+                        .read_bytes(pointer, t.size as usize)
+                        .is_ok_and(|record| crate::competitions::technology_fits(&record, t))
+            }
+        };
+        tally.add(uid != 0 && reputation <= 200 && record(t.var) && record(t.goal_line));
+    }
+    Some(tally.result(Check::Competitions, 0.95, String::new()))
 }
 
 #[cfg(test)]

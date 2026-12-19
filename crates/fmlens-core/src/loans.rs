@@ -30,6 +30,19 @@ pub struct LoanTerms {
     pub agreement: Option<LoanAgreement>,
 }
 
+/// A youth candidate's trial with the club whose intake he came in: the game gives him no contract until the club
+/// signs him, and lets him go the day the trial ends.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct YouthTrial {
+    pub club: Option<String>,
+    pub club_uid: Option<u32>,
+    /// The day of the intake.
+    pub started: Option<FmDate>,
+    /// The day the trial ends.
+    pub decide_by: Option<FmDate>,
+}
+
 /// Extra terms on supported Steam loan records. See docs/recon/fm27-contracts.md section 3.1.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -86,6 +99,10 @@ impl LoanAgreement {
             return None;
         }
         let extended = layout == LoanAgreementLayout::Extended;
+        // The game goes by the copy of the rules at 0xb8 once it is not 0, and by the first at 0xb0 until then.
+        let word = |at: usize| u64::from_le_bytes(bytes[at..at + 8].try_into().expect("eight bytes"));
+        let rules = if word(0xb8) != 0 { word(0xb8) } else { word(0xb0) };
+        let rule = |bit: u32| rules >> bit & 1 != 0;
         let competition = |index: i32| LoanCompetition { index: index as u32, name: None };
         // A competition condition can also have the optional sentinel. Check both table references first.
         let condition = future_fee.and_then(|_| match (bytes[0x9c], number(0xc4), number(0x90), bytes[0xf7]) {
@@ -126,12 +143,12 @@ impl LoanAgreement {
             monthly_unused: number(0xd0).try_into().ok()?,
             position,
             role: position.and((role != 50).then_some(role)),
-            recall: extended.then_some(bytes[0xb0] & 4 != 0),
-            cups: extended.then_some(bytes[0xb0] & 2 != 0),
-            against_parent: extended.then_some(bytes[0xb0] & 1 != 0),
-            against_reserves: bytes[0xb1] & 128 != 0,
-            barred_against_parent_in_cups: extended.then_some(bytes[0xb4] & 32 != 0),
-            cannot_terminate: bytes[0xb1] & 16 != 0,
+            recall: Some(rule(2)),
+            cups: Some(rule(1)),
+            against_parent: Some(rule(0)),
+            against_reserves: rule(15),
+            barred_against_parent_in_cups: extended.then_some(rule(37)),
+            cannot_terminate: rule(12),
             condition,
         })
     }
@@ -142,14 +159,65 @@ impl Session {
     /// places loans and every step checks out: the slot and the contract are the game's, the contract is of the loan
     /// class and its owner is the player. Only reads memory.
     pub(crate) fn loan_contract(&self, address: u64, shift: u64) -> Option<u64> {
+        self.slot_contract(address, shift, &self.layout.loan.as_ref()?.class)
+    }
+
+    /// The first contract in the loan slot of the player at `address`, where it is of `class` and its owner is the
+    /// player. Only reads memory.
+    fn slot_contract(&self, address: u64, shift: u64, class: &str) -> Option<u64> {
         let (l, p) = (self.layout.loan.as_ref()?, &self.layout.player);
         let slot = self.process.read_u64(address + p.at(l.slot, shift)).ok().filter(|&s| is_user_pointer(s))?;
-        let loan = self.process.read_u64(slot).ok().filter(|&c| is_user_pointer(c))?;
-        if crate::rtti::class_of(&self.process, &self.plugin, loan).as_deref() != Some(l.class.as_str()) {
+        let held = self.process.read_u64(slot).ok().filter(|&c| is_user_pointer(c))?;
+        if crate::rtti::class_of(&self.process, &self.plugin, held).as_deref() != Some(class) {
             return None;
         }
-        let owner = self.process.read_u64(loan + self.layout.contract.owner).ok()?;
-        (owner == address + p.identity() + shift).then_some(loan)
+        let owner = self.process.read_u64(held + self.layout.contract.owner).ok()?;
+        (owner == address + p.identity() + shift).then_some(held)
+    }
+
+    /// The trial `player` is on as a youth candidate: he has no contract of his own, and the slot a loan sits in
+    /// holds a contract of the trial class that is his. `None` for anyone else, and where the layout does not name
+    /// the class. Only reads memory.
+    pub fn youth_trial(&self, player: &PlayerSummary) -> Option<YouthTrial> {
+        let (l, p, c) = (self.layout.loan.as_ref()?, &self.layout.player, &self.layout.contract);
+        let own = self.process.read_u64(player.address + p.at(p.contract, player.shift)).ok()?;
+        if own != 0 {
+            return None;
+        }
+        let trial = self.slot_contract(player.address, player.shift, l.trial_class.as_deref()?)?;
+        let bytes = self.process.read_bytes(trial, c.end() as usize).ok()?;
+        let u16_at = |at: u64| u16::from_le_bytes([bytes[at as usize], bytes[at as usize + 1]]);
+        let date = |at: u64| FmDate::from_raw(u16_at(at), u16_at(at + 2));
+        let team = self.process.read_u64(trial + c.team).ok().filter(|&team| is_user_pointer(team));
+        Some(YouthTrial {
+            club: team.and_then(|team| club_of_team(&self.process, &self.layout, team)),
+            club_uid: team.and_then(|team| club_uid_of_team(&self.process, &self.layout, team)),
+            started: date(c.signed),
+            decide_by: date(c.expires),
+        })
+    }
+
+    /// Where the rules of the loan of the player at `address` are: the word of flags the game goes by. Only reads
+    /// memory.
+    pub(crate) fn loan_rules(&self, address: u64, shift: u64) -> Option<u64> {
+        let loan = self.loan_contract(address, shift)?;
+        let l = self.layout.loan.as_ref()?;
+        let word = |at: u64| self.process.read_u64(loan + at).ok();
+        let (at, _) = l.rules(word(l.flags?)?, word(l.current_flags?)?)?;
+        Some(loan + at)
+    }
+
+    /// The loan of the player at `address` when it has a future fee that is mandatory or an option and depends on no
+    /// competition. The game keeps a fee due after matches or on a competition's outcome in the borrowing club's
+    /// finances as well, so those are left alone. Only reads memory.
+    pub(crate) fn loan_with_plain_fee(&self, address: u64, shift: u64) -> Option<u64> {
+        let loan = self.loan_contract(address, shift)?;
+        let l = self.layout.loan.as_ref()?;
+        let fee = self.process.read_u32(loan + l.future_fee).ok()? as i32;
+        let condition = i64::from(self.process.read_bytes(loan + l.fee_condition?, 1).ok()?[0]);
+        let competition = self.process.read_u32(loan + l.fee_competition?).ok()?;
+        let plain = [crate::edit::LOAN_FEE_MANDATORY, crate::edit::LOAN_FEE_OPTIONAL].contains(&condition);
+        (fee >= 1 && plain && competition == u32::MAX).then_some(loan)
     }
 
     /// The team of the club `player` is on loan from, if he is on loan. Only reads memory.
@@ -235,7 +303,8 @@ mod tests {
             assert_eq!((a.monthly_playing, a.monthly_unused), (66649, 106069));
             assert!(a.cannot_terminate && a.against_reserves);
             assert_eq!((a.position, a.role), (None, None));
-            assert_eq!([a.cups, a.against_parent, a.recall, a.barred_against_parent_in_cups], [None; 4]);
+            assert_eq!([a.cups, a.against_parent, a.recall], [Some(true); 3]);
+            assert_eq!(a.barred_against_parent_in_cups, None);
         }
     }
 
@@ -255,6 +324,19 @@ mod tests {
         bytes[0xa0..0xa2].copy_from_slice(&3248u16.to_le_bytes());
         let none = LoanAgreement::decode(&bytes, Some(427440), LoanAgreementLayout::Extended).unwrap();
         assert_eq!((none.position, none.role), (None, None));
+    }
+
+    #[test]
+    fn rules_come_from_the_copy_once_the_game_has_made_one() {
+        let mut bytes = agreement();
+        // Recall, cups and the parent club in the first word; only "cannot end early" in the copy.
+        bytes[0xb0] = 7;
+        let first = LoanAgreement::decode(&bytes, Some(427440), LoanAgreementLayout::Extended).unwrap();
+        assert_eq!((first.recall, first.cannot_terminate), (Some(true), false));
+        bytes[0xb9] = 0x10;
+        let copy = LoanAgreement::decode(&bytes, Some(427440), LoanAgreementLayout::Extended).unwrap();
+        assert_eq!([copy.recall, copy.cups, copy.against_parent], [Some(false); 3]);
+        assert!(copy.cannot_terminate && !copy.against_reserves);
     }
 
     #[test]

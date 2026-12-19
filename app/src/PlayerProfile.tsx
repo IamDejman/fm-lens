@@ -3,11 +3,13 @@ import { BestFits } from "./BestFor";
 import { ClauseList } from "./ClauseList";
 import { CompareToggle } from "./Comparison";
 import { EditableValue, EditInput } from "./EditControls";
-import { applyEdits, keepPlaying, keepWorking, removeUnhappiness, setWorkPermit, wholePercent, workPermitNeeded } from "./editing";
+import { call } from "./api";
+import { applyEdits, endOffer, keepPlaying, keepWorking, removeUnhappiness, setInterest, setWorkPermit, wholePercent, workPermitNeeded } from "./editing";
 import { describeError, formatDate, formatNumber, formatMoney } from "./format";
-import { ATTRIBUTE_LABELS, ATTRIBUTE_NOTES, editText, fieldLabel, positionLabel, profileText, type AttributeKey } from "./labels";
-import { LoanFacts } from "./LoanFacts";
+import { ATTRIBUTE_LABELS, ATTRIBUTE_NOTES, editText, fieldLabel, listText, positionLabel, profileText, type AttributeKey } from "./labels";
+import { LoanFacts, plainFee } from "./LoanFacts";
 import { MedicalGroups, percentText } from "./MedicalGroup";
+import { ClubLine } from "./MoveDialog";
 import { PlayerActions } from "./PlayerActions";
 import { PromisesGroup } from "./PromisesGroup";
 import { bestFits, PLAYER_RECIPES } from "./recipes";
@@ -45,12 +47,16 @@ import type {
   FmDate,
   FutureTransfer,
   Instalment,
+  ClubPage,
+  Offer,
   LoanTerms,
   PlayerDetails,
   PlayerSummary,
+  YouthTrial,
 } from "./types";
 import type { Comparison } from "./useComparison";
-import { EditorContext, useEditableField, useProfileEditing } from "./useProfileEditing";
+import { EditorContext, useEditableField, useEditSession, useProfileEditing } from "./useProfileEditing";
+import { ReplaceSearch } from "./ValueListDialog";
 
 /** The tabs of a player's profile, in their order. */
 const TABS = ["attributes", "mood", "contract", "medical", "career", "scout"] as const;
@@ -326,11 +332,16 @@ function ContractTab({ details }: { details: PlayerDetails }) {
           name={details.name}
           clauses={contract.clauses}
           room={details.clauseRoom}
+          start={contract.signed}
+          end={contract.expires}
           bonuses={contract.competitionBonuses}
         />
       )}
       {details.loan && <LoanGroup loan={details.loan} />}
+      {details.youthTrial && <YouthTrialGroup trial={details.youthTrial} />}
       {details.futureTransfers.length > 0 && <FutureTransferGroup transfers={details.futureTransfers} />}
+      {details.offers.length > 0 && <OfferGroup uid={details.uid} offers={details.offers} />}
+      <InterestGroup details={details} />
       {details.instalments.length > 0 && <InstalmentGroup instalments={details.instalments} />}
       {details.buyBack && <BuyBackGroup buyBack={details.buyBack} />}
       <WorkPermitGroup details={details} />
@@ -466,6 +477,21 @@ function AskingPrice({ price }: { price: number | null }) {
   );
 }
 
+/** A youth candidate's trial: the club whose intake he came in, the intake day and the day he must be signed by. */
+function YouthTrialGroup({ trial }: { trial: YouthTrial }) {
+  const date = (value: FmDate | null) => formatDate(value) || profileText.none;
+  return (
+    <section className="profile-group">
+      <h3>{profileText.youthTrial}</h3>
+      <dl className="stats">
+        <Fact label={profileText.youthTrialClub}>{trial.club ?? profileText.none}</Fact>
+        <Fact label={profileText.youthTrialStarted}>{date(trial.started)}</Fact>
+        <Fact label={profileText.youthTrialDecideBy}>{date(trial.decideBy)}</Fact>
+      </dl>
+    </section>
+  );
+}
+
 /** The loan he is on: the club he is on loan from, what the borrower pays, when the loan ends and any future fee. */
 function LoanGroup({ loan }: { loan: LoanTerms }) {
   const date = (value: FmDate | null) => formatDate(value) || profileText.none;
@@ -481,7 +507,15 @@ function LoanGroup({ loan }: { loan: LoanTerms }) {
         <Fact label={profileText.loanEnds}>
           <EditableValue field="loan.ends">{date(loan.ends)}</EditableValue>
         </Fact>
-        {loan.futureFee !== null && <Fact label={profileText.loanFutureFee}>{formatMoney(loan.futureFee)}</Fact>}
+        {loan.futureFee !== null && (
+          <Fact label={profileText.loanFutureFee}>
+            {plainFee(loan.agreement) ? (
+              <EditableValue field="loan.future_fee">{formatMoney(loan.futureFee)}</EditableValue>
+            ) : (
+              formatMoney(loan.futureFee)
+            )}
+          </Fact>
+        )}
         {loan.agreement && <LoanFacts agreement={loan.agreement} />}
       </dl>
     </section>
@@ -572,6 +606,201 @@ function FutureTransferGroup({ transfers }: { transfers: FutureTransfer[] }) {
           <Fact label={profileText.futureJoins}>{formatDate(transfer.joins) || profileText.none}</Fact>
         </dl>
       ))}
+    </section>
+  );
+}
+
+/**
+ * The live offers for him: the club, what it is for, the value as FM shows it, and the day it was made. While
+ * editing, where the game ends one offer itself on this build, a transfer or loan offer has Withdraw and Reject;
+ * either asks first, as nothing undoes it.
+ */
+function OfferGroup({ uid, offers }: { uid: number; offers: Offer[] }) {
+  const { gameActions, editable, onEdited } = useContext(EditorContext);
+  const acts = useEditSession() !== null && editable && gameActions.endOffer;
+  const [asking, setAsking] = useState<{ offer: number; reject: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // The question takes the place of the two buttons: focus goes to its safe answer, and back to Withdraw after.
+  const back = useRef<number | null>(null);
+  const end = (offer: number, reject: boolean) => {
+    setError(null);
+    setBusy(true);
+    void endOffer(uid, offer, reject)
+      .then(onEdited)
+      .catch((e: unknown) => setError(describeError(e)))
+      .finally(() => {
+        setBusy(false);
+        setAsking(null);
+      });
+  };
+  return (
+    <section className="profile-group">
+      <h3>{profileText.offers}</h3>
+      <ul className="club-ties">
+        {offers.map((offer) => {
+          const club = offer.club ?? profileText.none;
+          const asked = asking?.offer === offer.offer ? asking : null;
+          return (
+            <li key={offer.offer}>
+              <WithPicture
+                inline
+                picture={<ClubLogo uid={offer.clubUid} name={offer.club ?? ""} size={PICTURE_SIZE.textLogo} />}
+              >
+                {club}
+              </WithPicture>
+              <span>{profileText.offerKind[offer.kind]}</span>
+              <span>
+                {formatMoney(offer.fee + offer.instalments)}
+                {offer.addOns && "+"}
+              </span>
+              {offer.made && <span>{formatDate(offer.made)}</span>}
+              {acts &&
+                (offer.kind === "transfer" || offer.kind === "loan") &&
+                (asked ? (
+                  <>
+                    <span>{profileText.offerPermanent}</span>
+                    <button
+                      type="button"
+                      autoFocus
+                      disabled={busy}
+                      onClick={() => {
+                        back.current = offer.offer;
+                        setAsking(null);
+                      }}
+                    >
+                      {profileText.offerKeep}
+                    </button>
+                    <button
+                      type="button"
+                      className="danger"
+                      disabled={busy}
+                      onClick={() => end(offer.offer, asked.reject)}
+                    >
+                      {asked.reject ? profileText.offerReject : profileText.offerWithdraw}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      ref={(button) => {
+                        if (button && back.current === offer.offer) {
+                          back.current = null;
+                          button.focus();
+                        }
+                      }}
+                      aria-label={`${profileText.offerWithdraw}, ${club}`}
+                      disabled={busy}
+                      onClick={() => setAsking({ offer: offer.offer, reject: false })}
+                    >
+                      {profileText.offerWithdraw}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`${profileText.offerReject}, ${club}`}
+                      disabled={busy}
+                      onClick={() => setAsking({ offer: offer.offer, reject: true })}
+                    >
+                      {profileText.offerReject}
+                    </button>
+                  </>
+                ))}
+            </li>
+          );
+        })}
+      </ul>
+      {error && (
+        <p className="note error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The clubs interested in him that have made no offer. While editing, where the game lists them itself on this
+ * build, each has Remove and the group can add a club; then the group is there even with none.
+ */
+function InterestGroup({ details }: { details: Pick<PlayerDetails, "uid" | "clubUid" | "interest" | "offers"> }) {
+  const { gameActions, editable, onEdited } = useContext(EditorContext);
+  const acts = useEditSession() !== null && editable && gameActions.interest;
+  const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const clubs = details.interest;
+  if (clubs.length === 0 && !acts) return null;
+  const change = (done: Promise<unknown>) => {
+    setError(null);
+    setBusy(true);
+    return done
+      .then(onEdited)
+      .catch((e: unknown) => setError(describeError(e)))
+      .finally(() => setBusy(false));
+  };
+  const taken = new Set([details.clubUid, ...clubs.map((club) => club.clubUid), ...details.offers.map((offer) => offer.clubUid)]);
+  const search = {
+    label: listText.searchClubs,
+    search: async (query: string) => {
+      // The clubs of the player's own side of the game first.
+      const page = await call<ClubPage>("search_clubs", {
+        query,
+        limit: 8 + taken.size,
+        filter: {},
+        pickedFor: { uid: details.uid, staff: false },
+      });
+      return page.rows
+        .filter((found) => !taken.has(found.uid))
+        .slice(0, 8)
+        .map((found) => ({
+          key: `club:${found.uid}`,
+          label: <ClubLine uid={found.uid} name={found.name} women={found.women} />,
+          choose: () => setInterest(details.uid, found.uid, true),
+        }));
+    },
+  };
+  return (
+    <section className="profile-group">
+      <h3>{profileText.interest}</h3>
+      <ul className="club-ties">
+        {clubs.map((club) => (
+          <li key={club.clubUid}>
+            <WithPicture inline picture={<ClubLogo uid={club.clubUid} name={club.club} size={PICTURE_SIZE.textLogo} />}>
+              {club.club}
+            </WithPicture>
+            {acts && (
+              <button
+                type="button"
+                aria-label={`${profileText.interestRemove}, ${club.club}`}
+                disabled={busy}
+                onClick={() => void change(setInterest(details.uid, club.clubUid, false))}
+              >
+                {profileText.interestRemove}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {acts &&
+        (adding ? (
+          <div className="link-add">
+            <ReplaceSearch
+              replacement={search}
+              busy={busy}
+              onPick={(option) => void change(option.choose()).then(() => setAdding(false))}
+            />
+          </div>
+        ) : (
+          <button type="button" className="objective-add" onClick={() => setAdding(true)}>
+            {profileText.interestAdd}
+          </button>
+        ))}
+      {error && (
+        <p className="note error" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

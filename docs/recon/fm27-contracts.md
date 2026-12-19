@@ -371,6 +371,51 @@ no joined date until the player moves. The form has a
 position and a role both in and out of possession; the Loan Club tab shows one of each, and where the
 out-of-possession pair is held is open.
 
+### 3.2 What the game does with each loan term (static, 16 December 2026)
+
+Read in the Apple silicon slice of Steam build 27314995, without a game running. Addresses are that build's. Nothing
+here was watched in a running game, and the offsets new to this section (+0xB8, +0xC8, +0xD4 to +0xDC, +0xF0) were not
+looked up on Intel, Windows or build 27154886.
+
+| Term | Loan offset | Who reads it | A field write is enough? |
+| --- | --- | --- | --- |
+| Monthly fee, playing and unused | +0xCC, +0xD0 (i32) | `0x2E0FC08`, called only from the daily contract check (`0x2663580`), reads both each month and pays an amount above 0. Where they differ it splits the month by the counters at +0xD8 and +0xDC, then zeroes them | Yes, no other record found |
+| Mandatory fee (+0xF7 = 100) | +0xC0 | The end of the loan (`0x2DA2F9C`, read at `0x2DA39A4`) completes the purchase through `0x2E3069C` | Yes, no earlier record found |
+| Optional fee (+0xF7 = 254, +0xC4 = -1) | +0xC0 | The daily check (`0x2663944`) through `0x2DFE750` and `0x2DFEB08`, which builds the transfer from +0xC0 | Yes |
+| Fee after matches (+0xF7 = 1 to 99) | +0xC0, +0xF7, +0xF8 | The appearance handler `0x2E52938` adds to +0xF8 and fires only when it equals +0xF7 exactly (`0x2E52A78`) | No, see below |
+| Fee on a competition outcome (+0xC4 >= 0) | +0x90 to +0x9C, +0xC0, +0xC4 | `0x268AB5C` compares the block with what the club achieved and buys at `0x268CDD0` | No, see below |
+| Recall, termination | flag word | `0x2DAAF18` reads the flags when the action is asked for: bit 2 clear refuses a recall, bit 12 a termination | Yes, to the word in use |
+| Earliest recall | +0xF0 (date) | `0x2DAB2C4`: no recall while the date is ahead | Not read by FM Lens yet |
+
+The flag word in use is +0xB8 when it is not 0 and +0xB0 otherwise (`0x2DAB284`, `0x2663434`; `0x1C11FB0` copies
++0xB0 into +0xB8 at the first change). FM Lens reads +0xB0 alone, so it can show flags the game no longer uses.
+
+A fee after matches or on a competition outcome is also held in the borrowing club's finance record (club +0x150):
+when such an offer completes, +0x7D8 gains the fee and +0x7CC loses twice the fee (`0x2E04740` to `0x2E0477C`), and
+every trigger or loan end takes the loan's +0xC0 back out of +0x7D8 (`0x2E52AAC`, `0x268CD68`, `0x2DA3A44`). Changing
+the fee of such a loan without those two would leave the club's record out of step. What the two show on screen is
+not known. A match count set at or below the matches already played never fires.
+
+The game checks no upper limit on any of these. +0xC8 (i32, -1 for none) is an amount used only on the optional
+purchase path (`0x2DFF04C`, `0x2DFF398`); what it is on screen is not known.
+
+### 3.3 Loan rules and future fee edits (16 December 2026)
+
+FM Lens edits these as guarded fields, one player at a time, with the usual conditional write and undo:
+
+- Rules. The game never reads the word at `+0xB0` alone: every reader takes the u64 at `+0xB8` when it is not 0 and
+  `+0xB0` otherwise, and copies the first into the second when the terms change (3.2). The reader and the five rule
+  fields (`loan.against_parent` bit 0, `loan.cups` bit 1, `loan.recall` bit 2, `loan.cannot_terminate` bit 12,
+  `loan.against_reserves` bit 15) use that same word, so an edit lands where the game looks. The earliest recall
+  date at `+0xF0` is not edited.
+- Future fee. `loan.future_fee` (`+0xC0`) and `loan.fee_condition` (`+0xF7`, 100 mandatory or 254 optional) are
+  written only when the loan already has a fee of 1 or more, its condition is 100 or 254 and its competition at
+  `+0xC4` is -1. A fee due after matches or on a competition's outcome is also counted in the borrowing club's
+  finances (3.2), so those loans refuse the edit. A loan with no fee cannot be given one this way.
+- Checked in a running game on Apple Silicon build 27314995 on 17 December: the rule bits and the fee with its
+  condition showed on FM's Loan Club tab and held through save, quit and reload. The macOS reader now shows recall,
+  cups and facing the parent club from the same word (it showed them only on Windows before).
+
 ## 4. Payroll
 
 Status: partial.
@@ -407,6 +452,23 @@ Values to check in FM:
 
 Editing: wage, expiry and job are plain stores as for players. Job codes are the same table as `+0x26` (0x10 is Manager).
 
+### 1.2 Clause expiry, remaining kinds and list room (17 December 2026)
+
+Static reading on ARM64 build 27314995, then a live census on a career copy with `fmlens-probe clauses`.
+
+- Kind 56 is a release clause active while the club is not promoted, 57 a minimum fee release clause whose fee a
+  committee decides. Neither appears in the test save, so both names come from code only. 54, 58, 59 and 63 exist in the
+  save with a known entry shape and no name. 35, 36, 42 and 43 are in no contract.
+- The condition word of the release clause kinds (0, 16, 17, 18, 27, 31) is an expiry: days after the contract's start
+  date (`signed`), `0xFFFF` for none. Checked in FM: 919 days from 28/7/2026 showed "Expires on 1/2/2029" and 961 showed
+  15/3/2029 (EDITING-VALIDATION.md, 17 December).
+- The game checks no kind when a clause is appended, so FM Lens adds kinds 0, 1, 2, 16, 17, 18, 27, 31, 32, 33, 34, 37,
+  38, 39 and 55 in place when the list has room.
+- Room: 0 of 30,785 contracts with a clause list had spare capacity. An add works only after a removal. Growing the
+  list goes through the game's slow path at ARM64 `0x12dbd90` (reallocates and frees the old buffer), not called.
+- Competition bonus entries: the condition code is one byte at +0x10, not four. FM Lens read four; fixed.
+- Bonus amounts are plain stores: the `u32` at +0x18 of a 32-byte competition entry and at +0x8 of a 16-byte award entry. FM Lens writes the amount only, after comparing the whole entry, and leaves the condition and competition alone. Checked on ARM64 27314995, 17 December: Rice's entry read `... 27d de2b0 ffff` (910,000) after save, quit and reload.
+
 ## Open items
 
 - Competition bonus entry encoding (+0x80): what each bonus is paid for. Award bonuses (+0x98) on macOS.
@@ -419,4 +481,4 @@ Editing: wage, expiry and job are plain stores as for players. Job codes are the
 - Meaning of contract +0xA8 to +0xBC and the +0xC4 byte.
 - Where wages are deducted from balance.
 - Staff clause census, loan-ins.
-- Kinds 35, 36, 42, 43, 54, 55, 58, 63.
+- Kinds 35, 36, 42, 43, 54, 58, 59, 63; 56 and 57 on a save that has them.

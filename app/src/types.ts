@@ -123,8 +123,16 @@ export interface GameActions {
    * for a later day (`cancel_future_transfers`).
    */
   futureTransfer: boolean;
+  /** Withdraws the offers made for a player (`withdraw_offers`), as FM's editor does before a release. */
+  withdrawOffers: boolean;
+  /** Withdraws or rejects one offer for a player (`end_offer`). */
+  endOffer: boolean;
+  /** Adds a club to those interested in a player, and takes one out (`set_interest`). */
+  interest: boolean;
   /** Makes every player of a team fully familiar with its tactic (`team_action` "maxTactics"), as FM's editor does. */
   maxTactics: boolean;
+  /** Lowers every familiarity with a tactic a team's players hold to 0 (`team_action` "minTactics"). */
+  minTactics: boolean;
   /** Makes the human manager the manager of a club (`move_manager`), as FM's editor does. */
   moveManager: boolean;
   /** Makes the human manager the manager of a senior national team (`move_to_nation`), as FM's editor does. */
@@ -226,7 +234,9 @@ export type CheckKey =
   | "staff"
   | "clubs"
   | "nations"
-  | "officials";
+  | "officials"
+  | "awards"
+  | "competitions";
 
 /** What one check found: how many of the players, staff or clubs it looked at fit. */
 export interface CheckResult {
@@ -795,6 +805,12 @@ export interface AwardSummary {
   goalkeepersOnly: boolean;
   /** The oldest a winner may be; null when any age may win. */
   maxAge: number | null;
+  /** The youngest a winner may be; null when any age may win. */
+  minAge: number | null;
+  /** The share of the games a winner must have played, in percent; null where it is not read. */
+  minGames: number | null;
+  /** Whether the game gives the award in this save; only such an award can be edited. */
+  given: boolean;
 }
 
 export interface AwardPage {
@@ -1013,12 +1029,33 @@ export interface Concern {
 }
 
 /** One of a contract's clauses or bonuses: a release clause, an appearance fee, a yearly wage rise... */
+/** A youth candidate's trial with the club whose intake he came in. */
+export interface YouthTrial {
+  club: string | null;
+  clubUid: number | null;
+  /** The day of the intake. */
+  started: FmDate | null;
+  /** The day the trial ends: unsigned by then, he leaves. */
+  decideBy: FmDate | null;
+}
+
+/** What a competition bonus is paid for. */
+export type BonusCondition = "win" | "avoidRelegation" | "leaguePhase" | "promotion" | "qualify";
+
+/** A competition a qualification bonus can be for. */
+export interface BonusTarget {
+  uid: number;
+  name: string;
+}
+
 /**
- * A read-only bonus. Qualification can name a different competition from the league.
+ * A contract's bonus for a competition or an award. Qualification can name a different competition from the league.
  */
 export interface CompetitionBonus {
-  condition?: "win" | "avoidRelegation" | "leaguePhase" | "promotion" | "qualify";
+  condition?: BonusCondition;
   qualification?: string;
+  /** The conditions it can be given; left out where the condition does not change. */
+  choices?: BonusCondition[];
   /** Its place in the contract's list. */
   index: number;
   /** What it names: the competition's place in the game's table, or the award's UID for an award bonus. */
@@ -1100,10 +1137,16 @@ export interface PlayerDetails extends PlayerSummary {
   clauseRoom: number;
   /** The terms of the loan he is on; null when he is on none, or the build does not place loans. */
   loan: LoanTerms | null;
+  /** The trial he is on as a youth candidate; null for anyone else, or where the build does not place it. */
+  youthTrial: YouthTrial | null;
   /** One for each nation he holds a work permit for; empty for most players. */
   workPermits: WorkPermit[];
   /** The moves FM agreed for him on a later day; empty for most players, or where the build does not place them. */
   futureTransfers: FutureTransfer[];
+  /** The live offers for him that are not yet agreed for a later day; empty where the build does not place them. */
+  offers: Offer[];
+  /** The clubs interested in him with no live offer in. */
+  interest: InterestedClub[];
   /** The fees still being paid for him; empty for most players, or where the build does not place them. */
   instalments: Instalment[];
   /** The buy-back clause a club holds on him; null for most players. */
@@ -1139,6 +1182,26 @@ export interface FutureTransfer {
   club: string | null;
   clubUid: number | null;
   joins: FmDate | null;
+}
+
+/** A live offer for a player: who made it, for what, and the fee. FM shows `fee + instalments`, with a plus for add-ons. */
+export interface Offer {
+  /** The id of FM's offer. */
+  offer: number;
+  kind: "transfer" | "loan" | "enquiry" | "trial" | "other";
+  club: string | null;
+  clubUid: number | null;
+  /** The fee up front, in pounds. */
+  fee: number;
+  instalments: number;
+  addOns: boolean;
+  made: FmDate | null;
+}
+
+/** A club interested in a player. */
+export interface InterestedClub {
+  club: string;
+  clubUid: number;
 }
 
 /** A move that Cancel transfer would cancel, and whether undoing brings it back: only a signing FM Lens agreed does. */
@@ -1391,10 +1454,10 @@ export interface Ban {
 }
 
 /** What an edit is for. */
-export type Entity = "player" | "staff" | "club" | "nation" | "official";
+export type Entity = "player" | "staff" | "club" | "nation" | "official" | "award" | "competition";
 
-/** What a mass edit is for: a nation or an official is edited one at a time. */
-export type MassEntity = Exclude<Entity, "nation" | "official">;
+/** What a mass edit is for: a nation, an official or an award is edited one at a time. */
+export type MassEntity = Exclude<Entity, "nation" | "official" | "award" | "competition">;
 
 /** A value of a player, member of staff, club, nation or official that the editor can change, from `edit_fields`. */
 export interface EditField {
@@ -1522,7 +1585,7 @@ export interface LoggedChange {
     to: TieEnd | null;
   };
   /**
-   * Set for a change to a player's contract clauses (`change_clause`, `remove_clause`, `add_release_clause`), which is
+   * Set for a change to a player's contract clauses (`change_clause`, `remove_clause`, `add_clause`), which is
    * logged as a change of his field `clause` from one amount to the other (0 for none): the clause before and after,
    * null before for one added and after for one taken out.
    */
@@ -1598,7 +1661,8 @@ export type CaptainRole = "captain" | "viceCaptain";
 /**
  * What a team-wide action does to every player of the team, those out on loan too: "heal" heals every injury,
  * "liftBans" lifts every ban, "maxMorale" sets morale to 20, "removeUnhappiness" clears every reason to be unhappy,
- * "refresh" sets energy and match sharpness to 100%.
+ * "refresh" sets energy and match sharpness to 100%. Each "max" action has a "min" that does the opposite;
+ * "minHappiness" sets morale and happiness to the bottom and "minFitness" energy and match sharpness to 0%.
  */
 export type TeamAction =
   | "heal"
@@ -1608,7 +1672,13 @@ export type TeamAction =
   | "refresh"
   | "maxAttributes"
   | "maxCohesion"
-  | "maxTactics";
+  | "maxTactics"
+  | "minMorale"
+  | "minHappiness"
+  | "minFitness"
+  | "minAttributes"
+  | "minCohesion"
+  | "minTactics";
 
 /** The columns that sort a squad table. */
 export type SquadSort =

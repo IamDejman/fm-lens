@@ -1,4 +1,4 @@
-// Settings: the gear at the right of the masthead, or ⌘, (Ctrl+, off a Mac), opens a window of them in four parts.
+// Settings: the gear at the foot of the side rail, or ⌘, (Ctrl+, off a Mac), opens a window of them in four parts.
 // General holds the language, each with its flag and its own name, the currency money is shown in and the switch
 // for the in-game scout card; Appearance the theme and the zoom; Privacy the switch for anonymous usage; About
 // the app's version, the game's build and a link to star FM Lens on GitHub. Theme, zoom and the switches apply at once. Another language or currency reloads the window (see
@@ -71,7 +71,7 @@ const BUTTON_TITLE = `${appText.settingsLabel} (${shortcutLabel(",")})`;
  * The gear and the window it opens. While the app is `busy` neither opens, and an open window keeps the language and
  * the currency, which reload, as they are. `details` is what About shows: the app's version and the game's build.
  * `onCheckForUpdates`, where given, adds Check for Updates to About (Windows, which has no app menu to put it in): it
- * closes the window, and the notice under the masthead says what it found. `onSupport` opens Support FM Lens.
+ * closes the window, and the notice at the head of the page says what it found. `onSupport` opens Support FM Lens.
  */
 export function Settings({
   busy,

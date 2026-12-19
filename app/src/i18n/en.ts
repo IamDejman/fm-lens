@@ -206,6 +206,8 @@ const CLAUSE_NAMES_EN: Partial<Record<number, string>> = {
   40: "Seasonal landmark assist bonus",
   41: "Seasonal landmark combined goal and assist bonus",
   55: "Active relegation release clause",
+  56: "Active non-promotion release clause",
+  57: "Minimum fee release clause (set by committee)",
 };
 
 /** A member of staff's tendencies by the game's id for them, named as FM's profile words them; the rest have no name in the game. */
@@ -670,6 +672,13 @@ export const en = {
   /** The names of the fields that are not attributes, personality or positions, by key. */
   fields: {
     current_ability: "Current ability",
+    prestige: "Prestige",
+    min_age: "Minimum age",
+    max_age: "Maximum age",
+    min_games: "Minimum games (%)",
+    var: "Video referee",
+    goal_line: "Goal-line technology",
+    substitutions: "Substitutions",
     potential_ability: "Potential ability",
     height: "Height (cm)",
     date_of_birth: "Date of birth",
@@ -697,6 +706,15 @@ export const en = {
     "contract.joined": "Joined club",
     "loan.wage": "Loan wage paid by borrower",
     "loan.ends": "Loan end",
+    "loan.monthly_playing": "Monthly loan fee when playing",
+    "loan.monthly_unused": "Monthly loan fee when unused",
+    "loan.future_fee": "Loan future fee",
+    "loan.fee_condition": "Loan future fee condition",
+    "loan.recall": "Loan can be recalled",
+    "loan.cups": "Loan allows cup matches",
+    "loan.against_parent": "Loan allows facing parent club",
+    "loan.against_reserves": "Loan allows facing parent club’s B team",
+    "loan.cannot_terminate": "Loan early termination barred",
     "buy_back.fee": "Buy-back fee",
     "buy_back.starts": "Buy-back start",
     "buy_back.ends": "Buy-back end",
@@ -704,6 +722,7 @@ export const en = {
     "instalment.months": "Instalment months left",
     "transfer.joins": "Joins",
     future_transfer: "Future transfer",
+    offer: "Offer",
     // A loan the game started, which the change log keeps as a change of the player's club for the loan.
     loan: "Loan",
     "contract.squad_number": "Squad number",
@@ -753,6 +772,8 @@ export const en = {
     retirement: "Retirement",
     // A change to a player's contract clauses, which the change log keeps as a change of the clause's amount.
     clause: "Contract clause",
+    bonus: "Contract bonus",
+    "bonus.condition": "Bonus condition",
     "clause.amount": "Clause amount",
     "clause.condition": "Clause condition",
     // Making a player the captain or vice-captain of one of a club's teams, which the change log keeps as a change of
@@ -874,6 +895,11 @@ export const en = {
     signed: "Signed",
     expires: "Expires",
     /** A loaned player's loan: the club he is on loan from, what the borrowing club pays, and its dates. */
+    /** A youth candidate's trial: the club whose intake he came in, the intake day and the day the trial ends. */
+    youthTrial: "Youth candidate",
+    youthTrialClub: "Club",
+    youthTrialStarted: "Intake day",
+    youthTrialDecideBy: "Decide by",
     loan: "Loan",
     loanFrom: "On loan from",
     loanWage: "Borrower pays per week",
@@ -956,6 +982,16 @@ export const en = {
     futureTransfer: "Future transfer",
     futureClub: "Club",
     futureJoins: "Joins",
+    /** The live offers for a player, and the clubs interested in him that have made none. */
+    offers: "Offers",
+    offerKind: { transfer: "Transfer", loan: "Loan", enquiry: "Enquiry", trial: "Trial", other: "Other" },
+    interest: "Interested clubs",
+    interestAdd: "Add club",
+    interestRemove: "Remove",
+    offerWithdraw: "Withdraw",
+    offerReject: "Reject",
+    offerKeep: "Keep it",
+    offerPermanent: "It can't be undone.",
     /** A player's work permits, one per nation he holds one for: active, or an ESC slot (FM's name) from a day. */
     workPermit: "Work permit",
     permitActive: "Active",
@@ -1094,7 +1130,19 @@ export const en = {
     bonusWin: (name: string) => `Win ${name}`,
     bonusStay: (name: string) => `Avoid relegation from ${name}`,
     bonusQualify: (name: string, league: string) => `Qualify for ${name} via ${league}`,
+    /** What a competition bonus is paid for, in the list that changes it. */
+    bonusConditions: {
+      win: "Win",
+      avoidRelegation: "Avoid relegation",
+      promotion: "Promotion",
+      leaguePhase: "Reach the league phase",
+      qualify: "Qualify",
+    },
     competitionBonus: (competition: string | null) => `${competition ?? "Unknown competition"} bonus`,
+    /** When a release clause runs out: `date` is written out already. */
+    clauseExpires: (date: string) => `expires ${date}`,
+    /** The same where the contract's start date is not at hand, as in the change log. */
+    clauseExpiresAfter: (days: number) => `expires after ${days} days`,
     /** What a clause depends on, by kind; null where what it means is not known. */
     clauseCondition: (kind: number, value: number): string | null => {
       if (RELEASE_CLAUSES.has(kind)) {
@@ -1915,6 +1963,8 @@ export const en = {
       daylight_offside_rule: "Daylight offside",
       yellow_cards_for_fine: "Yellow cards for a fine",
       min_games_for_medal: "Games for a medal",
+      uses_var: "Video referee",
+      uses_goal_line: "Goal-line technology",
       number_of_medals: "Medals",
       min_stadium_capacity: "Min stadium capacity",
       min_stadium_seating: "Min seated capacity",
@@ -1972,8 +2022,10 @@ export const en = {
     recipients: "Given to",
     recipientName: (code: number): string | null => ({ 1: "A player", 2: "A manager", 7: "A team of players" })[code] ?? null,
     goalkeepersOnly: "Goalkeepers only",
-    ageLimit: "Age limit",
-    ageLimitValue: (age: number) => `${age} or under`,
+    minAge: "Minimum age",
+    maxAge: "Maximum age",
+    minGames: "Minimum games",
+    share: (percent: number) => `${percent}%`,
     /** The small tag on a women's award. */
     women: "Women",
   },
@@ -2266,6 +2318,8 @@ export const en = {
     clubs: "clubs",
     nations: "nations",
     officials: "officials",
+    awards: "awards",
+    competitions: "competitions",
   } satisfies Record<CheckKey, string>,
 
   /** New versions: the notice under the masthead, Relaunch to update at the foot of the window, and Check for Updates. */
@@ -2300,6 +2354,30 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.3.0": [
+        "A new look: a side rail for the sections, clean cards and a bright green for the one thing that matters on each screen.",
+        "A ring beside every player and staff member shows current and potential ability at a glance.",
+        "A redrawn dark theme, new typefaces and a new app icon.",
+      ],
+      "1.2.9": [
+        "Transfer a member of staff and pick their new job in the same step.",
+        "Five more staff jobs: Head Performance Analyst, Chief Doctor, Doctor, Loan Manager and Technical Director.",
+        "Your club is first in the club list when you sign or move someone.",
+      ],
+      "1.2.8": [
+        "A club’s squad no longer shows empty after FM moves its players. FM Lens reads the game again by itself.",
+      ],
+      "1.2.7": [
+        "Min fitness on the Squad tab: no energy, no match sharpness and fully jaded for the whole team.",
+        "Min happiness on the Squad tab: everyone’s morale and happiness to the bottom.",
+      ],
+      "1.2.6": [
+        "Every Max on the Squad tab now has a Min: morale, tactics, cohesion and attributes.",
+        "Edit a loan’s monthly fees, its rules and its future fee.",
+        "See the offers and interested clubs for a player, withdraw or reject an offer, and add or remove interest.",
+        "Set when a release clause expires, add more kinds of clause and edit contract bonuses.",
+        "Edit an award’s prestige and eligibility, and a competition’s substitutions, video referee and goal-line technology.",
+      ],
       "1.2.5": [
         "The Corporate facilities field on a club now shows and edits the right value.",
         "FM Lens now recognises FM27 27.2.1 from Game Pass.",
@@ -2581,6 +2659,11 @@ export const en = {
     /** The two values of a yes-or-no field, as the lists of changes and the hover text of its checkbox say them. */
     yes: "Yes",
     no: "No",
+    /** A competition's substitution rule: how many it allows from how many named, and in how many stoppages. */
+    substitutions: (allowed: number, named: number, stoppages: number) =>
+      stoppages > 0 ? `${allowed} from ${named}, ${stoppages} stoppages` : `${allowed} from ${named}`,
+    /** A competition with no substitution rule of its own. */
+    substitutionsUnset: "Default",
     /**
      * What an input that may be left empty reads as then, in its hint, the hover text and the lists of changes:
      * "Squad number 20 → none". The profile itself shows a dash for it (`profile.none`).
@@ -2661,7 +2744,7 @@ export const en = {
       status: "Status",
     },
     /** The small tag after a name. */
-    kinds: { player: "Player", staff: "Staff", club: "Club", nation: "Nation", official: "Official" } satisfies Record<Entity, string>,
+    kinds: { player: "Player", staff: "Staff", club: "Club", nation: "Nation", official: "Official", award: "Award", competition: "Competition" } satisfies Record<Entity, string>,
     /** Hover text of a change of an attribute: the values as stored; `change` is from `valueChange`. */
     stored: (change: string) => `stored ${change}`,
     undone: (time: string) => `Undone at ${time}`,
@@ -3175,17 +3258,20 @@ export const en = {
     changeTitle: "Change his bonuses and clauses",
     title: "Bonuses and clauses",
     hint: "Changes go into FM straight away.",
-    /** When the contract has no release clause and its list has no room for one. */
-    full: "No room for a release clause in this contract.",
+    /** When the contract's list has no room for another clause. */
+    full: "No room for another clause in this contract.",
     /** The inputs of a row, for assistive technology: `name` is the clause's. */
     amountOf: (name: string) => `Amount of ${name}`,
     conditionOf: (name: string) => `Condition of ${name}`,
+    /** The competition a qualification bonus is for. */
+    targetOf: (name: string) => `Competition ${name} qualifies for`,
     save: "Save",
     remove: "Remove",
     removeTitle: (name: string) => `Remove ${name}`,
-    /** The row that adds a release clause, where the list has room and the contract has none. */
-    addRelease: "Add a release clause",
-    releaseAmount: "Amount of the new release clause",
+    /** The row that adds a clause, where the list has room: the kind and the amount, for assistive technology. */
+    addKind: "Clause to add",
+    newAmount: "Amount of the new clause",
+    expiryOf: (name: string) => `Expiry date of ${name}`,
     add: "Add",
     /** When an amount or condition typed is not a whole number in range: `max` is the most it may be. */
     /** `max` is written out already: an amount as amounts are shown, or a number. */
@@ -3362,6 +3448,24 @@ export const en = {
     cancel: "Keep it",
   },
 
+  /** Withdrawing the offers clubs have made for a player: the button in his Actions menu and the dialog it opens. */
+  withdrawOffers: {
+    button: "Withdraw offers",
+    buttonTitle: "Have FM withdraw every offer made for this player.",
+
+    // The dialog
+    title: "Withdraw offers",
+    /** The clubs whose offers go. */
+    from: "Offers",
+    checking: "Checking the offers…",
+    permanent: "It can't be undone.",
+
+    // The foot
+    confirm: "Withdraw offers",
+    withdrawing: "Withdrawing…",
+    cancel: "Keep them",
+  },
+
   /**
    * A club's squad: the tab of the club profile that lists the players of each of its teams, with the actions on a
    * whole team and the captains.
@@ -3432,6 +3536,22 @@ export const en = {
     /** What Max attributes asks first. */
     maxAllAsk: (count: number) => `Max every attribute of ${count === 1 ? "1 player" : `${format(count)} players`}?`,
     maxAllConfirm: "Max attributes",
+    minMorale: "Min morale",
+    minMoraleTitle: "Everyone's morale to the bottom",
+    minHappiness: "Min happiness",
+    minHappinessTitle: "Everyone's morale and happiness to the bottom",
+    minFitness: "Min fitness",
+    minFitnessTitle: "No energy, no match sharpness and fully jaded for everyone",
+    minCohesion: "Min cohesion",
+    minCohesionTitle: "Every player unfamiliar with the club",
+    minTactics: "Min tactics",
+    minTacticsTitle: "Every player unfamiliar with every tactic",
+    minAll: "Min attributes…",
+    minAllTitle: "Every attribute to 1 and CA and PA to 1 for everyone (injury proneness and dirtiness to 20)",
+    /** What Min attributes asks first. */
+    minAllAsk: (count: number) =>
+      `Lower every attribute of ${count === 1 ? "1 player" : `${format(count)} players`} to 1?`,
+    minAllConfirm: "Min attributes",
     cancel: "Cancel",
 
     // What an action did, under the buttons
