@@ -2234,6 +2234,11 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.3.0": [
+        "Un nuevo aspecto: una barra lateral para las secciones, tarjetas limpias y un verde vivo para lo que importa en cada pantalla.",
+        "Un anillo junto a cada jugador y miembro del cuerpo técnico muestra la capacidad actual y el potencial de un vistazo.",
+        "Tema oscuro redibujado, nuevas tipografías y un nuevo icono de la app.",
+      ],
       "1.2.9": [
         "Traspasa a un miembro del cuerpo técnico y elige su nuevo puesto en el mismo paso.",
         "Cinco puestos más: Analista de rendimiento jefe, Médico jefe, Médico, Gestor de cesiones y Director técnico.",

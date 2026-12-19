@@ -2354,6 +2354,11 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.3.0": [
+        "A new look: a side rail for the sections, clean cards and a bright green for the one thing that matters on each screen.",
+        "A ring beside every player and staff member shows current and potential ability at a glance.",
+        "A redrawn dark theme, new typefaces and a new app icon.",
+      ],
       "1.2.9": [
         "Transfer a member of staff and pick their new job in the same step.",
         "Five more staff jobs: Head Performance Analyst, Chief Doctor, Doctor, Loan Manager and Technical Director.",

@@ -2204,6 +2204,11 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.3.0": [
+        "Yeni bir görünüm: bölümler için yan çubuk, sade kartlar ve her ekranda önemli olan tek şey için parlak yeşil.",
+        "Her oyuncunun ve personelin yanındaki halka, mevcut ve potansiyel yeteneği bir bakışta gösterir.",
+        "Yeniden çizilen koyu tema, yeni yazı tipleri ve yeni uygulama simgesi.",
+      ],
       "1.2.9": [
         "Bir personeli transfer ederken yeni görevini aynı adımda seç.",
         "Beş görev daha: Baş Performans Analisti, Baş Doktor, Doktor, Kiralık Oyuncu Sorumlusu ve Teknik Yönetici.",
