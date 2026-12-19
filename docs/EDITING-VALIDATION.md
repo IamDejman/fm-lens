@@ -6817,3 +6817,5 @@ probe, `cargo test --locked -p fmlens-core -p fmlens-app` (232 and 25),
 `npm test --prefix app`, `npm run build --prefix app`. Not run in a game:
 giving or taking away any of the five jobs, a move with another job, FM's
 signing for the five jobs, and all of it on Intel and Windows.
+
+1.2.9 was released on request with this change and without those runs.

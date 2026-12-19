@@ -2234,6 +2234,11 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.2.9": [
+        "Traspasa a un miembro del cuerpo técnico y elige su nuevo puesto en el mismo paso.",
+        "Cinco puestos más: Analista de rendimiento jefe, Médico jefe, Médico, Gestor de cesiones y Director técnico.",
+        "Tu club aparece primero en la lista de clubes al fichar o mover a alguien.",
+      ],
       "1.2.8": [
         "La plantilla de un club ya no aparece vacía cuando FM mueve a sus jugadores. FM Lens vuelve a leer la partida por sí solo.",
       ],
