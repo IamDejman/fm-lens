@@ -8059,7 +8059,8 @@ mod tests {
 
     #[test]
     fn changed_lists_are_read_once_they_settle() {
-        let lists = |players: u64| -> Lists { [Some((0x1000, players)), Some((0x2000, 5)), None] };
+        let listed = |players: u64, sum: u64| -> Lists { [Some((0x1000, players, sum)), Some((0x2000, 5, 9)), None] };
+        let lists = |players: u64| listed(players, 7);
         let mut settling = Settling::default();
         // As the connection read them.
         assert!(!settling.settled(None));
@@ -8072,6 +8073,9 @@ mod tests {
         // Read again: a later change starts over.
         assert!(!settling.settled(None));
         assert!(!settling.settled(Some(lists(12))));
+        // FM put a player elsewhere: the list is where it was and as long, and is read again all the same.
+        assert!(!settling.settled(Some(listed(12, 8))));
+        assert!(settling.settled(Some(listed(12, 8))));
     }
 }
 

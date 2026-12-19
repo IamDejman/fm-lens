@@ -2234,6 +2234,9 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.2.8": [
+        "La plantilla de un club ya no aparece vacía cuando FM mueve a sus jugadores. FM Lens vuelve a leer la partida por sí solo.",
+      ],
       "1.2.7": [
         "Físico al mínimo en la pestaña Plantilla: todo el equipo sin energía ni ritmo de competición y con la fatiga al máximo.",
         "Felicidad al mínimo en la pestaña Plantilla: la moral y la felicidad de todos al mínimo.",

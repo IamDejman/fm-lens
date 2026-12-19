@@ -1,21 +1,20 @@
 ## What's new
 
-FM Lens 1.2.7 adds the two Min actions that 1.2.6 was missing. Refresh fitness and Remove unhappiness now have their opposites, so you can wear a whole squad out or sour its mood in one press.
+FM Lens 1.2.8 fixes a club's squad showing as empty. If you have opened a club and found a first team of 0 players with no captain and every team action greyed out, this is the update for you.
 
-### Two more ways to take a squad down
+### Squads that stay full
 
-- **Min fitness:** the opposite of Refresh fitness. Everyone in the team drops to no energy and no match sharpness, and is as jaded as a player gets. Send a rival into the cup final on empty legs, or start your own pre-season from nothing and see how fast you can get the squad match fit.
-- **Min happiness:** everyone's morale, happiness and happiness with playing time go to the bottom. A dressing room at its lowest, ready for the hardest man-management challenge you can set yourself.
-- **Where to find them:** the Squad tab's More menu, under Min morale, with Min tactics, Min cohesion and Min attributes from 1.2.6.
-- **One press, one Undo:** each is a single entry in Changes with Undo all. Refresh fitness and Max morale bring the team straight back up too.
+- **No more empty squads:** as a career moves on, FM quietly rebuilds some of its players, for example when one takes on a coaching role. FM Lens could miss that and show a team with nobody in it, even though FM showed the full squad. It now notices every time and reads the game again by itself, within a few seconds.
+- **No Reload needed:** until now the only way out was to press Reload. You can leave FM Lens open through a whole season and the Squad tab keeps up with the game.
+- **The whole team or nothing:** in the moment before FM Lens has caught up, the Squad tab tells you FM has moved its data instead of showing a shorter squad. Max tactics and Min tactics wait too, so they never act on part of a team.
+- **Captain and team actions come back with it:** the captain, the vice-captain and the More menu follow the squad, so they are there as soon as the players are.
 
 ### Good to know
 
-- **Min happiness lowers the mood, not the reasons:** FM's Happiness panel will not list a new complaint, because FM writes those itself. Players will look and feel miserable without a named grievance.
-- **Try them on a copy first:** both are brand new and have had less time in a real career than the rest of FM Lens. FM may lift some of the values again as days pass. Tell me how they go with Report a problem.
+- **Your edits were never at risk:** FM Lens already refused to write to a player FM had moved. This update fixes what you see, so you are not left looking at an empty list.
 
 ### Updating
 
-Open FM Lens and press Relaunch when the update is ready, or [download 1.2.7](https://getfmlens.com/download/). As always, edit a copy of your save.
+Open FM Lens and press Relaunch when the update is ready, or [download 1.2.8](https://getfmlens.com/download/). As always, edit a copy of your save.
 
 FM Lens is free and open source. A [star on GitHub](https://github.com/IamDejman/fm-lens) encourages me.

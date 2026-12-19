@@ -2204,6 +2204,9 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.2.8": [
+        "FM oyuncularını taşıdıktan sonra bir kulübün kadrosu artık boş görünmüyor. FM Lens oyunu kendiliğinden yeniden okuyor.",
+      ],
       "1.2.7": [
         "Kadro sekmesinde Kondisyonu düşür: bütün takım enerjisiz, maç kondisyonsuz ve tamamen yorgun.",
         "Kadro sekmesinde Mutluluğu düşür: herkesin morali ve mutluluğu en alta.",
