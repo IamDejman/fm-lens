@@ -2354,6 +2354,9 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.2.8": [
+        "A club’s squad no longer shows empty after FM moves its players. FM Lens reads the game again by itself.",
+      ],
       "1.2.7": [
         "Min fitness on the Squad tab: no energy, no match sharpness and fully jaded for the whole team.",
         "Min happiness on the Squad tab: everyone’s morale and happiness to the bottom.",

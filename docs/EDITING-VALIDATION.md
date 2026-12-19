@@ -6777,3 +6777,5 @@ Checks: `cargo fmt --all --check`, Clippy on the app and the core,
 fmlens-app` (25). The probe built from this change listed the club's three
 teams as before (34, 36 and 24 players). Not run: the app itself against a
 game through a player's object being replaced, Intel, Windows.
+
+1.2.8 was released on request with this change and without those runs.
