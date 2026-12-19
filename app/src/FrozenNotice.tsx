@@ -1,4 +1,4 @@
-// The notice under the masthead after connecting to a save in which attributes or clubs' money were frozen
+// The notice at the head of the page after connecting to a save in which attributes or clubs' money were frozen
 // before: what is frozen again, and what waits until FM Lens can write to this version of the game.
 
 import { appText, profileText } from "./labels";

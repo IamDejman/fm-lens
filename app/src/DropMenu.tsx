@@ -1,4 +1,4 @@
-// A button that opens a menu: the Lists menu of the top bar, and More among a squad's actions. The menu is drawn over
+// A button that opens a menu: the Lists menu of the side rail, and More among a squad's actions. The menu is drawn over
 // the window at the place of its button, so that no box with a scroll of its own cuts it off.
 
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -14,6 +14,7 @@ const ITEMS = '[role="menuitem"]:not(:disabled), [role="menuitemradio"]:not(:dis
 /** Where the open menu hangs: the window's coordinates of its button. */
 interface Anchor {
   left: number;
+  right: number;
   top: number;
   bottom: number;
 }
@@ -32,6 +33,8 @@ interface DropMenuProps {
   disabled?: boolean;
   /** Whether a change is under way: the button is only dimmed (aria-disabled), and the menu waits for it. */
   busy?: boolean;
+  /** Whether the menu opens beside its button, from its top, and not under it: the side rail's does. */
+  beside?: boolean;
   /**
    * The items: buttons with the role "menuitem" or "menuitemradio" and a tabIndex of -1. `close` shuts the menu and
    * gives focus back to its button; an item calls it before it does anything.
@@ -48,7 +51,8 @@ export function Chevron() {
   );
 }
 
-export function DropMenu({ label, menuLabel, className, title, current, disabled, busy, children }: DropMenuProps) {
+export function DropMenu(props: DropMenuProps) {
+  const { label, menuLabel, className, title, current, disabled, busy, beside, children } = props;
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -57,7 +61,12 @@ export function DropMenu({ label, menuLabel, className, title, current, disabled
   const show = () => {
     const box = button.current?.getBoundingClientRect();
     if (box) {
-      setAnchor({ left: layoutPixels(box.left), top: layoutPixels(box.top), bottom: layoutPixels(box.bottom) });
+      setAnchor({
+        left: layoutPixels(box.left),
+        right: layoutPixels(box.right),
+        top: layoutPixels(box.top),
+        bottom: layoutPixels(box.bottom),
+      });
     }
   };
 
@@ -76,14 +85,20 @@ export function DropMenu({ label, menuLabel, className, title, current, disabled
     const box = list.getBoundingClientRect();
     const [width, height] = [layoutPixels(box.width), layoutPixels(box.height)];
     const [right, bottom] = [layoutPixels(window.innerWidth) - GAP, layoutPixels(window.innerHeight) - GAP];
-    if (anchor.left + width > right) {
-      list.style.left = `${Math.max(GAP, right - width)}px`;
-    }
-    if (anchor.bottom + GAP + height > bottom) {
-      list.style.top = `${Math.max(GAP, anchor.top - GAP - height)}px`;
+    if (beside) {
+      if (anchor.top + height > bottom) {
+        list.style.top = `${Math.max(GAP, bottom - height)}px`;
+      }
+    } else {
+      if (anchor.left + width > right) {
+        list.style.left = `${Math.max(GAP, right - width)}px`;
+      }
+      if (anchor.bottom + GAP + height > bottom) {
+        list.style.top = `${Math.max(GAP, anchor.top - GAP - height)}px`;
+      }
     }
     (list.querySelector<HTMLElement>('[aria-checked="true"]') ?? list.querySelector<HTMLElement>(ITEMS))?.focus();
-  }, [anchor]);
+  }, [anchor, beside]);
 
   // A press elsewhere closes it, and so does a scroll or a resize: the button may move, the menu would not.
   useEffect(() => {
@@ -178,7 +193,9 @@ export function DropMenu({ label, menuLabel, className, title, current, disabled
             className="squad-menu drop-menu"
             role="menu"
             aria-label={menuLabel}
-            style={{ top: anchor.bottom + GAP, left: anchor.left }}
+            style={
+              beside ? { top: anchor.top, left: anchor.right + GAP } : { top: anchor.bottom + GAP, left: anchor.left }
+            }
             onKeyDown={keyDown}
           >
             {children(close)}

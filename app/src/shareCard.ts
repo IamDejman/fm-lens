@@ -286,7 +286,7 @@ function palette(): Palette {
     raised: read("--raised", "#f4f5f9"),
     text: read("--text", "#191b28"),
     muted: read("--muted", "#586174"),
-    accent: read("--accent", "#8338c4"),
+    accent: read("--accent", "#45d50b"),
     tiers: [
       read("--tier-1", "#b3402f"),
       read("--tier-2", "#8f5d0e"),
@@ -302,7 +302,7 @@ function tierOf(value: number): 0 | 1 | 2 | 3 {
 }
 
 function font(weight: number, size: number): string {
-  return `${weight} ${Math.round(size)}px "Archivo Variable", system-ui, -apple-system, "Segoe UI", sans-serif`;
+  return `${weight} ${Math.round(size)}px "Geologica Variable", system-ui, -apple-system, "Segoe UI", sans-serif`;
 }
 
 async function loadFonts(): Promise<void> {

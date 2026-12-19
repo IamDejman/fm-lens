@@ -1,5 +1,9 @@
 # FM Lens interface
 
+This look was replaced in December 2026. The current one is in
+[DESIGN-STANDARDS.md](DESIGN-STANDARDS.md) and [design/DESIGN.md](design/DESIGN.md).
+What follows is kept as the record of the earlier work.
+
 A record of one scoped refinement, not a new visual system mandate. The user
 asked for the desktop app to look close enough to Football Manager 27 to be
 recognised at once, and for editing to be seamless. The existing screens,

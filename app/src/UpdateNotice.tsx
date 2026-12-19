@@ -11,7 +11,7 @@ const CHECK_RESULT = {
 } as const;
 
 /**
- * The notice under the masthead about a newer version this copy cannot install itself, or failed to: Download opens
+ * The notice at the head of the page about a newer version this copy cannot install itself, or failed to: Download opens
  * its release page and Later hides the notice. An installed one shows as Relaunch to update in the colophon instead.
  * After Check for Updates it says it is looking, then that the app is up to date or could not check.
  */

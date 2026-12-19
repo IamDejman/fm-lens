@@ -1,111 +1,119 @@
-"""Draws every icon in this folder.
+"""Draws the app icon in fm-lens/ from the mark.
 
-The almanac's mark: "FML" in Archivo (the app's bundled typeface, condensed and bold), white on an ink tile, under a
-thick rule as the almanac sets its headings, over a bar of FM's four attribute bands. The tile keeps macOS's margin.
-At 48 pixels and under, where the rule and the bands would blur to nothing, a small cut drops the rule and draws the
-letters and the bands larger.
+The mark (app/src/assets/brand/fm-lens-symbol.png) is an ink disc with its blade lines cut out, made to sit on white.
+The icon sets it on an ink tile instead, as the app's rail is ink: the disc joins the tile and keeps a white rim, the
+lines and the ball turn white and the one blade keeps the green. macOS gets the tile with its margin, Windows and the
+plain images get it edge to edge. At 48 pixels and under a small cut drops the rim and draws the mark larger with
+heavier lines.
 
-From app/, after `npm install`:
+Needs Pillow, and macOS for iconutil. From app/:
 
     python3 src-tauri/icons/make-icon.py
 """
 
+import subprocess
+import tempfile
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 HERE = Path(__file__).resolve().parent
-FONT = HERE.parents[1] / "node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2"
+MARK = HERE.parents[1] / "src/assets/brand/fm-lens-symbol.png"
+OUT = HERE / "fm-lens"
 
 CANVAS = 1024
 SCALE = 2  # drawn at twice the size and scaled down, for smooth edges
-INK = (22, 24, 29, 255)
-PAPER = (246, 247, 249, 255)
-# FM's bands, low to high, as the app's earthy inks: brick, ochre, olive, pitch green.
-BANDS = [(196, 81, 63, 255), (201, 138, 43, 255), (138, 163, 58, 255), (46, 138, 91, 255)]
+INK = (14, 16, 32)  # --strip
+WHITE = (255, 255, 255)
+GREEN = (69, 213, 11)  # --accent
 
 # The largest size the small cut is used for.
 SMALL_MAX = 48
 
 
-def draw(small: bool) -> Image.Image:
-    """The icon at CANVAS pixels: the full mark, or the small cut."""
-    s = SCALE
-    size = CANVAS * s
-    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    canvas = ImageDraw.Draw(image)
+def ramp(low: int, high: int):
+    """A point table that stretches low..high to the full range."""
+    return lambda v: max(0, min(255, round((v - low) * 255 / (high - low))))
 
-    # The tile: macOS's icon body, 824 of 1024, centred; the small cut takes more of the square.
-    body = (912 if small else 824) * s
-    radius = (200 if small else 186) * s
-    left = (size - body) // 2
-    canvas.rounded_rectangle((left, left, left + body, left + body), radius, fill=INK)
 
-    font = ImageFont.truetype(str(FONT), (520 if small else 420) * s)
-    font.set_variation_by_axes([850 if small else 850, 72])  # weight, width: bold and condensed
-    text = "FML"
-    # The ink of the letters, not their advance box, so the rule and the bands line up with the strokes.
-    probe = Image.new("L", (size, size), 0)
-    ImageDraw.Draw(probe).text((0, 0), text, font=font, fill=255)
-    x0, y0, x1, y1 = probe.getbbox()
-    width, height = x1 - x0, y1 - y0
+def smooth(mask: Image.Image) -> Image.Image:
+    """The mask with the artwork's ragged edges rounded off."""
+    return mask.filter(ImageFilter.GaussianBlur(3)).point(ramp(96, 160))
 
-    rule = 0 if small else 26 * s
-    rule_gap = 0 if small else 54 * s
-    gap = (60 if small else 54) * s
-    bar = (110 if small else 44) * s
-    block = rule + rule_gap + height + gap + bar
-    lx = (size - width) // 2
-    top = (size - block) // 2
 
-    if rule:
-        canvas.rectangle((lx, top, lx + width, top + rule), fill=PAPER)
-    canvas.text((lx - x0, top + rule + rule_gap - y0), text, font=font, fill=PAPER)
+def layers(small: bool) -> tuple[Image.Image, Image.Image, tuple[int, int, int, int]]:
+    """The mark as two masks, all that is lit and the green blade alone, and the box of its disc."""
+    mark = Image.open(MARK).convert("RGBA")
+    r, g, b, a = mark.split()
 
-    # FM's four bands in a row under the letters.
-    by = top + rule + rule_gap + height + gap
-    seg_gap = (24 if small else 14) * s
-    seg = (width - 3 * seg_gap) / 4
-    for i, colour in enumerate(BANDS):
-        sx = lx + i * (seg + seg_gap)
-        canvas.rectangle((round(sx), by, round(sx + seg), by + bar), fill=colour)
+    # The disc with its cuts filled: everything the outside cannot reach.
+    disc = a.point(lambda v: 255 if v >= 128 else 0)
+    ImageDraw.floodfill(disc, (0, 0), 128)
+    disc = disc.point(lambda v: 0 if v == 128 else 255)
+    box = disc.getbbox()
 
+    # The cuts, kept off the rim so its soft edge does not light up.
+    lines = ImageChops.multiply(disc.filter(ImageFilter.MinFilter(13)), ImageChops.invert(a))
+    if small:
+        lines = lines.filter(ImageFilter.MaxFilter(9))
+    else:
+        # The rim of the disc, as heavy as the lines.
+        lines = ImageChops.lighter(lines, ImageChops.subtract(disc, disc.filter(ImageFilter.MinFilter(39))))
+    white = ImageChops.multiply(ImageChops.darker(ImageChops.darker(r, g), b).point(ramp(60, 200)), a)
+    green = ImageChops.multiply(ImageChops.subtract(g, ImageChops.lighter(r, b)).point(ramp(40, 160)), a)
+    lit = ImageChops.lighter(ImageChops.lighter(lines, white), green)
+    return smooth(lit), smooth(green), box
+
+
+def draw(body: int, radius: int, small: bool) -> Image.Image:
+    """The icon at CANVAS pixels, a tile `body` wide with the mark at its centre: the full mark, or the small cut."""
+    size = CANVAS * SCALE
+    lit, green, (x0, y0, x1, y1) = layers(small)
+    # The small cut has no rim to show, so its disc runs past the tile.
+    factor = body * (1.08 if small else 0.8) * SCALE / max(x1 - x0, y1 - y0)
+    scaled = (round(lit.width * factor), round(lit.height * factor))
+    # Where the artwork goes so that its disc is centred.
+    at = (round(size / 2 - (x0 + x1) / 2 * factor), round(size / 2 - (y0 + y1) / 2 * factor))
+
+    def placed(mask: Image.Image) -> Image.Image:
+        sheet = Image.new("L", (size, size), 0)
+        sheet.paste(mask.resize(scaled, Image.LANCZOS), at)
+        return sheet
+
+    image = Image.new("RGB", (size, size), INK)
+    image.paste(WHITE, mask=placed(lit))
+    image.paste(GREEN, mask=placed(green))
+
+    tile = Image.new("L", (size, size), 0)
+    edge = (size - body * SCALE) // 2
+    ImageDraw.Draw(tile).rounded_rectangle((edge, edge, size - edge - 1, size - edge - 1), radius * SCALE, fill=255)
+    image.putalpha(tile)
     return image.resize((CANVAS, CANVAS), Image.LANCZOS)
 
 
+def cuts(body: int, radius: int):
+    """A function giving the icon at any size for a tile of this body: the full mark, or the small cut."""
+    full, small = draw(body, radius, small=False), draw(body, radius, small=True)
+    return lambda px: (small if px <= SMALL_MAX else full).resize((px, px), Image.LANCZOS)
+
+
 def main() -> None:
-    full, small = draw(small=False), draw(small=True)
+    # Windows and the plain images: the tile edge to edge.
+    bleed = cuts(body=1024, radius=230)
+    for name, px in {"32x32.png": 32, "64x64.png": 64, "128x128.png": 128, "128x128@2x.png": 256, "icon.png": 512}.items():
+        bleed(px).save(OUT / name)
+    ico_sizes = [16, 24, 32, 48, 64, 128, 256]
+    bleed(256).save(OUT / "icon.ico", sizes=[(px, px) for px in ico_sizes], append_images=[bleed(px) for px in ico_sizes])
 
-    def at(px: int) -> Image.Image:
-        return (small if px <= SMALL_MAX else full).resize((px, px), Image.LANCZOS)
-
-    full.save(HERE / "app-icon.png")
-    pngs = {
-        "32x32.png": 32,
-        "128x128.png": 128,
-        "128x128@2x.png": 256,
-        "icon.png": 512,
-        "StoreLogo.png": 50,
-        "Square30x30Logo.png": 30,
-        "Square44x44Logo.png": 44,
-        "Square71x71Logo.png": 71,
-        "Square89x89Logo.png": 89,
-        "Square107x107Logo.png": 107,
-        "Square142x142Logo.png": 142,
-        "Square150x150Logo.png": 150,
-        "Square284x284Logo.png": 284,
-        "Square310x310Logo.png": 310,
-    }
-    for name, px in pngs.items():
-        at(px).save(HERE / name)
-
-    # Windows: every size the shell asks for, the small ones from the small cut.
-    ico_sizes = [16, 24, 32, 48, 64, 256]
-    at(256).save(HERE / "icon.ico", sizes=[(px, px) for px in ico_sizes], append_images=[at(px) for px in ico_sizes])
-
-    # macOS: the sizes of an icns, the 16 and 32 point ones from the small cut.
-    icns_sizes = [16, 32, 64, 128, 256, 512, 1024]
-    at(1024).save(HERE / "icon.icns", append_images=[at(px) for px in icns_sizes])
+    # macOS: the icon body is 824 of 1024, centred.
+    mac = cuts(body=824, radius=185)
+    with tempfile.TemporaryDirectory() as folder:
+        iconset = Path(folder) / "icon.iconset"
+        iconset.mkdir()
+        for points in (16, 32, 128, 256, 512):
+            mac(points).save(iconset / f"icon_{points}x{points}.png")
+            mac(points * 2).save(iconset / f"icon_{points}x{points}@2x.png")
+        subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(OUT / "icon.icns")], check=True)
 
 
 if __name__ == "__main__":

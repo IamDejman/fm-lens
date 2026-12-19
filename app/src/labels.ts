@@ -203,7 +203,7 @@ export const awardListText = strings.awardList;
  */
 export const appText = strings.app;
 
-/** New versions: the notice under the masthead and Check for updates at the foot of the window. */
+/** New versions: the notice at the head of the page and Check for updates at the foot of the window. */
 export const updateText = strings.update;
 
 /** Asking for a star on GitHub. */

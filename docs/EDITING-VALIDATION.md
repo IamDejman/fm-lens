@@ -6819,3 +6819,15 @@ giving or taking away any of the five jobs, a move with another job, FM's
 signing for the five jobs, and all of it on Intel and Windows.
 
 1.2.9 was released on request with this change and without those runs.
+
+## Release 1.3.0 without the packaged-app runs (19 December 2026)
+
+1.3.0 changes how every screen is drawn and nothing about what an edit
+does: no Rust, relay or game-data code changed. It was released on request
+without the packaged-app run against FM on Apple Silicon, Intel under
+Rosetta or Windows, so the new icon in the Dock, the taskbar and the
+installer was not seen there either. What ran: the 231 app tests, the app
+build, Validate FM Lens on macOS and Windows with the Windows installer
+build, and every screen in the browser preview with sample data, in light
+and dark. The three packaged-app runs are still owed, with the runs the
+sections above already list.

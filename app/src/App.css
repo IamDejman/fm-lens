@@ -1,34 +1,39 @@
 /*
- * FM Lens follows the operational look of Football Manager so it is quick to recognise: a dark plum masthead with
- * underlined section tabs, compact striped tables, grouped label/value rows and violet primary actions. One typeface,
- * Archivo: condensed and bold for names, headings and figures, regular width for text. Other colour means something:
- * FM's four bands rate a 1–20 value, amber marks an edit not yet applied, green one applied, red is danger, and blue
- * is the keyboard's focus. Light and dark are the same layout in two lightings.
+ * FM Lens is built around its own mark, the camera shutter: an ink side rail, white rounded cards on a cool grey
+ * page, and the mark's green as the one accent. Green is always a fill with ink on it (the main action, the blade
+ * beside what is open), never a line or text on a light surface. Two typefaces: Geologica for names, headings and
+ * figures, Instrument Sans for text. Other colour means something: FM's four bands rate a 1–20 value, amber marks an
+ * edit not yet applied, red is danger, and blue is the keyboard's focus. Light and dark are the same layout in two
+ * lightings.
  */
 :root {
   /* The window; a panel on it; what sits a step off a panel (a header, a pressed control); the hover; an input. */
-  --bg: #eef0f5;
+  --bg: #edefee;
   --panel: #ffffff;
-  --raised: #f4f5f9;
-  --hover: #e4e7f0;
+  --raised: #f3f5f4;
+  --hover: #e4e8e5;
   --field: #ffffff;
   /* Alternate rows of a table or a group, faintly. */
-  --zebra: rgb(88 97 116 / 0.055);
-  --border: #d5d9e4;
-  --border-strong: #7f879c;
-  --text: #191b28;
-  --muted: #586174;
+  --zebra: rgb(14 16 32 / 0.035);
+  --border: #dde1de;
+  --border-strong: #7c847f;
+  --text: #0e1020;
+  --muted: #586069;
 
-  /* Violet: the main action, the row whose profile is open, and a link. What is picked in a control is ink. */
-  --accent: #8338c4;
-  --accent-hover: #6f25b0;
-  --accent-soft: rgb(131 56 196 / 0.1);
-  --accent-faint: rgb(131 56 196 / 0.06);
-  --on-accent: #ffffff;
-  /* The masthead is dark plum in both lightings. */
-  --strip: #251b37;
+  /* The mark's green: the fill of the main action and the blade beside what is open, with ink on it. */
+  --accent: #45d50b;
+  --accent-hover: #3bbd08;
+  --accent-soft: rgb(69 213 11 / 0.2);
+  --accent-faint: rgb(69 213 11 / 0.1);
+  --on-accent: #0e1020;
+  /* Where the accent has to be a line (a field in use, the best of a comparison): ink on light, green on dark. */
+  --accent-line: #0e1020;
+  /* The side rail and the open row are ink in both lightings. */
+  --strip: #0e1020;
   --on-strip: #ffffff;
-  /* On the masthead, in both lightings: the keyboard's focus ring. */
+  /* The open row of a list: an ink slab with white on it; in dark, a step up from the panel. */
+  --slab: #0e1020;
+  /* On ink, in both lightings: the keyboard's focus ring. */
   --strip-focus: #8fb1ff;
   /* Blue is for the keyboard's focus only. */
   --accent-text: #2457c5;
@@ -76,13 +81,15 @@
   --type-3xl: 28px;
 
   /* Corners: a small mark (a tag, a swatch), a control or a panel, a dialog. A circle is 50%. */
-  --radius-sm: 2px;
-  --radius: 4px;
-  --radius-lg: 8px;
-  /* Three weights: text, what is stressed, and names, headings and figures. */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  /* Weights: text, what is stressed, names and figures, and a screen's title. */
   --weight-regular: 400;
   --weight-medium: 600;
-  --weight-bold: 800;
+  --weight-bold: 700;
+  --weight-black: 800;
   /* The spacing scale: every margin, padding and gap is one of these. Under 4px is an optical nudge inside a control
      (a chip, a table cell, a border's width), not spacing. */
   --space-1: 4px;
@@ -91,11 +98,13 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
-  --scroll: #b5bbca;
-  --display: "Archivo Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --scroll: #b9c0bb;
+  /* Geologica: names, headings and figures. Instrument Sans: everything read as text. */
+  --display: "Geologica Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: "Instrument Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   color-scheme: light;
-  font-family: var(--display);
+  font-family: var(--body);
   font-size: 14px;
   font-stretch: 100%;
   line-height: 1.45;
@@ -105,26 +114,27 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* Dark: deep navy, charcoal panels, the violet brighter. */
+/* Dark: near-black ink, panels a step up from it, the same green. */
 :root[data-appearance="dark"] {
-    --bg: #11131f;
-    --panel: #1c1f2b;
-    --raised: #262a39;
-    --hover: #2c3142;
-    --field: #141722;
-    --zebra: rgb(244 245 250 / 0.035);
-    --border: #34394c;
-    --border-strong: #6b7390;
-    --text: #f4f5fa;
-    --muted: #afb6c7;
+    --bg: #090b14;
+    --panel: #141726;
+    --raised: #1c2032;
+    --hover: #252a3f;
+    --field: #0e101b;
+    --zebra: rgb(242 244 243 / 0.03);
+    --border: #2c3146;
+    --border-strong: #6d7590;
+    --text: #f2f4f3;
+    --muted: #aab2c0;
 
-    /* White on violet keeps 4.5:1: the hover darkens rather than brightens. */
-    --accent: #b442d1;
-    --accent-hover: #a232c0;
-    --accent-soft: rgb(180 66 209 / 0.18);
-    --accent-faint: rgb(180 66 209 / 0.1);
-    --on-accent: #ffffff;
-    --strip: #251b37;
+    --accent: #45d50b;
+    --accent-hover: #5fe02a;
+    --accent-soft: rgb(69 213 11 / 0.2);
+    --accent-faint: rgb(69 213 11 / 0.1);
+    --on-accent: #0e1020;
+    --accent-line: #45d50b;
+    --strip: #04050b;
+    --slab: #2b3150;
     --accent-text: #8fb1ff;
 
     --pending: #e8c547;
@@ -139,7 +149,7 @@
     --tier-2: #dca244;
     --tier-3: #a8c45e;
     --tier-4: #57b784;
-    --on-tier: #11131f;
+    --on-tier: #090b14;
 
     --mix-1: #d4765f;
     --mix-2: #d6a24a;
@@ -148,7 +158,7 @@
     --mix-5: #8d9aab;
     --mix-6: #b87fa8;
 
-    --scroll: #474d63;
+    --scroll: #3b4159;
 
     color-scheme: dark;
 }
@@ -161,7 +171,7 @@ body {
   margin: 0;
 }
 
-/* Selected text is violet, as the picked row is: amber stays for values not yet applied. */
+/* Selected text is green with ink on it: amber stays for values not yet applied. */
 ::selection {
   background: var(--accent);
   color: var(--on-accent);
@@ -195,7 +205,7 @@ body {
   background: transparent;
 }
 
-/* One button: an outline on the page by default, filled with violet for the main action, red for what removes. */
+/* One button: an outline on the page by default, filled with green for the main action, red for what removes. */
 button {
   min-height: 30px;
   padding: var(--space-1) var(--space-3);
@@ -205,7 +215,6 @@ button {
   color: var(--text);
   font: inherit;
   font-size: var(--type-base);
-  font-stretch: 94%;
   font-weight: var(--weight-medium);
   line-height: 1.3;
   cursor: pointer;
@@ -245,6 +254,11 @@ button.primary:hover:not(:disabled) {
   background: var(--accent-hover);
 }
 
+/* A ticked box is the mark's green. */
+input:is([type="checkbox"], [type="radio"]) {
+  accent-color: var(--accent);
+}
+
 .muted {
   color: var(--muted);
 }
@@ -273,266 +287,329 @@ dd,
   white-space: nowrap;
 }
 
-/* Shell: the masthead with the section tabs, the page, and the colophon at the foot. */
+/* Shell: the side rail with the sections, the strip and the page beside it, and the colophon at the foot. */
 
 .app {
-  display: flex;
-  flex-direction: column;
+  /* The side rail's width. */
+  --rail: 88px;
+
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
   height: calc(100vh / var(--ui-scale, 1));
 }
 
-.masthead {
+/* The side rail: ink in both lightings, the mark at its head, the sections under it, the settings at its foot. */
+.rail {
   display: flex;
-  flex-wrap: wrap;
-  flex: none;
-  align-items: flex-end;
+  grid-row: 1 / -1;
+  grid-column: 1;
+  flex-direction: column;
   gap: var(--space-4);
-  min-height: 48px;
-  padding: 0 var(--space-4);
+  min-height: 0;
+  padding: var(--space-3) 0;
+  overflow: hidden auto;
   background: var(--strip);
   color: var(--on-strip);
-  container: masthead / inline-size;
+  scrollbar-width: none;
 }
 
-/* The mark: FML set condensed and bold over FM's four bands, as on the app's icon. */
+.topbar,
+.main,
+.colophon,
+.app > .connect {
+  grid-column: 2;
+}
+
+/* Before the email is given there is the rail and the one card. */
+.app > .connect {
+  grid-row: 1 / -1;
+}
+
+/* The mark on a white tile. */
 .brand {
-  display: inline-flex;
+  display: grid;
   flex: none;
-  align-items: center;
+  place-items: center;
   align-self: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 2px 0;
-  font-size: inherit;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--on-strip);
 }
 
 .brand-symbol {
   display: block;
-  width: 40px;
-  height: 40px;
-  background: var(--on-strip);
-  border-radius: var(--radius-lg);
+  width: 32px;
+  height: 32px;
 }
 
-.brand-word {
-  font-size: var(--type-xl);
-  font-stretch: 72%;
-  font-weight: var(--weight-bold);
-  line-height: 1;
-  letter-spacing: 0.5px;
-}
-
-/* The section tabs, as FM's top navigation: the open one in white with a violet line under it. */
+/* The sections: a drawing over its name. The one open is white, with the mark's green blade at the rail's edge. */
 .tabs {
   display: flex;
-  flex-wrap: wrap;
-  align-self: flex-end;
-  gap: 2px;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
-.tab {
-  display: inline-flex;
+.rail .tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
-  min-height: 38px;
-  padding: 0 var(--space-4);
+  justify-content: center;
+  gap: 3px;
+  min-height: 58px;
+  padding: var(--space-2) 2px;
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: color-mix(in srgb, var(--on-strip) 70%, transparent);
-  font-size: var(--type-md);
-  font-stretch: 88%;
-  font-weight: var(--weight-bold);
+  color: color-mix(in srgb, var(--on-strip) 64%, transparent);
+  font-size: var(--type-sm);
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
 }
 
-.tab:hover:not(:disabled, .active) {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--on-strip) 6%, transparent);
-  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--on-strip) 30%, transparent);
+.rail .tab:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--on-strip) 7%, transparent);
   color: var(--on-strip);
 }
 
-.tab.active {
-  box-shadow: inset 0 -3px 0 var(--on-strip);
+.rail .tab.active {
   color: var(--on-strip);
 }
 
-.tab:focus-visible {
+.rail .tab.active::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 0;
+  width: 9px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 18%, 100% 82%, 0 100%);
+}
+
+.rail :focus-visible {
   outline-color: var(--strip-focus);
   outline-offset: -3px;
 }
 
-/* How many changes of the session stand, beside Changes. */
+.tab-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tab-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The Lists menu opens beside the rail: its chevron points there. */
+.rail .tab .drop-chevron {
+  position: absolute;
+  top: 15px;
+  right: 9px;
+  rotate: -90deg;
+}
+
+/* How many changes stand: a green count at the drawing's shoulder. */
 .tab-count {
+  position: absolute;
+  top: 5px;
+  left: calc(50% + 4px);
   min-width: 18px;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--on-strip) 16%, transparent);
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: var(--type-sm);
-  font-stretch: 100%;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--display);
+  font-weight: var(--weight-bold);
   line-height: 18px;
   text-align: center;
 }
 
-/* The right of the masthead: what the app is doing, the game's date, Reload and the language. */
-.masthead-side {
+.rail-foot {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  margin-top: auto;
+}
+
+/* The strip over the page: the name of the section open, then the career connected, the game's date and Reload. */
+.topbar {
   display: flex;
   align-items: center;
-  align-self: center;
+  gap: var(--space-4);
+  min-height: 60px;
+  padding: var(--space-3) var(--space-5) var(--space-2);
+  container: topbar / inline-size;
+}
+
+.topbar-title {
+  flex: none;
+  margin: 0;
+  font-size: var(--type-2xl);
+  font-family: var(--display);
+  font-weight: var(--weight-black);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.topbar-side {
+  display: flex;
+  align-items: center;
   gap: var(--space-3);
   min-width: 0;
   margin-left: auto;
 }
 
+.topbar-side > button {
+  flex: none;
+}
+
 .busy {
-  color: color-mix(in srgb, var(--on-strip) 80%, transparent);
+  overflow: hidden;
+  color: var(--muted);
   font-size: var(--type-base);
-}
-
-/* The connected career, before its date: the user's own manager, which opens their profile, and club, which opens its
-   squad, each underlined as a link is. The manager gives way first when the masthead is short of room; the club keeps
-   its whole name. */
-.career {
-  display: flex;
-  flex: 0 1 auto;
-  align-items: center;
-  min-width: 0;
-}
-
-.career-comma {
-  margin-right: var(--space-2);
-  color: color-mix(in srgb, var(--on-strip) 65%, transparent);
-}
-
-.masthead .career button {
-  min-height: 28px;
-  padding: var(--space-1) 2px;
-  border-color: transparent;
-  color: color-mix(in srgb, var(--on-strip) 80%, transparent);
-  font-size: var(--type-base);
-  font-weight: var(--weight-medium);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--on-strip) 45%, transparent);
-  text-underline-offset: 3px;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.masthead .career .career-manager {
+/* The connected career, before its date: the user's own manager, which opens their profile, and club, which opens its
+   squad, each underlined as a link is, then the save. The manager and the save give way when the strip is short of
+   room; the club keeps its whole name. */
+.career {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--type-md);
+  white-space: nowrap;
+}
+
+.career button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.career button:hover:not(:disabled) {
+  background: none;
+  text-decoration-color: currentColor;
+}
+
+.career-manager {
   flex: 0 1 auto;
-  display: block;
   min-width: 3rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* The loaded save's name, which is not a button: it gives way before the manager does. */
+.career-club {
+  flex: none;
+}
+
+/* The comma sits against the name before it. */
+.career-comma {
+  flex: none;
+  margin-right: 0.3em;
+}
+
 .career-save {
-  flex: 0 4 auto;
-  min-width: 2rem;
+  flex: 0 2 auto;
+  min-width: 0;
   max-width: 16rem;
-  padding: var(--space-1) 2px;
   overflow: hidden;
-  color: color-mix(in srgb, var(--on-strip) 65%, transparent);
-  font-size: var(--type-base);
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.masthead .career button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--on-strip) 8%, transparent);
-  color: var(--on-strip);
-  text-decoration-color: currentColor;
-}
-
-/* The game's date. */
+/* The game's date, in a pill. */
 .game-date {
   flex: none;
-  font-size: var(--type-lg);
-  font-stretch: 85%;
-  font-weight: var(--weight-bold);
+  padding: 5px var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  font-size: var(--type-md);
+  font-family: var(--display);
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
   white-space: nowrap;
 }
 
 /* When the date could not be read: a quieter line, with the reason on hover. */
 .game-date.missing {
+  color: var(--muted);
   font-size: var(--type-base);
-  font-weight: var(--weight-medium);
-  opacity: 0.7;
+  font-family: var(--body);
   cursor: help;
 }
 
-.masthead button {
-  flex: none;
-  border-color: color-mix(in srgb, var(--on-strip) 40%, transparent);
-  color: var(--on-strip);
-}
-
-.masthead button:hover:not(:disabled) {
-  border-color: var(--on-strip);
-  background: color-mix(in srgb, var(--on-strip) 10%, transparent);
-}
-
-.masthead button:active:not(:disabled) {
-  background: color-mix(in srgb, var(--on-strip) 18%, transparent);
-}
-
-.masthead :focus-visible {
-  outline-color: var(--strip-focus);
-}
-
-/* A narrow window or a large UI scale: the mark without its word, closer tabs and a shorter career keep one row. */
-@container masthead (width < 1100px) {
-  .brand-word {
+/* A narrow window or a large UI scale: the save's name goes, then the manager's shortens. */
+@container topbar (width < 780px) {
+  .career-save,
+  .career-comma:has(+ .career-save) {
     display: none;
   }
 
-  .tab {
-    padding: 0 var(--space-3);
-  }
-
-  .masthead .career .career-manager {
-    max-width: 9rem;
-  }
-
-  .career-save {
+  .career-manager {
     max-width: 9rem;
   }
 }
 
-/* Narrower still: the tabs take a row of their own under the mark and the career. */
-@container masthead (width < 900px) {
-  .masthead {
-    row-gap: 0;
+@container topbar (width < 600px) {
+  .topbar-title {
+    font-size: var(--type-xl);
   }
 
-  .masthead-side {
-    min-height: 48px;
-  }
-
-  .masthead .career .career-manager {
-    max-width: none;
-  }
-
-  .tabs {
-    order: 1;
-    width: 100%;
+  .busy {
+    display: none;
   }
 }
 
-/* The settings: a button with a gear, outlined like the masthead's other buttons, which opens the Settings window. */
+/* The settings: a gear at the rail's foot, which opens the Settings window. */
 .settings-toggle {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--space-1) var(--space-2);
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: color-mix(in srgb, var(--on-strip) 64%, transparent);
+}
+
+.settings-toggle:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--on-strip) 10%, transparent);
+  color: var(--on-strip);
 }
 
 .settings-gear {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -574,6 +651,7 @@ dd,
   background: transparent;
   color: var(--muted);
   font-size: var(--type-sm);
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   letter-spacing: 0.3px;
 }
@@ -618,7 +696,7 @@ dd,
   outline-color: color-mix(in srgb, var(--panel) 45%, transparent);
 }
 
-/* The page under the masthead: whatever the open tab holds. */
+/* The page beside the rail: whatever the open section holds. */
 .main {
   display: flex;
   flex: 1;
@@ -637,7 +715,6 @@ dd,
   justify-content: space-between;
   gap: 0 var(--space-6);
   padding: 0 var(--space-4);
-  border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: var(--type-sm);
   line-height: 27px;
@@ -711,13 +788,12 @@ dd,
 .colophon-name {
   flex: none;
   color: var(--text);
-  font-stretch: 88%;
+  font-family: var(--display);
   font-weight: var(--weight-bold);
 }
 
 .colophon-version {
   color: var(--muted);
-  font-stretch: 100%;
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-medium);
 }
@@ -759,6 +835,7 @@ dd,
   border-radius: var(--radius-sm);
   color: var(--muted);
   font-size: var(--type-sm);
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   line-height: 16px;
   white-space: nowrap;
@@ -773,7 +850,7 @@ dd,
   color: var(--danger);
 }
 
-/* A newer version is being installed, or is out: the notice under the masthead, its two buttons at the right. So is what connecting froze
+/* A newer version is being installed, or is out: the notice at the head of the page, its two buttons at the right. So is what connecting froze
    again, with the button that dismisses it. */
 .update-notice,
 .frozen-notice {
@@ -784,9 +861,8 @@ dd,
   gap: var(--space-2) var(--space-4);
   margin: var(--space-3) var(--space-4) 0;
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  border: 1px solid var(--accent-text);
   border-radius: var(--radius);
-  background: var(--accent-faint);
+  background: var(--accent-soft);
 }
 
 .update-progress,
@@ -855,14 +931,15 @@ dd,
 /* A panel on the app's ground: the connect card, with a heading, the facts it found and its one action. */
 .card {
   width: min(540px, 100%);
-  padding: var(--space-4) 0 0;
-  border-top: 3px solid var(--text);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
 }
 
 .card h2 {
   margin: 0 0 var(--space-2);
   font-size: var(--type-3xl);
-  font-stretch: 78%;
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   line-height: 1.1;
 }
@@ -952,7 +1029,7 @@ dd,
 .bridge {
   margin: 0 0 var(--space-5);
   padding: var(--space-3) 0 0;
-  border-top: 2px solid var(--text);
+  border-top: 1px solid var(--border);
 }
 
 .card > button + .bridge {
@@ -1044,8 +1121,10 @@ dd,
   position: relative;
   display: flex;
   flex: 1;
+  gap: var(--space-3);
   min-width: 0;
   min-height: 0;
+  padding: var(--space-1) var(--space-4) var(--space-3);
   container: workspace / inline-size;
 }
 
@@ -1068,7 +1147,6 @@ dd,
   .with-profile > .profile {
     flex-grow: 1;
     min-width: 0;
-    border-left: 0;
   }
 
   .with-profile > .profile > .panel-resizer {
@@ -1076,15 +1154,17 @@ dd,
   }
 }
 
-/* The table section of a workspace. */
+/* The table section of a workspace: a white card on the page. */
 .players {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-width: 240px;
   min-height: 0;
-  padding: var(--space-4) var(--space-4) 0;
+  padding: var(--space-3) var(--space-3) 0;
   overflow: auto;
+  border-radius: var(--radius-lg);
+  background: var(--panel);
 }
 
 /* Long filter forms stay inside the list pane at large UI scales. */
@@ -1218,6 +1298,7 @@ input::placeholder {
   background: var(--text);
   color: var(--panel);
   font-size: var(--type-sm);
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   line-height: 18px;
   text-align: center;
@@ -1254,7 +1335,7 @@ input::placeholder {
   gap: var(--space-2);
   max-width: 18rem;
   padding: 3px var(--space-2) 3px var(--space-3);
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-color: color-mix(in srgb, var(--accent-line) 45%, var(--border));
   background: color-mix(in srgb, var(--accent) 10%, var(--panel));
   font-size: var(--type-base);
 }
@@ -1306,26 +1387,32 @@ input::placeholder {
   grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr));
 }
 
+/* The sections of the player filters: pills, like a profile's tabs, with the open one in ink. */
 .player-filter-sections {
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  border-bottom: 1px solid var(--border);
 }
 
 .player-filter-sections button {
+  min-height: 30px;
+  padding: var(--space-1) var(--space-3);
   border: 0;
-  border-bottom: 3px solid transparent;
-  border-radius: 0;
-  padding: var(--space-2) var(--space-3);
-  color: var(--muted);
+  border-radius: var(--radius-pill);
   background: transparent;
+  color: var(--muted);
+  font-weight: var(--weight-medium);
+}
+
+.player-filter-sections button:hover:not([aria-pressed="true"]) {
+  background: var(--raised);
+  color: var(--text);
 }
 
 .player-filter-sections button[aria-pressed="true"] {
-  border-bottom-color: var(--accent);
-  color: var(--text);
+  background: var(--text);
+  color: var(--panel);
 }
 
 .player-filter-sections ~ .filter-attributes:not(:has(.attribute-bound)) {
@@ -1401,8 +1488,8 @@ input::placeholder {
 .best-for select:focus-visible,
 .saved-select:focus-visible,
 .saved-form input:focus-visible {
-  border-color: var(--accent);
-  outline: 1px solid var(--accent);
+  border-color: var(--accent-line);
+  outline: 1px solid var(--accent-line);
   outline-offset: 0;
 }
 
@@ -1495,8 +1582,8 @@ input::placeholder {
 }
 
 .set-attributes select:focus-visible {
-  border-color: var(--accent);
-  outline: 1px solid var(--accent);
+  border-color: var(--accent-line);
+  outline: 1px solid var(--accent-line);
   outline-offset: 0;
 }
 
@@ -1634,7 +1721,7 @@ input::placeholder {
   background: var(--panel);
 }
 
-/* A list as FM's tables: a raised head row, then dense striped rows on hairlines. */
+/* A list: a quiet head row, then rows on hairlines. The row under the pointer and the open row are rounded slabs. */
 .grid {
   width: 100%;
   border-collapse: collapse;
@@ -1644,14 +1731,14 @@ input::placeholder {
   position: sticky;
   top: 0;
   z-index: 1;
-  height: 32px;
+  height: 34px;
   padding: 0 var(--space-3);
-  border-bottom: 1px solid var(--border-strong);
-  background: var(--raised);
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
   color: var(--muted);
   font-size: var(--type-sm);
-  font-stretch: 88%;
-  font-weight: var(--weight-bold);
+  font-stretch: 92%;
+  font-weight: var(--weight-medium);
   text-align: left;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -1727,28 +1814,72 @@ input::placeholder {
 }
 
 .grid td {
-  height: 34px;
+  height: 40px;
   padding: 3px var(--space-3);
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
-}
-
-/* Counted without the detail open under a row, so the stripes stay put when it opens. */
-.grid tbody tr:nth-child(even of :not(.row-detail)) td {
-  background: var(--zebra);
 }
 
 .grid tbody tr {
   cursor: pointer;
 }
 
-.grid tbody tr:hover td {
-  background: var(--hover);
+/* The tint is the row's own, so no seam shows between its cells. */
+.grid tbody tr:hover {
+  background: var(--raised);
 }
 
-/* The row whose profile is open: a violet tint, so the profile beside it keeps the eye. */
+/* The row is clipped and not its end cells, which a narrow list hides. */
+.grid tbody tr:is(:hover, .selected):not(.row-detail) {
+  clip-path: inset(0 round var(--radius));
+}
+
+/* The row whose profile is open: an ink slab, the mark's green blade at its edge. What is on it takes the colours of
+   the dark lighting. */
+.grid tbody tr.selected {
+  --text: var(--on-strip);
+  --muted: color-mix(in srgb, var(--on-strip) 72%, transparent);
+  --border-strong: color-mix(in srgb, var(--on-strip) 55%, transparent);
+  --tier-1: #e8775f;
+  --tier-2: #dca244;
+  --tier-3: #a8c45e;
+  --tier-4: #57b784;
+  --danger: #f0705f;
+  --ok: #57b784;
+  --pending: #e8c547;
+  --accent-text: var(--strip-focus);
+  background: var(--slab);
+}
+
+/* In dark the slab is lighter than ink, so the reds on it go a step lighter to keep 4.5:1. */
+:root[data-appearance="dark"] .grid tbody tr.selected {
+  --tier-1: #f09480;
+  --danger: #f09480;
+}
+
 .grid tbody tr.selected td {
-  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  border-bottom-color: transparent;
+  color: var(--on-strip);
+}
+
+.grid tbody tr.selected td:first-child {
+  position: relative;
+}
+
+.grid tbody tr.selected td:first-child::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: 8px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 22%, 100% 78%, 0 100%);
+}
+
+/* Its current ability is in the mark's green. */
+.grid tbody tr.selected .ability:not(.range, .rep) {
+  color: var(--accent);
 }
 
 .grid tbody tr:focus-visible {
@@ -1798,7 +1929,8 @@ input::placeholder {
 .grid tbody tr.row-detail:hover td {
   height: auto;
   padding: var(--space-2) var(--space-4) var(--space-4);
-  background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+  border-radius: var(--radius);
+  background: var(--raised);
   white-space: normal;
 }
 
@@ -2001,8 +2133,8 @@ input::placeholder {
   bottom: 44px;
   width: min(22rem, calc(100% - 32px));
   padding: var(--space-4) var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   background: var(--panel);
   color: var(--text);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
@@ -2017,12 +2149,13 @@ input::placeholder {
    status line. */
 .tour.side {
   right: auto;
-  left: 16px;
+  left: calc(var(--rail) + 16px);
 }
 
 .tour h2 {
   margin: 0 0 var(--space-2);
   font-size: var(--type-lg);
+  font-family: var(--display);
 }
 
 .tour p {
@@ -2217,8 +2350,7 @@ input::placeholder {
 
 .grid .name {
   font-size: var(--type-md);
-  font-stretch: 86%;
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
 }
 
 .grid .sub {
@@ -2242,8 +2374,8 @@ input::placeholder {
   display: inline-block;
   min-width: 46px;
   font-size: var(--type-lg);
-  font-stretch: 82%;
   font-variant-numeric: tabular-nums;
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   text-align: right;
 }
@@ -2291,7 +2423,7 @@ input::placeholder {
 }
 
 .picture.face {
-  border-radius: var(--radius-sm);
+  border-radius: 28%;
   background: var(--raised);
 }
 
@@ -2300,18 +2432,18 @@ input::placeholder {
   object-position: center top;
 }
 
-/* Where a club has no logo: a rounded badge with its initials; --hue comes from the club's name. */
+/* Where a club has no logo: a round badge with its initials; --hue comes from the club's name. */
 .picture-badge {
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
-  border-radius: var(--radius);
+  border-radius: 50%;
   background: hsl(var(--hue) var(--badge-saturation) var(--badge-lightness));
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
   color: #fff;
-  font-size: max(12px, calc(var(--picture-h) * 0.48));
-  font-stretch: 62%;
+  font-size: max(12px, calc(var(--picture-h) * 0.42));
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   line-height: 1;
   user-select: none;
@@ -2323,11 +2455,11 @@ input::placeholder {
   place-items: center;
   width: 100%;
   height: 100%;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--raised);
+  border-radius: 28%;
+  background: var(--hover);
   color: var(--muted);
   font-size: max(12px, calc(var(--picture-h) * 0.36));
+  font-family: var(--display);
   font-weight: var(--weight-medium);
   line-height: 1;
   user-select: none;
@@ -2375,7 +2507,7 @@ input::placeholder {
   flex: 0 1 560px;
   min-width: 440px;
   min-height: 0;
-  border-left: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
   background: var(--panel);
   animation: entry-open 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -2386,16 +2518,16 @@ input::placeholder {
   flex-basis: 880px;
 }
 
-/* The left edge of a profile is a handle (see PanelResizer): drag it to make the panel wider, the list narrower. A
-   short grip marks it at mid-height; under the pointer, while dragged and when focused, the whole edge takes the
-   link colour. The handle is wider than the rule, so it is easy to catch. */
+/* The gap between the list and a profile is a handle (see PanelResizer): drag it to make the panel wider, the list
+   narrower. A short grip marks it at mid-height; under the pointer, while dragged and when focused, a line down the
+   gap takes the focus colour. */
 .panel-resizer {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -5px;
+  top: var(--radius-lg);
+  bottom: var(--radius-lg);
+  left: calc(-1 * var(--space-3));
   z-index: 2;
-  width: 9px;
+  width: var(--space-3);
   cursor: col-resize;
   touch-action: none;
 }
@@ -2404,42 +2536,35 @@ input::placeholder {
 .panel-resizer::after {
   content: "";
   position: absolute;
-  left: 4px;
-  width: 1px;
+  left: 5px;
+  width: 2px;
+  border-radius: var(--radius-pill);
 }
 
-/* The edge itself, drawn over the panel's own border while it is lit. */
+/* The line down the gap, while it is lit. */
 .panel-resizer::after {
   top: 0;
   bottom: 0;
-  transition: background-color 120ms, box-shadow 120ms;
+  transition: background-color 120ms;
 }
 
 .panel-resizer::before {
   top: 50%;
-  left: 1px;
-  width: 5px;
+  left: 4px;
+  width: 4px;
   height: 32px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--panel);
+  background: var(--border-strong);
   transform: translateY(-50%);
-  transition: border-color 120ms, background-color 120ms;
+  transition: background-color 120ms;
 }
 
 .panel-resizer:hover::after,
 .panel-resizer.dragging::after,
-.panel-resizer:focus-visible::after {
-  background: var(--accent-text);
-  box-shadow: 0 0 0 1px var(--accent-text);
-}
-
+.panel-resizer:focus-visible::after,
 .panel-resizer:hover::before,
 .panel-resizer.dragging::before,
 .panel-resizer:focus-visible::before {
-  z-index: 1;
-  border-color: var(--accent-text);
-  background: var(--accent-text);
+  background: var(--accent-line);
 }
 
 .panel-resizer:focus-visible {
@@ -2453,43 +2578,46 @@ input::placeholder {
   user-select: none;
 }
 
-/* The head of a profile, as FM's: the name large with the actions at its end, what he is under it with his abilities at
-   the end of that line, then his status. */
+/* The head of a profile: its buttons on a line of their own, then the picture beside the name, large and with the
+   whole line to itself, what he is under it with his abilities at the end of that line, then his status. */
 .profile-head {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   gap: 0 var(--space-4);
-  padding: var(--space-4) var(--space-4) var(--space-3);
-  border-bottom: 1px solid var(--border);
-  background: var(--raised);
+  padding: var(--space-3) var(--space-4) var(--space-3);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
-.profile-id {
-  display: grid;
-  grid-column: 2;
-  /* No wider than the header, whatever the length of the name. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1);
-  min-width: 0;
-}
-
+/* The name, the buttons and the summary are placed by the header's own grid. */
+.profile-id,
 .profile-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
+  display: contents;
+}
+
+.profile-head > .picture {
+  grid-row: 2 / span 2;
+  grid-column: 1;
+}
+
+.profile-summary {
+  grid-row: 3;
+  grid-column: 2;
+  margin-top: var(--space-1);
 }
 
 .profile-title h2 {
   display: flex;
-  flex: 1;
+  grid-row: 2;
+  grid-column: 2;
   align-items: center;
   min-width: 0;
   margin: 0;
   font-size: var(--type-3xl);
-  font-stretch: 75%;
-  font-weight: var(--weight-bold);
+  font-family: var(--display);
+  font-weight: var(--weight-black);
   line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
 /* The name keeps to one line, cut short with an ellipsis, so that a long one does not push the tabs down. The room
@@ -2614,9 +2742,9 @@ input::placeholder {
   align-items: center;
   gap: var(--space-2);
   min-height: 24px;
-  padding: 1px var(--space-2);
-  border-color: var(--border);
-  border-radius: var(--radius);
+  padding: 2px var(--space-3);
+  border-color: transparent;
+  border-radius: var(--radius-pill);
   background: var(--raised);
   font-size: var(--type-sm);
   font-variant-numeric: tabular-nums;
@@ -2685,6 +2813,31 @@ input::placeholder {
   gap: var(--space-1);
 }
 
+/* How much of 200 each is: potential the outer arc, in ink, current the inner, in the mark's green. */
+.ability-ring {
+  flex: none;
+  align-self: center;
+  width: 40px;
+  height: 40px;
+  margin-right: var(--space-1);
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  rotate: -90deg;
+}
+
+.ability-ring .track {
+  stroke: var(--hover);
+}
+
+.ability-ring .potential {
+  stroke: var(--text);
+}
+
+.ability-ring .current {
+  stroke: var(--accent);
+}
+
 .profile-abilities abbr ~ abbr {
   margin-left: var(--space-3);
 }
@@ -2694,6 +2847,7 @@ input::placeholder {
 .move-abilities abbr {
   color: var(--muted);
   font-size: var(--type-sm);
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   text-decoration: none;
   cursor: help;
@@ -2702,15 +2856,15 @@ input::placeholder {
 .profile-abilities .ability {
   display: block;
   min-width: 0;
-  font-size: var(--type-3xl);
-  font-stretch: 76%;
+  font-size: var(--type-2xl);
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   line-height: 1;
   text-align: left;
 }
 
 .profile-abilities .ability.range {
-  font-size: var(--type-2xl);
+  font-size: var(--type-xl);
 }
 
 /* The body is the container the layout of a profile follows as the panel is made wider (see `.profile-pair`). */
@@ -2804,15 +2958,15 @@ input::placeholder {
   }
 }
 
-/* A group's name heads it: bold and condensed over a thin divider. */
+/* A group's name heads it, over a thin divider. */
 .profile-group h3,
 .profile-group h4 {
-  margin: 0 0 2px;
-  padding: var(--space-1) 2px var(--space-1);
-  border-bottom: 1px solid var(--border-strong);
-  color: var(--muted);
-  font-size: var(--type-base);
-  font-stretch: 85%;
+  margin: 0 0 var(--space-1);
+  padding: var(--space-1) 2px var(--space-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: var(--type-md);
+  font-family: var(--display);
   font-weight: var(--weight-bold);
 }
 
@@ -2822,9 +2976,9 @@ input::placeholder {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
-  margin: 0 0 2px;
+  margin: 0 0 var(--space-1);
   padding: 2px 0;
-  border-bottom: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border);
 }
 
 .profile-group .group-head h3 {
@@ -2855,10 +3009,6 @@ input::placeholder {
   gap: var(--space-2);
   min-height: 29px;
   padding: 2px var(--space-2);
-}
-
-.stat:nth-child(even) {
-  background: var(--zebra);
 }
 
 .stat dt {
@@ -2927,16 +3077,20 @@ input::placeholder {
   font-size: var(--type-sm);
 }
 
-/* A 1–20 rating as FM shows it: the number itself in its band's colour, bold, the digits in line. */
+/* A 1–20 rating: the number in its band's colour on a tile tinted with it. */
 .stat .value,
 .compare-grid .value {
   flex: none;
-  min-width: 24px;
+  min-width: 32px;
+  padding: 1px 0;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, currentColor 13%, transparent);
   color: var(--muted);
-  font-size: var(--type-lg);
-  font-stretch: 85%;
+  font-size: var(--type-md);
+  font-family: var(--display);
   font-weight: var(--weight-bold);
-  text-align: right;
+  line-height: 22px;
+  text-align: center;
 }
 
 .value.tier-1 {
@@ -3070,7 +3224,7 @@ input::placeholder {
 .pitch-marker text {
   fill: var(--on-tier);
   font-size: 11px;
-  font-stretch: 75%;
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   text-anchor: middle;
@@ -3201,11 +3355,20 @@ input::placeholder {
 
 /* Editing */
 
-/* The Edit button and the close button, side by side at the top right of a profile. */
+/* The buttons of a profile, on the line above its name. */
 .profile-actions {
   display: flex;
+  grid-row: 1;
+  grid-column: 1 / -1;
   align-items: center;
   gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+/* What is done to the person at the start of the line, what is done to the panel (share, widen, close) at its end. */
+.profile-actions > .icon-button:first-child,
+.profile-actions > :not(.icon-button) + .icon-button {
+  margin-left: auto;
 }
 
 /* The Compare button sits before Edit and looks like it: pressed while the player is in the comparison. So does Move to
@@ -3231,13 +3394,14 @@ input::placeholder {
   background: color-mix(in srgb, currentColor 14%, transparent);
   font-size: var(--type-sm);
   font-variant-numeric: tabular-nums;
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   line-height: 18px;
   text-align: center;
 }
 
-/* Edit is a profile's main action: filled with violet until it is on, then outlined and reading Done; amber is left to the values it
-   leaves to apply. */
+/* Edit is a profile's main action: filled with green until it is on, then outlined and reading Done; amber is left to
+   the values it leaves to apply. */
 .edit-toggle {
   border-color: var(--accent);
   background: var(--accent);
@@ -3276,7 +3440,7 @@ input::placeholder {
 }
 
 .compare-toggle[aria-pressed="true"] {
-  border-color: var(--accent);
+  border-color: var(--accent-line);
   background: var(--accent-soft);
 }
 
@@ -3392,7 +3556,7 @@ input::placeholder {
 }
 
 .editable-value:hover:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--accent-line);
   background: var(--accent-faint);
 }
 
@@ -3567,6 +3731,7 @@ select.edit-input {
   align-items: center;
   gap: var(--space-2);
   font-variant-numeric: tabular-nums;
+  font-family: var(--display);
   font-weight: var(--weight-bold);
 }
 
@@ -3576,7 +3741,7 @@ select.edit-input {
   width: calc(var(--digits, 2) * 1ch + 0.5rem);
   padding: 0 2px;
   font-size: var(--type-2xl);
-  font-stretch: 82%;
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   line-height: 1;
 }
@@ -3685,7 +3850,8 @@ select.edit-input {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border-top: 2px solid var(--text);
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   background: var(--panel);
 }
 
@@ -3693,6 +3859,7 @@ select.edit-input {
   flex: 1;
   min-width: 7rem;
   color: var(--muted);
+  font-family: var(--display);
   font-weight: var(--weight-bold);
 }
 
@@ -3733,8 +3900,8 @@ button.danger:hover:not(:disabled) {
 
 .view-title {
   margin: 0;
-  font-size: var(--type-2xl);
-  font-stretch: 78%;
+  font-size: var(--type-lg);
+  font-family: var(--display);
   font-weight: var(--weight-bold);
 }
 
@@ -3909,6 +4076,7 @@ button.danger:hover:not(:disabled) {
 .export-formats legend {
   margin-bottom: var(--space-2);
   padding: 0;
+  font-family: var(--display);
   font-weight: var(--weight-bold);
 }
 
@@ -4006,8 +4174,7 @@ button.danger:hover:not(:disabled) {
   width: min(960px, 100%);
   max-height: 100%;
   overflow: hidden;
-  border-top: 3px solid var(--text);
-  border-radius: 0;
+  border-radius: var(--radius-lg);
   background: var(--panel);
   box-shadow: 0 18px 48px rgb(0 0 0 / 0.3);
 }
@@ -4033,7 +4200,7 @@ button.danger:hover:not(:disabled) {
 .modal-head h2 {
   margin: 0 0 var(--space-1);
   font-size: var(--type-2xl);
-  font-stretch: 78%;
+  font-family: var(--display);
   font-weight: var(--weight-bold);
 }
 
@@ -4142,8 +4309,8 @@ button.danger:hover:not(:disabled) {
 
 .mass-row select:focus-visible,
 .mass-input:focus-visible {
-  border-color: var(--accent);
-  outline: 1px solid var(--accent);
+  border-color: var(--accent-line);
+  outline: 1px solid var(--accent-line);
   outline-offset: 0;
 }
 
@@ -4438,14 +4605,10 @@ button.danger:hover:not(:disabled) {
   font-variant-numeric: tabular-nums;
 }
 
-/* The pager of the list joins the foot of the table, as the comparison tray does: the table has no bottom border
-   either, as it ends at the edge of the window. */
+/* The pager of the list is the foot of its card, under the last row's hairline. */
 .pager-bar {
   flex: none;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-bottom: 0;
-  background: var(--raised);
+  padding: var(--space-2) 0 var(--space-3);
 }
 
 /* The pager of a mass edit takes a row of the table, under the row of the mass edit. */
@@ -4511,17 +4674,17 @@ button.danger:hover:not(:disabled) {
 
 /* Comparison */
 
-/* The tray under the player list: a chip for each player picked, Clear and Compare. It joins the foot of the table,
-   which has no bottom border either, as it ends at the edge of the window. */
+/* The tray under the player list: a chip for each player picked, Clear and Compare, in a tinted bar at the foot of
+   the card. */
 .compare-tray {
   display: flex;
   flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-bottom: 0;
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-radius: var(--radius);
   background: var(--raised);
 }
 
@@ -4542,7 +4705,7 @@ button.danger:hover:not(:disabled) {
   max-width: 100%;
   padding: 1px 2px 1px var(--space-3);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: var(--panel);
   font-size: var(--type-base);
 }
@@ -4630,7 +4793,7 @@ button.danger:hover:not(:disabled) {
   position: sticky;
   top: 0;
   z-index: 2;
-  border-bottom: 2px solid var(--text);
+  border-bottom: 1px solid var(--border-strong);
   background: var(--panel);
 }
 
@@ -4654,13 +4817,12 @@ button.danger:hover:not(:disabled) {
 
 /* The heading of a group of rows, as the headings of the profile are. */
 .compare-grid th.compare-group {
-  padding: var(--space-2) var(--space-3) var(--space-1);
-  border-top: 3px solid var(--text);
+  padding: var(--space-4) var(--space-3) var(--space-1);
   border-bottom: 1px solid var(--border);
   background: var(--panel);
   color: var(--text);
   font-size: var(--type-base);
-  font-stretch: 85%;
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   text-align: left;
 }
@@ -4738,7 +4900,7 @@ button.danger:hover:not(:disabled) {
 }
 
 .compare-grid td.best :is(.value, .ability, .compare-figure) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-line);
   outline-offset: 1px;
 }
 
@@ -4759,6 +4921,7 @@ button.danger:hover:not(:disabled) {
   border-radius: var(--radius-sm);
   color: var(--pos);
   font-size: var(--type-sm);
+  font-family: var(--display);
   font-weight: var(--weight-bold);
 }
 
@@ -4790,11 +4953,11 @@ button.danger:hover:not(:disabled) {
 /* The headings of the sections, as the profile's are. */
 .move-section h3 {
   margin: 0 0 var(--space-2);
-  padding: var(--space-1) 2px 0;
-  border-top: 3px solid var(--text);
+  padding: 0 2px var(--space-1);
+  border-bottom: 1px solid var(--border);
   color: var(--text);
-  font-size: var(--type-base);
-  font-stretch: 85%;
+  font-size: var(--type-md);
+  font-family: var(--display);
   font-weight: var(--weight-bold);
 }
 
@@ -5529,23 +5692,22 @@ button.danger:hover:not(:disabled) {
 
 /* Club squad */
 
-/* The tabs under the header of a club's profile: the body scrolls under them. The open tab is underlined in the accent
-   colour, over the line that is the foot of the tabs. */
+/* The tabs under the header of a club's profile: the body scrolls under them. The open tab is an ink pill. */
 .profile-tabs {
   display: flex;
   flex: none;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0 var(--space-2);
-  padding: 0 var(--space-3);
+  gap: var(--space-1) var(--space-2);
+  padding: 0 var(--space-4) var(--space-3);
   border-bottom: 1px solid var(--border);
 }
 
 .profile-tablist {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: var(--space-1);
 }
 
 .profile-tabs .max-toggle {
@@ -5560,26 +5722,25 @@ button.danger:hover:not(:disabled) {
 }
 
 .profile-tab {
-  margin-bottom: -1px;
-  padding: var(--space-2) var(--space-4);
+  min-height: 30px;
+  padding: var(--space-1) var(--space-3);
   border: 0;
-  border-bottom: 3px solid transparent;
-  border-radius: 0;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--muted);
   font-size: var(--type-md);
-  font-stretch: 88%;
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
 }
 
 .profile-tab:hover:not(:disabled, [aria-selected="true"]) {
-  border-bottom-color: var(--border);
+  background: var(--raised);
   color: var(--text);
 }
 
-.profile-tab[aria-selected="true"] {
-  border-bottom-color: var(--text);
-  color: var(--text);
+.profile-tab[aria-selected="true"],
+.profile-tab[aria-selected="true"]:hover:not(:disabled) {
+  background: var(--text);
+  color: var(--panel);
 }
 
 .profile-tab:focus-visible {
@@ -5773,6 +5934,7 @@ button.danger:hover:not(:disabled) {
   border-radius: var(--radius-sm);
   color: var(--text);
   font-size: var(--type-sm);
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   line-height: 1.6;
   text-decoration: none;
@@ -5887,6 +6049,7 @@ button.danger:hover:not(:disabled) {
 }
 
 .drop-menu [aria-checked="true"] {
+  font-family: var(--display);
   font-weight: var(--weight-bold);
 }
 
@@ -6120,6 +6283,7 @@ button.club-link:focus-visible {
 }
 
 .grid td.col-fit {
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
@@ -6157,6 +6321,7 @@ button.club-link:focus-visible {
 }
 
 .best-fits .stat dd {
+  font-family: var(--display);
   font-weight: var(--weight-bold);
 }
 
@@ -6197,6 +6362,7 @@ button.club-link:focus-visible {
 }
 
 .player-grid td.col-like {
+  font-family: var(--display);
   font-weight: var(--weight-bold);
 }
 
@@ -6233,6 +6399,7 @@ button.club-link:focus-visible {
 }
 
 .similar-name {
+  font-family: var(--display);
   font-weight: var(--weight-bold);
 }
 
@@ -6430,6 +6597,7 @@ button.club-link:focus-visible {
 .scout-card-who h1 {
   margin: 0;
   font-size: var(--type-md);
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   line-height: 1.2;
 }
@@ -6478,6 +6646,7 @@ button.club-link:focus-visible {
 .scout-card-abilities abbr {
   color: var(--muted);
   font-size: var(--type-sm);
+  font-family: var(--display);
   font-weight: var(--weight-bold);
   text-decoration: none;
 }
@@ -6492,6 +6661,7 @@ button.club-link:focus-visible {
   margin: 0 0 var(--space-1);
   color: var(--muted);
   font-size: var(--type-sm);
+  font-family: var(--display);
   font-weight: var(--weight-bold);
 }
 
@@ -6510,6 +6680,7 @@ button.club-link:focus-visible {
 .scout-card dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
+  font-family: var(--display);
   font-weight: var(--weight-bold);
 }
 

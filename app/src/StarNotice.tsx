@@ -1,4 +1,4 @@
-// A star on GitHub, asked for once: after this computer's 20th edit, a notice under the masthead says FM Lens is free
+// A star on GitHub, asked for once: after this computer's 20th edit, a notice at the head of the page says FM Lens is free
 // and open source and asks for a star. Someone who used an earlier version has likely made those edits already, so
 // their first edit in this one brings it. Starring or Not now ends the ask for good. Settings, About keeps the link.
 
@@ -110,7 +110,7 @@ export function useStarAsk(): { asking: boolean; answer: (starred: boolean) => v
   return { asking, answer };
 }
 
-/** The ask, under the masthead: Star on GitHub opens the repository, and Not now hides it for good. */
+/** The ask, at the head of the page: Star on GitHub opens the repository, and Not now hides it for good. */
 export function StarNotice({ onAnswer }: { onAnswer: (starred: boolean) => void }) {
   return (
     <div className="update-notice">
