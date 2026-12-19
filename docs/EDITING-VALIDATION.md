@@ -6831,3 +6831,13 @@ build, Validate FM Lens on macOS and Windows with the Windows installer
 build, and every screen in the browser preview with sample data, in light
 and dark. The three packaged-app runs are still owed, with the runs the
 sections above already list.
+
+## Release 1.3.1 without the packaged-app runs (19 December 2026)
+
+1.3.1 carries one change since 1.3.0: Vite, the tool that builds the app's
+pages, moved from 8.3.5 to 8.4.4 to close a dev-server advisory. No app,
+Rust, relay or game-data code changed. It was released on request without
+the packaged-app run against FM on Apple Silicon, Intel under Rosetta or
+Windows. What ran: the 231 app tests, the app build, and Validate FM Lens
+on macOS and Windows with the Windows installer build. The three
+packaged-app runs owed for 1.3.0 are still owed and now cover 1.3.1.

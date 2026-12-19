@@ -2234,6 +2234,12 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.3.1": [
+        "Un nuevo aspecto: una barra lateral para las secciones, tarjetas limpias y un verde vivo para lo que importa en cada pantalla.",
+        "Un anillo junto a cada jugador y miembro del cuerpo técnico muestra la capacidad actual y el potencial de un vistazo.",
+        "Tema oscuro redibujado, nuevas tipografías y un nuevo icono de la app.",
+        "Versión de mantenimiento: FM Lens se compila con herramientas actualizadas y nada más cambia en su funcionamiento.",
+      ],
       "1.3.0": [
         "Un nuevo aspecto: una barra lateral para las secciones, tarjetas limpias y un verde vivo para lo que importa en cada pantalla.",
         "Un anillo junto a cada jugador y miembro del cuerpo técnico muestra la capacidad actual y el potencial de un vistazo.",

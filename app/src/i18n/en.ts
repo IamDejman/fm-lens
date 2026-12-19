@@ -2354,6 +2354,12 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.3.1": [
+        "A new look: a side rail for the sections, clean cards and a bright green for the one thing that matters on each screen.",
+        "A ring beside every player and staff member shows current and potential ability at a glance.",
+        "A redrawn dark theme, new typefaces and a new app icon.",
+        "An upkeep release: FM Lens is built with up-to-date tools, and nothing else changes in how it works.",
+      ],
       "1.3.0": [
         "A new look: a side rail for the sections, clean cards and a bright green for the one thing that matters on each screen.",
         "A ring beside every player and staff member shows current and potential ability at a glance.",

@@ -2204,6 +2204,12 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.3.1": [
+        "Yeni bir görünüm: bölümler için yan çubuk, sade kartlar ve her ekranda önemli olan tek şey için parlak yeşil.",
+        "Her oyuncunun ve personelin yanındaki halka, mevcut ve potansiyel yeteneği bir bakışta gösterir.",
+        "Yeniden çizilen koyu tema, yeni yazı tipleri ve yeni uygulama simgesi.",
+        "Bakım sürümü: FM Lens güncel araçlarla derlendi, çalışma şeklinde başka bir şey değişmedi.",
+      ],
       "1.3.0": [
         "Yeni bir görünüm: bölümler için yan çubuk, sade kartlar ve her ekranda önemli olan tek şey için parlak yeşil.",
         "Her oyuncunun ve personelin yanındaki halka, mevcut ve potansiyel yeteneği bir bakışta gösterir.",
