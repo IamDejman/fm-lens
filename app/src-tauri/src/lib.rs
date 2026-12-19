@@ -4734,8 +4734,15 @@ fn own_side_first(hits: &mut [&fmlens_core::ClubSummary], women: bool) {
     hits.sort_by_key(|club| club.women != women);
 }
 
+/// The clubs you manage (`yours`) first in a list picked for a person, but for the club that person is `at`.
+fn your_clubs_first(hits: &mut [&fmlens_core::ClubSummary], yours: &[u32], at: Option<u32>) {
+    // A stable sort: the rest stay in the order they were in.
+    hits.sort_by_key(|club| !yours.contains(&club.uid) || Some(club.uid) == at);
+}
+
 /// Clubs matching `query`, highest reputation first, or in `order`; at most `limit` rows. With `picked_for`, a
-/// picker's list for that person: the clubs of their own side of the game (men's or women's) before the others.
+/// picker's list for that person: the clubs you manage first, then the clubs of their own side of the game (men's or
+/// women's) before the others.
 #[tauri::command]
 fn search_clubs(
     state: State<'_, AppState>,
@@ -4749,14 +4756,15 @@ fn search_clubs(
     let guard = state.0.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let filter = filter.unwrap_or_default();
-    let women = picked_for.map(|person| {
+    // The club the person is at, and whether theirs is the women's game.
+    let picked = picked_for.map(|person| {
         let (club, national) = if person.staff {
             let member = connection.staff.get(person.uid);
             (member.and_then(|s| s.club_uid), member.and_then(|s| s.national.as_ref()).map(|job| job.women))
         } else {
             (connection.players.get(person.uid).and_then(|p| p.club_uid), None)
         };
-        club.and_then(|uid| connection.clubs.get(uid)).map(|club| club.women).or(national).unwrap_or(false)
+        (club, club.and_then(|uid| connection.clubs.get(uid)).map(|club| club.women).or(national).unwrap_or(false))
     });
     Ok(page(
         &connection.clubs,
@@ -4766,8 +4774,9 @@ fn search_clubs(
         |c| filter.matches(c),
         |hits| {
             by_column(order)(hits);
-            if let Some(women) = women {
+            if let Some((at, women)) = picked {
                 own_side_first(hits, women);
+                your_clubs_first(hits, &connection.human_clubs, at);
             }
         },
     ))
@@ -7811,6 +7820,16 @@ mod tests {
         };
         assert_eq!(order(false), [2, 4, 1, 3]);
         assert_eq!(order(true), [1, 3, 2, 4]);
+        // The club you manage before them all, unless the person is at it.
+        let yours = |at: Option<u32>| {
+            let mut hits: Vec<&fmlens_core::ClubSummary> = found.iter().collect();
+            own_side_first(&mut hits, false);
+            your_clubs_first(&mut hits, &[4], at);
+            hits.iter().map(|club| club.uid).collect::<Vec<_>>()
+        };
+        assert_eq!(yours(None), [4, 2, 1, 3]);
+        assert_eq!(yours(Some(2)), [4, 2, 1, 3]);
+        assert_eq!(yours(Some(4)), [2, 4, 1, 3]);
     }
 
     #[test]

@@ -10,7 +10,7 @@ if (( $# == 0 )); then
   set -- info
 fi
 case "$1" in
-  info|health|calibrate|player|players|club|clubs|staff|staff-member|fields|get|preferences|teams|clauses|registered|competitions|awards|nation|--help|--version)
+  info|health|calibrate|player|players|club|clubs|staff|staff-member|staff-jobs|fields|get|preferences|teams|clauses|registered|competitions|awards|nation|--help|--version)
     exec "$probe" "$@"
     ;;
   bridge)

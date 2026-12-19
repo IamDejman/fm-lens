@@ -55,6 +55,46 @@ test('unemployed staff are signed for a job you pick, and it cannot be undone', 
   await expect(mockInvoke('undo_change', { id: logged.id })).rejects.toMatchObject({ code: 'app.permanent' });
 });
 
+test('staff with a club keep their job on a move unless you pick another', async () => {
+  const coach = (await staff()).find((row) => row.clubUid !== null && row.job === 2 && !row.isHuman)!;
+  const user = userEvent.setup();
+  const onEdited = vi.fn();
+  render(
+    <EditorContext.Provider value={editor(onEdited)}>
+      <MoveButton
+        player={{ uid: coach.uid, name: coach.name, club: coach.club, clubUid: coach.clubUid, job: coach.job }}
+        kind="staff"
+        contract={null}
+        ready
+      />
+    </EditorContext.Provider>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Transfer' }));
+  const dialog = screen.getByRole('dialog');
+  const to = (await mockInvoke<{ rows: { uid: number; name: string; women: boolean }[] }>('search_clubs', { query: '', limit: 50, filter: {} })).rows.find(
+    (club) => club.uid !== coach.clubUid && !club.women,
+  )!;
+  await user.type(within(dialog).getByRole('combobox', { name: /club/i }), to.name);
+  await user.click((await within(dialog).findAllByRole('option', { name: new RegExp(to.name) }))[0]);
+
+  // The job he has is picked: the move keeps it and can be undone.
+  const job = within(dialog).getByLabelText('Job') as HTMLSelectElement;
+  await vi.waitFor(() => expect(job.selectedOptions[0]?.textContent).toBe('Coach'));
+  expect(within(dialog).getByText('Same job and contract.')).toBeTruthy();
+  const kept = await within(dialog).findByText(new RegExp(`→ ${to.name}`));
+  expect(kept.textContent).not.toContain("It can't be undone.");
+
+  // Another job is FM's signing.
+  await user.selectOptions(job, 'Head Performance Analyst');
+  await vi.waitFor(() => expect(within(dialog).getByText(new RegExp(`→ ${to.name}`)).textContent).toContain("It can't be undone."));
+  expect(within(dialog).queryByText('Same job and contract.')).toBeNull();
+
+  await user.click(within(dialog).getByRole('button', { name: 'Transfer' }));
+  await vi.waitFor(() => expect(onEdited).toHaveBeenCalled());
+  expect((await staff()).find((row) => row.uid === coach.uid)).toMatchObject({ clubUid: to.uid, job: 62 });
+});
+
 test("a member of staff's planned retirement is prevented, and Undo plans it again", async () => {
   const retiring = async () => {
     for (const row of await staff()) {

@@ -6779,3 +6779,41 @@ teams as before (34, 36 and 24 players). Not run: the app itself against a
 game through a player's object being replaced, Intel, Windows.
 
 1.2.8 was released on request with this change and without those runs.
+
+## More staff jobs, a job on a staff move, your club first (19 December 2026)
+
+FM27 Steam build 27314995 ARM64, on `Iamdejman/staff-move-jobs` from `main`
+at 004d7dc8. Read-only against a running career (31 May 2027); nothing was
+written to the game.
+
+Where clubs keep each job: the probe's new `staff-jobs` command counts, for
+every job code, which staff list of their clubs holds its holders.
+
+| Job | Medical | Coaching | Scouting |
+|---|---|---|---|
+| 62 Head Performance Analyst | 0 | 164 | 6 |
+| 38 Chief Doctor | 255 | 0 | 0 |
+| 46 Doctor | 310 | 0 | 0 |
+| 86 Loan Manager | 0 | 3 | 89 |
+| 88 Technical Director | 1 | 3 | 128 |
+
+The fourteen jobs offered before read the same way as their table in
+`staff_move.rs` (Coach 863 coaching, Physio 1150 medical, Scout 1085
+scouting, and so on). The five are now given and taken away like them:
+Head Performance Analyst with the coaches, the doctors with the medical
+team, Loan Manager and Technical Director with the scouts.
+
+A move of a member of staff who has a club now offers the job too, with the
+one he has picked. Keeping it is the editor's move as before, with Undo.
+Another job is FM's own signing, which was already there for a full list and
+for staff without a club: it cannot be undone. The picker shows only where
+FM can be asked to sign.
+
+A club picker for a person lists the clubs you manage first, unless the
+person is at that club.
+
+Checks: `cargo fmt --all --check`, Clippy on the core, the app and the
+probe, `cargo test --locked -p fmlens-core -p fmlens-app` (232 and 25),
+`npm test --prefix app`, `npm run build --prefix app`. Not run in a game:
+giving or taking away any of the five jobs, a move with another job, FM's
+signing for the five jobs, and all of it on Intel and Windows.
