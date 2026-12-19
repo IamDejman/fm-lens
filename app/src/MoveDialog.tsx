@@ -85,10 +85,12 @@ interface MovingPlayer {
   clubUid: number | null;
   /** The national team he manages now, which taking another has him leave. */
   national?: string;
+  /** A member of staff's job, by contract code: the dialog can give him another at the club he moves to. */
+  job?: number | null;
 }
 
 /**
- * Who the dialog moves: a player, a member of staff, who keeps his job and his contract's terms, the human manager,
+ * Who the dialog moves: a player, a member of staff, who keeps his contract's terms, the human manager,
  * whom the game makes the manager of a club or of a national team, or a board member, who swaps seats with another.
  */
 type Kind = "player" | "staff" | "manager" | "national" | "board";
@@ -755,8 +757,8 @@ interface MoveDialogProps {
 }
 
 function MoveDialog({ player, kind, contract, agreed, onMoved, onClose }: MoveDialogProps) {
-  // A member of staff moves in the departments he works in, keeping his job and his contract's terms: no fee, no
-  // terms and no swap. The human manager neither: the game makes his contract. A board member only swaps seats.
+  // A member of staff moves in the departments he works in, keeping his contract's terms: no fee, no terms and no
+  // swap. The human manager neither: the game makes his contract. A board member only swaps seats.
   const staff = kind !== "player";
   const national = kind === "national";
   const manager = kind === "manager" || national;
@@ -764,6 +766,9 @@ function MoveDialog({ player, kind, contract, agreed, onMoved, onClose }: MoveDi
   // A member of staff without a club is given a job: FM makes the contract.
   const hire = kind === "staff" && player.club === null;
   const { gameActions, gameDate } = useContext(EditorContext);
+  // One with a club can be given another job at the club he moves to, where FM can be asked to sign him.
+  const had = kind === "staff" && !hire ? (player.job ?? null) : null;
+  const jobPicked = hire || (kind === "staff" && gameActions.signStaff);
   const base = useId();
   const id = (part: string) => `${base}-${part}`;
   const dialog = useRef<HTMLDivElement>(null);
@@ -801,7 +806,7 @@ function MoveDialog({ player, kind, contract, agreed, onMoved, onClose }: MoveDi
   const [feeText, setFeeText] = useState("");
   const [loanEndsText, setLoanEndsText] = useState(() => seasonEnd(gameDate));
   const [joinsText, setJoinsText] = useState(() => (gameDate ? isoFromNumber(numberFromDate(gameDate)) : ""));
-  // The jobs a member of staff without a club can be given, and the one picked.
+  // The jobs a member of staff can be given, and the one picked.
   const [jobs, setJobs] = useState<number[]>([]);
   const [job, setJob] = useState<number | null>(null);
   const [planned, setPlanned] = useState<Planned | null>(null);
@@ -813,15 +818,17 @@ function MoveDialog({ player, kind, contract, agreed, onMoved, onClose }: MoveDi
   useModal(dialog, !moving, onClose);
 
   useEffect(() => {
-    if (!hire) {
+    if (!jobPicked) {
       return;
     }
     let cancelled = false;
     staffJobs().then(
       (codes) => {
         if (!cancelled) {
-          setJobs([...codes].sort((a, b) => jobLabel(a).localeCompare(jobLabel(b))));
-          setJob((picked) => picked ?? (codes.includes(COACH_JOB) ? COACH_JOB : (codes[0] ?? null)));
+          // The job he has is listed too, and picked first: it is the move that keeps it.
+          const offered = had === null || codes.includes(had) ? codes : [had, ...codes];
+          setJobs([...offered].sort((a, b) => jobLabel(a).localeCompare(jobLabel(b))));
+          setJob((picked) => picked ?? had ?? (codes.includes(COACH_JOB) ? COACH_JOB : (codes[0] ?? null)));
         }
       },
       // With no jobs to offer there is nothing to plan: the dialog stays on its club search.
@@ -830,7 +837,7 @@ function MoveDialog({ player, kind, contract, agreed, onMoved, onClose }: MoveDi
     return () => {
       cancelled = true;
     };
-  }, [hire]);
+  }, [jobPicked, had]);
 
   // The inputs, and the terms they stand for.
   const wageVerdict = judgeWage(wageText, wasWageShown);
@@ -839,7 +846,8 @@ function MoveDialog({ player, kind, contract, agreed, onMoved, onClose }: MoveDi
   const valid = staff
     ? !hire || job !== null
     : wageVerdict.status !== "invalid" && expiresVerdict.status !== "invalid" && feeVerdict.status !== "invalid";
-  const hired = hire && job !== null ? job : undefined;
+  // The job asked for: the one picked, but for the job he has, which the move keeps as it is.
+  const hired = jobPicked && job !== null && job !== had ? job : undefined;
   const wage = !staff && wageVerdict.status === "changed" ? toPounds(wageVerdict.value) : undefined;
   const expires = !staff && expiresVerdict.status === "changed" ? expiresVerdict.value : undefined;
   const fee = !staff && feeVerdict.status === "changed" ? toPounds(feeVerdict.value) : undefined;
@@ -1483,7 +1491,7 @@ function MoveDialog({ player, kind, contract, agreed, onMoved, onClose }: MoveDi
           ) : (
             <section className="move-section" aria-labelledby={id("contract")}>
               <h3 id={id("contract")}>{profileText.contract}</h3>
-              {hire ? (
+              {jobPicked ? (
                 <div className="move-terms">
                   <div className="move-term">
                     <label htmlFor={id("job")}>{profileText.job}</label>
@@ -1500,7 +1508,9 @@ function MoveDialog({ player, kind, contract, agreed, onMoved, onClose }: MoveDi
                         </option>
                       ))}
                     </select>
-                    <p className="move-note">{text.staffHireContract}</p>
+                    {(hire || hired === undefined) && (
+                      <p className="move-note">{hire ? text.staffHireContract : text.staffContract}</p>
+                    )}
                   </div>
                 </div>
               ) : swap || staff ? (

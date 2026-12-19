@@ -1,20 +1,23 @@
 ## What's new
 
-FM Lens 1.2.8 fixes a club's squad showing as empty. If you have opened a club and found a first team of 0 players with no captain and every team action greyed out, this is the update for you.
+FM Lens 1.2.9 makes moving staff quicker. Pick a new job as you transfer someone, choose from five more jobs, and find your own club at the top of every club list.
 
-### Squads that stay full
+### Staff moves
 
-- **No more empty squads:** as a career moves on, FM quietly rebuilds some of its players, for example when one takes on a coaching role. FM Lens could miss that and show a team with nobody in it, even though FM showed the full squad. It now notices every time and reads the game again by itself, within a few seconds.
-- **No Reload needed:** until now the only way out was to press Reload. You can leave FM Lens open through a whole season and the Squad tab keeps up with the game.
-- **The whole team or nothing:** in the moment before FM Lens has caught up, the Squad tab tells you FM has moved its data instead of showing a shorter squad. Max tactics and Min tactics wait too, so they never act on part of a team.
-- **Captain and team actions come back with it:** the captain, the vice-captain and the More menu follow the squad, so they are there as soon as the players are.
+- **A new job with the move:** transferring a member of staff who already has a club now shows the Job list, with the job they hold picked. Poach a rival's coach and make them your assistant manager in one step, with no second trip to their profile.
+- **Keep the job, keep Undo:** leave the job as it is and the move works as before, same job and contract, and you can undo it.
+- **Another job is FM's own signing:** pick a different job and FM signs them itself, setting the wage and dates. That cannot be undone, and FM Lens tells you so before you confirm.
 
-### Good to know
+### Five more jobs
 
-- **Your edits were never at risk:** FM Lens already refused to write to a player FM had moved. This update fixes what you see, so you are not left looking at an empty list.
+- **Head Performance Analyst, Chief Doctor, Doctor, Loan Manager and Technical Director:** all five are now in the Job list when you sign staff, move them or use Change job. Build the full medical team and backroom you want, not only the jobs FM Lens knew before.
+
+### Your club first
+
+- **No more searching for your own club:** the club list puts your club at the top, already highlighted, when you sign a free agent, hire staff, move someone or pick a club for an offer. If the person is already at your club, the list stays in its usual order.
 
 ### Updating
 
-Open FM Lens and press Relaunch when the update is ready, or [download 1.2.8](https://getfmlens.com/download/). As always, edit a copy of your save.
+Open FM Lens and press Relaunch when the update is ready, or [download 1.2.9](https://getfmlens.com/download/). As always, edit a copy of your save.
 
 FM Lens is free and open source. A [star on GitHub](https://github.com/IamDejman/fm-lens) encourages me.

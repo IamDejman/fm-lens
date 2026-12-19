@@ -96,6 +96,8 @@ enum Command {
         #[arg(long, default_value_t = 25)]
         limit: usize,
     },
+    /// Count, for each job, which of their clubs' staff lists hold its holders. Only reads.
+    StaffJobs,
     /// List clubs, highest reputation first, optionally only those matching TEXT.
     Clubs {
         /// Words to look for in club names (accents and case are ignored), or a UID.
@@ -948,6 +950,7 @@ fn run(cli: Cli) -> Result<()> {
         }
         Command::Player { uid } => player(&connect(process, ArraySource::ProfileFirst)?, uid),
         Command::Staff { text, limit } => staff(&connect(process, ArraySource::ProfileFirst)?, text.as_deref(), limit),
+        Command::StaffJobs => staff_jobs(&connect(process, ArraySource::ProfileFirst)?),
         Command::StaffMember { uid } => staff_member(&connect(process, ArraySource::ProfileFirst)?, uid),
         Command::Clubs { text, limit } => clubs(&connect(process, ArraySource::ProfileFirst)?, text.as_deref(), limit),
         Command::Club { uid, sharing, board } => {
@@ -4293,6 +4296,51 @@ fn swap_players(session: &Session, uid: u32, other: u32, restore: bool) -> Resul
     if restore {
         session.undo_club_move(&done)?;
         ensure!(clubs_now("back")? == (Some(plan.from_club), Some(plan.to_club)), "the players are not back");
+    }
+    Ok(())
+}
+
+/// For each job code, how many of its holders each staff list of their clubs holds: the medical team, the coaches,
+/// the scouts, the club's pointer to its Director of Football, and none of them. With the first holder in each.
+fn staff_jobs(session: &Session) -> Result<()> {
+    const PLACES: [&str; 5] = ["medical", "coaching", "scouting", "director", "none"];
+    let (p, l) = (&session.process, &session.layout.club);
+    let clubs = ClubIndex::new(session.clubs()?);
+    let mut held: std::collections::HashMap<u64, [bool; 4]> = std::collections::HashMap::new();
+    for club in clubs.iter() {
+        for (place, at) in [l.medical_staff, l.coaching_staff, l.scouting_staff].into_iter().enumerate() {
+            let (Ok(begin), Ok(end)) = (p.read_u64(club.address + at), p.read_u64(club.address + at + 8)) else {
+                continue;
+            };
+            let count = end.saturating_sub(begin) / 8;
+            if count == 0 || count > 4096 {
+                continue;
+            }
+            let Ok(bytes) = p.read_bytes(begin, (count * 8) as usize) else { continue };
+            for pointer in bytes.as_chunks::<8>().0 {
+                held.entry(u64::from_le_bytes(*pointer)).or_default()[place] = true;
+            }
+        }
+        if let Some(director) = l.director_of_football.and_then(|at| p.read_u64(club.address + at).ok()) {
+            held.entry(director).or_default()[3] = true;
+        }
+    }
+    let mut jobs: std::collections::BTreeMap<u8, ([usize; 5], [Option<String>; 5])> = Default::default();
+    for member in session.staff()? {
+        let (Some(job), Some(_)) = (member.job, member.club_uid) else { continue };
+        let places = held.get(&member.address).copied().unwrap_or_default();
+        let (counts, firsts) = jobs.entry(job).or_default();
+        let none = !places.contains(&true);
+        for (place, _) in places.into_iter().chain([none]).enumerate().filter(|&(_, holds)| holds) {
+            counts[place] += 1;
+            firsts[place].get_or_insert_with(|| format!("{} ({})", member.name, member.uid));
+        }
+    }
+    for (job, (counts, firsts)) in jobs {
+        println!("job {job} {}", fmlens_core::job_name(job).unwrap_or("-"));
+        for (place, name) in PLACES.into_iter().enumerate().filter(|&(place, _)| counts[place] > 0) {
+            println!("  {name:9} {:6}  {}", counts[place], firsts[place].as_deref().unwrap_or("-"));
+        }
     }
     Ok(())
 }

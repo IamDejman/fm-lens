@@ -231,7 +231,7 @@ export function StaffProfile({ member, version, tab, onTab, onClose }: StaffProf
                 {(!info.isHuman || gameActions.moveManager) && (
                   <MoveButton
                     kind={info.isHuman ? "manager" : details.boardSeat ? "board" : "staff"}
-                    player={{ uid: info.uid, name: info.name, club: info.club, clubUid: info.clubUid }}
+                    player={{ uid: info.uid, name: info.name, club: info.club, clubUid: info.clubUid, job: info.job }}
                     contract={null}
                     ready
                   />

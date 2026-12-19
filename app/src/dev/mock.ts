@@ -2733,7 +2733,7 @@ const MOOD_LIFTED: [string, number][] = [
 // Staff: moves and jobs ---------------------------------------------------------------------------------------------
 
 /** The jobs the real `change_staff_job` gives, by contract code. */
-const STAFF_JOBS = [2, 20, 22, 26, 34, 60, 64, 12, 40, 48, 50, 14, 44, 58];
+const STAFF_JOBS = [2, 20, 22, 26, 34, 60, 62, 64, 12, 38, 40, 46, 48, 50, 14, 44, 58, 86, 88];
 /** The contract job of a club's manager. */
 const MANAGER_JOB = 16;
 
@@ -2873,7 +2873,9 @@ function planStaffMove(uid: number, clubUid: number, job?: number): ManagerPrevi
     throw failure("move.menAndWomen", "one club is a men's club and the other a women's club");
   }
   const from = clubs.find((c) => c.uid === member.clubUid)!;
-  return { from: { uid: from.uid, name: from.name }, to: { uid: to.uid, name: to.name } };
+  // With another job, FM signs him: nothing undoes it.
+  const signed = job !== undefined && job !== member.job;
+  return { from: { uid: from.uid, name: from.name }, to: { uid: to.uid, name: to.name }, ...(signed && { permanent: true }) };
 }
 
 /** Logs a member of staff's move or new job, as the real commands do, keeping his row as it was for undoing it. */
@@ -2960,11 +2962,18 @@ function moveStaff(uid: number, clubUid: number, job?: number): LoggedChange {
     changes[changes.length - 1].permanent = true;
     return { ...logged, permanent: true };
   }
+  const moved = { from: preview.from.name, to: preview.to.name };
+  if (preview.permanent) {
+    Object.assign(member, { club: preview.to.name, clubUid: preview.to.uid, team: SENIOR_TEAM, job: job ?? member.job });
+    const logged = logStaff(member, "club", preview.from.uid, preview.to.uid, moved);
+    changes[changes.length - 1].permanent = true;
+    return { ...logged, permanent: true };
+  }
   staffUndo.set(changes.length + 1, { club: member.club, clubUid: member.clubUid, team: member.team, job: member.job });
   member.club = preview.to.name;
   member.clubUid = preview.to.uid;
   member.team = SENIOR_TEAM;
-  return logStaff(member, "club", preview.from.uid, preview.to.uid, { from: preview.from.name, to: preview.to.name });
+  return logStaff(member, "club", preview.from.uid, preview.to.uid, moved);
 }
 
 function changeStaffJob(uid: number, job: number): LoggedChange {
@@ -5096,6 +5105,9 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         const clubUid = (pickedFor.staff ? staff : players).find((p) => p.uid === pickedFor.uid)?.clubUid;
         const women = clubs.find((c) => c.uid === clubUid)?.women ?? false;
         hits.sort((a, b) => Number(a.women !== women) - Number(b.women !== women));
+        // The club you manage before them all, unless the person is at it.
+        const later = (c: ClubSummary) => Number(c.uid !== humanClub() || c.uid === clubUid);
+        hits.sort((a, b) => later(a) - later(b));
       }
       const page: ClubPage = { total: hits.length, rows: hits.slice(Number(args?.offset ?? 0), Number(args?.offset ?? 0) + limit) };
       return page as T;

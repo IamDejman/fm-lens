@@ -2204,6 +2204,11 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.2.9": [
+        "Bir personeli transfer ederken yeni görevini aynı adımda seç.",
+        "Beş görev daha: Baş Performans Analisti, Baş Doktor, Doktor, Kiralık Oyuncu Sorumlusu ve Teknik Yönetici.",
+        "Birini transfer ederken veya taşırken kulübün kulüp listesinde ilk sırada.",
+      ],
       "1.2.8": [
         "FM oyuncularını taşıdıktan sonra bir kulübün kadrosu artık boş görünmüyor. FM Lens oyunu kendiliğinden yeniden okuyor.",
       ],
