@@ -2204,6 +2204,25 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.2.9": [
+        "Bir personeli transfer ederken yeni görevini aynı adımda seç.",
+        "Beş görev daha: Baş Performans Analisti, Baş Doktor, Doktor, Kiralık Oyuncu Sorumlusu ve Teknik Yönetici.",
+        "Birini transfer ederken veya taşırken kulübün kulüp listesinde ilk sırada.",
+      ],
+      "1.2.8": [
+        "FM oyuncularını taşıdıktan sonra bir kulübün kadrosu artık boş görünmüyor. FM Lens oyunu kendiliğinden yeniden okuyor.",
+      ],
+      "1.2.7": [
+        "Kadro sekmesinde Kondisyonu düşür: bütün takım enerjisiz, maç kondisyonsuz ve tamamen yorgun.",
+        "Kadro sekmesinde Mutluluğu düşür: herkesin morali ve mutluluğu en alta.",
+      ],
+      "1.2.6": [
+        "Kadro sekmesindeki her «tamamla» işleminin artık bir «düşür» karşılığı var: moral, taktik, uyum ve özellikler.",
+        "Bir kiralamanın aylık ücretlerini, kurallarını ve gelecek bonservis bedelini düzenleyin.",
+        "Bir oyuncuya gelen teklifleri ve ilgilenen kulüpleri görün, teklifi geri çektirin veya reddedin, ilgi ekleyin veya kaldırın.",
+        "Serbest kalma maddesinin bitiş tarihini belirleyin, yeni madde türleri ekleyin ve sözleşme primlerini düzenleyin.",
+        "Bir ödülün prestijini ve koşullarını, bir turnuvanın oyuncu değişikliklerini, video hakemini ve gol çizgisi teknolojisini düzenleyin.",
+      ],
       "1.2.5": [
         "Kulübün Kurumsal tesisler alanı artık doğru değeri gösteriyor ve düzenliyor.",
         "FM Lens artık Game Pass’teki FM27 27.2.1’i tanıyor.",
@@ -3148,6 +3167,20 @@ export const tr: Strings = {
       "Herkesin bütün özellikleri 20, MY ve PY 200 (sakatlık eğilimi ve sertlik 1)",
     maxAllAsk: (count) => `${format(count)} oyuncunun bütün özellikleri tamamlansın mı?`,
     maxAllConfirm: "Özellikleri tamamla",
+    minMorale: "Morali düşür",
+    minMoraleTitle: "Herkesin morali en alta",
+    minHappiness: "Mutluluğu düşür",
+    minHappinessTitle: "Herkesin morali ve mutluluğu en alta",
+    minFitness: "Kondisyonu düşür",
+    minFitnessTitle: "Herkes enerjisiz ve maç kondisyonsuz, yorgunluk en yüksekte",
+    minCohesion: "Uyumu düşür",
+    minCohesionTitle: "Bütün oyuncular kulübe yabancı",
+    minTactics: "Taktiği düşür",
+    minTacticsTitle: "Bütün oyuncular bütün taktiklere yabancı",
+    minAll: "Özellikleri düşür…",
+    minAllTitle: "Herkesin bütün özellikleri 1, MY ve PY 1 (sakatlık eğilimi ve sertlik 20)",
+    minAllAsk: (count) => `${format(count)} oyuncunun bütün özellikleri 1'e düşürülsün mü?`,
+    minAllConfirm: "Özellikleri düşür",
     cancel: "İptal",
 
     // What an action did, under the buttons

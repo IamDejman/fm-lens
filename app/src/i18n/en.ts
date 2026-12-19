@@ -2354,6 +2354,25 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.2.9": [
+        "Transfer a member of staff and pick their new job in the same step.",
+        "Five more staff jobs: Head Performance Analyst, Chief Doctor, Doctor, Loan Manager and Technical Director.",
+        "Your club is first in the club list when you sign or move someone.",
+      ],
+      "1.2.8": [
+        "A club’s squad no longer shows empty after FM moves its players. FM Lens reads the game again by itself.",
+      ],
+      "1.2.7": [
+        "Min fitness on the Squad tab: no energy, no match sharpness and fully jaded for the whole team.",
+        "Min happiness on the Squad tab: everyone’s morale and happiness to the bottom.",
+      ],
+      "1.2.6": [
+        "Every Max on the Squad tab now has a Min: morale, tactics, cohesion and attributes.",
+        "Edit a loan’s monthly fees, its rules and its future fee.",
+        "See the offers and interested clubs for a player, withdraw or reject an offer, and add or remove interest.",
+        "Set when a release clause expires, add more kinds of clause and edit contract bonuses.",
+        "Edit an award’s prestige and eligibility, and a competition’s substitutions, video referee and goal-line technology.",
+      ],
       "1.2.5": [
         "The Corporate facilities field on a club now shows and edits the right value.",
         "FM Lens now recognises FM27 27.2.1 from Game Pass.",
@@ -3512,6 +3531,22 @@ export const en = {
     /** What Max attributes asks first. */
     maxAllAsk: (count: number) => `Max every attribute of ${count === 1 ? "1 player" : `${format(count)} players`}?`,
     maxAllConfirm: "Max attributes",
+    minMorale: "Min morale",
+    minMoraleTitle: "Everyone's morale to the bottom",
+    minHappiness: "Min happiness",
+    minHappinessTitle: "Everyone's morale and happiness to the bottom",
+    minFitness: "Min fitness",
+    minFitnessTitle: "No energy, no match sharpness and fully jaded for everyone",
+    minCohesion: "Min cohesion",
+    minCohesionTitle: "Every player unfamiliar with the club",
+    minTactics: "Min tactics",
+    minTacticsTitle: "Every player unfamiliar with every tactic",
+    minAll: "Min attributes…",
+    minAllTitle: "Every attribute to 1 and CA and PA to 1 for everyone (injury proneness and dirtiness to 20)",
+    /** What Min attributes asks first. */
+    minAllAsk: (count: number) =>
+      `Lower every attribute of ${count === 1 ? "1 player" : `${format(count)} players`} to 1?`,
+    minAllConfirm: "Min attributes",
     cancel: "Cancel",
 
     // What an action did, under the buttons

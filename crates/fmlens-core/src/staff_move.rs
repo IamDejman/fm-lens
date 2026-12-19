@@ -59,21 +59,26 @@ pub(crate) const DEPARTMENTS: [Department; 3] = [Department::Medical, Department
 
 /// The jobs the editor gives and takes away, by contract code (see [`crate::job_name`]), with the department each
 /// belongs to. A manager, the board, the directors and jobs the editor cannot name are left as they are.
-pub const STAFF_JOBS: [(u8, Department); 14] = [
+pub const STAFF_JOBS: [(u8, Department); 19] = [
     (2, Department::Coaching),  // Coach
     (20, Department::Coaching), // Assistant Manager
     (22, Department::Coaching), // Set Piece Coach
     (26, Department::Coaching), // Fitness Coach, some of whom the medical team lists too
     (34, Department::Coaching), // Goalkeeping Coach
     (60, Department::Coaching), // Performance Analyst
+    (62, Department::Coaching), // Head Performance Analyst
     (64, Department::Coaching), // Head of Youth Development
     (12, Department::Medical),  // Physio
+    (38, Department::Medical),  // Chief Doctor
     (40, Department::Medical),  // Head of Sports Science
+    (46, Department::Medical),  // Doctor
     (48, Department::Medical),  // Sports Scientist
     (50, Department::Medical),  // Head Physio
     (14, Department::Scouting), // Scout
     (44, Department::Scouting), // Chief Scout
     (58, Department::Scouting), // Recruitment Analyst
+    (86, Department::Scouting), // Loan Manager
+    (88, Department::Scouting), // Technical Director
 ];
 
 /// The Director of Football's job, by contract code: the editor gives and takes it away too, where the layout says how

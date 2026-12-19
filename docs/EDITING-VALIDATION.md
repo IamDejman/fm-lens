@@ -6655,3 +6655,167 @@ To run on a disposable copy before this is enabled anywhere:
    27.0.0 save), compare the day with anything FM shows, and note what FM
    calls the clause.
 4. The same on Intel under Rosetta and on Windows.
+
+## Min team actions, not yet run in a game (18 December 2026)
+
+Branch `Iamdejman/min-actions`. Built and merged on request without a game
+run. Code and local checks only: nothing here has run against a game on any
+platform.
+
+What was built: a Min for each Max in the Squad tab's More menu.
+
+- Min morale: morale 1 for every player of the team, the same guarded field
+  write as Max morale. FM may raise it again at the next Continue.
+- Min attributes: every attribute to 1, injury proneness and dirtiness to
+  20, and CA and PA to 1, as Max attributes takes them to 200. It asks
+  first. The profile's "all attributes" control at 1 now lowers CA and PA
+  to 1 too; at other values it still leaves them alone.
+- Min cohesion: 0 over each player's existing familiarity with his club,
+  with the same compare-before-write and undo as Max cohesion. A player
+  with no entry has nothing to lower and is skipped without an error.
+- Min tactics: FM Lens's own write, since the game's editor action only
+  raises. For each player it writes 0 over every familiarity value in his
+  tactics record in place (each list and the store), keeps the two flag
+  bits above the 14-bit value in the 4-byte list entries, leaves every
+  list length alone and sets the record's changed byte to 1. Undo is Max
+  tactics' undo: it writes the old bytes back if the record still holds
+  what was written. It needs only the tactics layout, not the game call,
+  so it shows wherever a build places that layout.
+
+Unknown until it runs: whether FM accepts a familiarity of 0 or clamps it,
+whether the changed byte is enough for FM to recompute Tactical
+Effectiveness and Team Cohesion, whether CA and PA of 1 hold past a
+Continue, and what a human manager's own knowledge of his players does
+after Min tactics.
+
+Checks on 18 December, none of them against a game: `npm test --prefix app` (229 tests, 4 new in `min-actions.test.tsx`), `npm run build --prefix app`, `cargo fmt --all --check`, workspace Clippy and tests (fmlens-core 231), `cargo test --locked -p fmlens-mem --no-default-features`, app Clippy, and the probe and bridge build. In the browser preview with sample data: the More menu listed the four Max and four Min actions, Min morale gave "48 changes made" with every row at 1 / 20 and an Undo, and Min attributes asked "Lower every attribute of 48 players to 1?" first. The desktop bundle was not built locally.
+
+To run on a disposable copy:
+
+1. Min morale and Min attributes on a team: compare a player in FM, undo,
+   apply again, Continue a day, save, quit, reload.
+2. Min cohesion: FM's Dynamics > Team Cohesion before and after, undo, then
+   again with a save, quit and reload.
+3. Min tactics: FM's Tactical Effectiveness before and after on your own
+   team and an AI team, undo (byte compare with the probe), Continue a day
+   and confirm FM keeps running, save, quit, reload. Then Max tactics on
+   the lowered team.
+4. The same on Intel under Rosetta and on Windows.
+
+## Release 1.2.6 without the owed runs (18 December 2026)
+
+1.2.6 was released on request without the game runs listed in the three
+"not yet run in a game" sections above (competition match rules and single
+offers; bonus conditions, youth candidates and dated clauses; the Min team
+actions), and without the Intel and Windows runs for the loan, offer,
+clause, bonus, interest and award work of 16 and 17 December. Those
+sections' runs are still owed. The release notes tell people to try the
+unrun edits on a copy of their save first.
+
+## Min fitness and Min happiness, not yet run in a game (18 December 2026)
+
+Branch `Iamdejman/min-fitness-happiness`. Code and local checks only:
+nothing here has run against a game on any platform.
+
+What was built: two more entries in the Squad tab's More menu, under Min
+morale.
+
+- Min fitness: the opposite of Refresh fitness, through the same guarded
+  field writes: condition 0, match sharpness 0 and jadedness 1000, the
+  most the field table takes.
+- Min happiness: morale 1, then the contract's happiness -100 and playing
+  time happiness -100, written in that order because the game holds
+  happiness in a band set by morale when no reason to be unhappy lasts.
+  It adds no reason to be unhappy, so FM's Happiness panel lists no
+  complaint and Remove unhappiness, which counts lasting reasons, does not
+  count these players. Raising a real reason needs the game's own function
+  and the rest of the 28-byte record, neither of which is mapped.
+
+Both are logged per field as one batch and undone like Max morale.
+
+Unknown until it runs: what FM does with a player at 0% condition (it may
+clamp, or treat him as unable to play), whether jadedness 1000 shows as
+needing a rest, how far FM lets happiness sit below what morale 1 allows,
+and how quickly a Continue moves any of these back.
+
+Checks on 18 December, none of them against a game: `npm test --prefix app` (230 tests, one new in `min-actions.test.tsx`), `npm run build --prefix app`, `cargo fmt --all --check`, app Clippy and `cargo test --locked -p fmlens-app`. The rest of the Rust workspace ran in CI only. In the browser preview with sample data the More menu listed both, and they took a 48-player team to 0% energy and sharpness, Jaded and morale 1 as one batch with Undo.
+
+To run on a disposable copy: apply each to a team, compare a player's
+Condition, Match Sharpness and Happiness in FM, undo, apply again,
+Continue a day and a week, save, quit, reload; then Refresh fitness and
+Max morale on the same team. The same on Intel under Rosetta and on
+Windows.
+
+1.2.7 was released on request with these two actions and without the run
+above.
+
+## A squad shown empty from an out-of-date player list (19 December 2026)
+
+Reported on 1.2.7, Apple Silicon, build 27314995: a club's first team showed
+0 players and no captain while FM listed 34 senior players. Reload brought
+them back.
+
+Cause: the squad view matches the team's live list against the players as
+last read, and leaves out anyone no longer at the place he was read at. FM
+Lens read the game again by itself only when a list of players, staff or
+clubs moved or changed length, so a player FM had given a new object, in a
+list left where it was, went unnoticed.
+
+Seen with the read-only probe on the same career, 22 May to 31 May 2027 in
+game: of that club's 94 players one had a new object, Kenny McLean
+(61014825), who became a player with a staff record over those days (person
+block 0x278 after the object before, 0x370 after). The other 93 were where
+they had been. What moved a whole first team at once was not seen again.
+
+Change: the check now also sums the objects each list points at, in any
+order, so a member replaced where the list stands counts as a change and
+the game is read again. Until it is, a team that would lose a moved player
+answers with the "FM has moved its data" message, not a shorter squad.
+
+Checks: `cargo fmt --all --check`, Clippy on the app and the core,
+`cargo test --locked -p fmlens-core` (232), `cargo test --locked -p
+fmlens-app` (25). The probe built from this change listed the club's three
+teams as before (34, 36 and 24 players). Not run: the app itself against a
+game through a player's object being replaced, Intel, Windows.
+
+1.2.8 was released on request with this change and without those runs.
+
+## More staff jobs, a job on a staff move, your club first (19 December 2026)
+
+FM27 Steam build 27314995 ARM64, on `Iamdejman/staff-move-jobs` from `main`
+at 004d7dc8. Read-only against a running career (31 May 2027); nothing was
+written to the game.
+
+Where clubs keep each job: the probe's new `staff-jobs` command counts, for
+every job code, which staff list of their clubs holds its holders.
+
+| Job | Medical | Coaching | Scouting |
+|---|---|---|---|
+| 62 Head Performance Analyst | 0 | 164 | 6 |
+| 38 Chief Doctor | 255 | 0 | 0 |
+| 46 Doctor | 310 | 0 | 0 |
+| 86 Loan Manager | 0 | 3 | 89 |
+| 88 Technical Director | 1 | 3 | 128 |
+
+The fourteen jobs offered before read the same way as their table in
+`staff_move.rs` (Coach 863 coaching, Physio 1150 medical, Scout 1085
+scouting, and so on). The five are now given and taken away like them:
+Head Performance Analyst with the coaches, the doctors with the medical
+team, Loan Manager and Technical Director with the scouts.
+
+A move of a member of staff who has a club now offers the job too, with the
+one he has picked. Keeping it is the editor's move as before, with Undo.
+Another job is FM's own signing, which was already there for a full list and
+for staff without a club: it cannot be undone. The picker shows only where
+FM can be asked to sign.
+
+A club picker for a person lists the clubs you manage first, unless the
+person is at that club.
+
+Checks: `cargo fmt --all --check`, Clippy on the core, the app and the
+probe, `cargo test --locked -p fmlens-core -p fmlens-app` (232 and 25),
+`npm test --prefix app`, `npm run build --prefix app`. Not run in a game:
+giving or taking away any of the five jobs, a move with another job, FM's
+signing for the five jobs, and all of it on Intel and Windows.
+
+1.2.9 was released on request with this change and without those runs.

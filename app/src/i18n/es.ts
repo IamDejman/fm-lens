@@ -2234,6 +2234,25 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.2.9": [
+        "Traspasa a un miembro del cuerpo técnico y elige su nuevo puesto en el mismo paso.",
+        "Cinco puestos más: Analista de rendimiento jefe, Médico jefe, Médico, Gestor de cesiones y Director técnico.",
+        "Tu club aparece primero en la lista de clubes al fichar o mover a alguien.",
+      ],
+      "1.2.8": [
+        "La plantilla de un club ya no aparece vacía cuando FM mueve a sus jugadores. FM Lens vuelve a leer la partida por sí solo.",
+      ],
+      "1.2.7": [
+        "Físico al mínimo en la pestaña Plantilla: todo el equipo sin energía ni ritmo de competición y con la fatiga al máximo.",
+        "Felicidad al mínimo en la pestaña Plantilla: la moral y la felicidad de todos al mínimo.",
+      ],
+      "1.2.6": [
+        "Cada «al máximo» de la pestaña Plantilla tiene ya su «al mínimo»: moral, táctica, cohesión y atributos.",
+        "Edita las cuotas mensuales de una cesión, sus condiciones y su traspaso futuro.",
+        "Consulta las ofertas y los clubes interesados en un jugador, retira o rechaza una oferta, y añade o quita interés.",
+        "Fija cuándo vence una cláusula de rescisión, añade más tipos de cláusula y edita las primas del contrato.",
+        "Edita el prestigio y los requisitos de un premio, y los cambios, el videoarbitraje y la tecnología de línea de gol de una competición.",
+      ],
       "1.2.5": [
         "El campo Instalaciones corporativas de un club muestra y edita ya el valor correcto.",
         "FM Lens reconoce ya FM27 27.2.1 de Game Pass.",
@@ -3203,6 +3222,21 @@ export const es: Strings = {
     maxAllAsk: (count) =>
       `¿Todos los atributos al máximo para ${count === 1 ? "1 jugador" : `${format(count)} jugadores`}?`,
     maxAllConfirm: "Atributos al máximo",
+    minMorale: "Moral al mínimo",
+    minMoraleTitle: "Moral al mínimo para todos",
+    minHappiness: "Felicidad al mínimo",
+    minHappinessTitle: "Moral y felicidad al mínimo para todos",
+    minFitness: "Físico al mínimo",
+    minFitnessTitle: "Sin energía ni ritmo de competición, y la fatiga al máximo para todos",
+    minCohesion: "Cohesión al mínimo",
+    minCohesionTitle: "Ningún jugador familiarizado con el club",
+    minTactics: "Táctica al mínimo",
+    minTacticsTitle: "Ningún jugador familiarizado con ninguna táctica",
+    minAll: "Atributos al mínimo…",
+    minAllTitle: "Todos los atributos a 1 y HA y HP a 1 para todos (propensión a lesiones y juego sucio a 20)",
+    minAllAsk: (count) =>
+      `¿Todos los atributos al mínimo para ${count === 1 ? "1 jugador" : `${format(count)} jugadores`}?`,
+    minAllConfirm: "Atributos al mínimo",
     cancel: "Cancelar",
 
     // Lo que hizo una acción

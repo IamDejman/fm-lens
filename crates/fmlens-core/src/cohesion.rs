@@ -1,11 +1,13 @@
-//! A player's familiarity with his club, which the game's team cohesion is made of, and raising it to the most.
+//! A player's familiarity with his club, which the game's team cohesion is made of, and setting it to the most or the
+//! least.
 //!
 //! The record a player's `relations` pointer leads to has a second list (see [`CohesionLayout`]): one small entry for
 //! each club and nation he knows, with how familiar he is with it, 0 to 100. The game's own Max cohesion sets the entry
 //! for the team's club to 100, or adds one. The editor does the first only: it allocates nothing, so a player the game
-//! has not given an entry for his club yet is left as he is.
+//! has not given an entry for his club yet is left as he is. Lowering it to 0 is the editor's own; the game has no
+//! action for it.
 //!
-//! The game may move a player's list, and reuse its old block, at any time. So neither raising nor undoing writes to
+//! The game may move a player's list, and reuse its old block, at any time. So neither setting nor undoing writes to
 //! an address found earlier on its own say-so: each finds the entry again, from the player and the club, in the career
 //! the session attached to, and writes only over the one byte it expects there.
 //!
@@ -19,8 +21,9 @@ use crate::profile::CohesionLayout;
 use crate::session::Session;
 use crate::transfer::MoveError;
 
-/// The most familiar a player can be with a club.
+/// The most familiar a player can be with a club, and the least.
 pub const MOST_FAMILIARITY: u8 = 100;
+pub const LEAST_FAMILIARITY: u8 = 0;
 
 /// The longest list the editor reads; players know a handful of clubs and nations.
 const MOST_ENTRIES: u64 = 256;
@@ -28,20 +31,22 @@ const MOST_ENTRIES: u64 = 256;
 /// What marks an entry as a club's.
 const CLUB: u8 = 1;
 
-/// Raising a player's familiarity with his club, worked out: whose, with which club, and what it was.
+/// Setting a player's familiarity with his club, worked out: whose, with which club, what it was and what it becomes.
 #[derive(Debug, Clone)]
 pub struct CohesionPlan {
     pub player: u32,
     /// How familiar he was with the club, 0 to 100.
     pub before: u8,
+    pub after: u8,
     target: Familiarity,
 }
 
-/// Raising that was written: what undoing it takes.
+/// A familiarity that was written: what undoing it takes.
 #[derive(Debug, Clone)]
 pub struct Cohered {
     pub player: u32,
     pub before: u8,
+    pub after: u8,
     target: Familiarity,
 }
 
@@ -61,18 +66,29 @@ impl Session {
         Ok(self.familiarity_entry(player, club)?.map(|(_, value)| value))
     }
 
-    /// Works out raising the familiarity of `player` with `club` to the most, or `None` when it is there already.
-    /// Nothing is written.
-    pub fn plan_cohesion(&self, player: &PlayerSummary, club: &ClubSummary) -> Result<Option<CohesionPlan>, MoveError> {
-        let (address, before) = self.familiarity_entry(player, club)?.ok_or(MoveError::NoFamiliarity)?;
-        if before >= MOST_FAMILIARITY {
+    /// Works out setting the familiarity of `player` with `club` to `after`, the most or the least, or `None` when it
+    /// is there already. A player without an entry for the club cannot be raised; he has nothing to lower. Nothing is
+    /// written.
+    pub fn plan_cohesion(
+        &self,
+        player: &PlayerSummary,
+        club: &ClubSummary,
+        after: u8,
+    ) -> Result<Option<CohesionPlan>, MoveError> {
+        if after > MOST_FAMILIARITY {
+            return Err(MoveError::NotListed);
+        }
+        let Some((address, before)) = self.familiarity_entry(player, club)? else {
+            return if after == LEAST_FAMILIARITY { Ok(None) } else { Err(MoveError::NoFamiliarity) };
+        };
+        if before == after {
             return Ok(None);
         }
         let target = Familiarity { player: player.clone(), club: club.clone(), address };
-        Ok(Some(CohesionPlan { player: player.uid, before, target }))
+        Ok(Some(CohesionPlan { player: player.uid, before, after, target }))
     }
 
-    /// Writes planned raising, provided the entry is still where the plan found it and holds what it found. It changes
+    /// Writes a planned familiarity, provided the entry is still where the plan found it and holds what it found. It changes
     /// a value in place, not the game's lists, so like a field edit it is not held back by
     /// [`Session::structure_lock`]; it is by a build or career the editor cannot vouch for.
     pub fn apply_cohesion(&self, plan: &CohesionPlan) -> Result<Cohered, MoveError> {
@@ -82,20 +98,20 @@ impl Session {
         let target = &plan.target;
         let now = self.familiarity_entry(&target.player, &target.club)?;
         let address = raise_at(now, target.address, plan.before)?;
-        self.write_patch(address, &[plan.before], &[MOST_FAMILIARITY])?;
-        Ok(Cohered { player: plan.player, before: plan.before, target: target.clone() })
+        self.write_patch(address, &[plan.before], &[plan.after])?;
+        Ok(Cohered { player: plan.player, before: plan.before, after: plan.after, target: target.clone() })
     }
 
-    /// Puts the familiarity back, provided the player's entry for the club, found again, still holds what the raising
-    /// wrote. Refused in another career, where the player and club may be other objects.
+    /// Puts the familiarity back, provided the player's entry for the club, found again, still holds what was
+    /// written. Refused in another career, where the player and club may be other objects.
     pub fn undo_cohesion(&self, done: &Cohered) -> Result<(), MoveError> {
         if let Some(lock) = self.session_lock() {
             return Err(MoveError::Locked(lock));
         }
         let target = &done.target;
         let now = self.familiarity_entry(&target.player, &target.club)?;
-        let address = undo_at(now, target.address)?;
-        self.write_patch(address, &[MOST_FAMILIARITY], &[done.before])
+        let address = undo_at(now, target.address, done.after)?;
+        self.write_patch(address, &[done.after], &[done.before])
     }
 
     fn cohesion_layout(&self) -> Result<&CohesionLayout, MoveError> {
@@ -164,11 +180,11 @@ fn raise_at(now: Option<(u64, u8)>, planned: u64, before: u8) -> Result<u64, Mov
 }
 
 /// Where to put the familiarity back, given the entry found now: wherever the list keeps it now (the game may have
-/// moved it), provided it still holds what the raising wrote. The game lowers it again as days pass, after which the
-/// value it reached is its own.
-fn undo_at(now: Option<(u64, u8)>, written: u64) -> Result<u64, MoveError> {
+/// moved it), provided it still holds `after`, what was written. The game changes it again as days pass, after which
+/// the value it reached is its own.
+fn undo_at(now: Option<(u64, u8)>, written: u64, after: u8) -> Result<u64, MoveError> {
     match now {
-        Some((address, MOST_FAMILIARITY)) => Ok(address),
+        Some((address, value)) if value == after => Ok(address),
         Some((_, found)) => Err(MoveError::FamiliarityChanged { found }),
         None => Err(MoveError::Changed { address: written }),
     }
@@ -223,12 +239,26 @@ mod tests {
     #[test]
     fn undoes_where_the_entry_is_now_and_only_over_what_was_written() {
         let written = BEGIN + 5;
-        assert_eq!(undo_at(Some((written, MOST_FAMILIARITY)), written).unwrap(), written);
+        assert_eq!(undo_at(Some((written, MOST_FAMILIARITY)), written, MOST_FAMILIARITY).unwrap(), written);
         // The game moved the list: the entry, found again from the player and the club, is put back where it is now.
         let moved = BEGIN + 0x100 + 5;
-        assert_eq!(undo_at(Some((moved, MOST_FAMILIARITY)), written).unwrap(), moved);
+        assert_eq!(undo_at(Some((moved, MOST_FAMILIARITY)), written, MOST_FAMILIARITY).unwrap(), moved);
         // The game changed the value, or the entry is gone: the old address is never written to.
-        assert!(matches!(undo_at(Some((written, 98)), written), Err(MoveError::FamiliarityChanged { found: 98 })));
-        assert!(matches!(undo_at(None, written), Err(MoveError::Changed { .. })));
+        assert!(matches!(
+            undo_at(Some((written, 98)), written, MOST_FAMILIARITY),
+            Err(MoveError::FamiliarityChanged { found: 98 })
+        ));
+        assert!(matches!(undo_at(None, written, MOST_FAMILIARITY), Err(MoveError::Changed { .. })));
+    }
+
+    #[test]
+    fn undoes_a_lowering_only_while_it_still_holds_the_least() {
+        let written = BEGIN + 5;
+        assert_eq!(undo_at(Some((written, LEAST_FAMILIARITY)), written, LEAST_FAMILIARITY).unwrap(), written);
+        // The game has raised it since: the value is its own now.
+        assert!(matches!(
+            undo_at(Some((written, 3)), written, LEAST_FAMILIARITY),
+            Err(MoveError::FamiliarityChanged { found: 3 })
+        ));
     }
 }
