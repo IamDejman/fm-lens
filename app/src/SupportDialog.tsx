@@ -48,7 +48,14 @@ export function SupportDialog({ onClose }: { onClose: () => void }) {
           <h2 id={id}>{text.title}</h2>
         </header>
         <div className="modal-body">
-          <iframe className="support-panel" src={PANEL} title={text.title} tabIndex={0} />
+          <iframe
+            className="support-panel"
+            src={PANEL}
+            title={text.title}
+            tabIndex={0}
+            // What a payment form needs, and no more: the panel cannot take over this window, save a file or raise a dialog.
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+          />
         </div>
         <footer className="modal-foot">
           <button
