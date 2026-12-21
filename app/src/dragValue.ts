@@ -2,7 +2,7 @@
 // less, as fast as the pointer moves. A press that does not move is the click it always was, which puts the caret in
 // the input to type. Only the mouse and the pen drag: a finger scrolls.
 
-import { useRef, useState, type DragEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type PointerEvent } from "react";
 import { layoutPixels } from "./appearance";
 
 /** How far the pointer moves sideways, in pixels of the window, before a press is a drag. */
@@ -46,6 +46,14 @@ export function useDragValue(
 ): DragValue {
   const press = useRef<Press | null>(null);
   const [dragging, setDragging] = useState(false);
+  // The whole window keeps the pointer's shape during the drag: a class on the root, which costs nothing until then.
+  useEffect(() => {
+    if (!dragging) {
+      return;
+    }
+    document.documentElement.classList.add("dragging-value");
+    return () => document.documentElement.classList.remove("dragging-value");
+  }, [dragging]);
 
   const end = (event: PointerEvent<HTMLInputElement>) => {
     const held = press.current;

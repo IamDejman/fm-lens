@@ -4,8 +4,8 @@
 
 FM Lens is a personal Football Manager companion. The delivered macOS and
 Windows apps read a running FM27 Steam career and can edit the fields that are
-already mapped. Unmapped editor features stay on the roadmap. Windows ships
-from 0.6.2; the goal is no gap between the two, and
+already mapped. Unmapped editor features stay on the roadmap. The goal is
+no gap between the two platforms, and
 docs/internal/WINDOWS-PARITY-HANDOFF.md lists what is left. Before making a
 support or feature claim, read the evidence for that feature as Reading the
 status docs sets out.

@@ -182,7 +182,7 @@ export function CompetitionBrowser({ version, active }: { version: number; activ
           <th className="num col-uid">{columns.uid}</th>
         </>
       }
-      cells={(competition) => <CompetitionCells competition={competition} />}
+      cells={competitionCells}
       profile={(competition, panel) => (
         <CompetitionProfile
           key={competition.uid}
@@ -194,6 +194,9 @@ export function CompetitionBrowser({ version, active }: { version: number; activ
     />
   );
 }
+
+/** One function for every draw, so a row whose data is as it was is not drawn again. */
+const competitionCells = (competition: CompetitionSummary) => <CompetitionCells competition={competition} />;
 
 function CompetitionCells({ competition }: { competition: CompetitionSummary }) {
   return (
