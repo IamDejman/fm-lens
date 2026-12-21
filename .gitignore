@@ -11,6 +11,7 @@ node_modules/
 
 # Local tooling state.
 /.gemini/
+/.box-transfer/
 
 # Impeccable's working files: review captures and decision-page logs.
 /.impeccable/
