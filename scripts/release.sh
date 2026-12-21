@@ -3,9 +3,10 @@
 # target/release-files/<version>/:
 # - macOS: builds the universal app here, with the disk image and zip people download and the .app.tar.gz installed
 #   copies update from.
-# - Windows: takes the installer the Windows job of .github/workflows/validate.yml built from this same commit, which
-#   people download and installed copies update from.
-# It signs both updates with the updater key and writes latest.json, which tells installed copies they are there. The
+# - Windows: takes the installer the windows-installer job of .github/workflows/validate.yml built from this same
+#   commit when it was pushed to main, which people download and installed copies update from.
+# It signs both updates with the updater key, checks each signature against the public key installed copies hold, and
+# writes latest.json, which tells them the updates are there, and SHA256SUMS, which lists what each file hashes to. The
 # two downloads are there twice: with the version in their names, and without it for the site's links to the latest.
 #
 # Usage: scripts/release.sh [--publish]
@@ -15,8 +16,8 @@
 # paragraph and list item of that file is one line.
 #
 # The updater key is ~/.tauri/fm-lens-updater.key, or the file FM_LENS_UPDATER_KEY names; its public half is in
-# tauri.conf.json. Without it no installed copy accepts the update: keep a backup of it. Needs gh, signed in, and pipx for
-# the disk image.
+# tauri.conf.json. Without it no installed copy accepts the update: keep a backup of it. Needs gh, signed in, and
+# python3 for the disk image.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -27,7 +28,7 @@ PUBLISH=false
 while [ $# -gt 0 ]; do
   case "$1" in
     --publish) PUBLISH=true; shift ;;
-    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -50,30 +51,52 @@ WINDOWS="FM-Lens-$VERSION-windows-x64-setup.exe"
 BUNDLE="$ROOT/target/universal-apple-darwin/release/bundle/macos"
 OUT="$ROOT/target/release-files/$VERSION"
 SIGN_ENV=(TAURI_SIGNING_PRIVATE_KEY="$(cat "$KEY")" TAURI_SIGNING_PRIVATE_KEY_PASSWORD="${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}")
+TAURI="$ROOT/app/node_modules/.bin/tauri"
+SCRATCH=$(mktemp -d)
+trap 'rm -rf "$SCRATCH"' EXIT
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
 
-# Windows first, as it only waits on GitHub: the installer CI built from this commit. The key never goes to GitHub, so
-# the update is signed here.
-RUN=$(gh run list --repo "$SOURCE" --workflow validate.yml --commit "$SHA" --status success --limit 1 \
-  --json databaseId --jq '.[0].databaseId // empty')
-[ -n "$RUN" ] || { echo "No passing Validate run for $SHA yet: push it, let the run finish, then try again." >&2; exit 2; }
-DOWNLOAD=$(mktemp -d)
+# The packages the lockfile names, and nothing an earlier install left.
+npm --prefix "$ROOT/app" ci
+
+# Signs the update $1 with the updater key, which only this command is given, and checks the signature as an installed
+# copy will: a release it would turn away stops here.
+sign() {
+  env "${SIGN_ENV[@]}" "$TAURI" signer sign --app-version "$VERSION" "$1" >/dev/null
+  node "$ROOT/scripts/verify-update-signature.mjs" "$1" "$1.sig"
+}
+
+# Windows first, as it only waits on GitHub: the installer CI built from this commit. Only a run a push to main started
+# counts: anyone can open a pull request whose run ends on this commit and uploads an installer of their own. The key
+# never goes to GitHub, so the update is signed here.
+RUN=$(gh run list --repo "$SOURCE" --workflow validate.yml --branch main --event push --commit "$SHA" \
+  --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+[ -n "$RUN" ] || { echo "No passing Validate run of $SHA on main yet: merge it, let the run finish, then try again." >&2; exit 2; }
+DOWNLOAD="$SCRATCH/windows"
 gh run download "$RUN" --repo "$SOURCE" --name fm-lens-windows-installer --dir "$DOWNLOAD"
 SETUP="$DOWNLOAD/FM Lens_${VERSION}_x64-setup.exe"
 [ -f "$SETUP" ] || { echo "Run $RUN has no Windows installer of FM Lens $VERSION:" >&2; ls "$DOWNLOAD" >&2; exit 2; }
 cp "$SETUP" "$OUT/$WINDOWS"
-rm -r "$DOWNLOAD"
-env "${SIGN_ENV[@]}" "$ROOT/app/node_modules/.bin/tauri" signer sign --app-version "$VERSION" "$OUT/$WINDOWS" >/dev/null
+sign "$OUT/$WINDOWS"
 
-# Tauri signs the macOS update with the key while it bundles the app.
-env "${SIGN_ENV[@]}" npm --prefix "$ROOT/app" run release:mac
+# The updater key stays out of the macOS build, where every package and build script it runs could read it. Tauri
+# makes the update's archive only with a key to sign it with, so the build gets one made for it alone; that signature is
+# dropped, and the archive is signed with the updater key afterwards, as the Windows installer is.
+"$TAURI" signer generate --ci --write-keys "$SCRATCH/build.key" >/dev/null
+env TAURI_SIGNING_PRIVATE_KEY="$(cat "$SCRATCH/build.key")" TAURI_SIGNING_PRIVATE_KEY_PASSWORD= \
+  npm --prefix "$ROOT/app" run release:mac
+rm "$BUNDLE/FM Lens.app.tar.gz.sig"
 cp "$BUNDLE/FM Lens.app.tar.gz" "$OUT/$MAC.app.tar.gz"
+sign "$OUT/$MAC.app.tar.gz"
 ditto -c -k --keepParent "$BUNDLE/FM Lens.app" "$OUT/$MAC.zip"
 # The disk image window: the app, an arrow and Applications on the background in scripts/dmg/. dmgbuild writes its
-# layout without opening Finder; pipx fetches it the first time.
-pipx run --spec dmgbuild==1.6.7 dmgbuild -s "$ROOT/scripts/dmg/settings.py" -D app="$BUNDLE/FM Lens.app" \
+# layout without opening Finder. pip installs it for this run, only as the files scripts/dmg/requirements.txt hashes.
+python3 -m venv "$SCRATCH/dmgbuild"
+"$SCRATCH/dmgbuild/bin/pip" install --quiet --disable-pip-version-check --require-hashes --only-binary :all: \
+  -r "$ROOT/scripts/dmg/requirements.txt"
+"$SCRATCH/dmgbuild/bin/dmgbuild" -s "$ROOT/scripts/dmg/settings.py" -D app="$BUNDLE/FM Lens.app" \
   -D background="$ROOT/scripts/dmg/background.png" "FM Lens" "$OUT/$MAC.dmg"
 # The built app is in the disk image now: remove it, or this Mac offers a second FM Lens beside the installed one.
 rm -r "$BUNDLE/FM Lens.app"
@@ -81,7 +104,7 @@ rm -r "$BUNDLE/FM Lens.app"
 # One universal app serves both kinds of Mac.
 DOWNLOADS="https://github.com/$REPO/releases/download/v$VERSION"
 VERSION="$VERSION" \
-  MAC_URL="$DOWNLOADS/$MAC.app.tar.gz" MAC_SIGNATURE="$(cat "$BUNDLE/FM Lens.app.tar.gz.sig")" \
+  MAC_URL="$DOWNLOADS/$MAC.app.tar.gz" MAC_SIGNATURE="$(cat "$OUT/$MAC.app.tar.gz.sig")" \
   WINDOWS_URL="$DOWNLOADS/$WINDOWS" WINDOWS_SIGNATURE="$(cat "$OUT/$WINDOWS.sig")" node -e '
   const { VERSION, MAC_URL, MAC_SIGNATURE, WINDOWS_URL, WINDOWS_SIGNATURE } = process.env;
   const mac = { signature: MAC_SIGNATURE, url: MAC_URL };
@@ -97,7 +120,10 @@ VERSION="$VERSION" \
   };
   process.stdout.write(JSON.stringify(latest, null, 2) + "\n");
 ' > "$OUT/latest.json"
-rm "$OUT/$WINDOWS.sig"
+rm "$OUT/$WINDOWS.sig" "$OUT/$MAC.app.tar.gz.sig"
+
+# What each file hashes to, for anyone who wants to check a download.
+(cd "$OUT" && shasum -a 256 "$MAC.dmg" "$MAC.zip" "$MAC.app.tar.gz" "$WINDOWS" > SHA256SUMS)
 
 # The downloads again under names without the version, which releases/latest/download/<name> always leads to, so the
 # site can offer the latest release without asking GitHub which one it is.
@@ -120,7 +146,7 @@ if $PUBLISH; then
   gh release create "v$VERSION" --repo "$REPO" --latest --title "FM Lens $VERSION" \
     --notes-file "$ROOT/docs/release-notes.md" \
     "$OUT/$MAC.dmg" "$OUT/$MAC.zip" "$OUT/$MAC.app.tar.gz" "$OUT/$WINDOWS" "$OUT/latest.json" \
-    "$OUT/$MAC_LATEST" "$OUT/$WINDOWS_LATEST"
+    "$OUT/$MAC_LATEST" "$OUT/$WINDOWS_LATEST" "$OUT/SHA256SUMS"
   # The site's release notes are written in when it is published (scripts/build-site.mjs), so publish it again with
   # this release. Until it is, the release notes page fetches this release's notes in the browser.
   gh workflow run site.yml --repo IamDejman/fm-lens --ref main ||
