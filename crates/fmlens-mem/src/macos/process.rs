@@ -16,7 +16,7 @@ use mach2::vm_types::mach_vm_size_t;
 use super::bridge::request_task;
 use super::module::list_modules;
 use super::region::region_at;
-use crate::error::{Error, Result};
+use crate::error::{Error, LONGEST_READ, Result};
 
 /// A process seen in the process list; not opened.
 #[derive(Debug, Clone)]
@@ -206,6 +206,9 @@ impl Process {
     }
 
     pub fn read_bytes(&self, addr: u64, len: usize) -> Result<Vec<u8>> {
+        if len > LONGEST_READ {
+            return Err(Error::too_long(addr, len));
+        }
         let mut buf = vec![0u8; len];
         self.read_into(addr, &mut buf)?;
         Ok(buf)
@@ -308,6 +311,19 @@ fn task_port(pid: u32) -> Result<mach_port_t> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn refuses_a_read_no_list_of_the_game_is_as_long_as() {
+        let process = Process::open_read(std::process::id()).expect("open this process");
+        let here = [0u8; 8];
+        let addr = here.as_ptr() as u64;
+        assert_eq!(process.read_bytes(addr, 8).expect("read"), here);
+        assert!(matches!(
+            process.read_bytes(addr, LONGEST_READ + 1),
+            Err(Error::Read { len, .. }) if len == LONGEST_READ + 1
+        ));
+        assert!(matches!(process.read_bytes(addr, usize::MAX), Err(Error::Read { .. })));
+    }
 
     #[cfg(not(feature = "read-only"))]
     static IN_THE_IMAGE: [u8; 8] = [0; 8];
