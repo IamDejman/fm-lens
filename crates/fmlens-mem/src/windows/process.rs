@@ -70,6 +70,8 @@ pub struct Process {
     handle: OwnedHandle,
     pid: u32,
     writable: bool,
+    /// What was read, while a list is (see [`Process::keep_reads`]).
+    pages: crate::pages::Pages,
 }
 
 // Process handles may be used from any thread; ReadProcessMemory and WriteProcessMemory are thread-safe.
@@ -95,7 +97,7 @@ impl Process {
         if handle.is_null() {
             return Err(Error::last("OpenProcess"));
         }
-        Ok(Self { handle: OwnedHandle(handle), pid, writable })
+        Ok(Self { handle: OwnedHandle(handle), pid, writable, pages: Default::default() })
     }
 
     pub fn pid(&self) -> u32 {
@@ -123,6 +125,8 @@ impl Process {
         if cfg!(feature = "read-only") || !self.writable {
             return Err(Error::ReadOnly);
         }
+        // Before anything else is read for it: what was kept may not be what the process holds.
+        self.pages.forget();
         if let Some(reason) = crate::call::refusal(&program.steps, &allowed) {
             return Err(Error::Bridge { pid: self.pid, reason });
         }
@@ -164,6 +168,14 @@ impl Process {
         if buf.is_empty() {
             return Ok(());
         }
+        if self.pages.fill(addr, buf, |at, piece| self.read_now(at, piece).is_ok()) {
+            return Ok(());
+        }
+        self.read_now(addr, buf)
+    }
+
+    /// Fills `buf` from the process itself.
+    fn read_now(&self, addr: u64, buf: &mut [u8]) -> Result<()> {
         let mut read = 0usize;
         let ok = unsafe {
             ReadProcessMemory(self.handle.0, addr as *const c_void, buf.as_mut_ptr().cast(), buf.len(), &mut read)
@@ -172,6 +184,14 @@ impl Process {
             return Err(Error::Read { addr, len: buf.len(), code: last_error() });
         }
         Ok(())
+    }
+
+    /// Keeps the memory read from now on, until the answer is dropped, so that a long list is read a piece at a time
+    /// and not a field at a time. Only for reading lists: what is kept is not read again, so nothing read meanwhile
+    /// says what the process holds now. A write, a call or an allocation ends it early.
+    pub fn keep_reads(&self) -> crate::KeptReads<'_> {
+        self.pages.keep();
+        crate::KeptReads(&self.pages)
     }
 
     pub fn read_bytes(&self, addr: u64, len: usize) -> Result<Vec<u8>> {
@@ -202,6 +222,8 @@ impl Process {
         if cfg!(feature = "read-only") || !self.writable {
             return Err(Error::ReadOnly);
         }
+        // Before anything else is read for it: what was kept may not be what the process holds.
+        self.pages.forget();
         if data.is_empty() {
             return Ok(());
         }
@@ -228,6 +250,8 @@ impl Process {
         if cfg!(feature = "read-only") || !self.writable {
             return Err(Error::ReadOnly);
         }
+        // Before anything else is read for it: what was kept may not be what the process holds.
+        self.pages.forget();
         let addr =
             unsafe { VirtualAllocEx(self.handle.0, std::ptr::null(), len, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE) };
         if addr.is_null() {

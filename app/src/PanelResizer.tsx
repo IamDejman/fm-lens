@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { layoutPixels } from "./appearance";
 import { profileText } from "./labels";
 
@@ -84,6 +84,14 @@ const clamp = (width: number, max: number) => Math.round(Math.min(Math.max(width
  */
 export function PanelResizer({ panelWidth }: { panelWidth: ReturnType<typeof usePanelWidth> }) {
   const [dragging, setDragging] = useState(false);
+  // The whole window keeps the pointer's shape during the drag: a class on the root, which costs nothing until then.
+  useEffect(() => {
+    if (!dragging) {
+      return;
+    }
+    document.documentElement.classList.add("resizing-panel");
+    return () => document.documentElement.classList.remove("resizing-panel");
+  }, [dragging]);
   // For assistive technology: the width now, which the style sheet decides while the user has set none.
   const [shown, setShown] = useState<{ now: number; max: number } | null>(null);
 

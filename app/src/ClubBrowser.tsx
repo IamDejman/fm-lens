@@ -285,13 +285,16 @@ export function ClubBrowser({ version, game, active, reveal }: ClubBrowserProps)
           <th className="num col-uid">{columns.uid}</th>
         </>
       }
-      cells={(c) => <ClubCells club={c} />}
+      cells={clubCells}
       profile={(c, panel) => (
         <ClubProfile club={c} version={panel.version} tab={tab} onTab={setTab} onClose={panel.onClose} />
       )}
     />
   );
 }
+
+/** One function for every draw, so a row whose data is as it was is not drawn again. */
+const clubCells = (club: ClubSummary) => <ClubCells club={club} />;
 
 function ClubCells({ club: c }: { club: ClubSummary }) {
   return (
