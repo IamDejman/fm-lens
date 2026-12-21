@@ -138,11 +138,10 @@ or Windows version and processor, and the app language:
 The app also records its own window with PostHog's session replay, under the
 same install id: what FM Lens shows and where you click, so we can see where it
 is hard to use. It never records FM or anything else on your screen. What you
-type is hidden, and so are your manager's name, email addresses and your folder
-name in file paths. The rest of what FM Lens shows from your save, such as
-players, clubs and their values, is in the recording, along with the window's
-size, your time zone and the system's version. PostHog keeps a recording for 30
-days.
+type is hidden, and so is every text from your save or your computer, such as
+names, clubs and file paths: each shows as asterisks. The app's own labels and
+plain numbers are in the recording, along with the window's size, your time
+zone and the system's version. PostHog keeps a recording for 30 days.
 
 The app sends none of this until you pass its first screen, where **Share usage
 and recordings of this window** turns both off. The same switch is in Settings.
