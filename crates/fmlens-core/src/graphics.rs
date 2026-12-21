@@ -114,6 +114,9 @@ impl GraphicsIndex {
             let Some(key) = Picture::from_target(to) else {
                 continue;
             };
+            if !in_pack(from) {
+                continue;
+            }
             let file = if from.contains(['/', '\\']) {
                 // A file in a subfolder, e.g. `africa/alg`: look on disk.
                 EXTENSIONS.iter().map(|ext| folder.join(format!("{from}.{ext}"))).find(|file| file.is_file())
@@ -158,6 +161,12 @@ fn records(text: &str) -> impl Iterator<Item = (&str, &str)> {
         let record = &record[..record.find('>')?];
         Some((attribute(record, "from")?, attribute(record, "to")?))
     })
+}
+
+/// Whether the file `from` of a pack's config stays in the pack's folder: no step up, no root and no drive.
+/// A pack is a download, so its config must not name a picture elsewhere on the disk.
+fn in_pack(from: &str) -> bool {
+    !from.starts_with(['/', '\\']) && !from.contains(':') && from.split(['/', '\\']).all(|part| part != "..")
 }
 
 /// The value of `name="…"` in the attributes of one tag.
@@ -227,5 +236,36 @@ mod tests {
         assert_eq!((counts.club_logos, counts.faces, counts.flags, counts.kits), (1, 1, 1, 2));
         fs::remove_dir_all(&root).expect("clean up");
         assert_eq!(GraphicsIndex::scan(&root).counts().club_logos, 0, "no folder, no pictures");
+    }
+
+    #[test]
+    fn keeps_to_the_pack() {
+        for from in ["../outside", "europe/../../outside", "..\\outside", "/etc/outside", "\\outside", "C:/outside"] {
+            assert!(!in_pack(from), "{from}");
+        }
+        for from in ["TCM1_728", "europe/tur", "europe\\tur", "a..b/c", "..."] {
+            assert!(in_pack(from), "{from}");
+        }
+
+        let root = std::env::temp_dir().join(format!("fmlens-graphics-outside-{}", std::process::id()));
+        let pack = root.join("packs").join("Some Pack");
+        fs::create_dir_all(pack.join("europe")).expect("temp folder");
+        fs::write(root.join("outside.png"), b"picture").expect("a picture outside the packs");
+        fs::write(pack.join("inside.png"), b"picture").expect("picture");
+        let outside = root.join("outside");
+        let config = format!(
+            r#"<record from="../../outside" to="graphics/pictures/club/1/logo"/>
+            <record from="europe/../../../outside" to="graphics/pictures/club/2/logo"/>
+            <record from="{}" to="graphics/pictures/club/3/logo"/>
+            <record from="inside" to="graphics/pictures/club/4/logo"/>"#,
+            outside.display()
+        );
+        fs::write(pack.join("config.xml"), config).expect("config");
+        let index = GraphicsIndex::scan(&root.join("packs"));
+        for id in 1..=3 {
+            assert_eq!(index.file(Picture::ClubLogo, id), None, "a picture outside the pack");
+        }
+        assert_eq!(index.file(Picture::ClubLogo, 4), Some(pack.join("inside.png").as_path()));
+        fs::remove_dir_all(&root).expect("clean up");
     }
 }
