@@ -6841,3 +6841,35 @@ the packaged-app run against FM on Apple Silicon, Intel under Rosetta or
 Windows. What ran: the 231 app tests, the app build, and Validate FM Lens
 on macOS and Windows with the Windows installer build. The three
 packaged-app runs owed for 1.3.0 are still owed and now cover 1.3.1.
+
+## App hardening from the security audit, not yet run in the packaged app (21 December 2026)
+
+What changed, none of it an edit to the game:
+
+- A graphics pack's `config.xml` can no longer name a picture outside the
+  pack (`..`, a root or a drive). A link inside a pack is still followed.
+- Any window but the main one can call only the seven reads the scout card
+  uses. There is still no backend editing switch: the write guards are the
+  known build, the current career and the memory layer, as before.
+- A recording keeps the app's own labels and text without letters, and
+  masks every other text character by character. The switch and its
+  default are unchanged.
+- One read of game memory is at most 1 GiB, and a list of more than 2^22
+  entries is an error. A session whose list reads that long is no longer
+  the current career until it reads sanely again.
+- A Steam config nested more than 64 blocks deep is refused.
+- Open and Show in folder take only a `.csv`, `.json` or `.png` that is a
+  plain file in the exports folder, not a link.
+- The Ko-fi panel is sandboxed: scripts, forms, its own origin and popups.
+
+Checks: `cargo fmt --all --check`, Clippy on the workspace and on the app
+alone, `cargo test --locked --workspace` (core 234, app 27, memory 11),
+`cargo test --locked -p fmlens-mem --no-default-features` (13),
+`npm test --prefix app` (231 and 8), `npm run build --prefix app`. The pack
+test fails with the path check taken out.
+
+Not run: the packaged app on Apple Silicon, Intel under Rosetta or Windows.
+Owed there: the scout card over the game still shows a player, a member of
+staff and a club and opens them in the main window; a recording viewed in
+PostHog shows labels and asterisks; a payment in the Ko-fi panel still goes
+through; a real graphics pack with subfolders still shows its pictures.
