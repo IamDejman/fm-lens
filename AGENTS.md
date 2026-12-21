@@ -6,8 +6,9 @@ FM Lens is a personal Football Manager companion. The delivered macOS and
 Windows apps read a running FM27 Steam career and can edit the fields that are
 already mapped. Unmapped editor features stay on the roadmap. Windows ships
 from 0.6.2; the goal is no gap between the two, and
-docs/internal/WINDOWS-PARITY-HANDOFF.md lists what is left. Read README.md, docs/ROADMAP.md, docs/PERSONAL-SCOUT.md and
-docs/EDITING-VALIDATION.md before making support or feature claims.
+docs/internal/WINDOWS-PARITY-HANDOFF.md lists what is left. Before making a
+support or feature claim, read the evidence for that feature as Reading the
+status docs sets out.
 Use docs/EDITOR-FIELDS.md for the mapped field catalog; it is not a validation
 certificate.
 
@@ -15,10 +16,42 @@ This repository derives from the upstream editor the README credits, at commit
 5fdb1e3e03a32b9855913f8c5ce7a885003e9c13. Preserve upstream history,
 GPL-3.0-or-later licensing, copyright notices and third-party attribution.
 
+## Reading the status docs
+
+The status documents are too large to read whole every session. Read what the
+task touches, and open the source before stating a claim: this section says
+where evidence is, not what it shows.
+
+- docs/STATUS.md is short. Read all of it: the verified builds and the current
+  editor boundaries.
+- docs/ROADMAP.md: the Feature matrix has one row per feature, each on one
+  line, so `grep -n '<feature>' docs/ROADMAP.md` returns the row whole. Read
+  Platform evidence too when the claim names a platform or a build.
+- docs/EDITING-VALIDATION.md has one section per dated run, newest last. Never
+  read it whole. Follow the anchor a roadmap row links to, or list the headings
+  with `grep -n '^## ' docs/EDITING-VALIDATION.md` and read the sections that
+  name the feature, platform or build.
+- docs/PERSONAL-SCOUT.md covers setup, the bridge, diagnostics and offline use.
+  README.md holds the public claims. Read either when the task changes them.
+
+A roadmap row uses these words:
+
+- Available: present for use. Live verification is narrower than complete
+  coverage.
+- Enabled, unverified: on for a known build, with no in-game write, save, quit
+  and reload check on a disposable career.
+- Partial: only some of the requested fields, entities or interactions.
+- Foundation only: inherited code, writes off, editing unverified.
+- Missing / research: needs implementation and, where relevant, mapping and
+  game-behavior research.
+
+Unless a row names another platform, its in-game persistence evidence is from
+macOS ARM64. Mapped Windows fields do not inherit it.
+
 ## Start and resume
 
-1. Read the current scope and validation documents above, then inspect the branch,
-   working tree and remotes. Preserve existing work. The FM Lens origin is
+1. Read docs/STATUS.md and the status documents for the task as set out above,
+   then inspect the branch, working tree and remotes. Preserve existing work. The FM Lens origin is
    IamDejman/fm-lens; keep the upstream remote separate.
    Pass `--repo IamDejman/fm-lens` explicitly to GitHub CLI operations: its
    inferred repository may resolve to upstream. Never send private diagnostics
