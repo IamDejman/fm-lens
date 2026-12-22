@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { EditableValue } from "./EditControls";
 import {
   chipLabel,
@@ -23,7 +23,7 @@ import { SavedFilterControls } from "./SavedFilterControls";
 import { readPlain, savedKind } from "./savedFilters";
 import { SortHeader, useListSort, type SortStart } from "./SortHeader";
 import type { CompetitionFilter, CompetitionRule, CompetitionSort, CompetitionSummary, ListOrder } from "./types";
-import { useProfileEditing } from "./useProfileEditing";
+import { EditActivationContext, useEditableField, useProfileEditing } from "./useProfileEditing";
 
 const text = competitionListText;
 const columns = text.columns;
@@ -234,6 +234,21 @@ const RULE_FIELDS: Record<string, string> = {
   uses_goal_line: "goal_line",
 };
 
+/** The substitutions of a competition whose season gives none to show, such as a cup's, where a rule can be set. */
+function UnreadSubstitutions() {
+  const field = RULE_FIELDS.subs_allowed;
+  const activation = useContext(EditActivationContext);
+  const editing = useEditableField(field);
+  if (!editing && !activation?.canActivate(field)) {
+    return null;
+  }
+  return (
+    <Fact label={ruleNames.subs_allowed}>
+      <EditableValue field={field}>{profileText.none}</EditableValue>
+    </Fact>
+  );
+}
+
 /**
  * A competition's profile: the rules FM keeps as plain numbers and yes-or-no values, or a hyphen where it has none
  * to show. The substitutions can be edited, and the video referee and goal-line technology where the database
@@ -277,6 +292,7 @@ function CompetitionProfile({
             )}
           </Fact>
         ))}
+        {loaded?.details !== undefined && !rules.some((rule) => rule.key === "subs_allowed") && <UnreadSubstitutions />}
       </dl>
     </ProfileFrame>
   );
