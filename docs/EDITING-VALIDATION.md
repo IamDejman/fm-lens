@@ -6873,9 +6873,10 @@ career dated 2 June 2028. No edit, save or restart of the game.
 
 Not run: Intel under Rosetta, Windows, and the header while editing.
 
-## Bridge, launcher and write guard checks, no career loaded (22 December 2026)
+## Bridge, launcher and write guard checks (22 December 2026)
 
-Only step 6 ran against FM, at its main menu. Nothing was edited.
+Steps 6 and 7 ran against FM: step 6 at its main menu, step 7 with a disposable
+copy of a career.
 
 What changed: the launcher loads only the bridge it was built for; the editor
 connects on macOS only to a process signed by the game's developer team and
@@ -6903,11 +6904,23 @@ What ran, on Apple Silicon:
    Intel build under Rosetta. The read-only probe got the task port through the
    bridge, passed the check and stopped at the player list, since no save was
    loaded.
+7. The packaged debug app, natively, with its own launcher and bridge installed
+   and FM (build 27314995, the same plugin UUID) started from Steam through
+   them. `codesign` still accepted the running game for its team with the new
+   bridge loaded. FM Lens connected and named the save, and the probe's 14
+   checks passed. For player UID 28122642 one edit took Corners from 50 to 55
+   and, with it, current ability from 189 to 190. The probe read both back.
+   Undo in Changes restored 50 and 189, and the 14 checks passed again. FM was
+   quit without saving, the hash of every save was unchanged, and the 1.3.1
+   launcher and bridge were put back.
 
-Owed before this is released: connect, edit and undo in the packaged app with
-FM running, on Apple Silicon, Intel under Rosetta and Windows, with the new
-launcher and bridge installed. Step 4 used an ad hoc signature, so the game has
-not yet been checked with the new bridge loaded.
+Not tried in step 7: a game action through the bridge, so the check on who sent
+a bridge answer has run only in tests, and the refusal to undo a value the game
+has changed since.
+
+Owed before this is released: connect, edit and undo in the packaged app on
+Intel under Rosetta and on Windows, and a game action through the new bridge on
+each platform.
 
 ## The log of every change (22 December 2026)
 
