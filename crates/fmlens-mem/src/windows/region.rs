@@ -1,7 +1,7 @@
 use std::ffi::c_void;
 
 use windows_sys::Win32::System::Memory::{
-    MEM_COMMIT, MEM_IMAGE, MEM_PRIVATE, MEMORY_BASIC_INFORMATION, PAGE_EXECUTE, PAGE_EXECUTE_READ,
+    MEM_COMMIT, MEM_IMAGE, MEM_PRIVATE, MEM_RESERVE, MEMORY_BASIC_INFORMATION, PAGE_EXECUTE, PAGE_EXECUTE_READ,
     PAGE_EXECUTE_READWRITE, PAGE_EXECUTE_WRITECOPY, PAGE_GUARD, PAGE_NOACCESS, PAGE_READWRITE, PAGE_WRITECOPY,
     VirtualQueryEx,
 };
@@ -67,12 +67,20 @@ impl Region {
     }
 }
 
-/// Whether `region` is the used part of a thread's stack: Windows keeps a guard page right below it, in the same
-/// allocation, to grow the stack when it is touched.
+/// Whether `region` is in a thread's stack. Windows reserves a stack whole and uses it from the top down, with a guard
+/// page under the used part to grow it: from the bottom of its allocation, what is still reserved (if any), then the
+/// guard page. `region.base` cannot be walked down from instead, since it is the page asked about, not the first one.
 pub(super) fn is_stack(process: &Process, region: &Region) -> bool {
-    region.base > region.allocation_base
-        && region_at(process, region.base - 1)
-            .is_some_and(|below| below.allocation_base == region.allocation_base && below.protect & PAGE_GUARD != 0)
+    let Some(mut lowest) = region_at(process, region.allocation_base) else {
+        return false;
+    };
+    if lowest.state == MEM_RESERVE {
+        match region_at(process, lowest.end()) {
+            Some(next) => lowest = next,
+            None => return false,
+        }
+    }
+    lowest.allocation_base == region.allocation_base && lowest.is_committed() && lowest.protect & PAGE_GUARD != 0
 }
 
 /// Walks the address space of `process` between `start` and `end`.
