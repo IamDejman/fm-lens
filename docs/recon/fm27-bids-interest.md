@@ -2,7 +2,7 @@
 
 Build 27314995 (27.2.1), Apple Silicon. Read from the game's code first, then from a running game on a career copy on
 17 December 2026 and compared with FM's Transfer Status screen (docs/EDITING-VALIDATION.md, Offers and interested
-clubs). Windows was read from a running game on 22 December 2026; the Intel half from the binary only. Intel is laid
+clubs). Windows and the Intel half were read from a running game on 22 December 2026. Intel is laid
 out as ARM64, and on Windows the two lists sit 0x30 further from the person block (`[P + 0x320]` offers,
 `[P + 0x340]` interest, with `person_block = 0x288`), while an offer is the same on all three and its clause data
 differs only in the size of an instalment. Addresses are RVAs in the ARM64 half. "TM" is the transfer manager, "P" a
@@ -126,7 +126,7 @@ many: the count reached 0, the offer was destroyed while the game's offer table 
 soon after. Withdraw was not affected.
 
 On ARM64 in a running game (22 December), a live offer at rest had a count of 2, and 1 after either call with
-`ref_assign`: status 2 after a reject, 3 after a withdraw. Windows gave the same the same day, called at its own
-addresses. The Intel addresses come from reading the binary only; neither routine was called there.
+`ref_assign`: status 2 after a reject, 3 after a withdraw. Windows and Intel (under Rosetta) gave the same the same
+day, each called at its own addresses.
 
 Writing either list directly would leave the club's records out of step, so edits go through these or stay off.

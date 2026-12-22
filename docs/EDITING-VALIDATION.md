@@ -7045,9 +7045,8 @@ What ran:
 2. Bonus conditions. Marcel Sabitzer's Win Bundesliga to Avoid relegation and
    Emre Can's to Qualify for the UEFA Champions League; Undo put a changed
    condition back. After the reload FM Lens read both changed bonuses.
-   Neither player's contract page was opened in FM, so its wording for the
-   changed bonuses is unchecked and clause kind 63 (on Sabitzer's contract)
-   stays unnamed.
+   Neither player's contract page was opened in FM here; the Intel section
+   has FM's wording for both.
 3. One offer. Withdraw on a loan offer and Reject on a transfer and a loan
    offer for one player: statuses 3, 2 and 2, each left with the one reference
    the offers table holds. FM stayed up and its Transfer page showed only the
@@ -7067,8 +7066,8 @@ features.
 
 Not run: a match under a changed rule, Continue after an ended offer, an offer
 made by your own club, a bonus paying out, a youth candidate (no save on an
-intake day), clause kind 59 (in no contract of this save), and Intel
-under Rosetta. Windows is in the next section.
+intake day), and clause kind 59 (in no contract of this save). Windows and Intel
+under Rosetta are in the next two sections.
 
 ## Competition rules, single offers and bonus conditions on Windows (22 December 2026)
 
@@ -7119,5 +7118,46 @@ The run in FM was on the branch before that merge.
 
 Not run: Withdraw offers for all of a player's offers, bonus amounts, an added
 release clause, ground moves and affiliations, a match under a changed rule,
-Continue after an ended offer, a bonus paying out, a youth candidate, and Intel
-under Rosetta.
+Continue after an ended offer, a bonus paying out, and a youth candidate. Intel
+under Rosetta is in the next section.
+
+## Competition rules, single offers and bonus conditions on Intel under Rosetta (22 December 2026)
+
+The same checks on the Intel half of build 27314995, with FM and an Intel build
+of FM Lens both running under Rosetta (`vmmap` gives X86-64 for each). The
+career was another copy of the one used on Apple Silicon (Arsenal, 2 September
+2026), saved as a new copy. The build had the fixes from both sections above,
+with `main` at 836b7ee6 merged in. FM was started directly with the new helper,
+so the installed one was not touched. The ten other careers hashed the same
+afterwards, and FM left no crash report. No new fault was found.
+
+What ran:
+
+1. Match rules. Carabao Cup and Premier League substitutions to 3 from 7, La
+   Liga (Spanish First Division) VAR and goal-line technology to No. FM's Rules
+   pages showed all of them before the save, and Undo put goal-line technology
+   back once. After save, quit and reload, FM's pages gave 3 from 7 for both
+   English competitions and no technology section for La Liga, where FM Lens
+   read No for both.
+2. Bonus conditions. Marcel Sabitzer's Win Bundesliga to Avoid relegation, with
+   Undo once, and Emre Can's to Qualify for the UEFA Champions League. After
+   the reload FM Lens read both, and FM's contract pages said "Avoiding
+   relegation from the Bundesliga" and "Qualifying for the UEFA Champions
+   League". Clause kind 63 is on Sabitzer's contract and FM's page has no line
+   for it, so it stays unnamed.
+3. One offer. For Arkadiusz Milik, Reject on a transfer and a loan offer and
+   Withdraw on another loan: statuses 2, 2 and 3, each left with one reference.
+   FM stayed up. All three held through the reload, and FM's Transfer Status
+   showed only the two offers left.
+4. Cancel transfer. Jonathan Calleri's agreed January move to Boca Juniors went
+   to status 16 with one reference. FM stayed up, and it held through the
+   reload.
+5. One player's interested clubs. Milik's opened without a wait on itself.
+   Liverpool was added, removed and added again. It held through the reload, in
+   memory and in FM under Rumoured Interest.
+6. Change club, Arsenal to Borussia Dortmund, to read the two contracts. Not
+   saved.
+
+Not run: Withdraw offers for all of a player's offers, bonus amounts, an added
+release clause, ground moves and affiliations, a match under a changed rule,
+Continue after an ended offer, a bonus paying out, and a youth candidate.
