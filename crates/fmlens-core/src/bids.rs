@@ -273,9 +273,11 @@ impl Session {
         let c = &self.layout.club;
         // A club's index is the u32 before its UID. Where each club is does not change within a career, so the
         // lookup is made once for the session; every hit is still checked against the club it finds.
-        let by_index = self.club_indexes.get_or_init(|| {
-            self.clubs().map(|clubs| clubs.iter().map(|club| (club.index, club.address)).collect()).unwrap_or_default()
-        });
+        if self.club_indexes.get().is_none() {
+            // Fills the lookup itself, so it cannot run inside the `get_or_init` below: that would wait on itself.
+            let _ = self.clubs();
+        }
+        let by_index = self.club_indexes.get_or_init(Default::default);
         let mut clubs = Vec::new();
         for index in indexes {
             let club = *by_index.get(&index).ok_or(MoveError::Changed { address: u64::from(index) })?;
