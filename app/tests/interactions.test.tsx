@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
-import { useModal } from '../src/useModal';
+import { useModal } from '../src/ui';
 import { ListBrowser } from '../src/ListBrowser';
 import { Settings } from '../src/Settings';
 import { askToLeave, EditorContext, NO_GAME_ACTIONS, useProfileEditing } from '../src/useProfileEditing';

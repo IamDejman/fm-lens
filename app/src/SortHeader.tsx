@@ -4,6 +4,7 @@ import { useState } from "react";
 import { playerListText } from "./labels";
 import { isRecord, restored, useSnapshot } from "./restore";
 import type { ListOrder } from "./types";
+import { Button } from "./ui";
 
 /** A list's sort: what the search is asked for, how the headers show it, and how a header changes it. */
 export interface ListSort<Sort extends string> {
@@ -75,12 +76,12 @@ export function SortHeader<Sort extends string>({ by, sort, label, name, classNa
   const direction = shown?.by !== by ? undefined : shown.ascending ? "ascending" : "descending";
   return (
     <th className={className} aria-sort={direction}>
-      <button type="button" className="sort" title={playerListText.sortBy(name ?? label)} onClick={() => sort.sortBy(by)}>
+      <Button className="sort" title={playerListText.sortBy(name ?? label)} onClick={() => sort.sortBy(by)}>
         {label}
         <svg className="sort-arrow" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M5 8.5v-7M2 4.5l3-3 3 3" />
         </svg>
-      </button>
+      </Button>
     </th>
   );
 }

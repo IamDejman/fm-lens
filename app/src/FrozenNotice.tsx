@@ -3,6 +3,7 @@
 
 import { appText, profileText } from "./labels";
 import type { Refrozen } from "./types";
+import { IconButton } from "./ui";
 
 const text = appText.refrozen;
 
@@ -30,11 +31,11 @@ export function FrozenNotice({ refrozen, onDismiss }: { refrozen: Refrozen; onDi
         {guarded.length > 0 && <p>{text.protected(names(guarded))}</p>}
         {refrozen.waiting > 0 && <p>{text.waiting(refrozen.waiting)}</p>}
       </div>
-      <button type="button" className="icon-button" aria-label={text.dismiss} title={text.dismiss} onClick={onDismiss}>
+      <IconButton label={text.dismiss} title={text.dismiss} onClick={onDismiss}>
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <path d="m5 5 10 10M15 5 5 15" />
         </svg>
-      </button>
+      </IconButton>
     </div>
   );
 }

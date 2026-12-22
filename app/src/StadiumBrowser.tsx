@@ -23,6 +23,7 @@ import { SavedFilterControls } from "./SavedFilterControls";
 import { readPlain, savedKind } from "./savedFilters";
 import { SortHeader, useListSort, type SortStart } from "./SortHeader";
 import type { ListOrder, StadiumClub, StadiumFilter, StadiumSort, StadiumSummary } from "./types";
+import { Input, Tag } from "./ui";
 
 const columns = stadiumListText.columns;
 const filters = stadiumListText.filters;
@@ -125,7 +126,7 @@ export function StadiumBrowser({ version, active }: { version: number; active: b
             wide
           />
           <label className="filter-field">
-            <input type="checkbox" checked={sharedOnly} onChange={(e) => setSharedOnly(e.currentTarget.checked)} />
+            <Input type="checkbox" checked={sharedOnly} onChange={(e) => setSharedOnly(e.currentTarget.checked)} />
             <span>{filters.sharedOnly}</span>
           </label>
         </FilterBar>
@@ -159,7 +160,7 @@ function ClubNames({ clubs, linked = false }: { clubs: readonly StadiumClub[]; l
         <Fragment key={club.uid}>
           {index > 0 && " "}
           <ClubLink uid={club.uid}>
-            {club.name} {club.women && <span className="tag women">{clubListText.women}</span>}
+            {club.name} {club.women && <Tag tone="women">{clubListText.women}</Tag>}
           </ClubLink>
           {comma}
         </Fragment>
@@ -175,7 +176,7 @@ function ClubNames({ clubs, linked = false }: { clubs: readonly StadiumClub[]; l
           </span>
           {club.women && (
             <>
-              <span className="tag women">{clubListText.women}</span>
+              <Tag tone="women">{clubListText.women}</Tag>
               {comma}
             </>
           )}
@@ -209,7 +210,7 @@ function StadiumCells({ stadium }: { stadium: StadiumSummary }) {
           <WithPicture picture={<ClubLogo uid={club.uid} name={club.name} size={PICTURE_SIZE.rowLogo} />}>
             <div className="club-line">
               <span className="name-text">{club.name}</span>
-              {club.women && <span className="tag women">{clubListText.women}</span>}
+              {club.women && <Tag tone="women">{clubListText.women}</Tag>}
             </div>
             {others.length > 0 && (
               <div className="sub">

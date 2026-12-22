@@ -181,10 +181,12 @@ impl EditLog {
         if self.lock {
             set_read_only(&self.path, false);
         }
-        let file = append_only(&self.path)?;
+        let file = append_only(&self.path);
+        // Before a failed open is returned too: on Windows the file was unlocked for it.
         if self.lock {
             lock_file(&self.path);
         }
+        let file = file?;
         let torn = bytes.last().is_some_and(|last| *last != b'\n');
         Ok(Tail { file, next_seq: found.entries, head: found.head, torn })
     }
@@ -519,6 +521,28 @@ mod tests {
         let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
         // SAFETY: `name` is a NUL-terminated path; clearing the flags lets the test delete its file.
         assert_eq!(unsafe { libc::chflags(name.as_ptr(), 0) }, 0);
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_log_that_does_not_open_stays_read_only() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let read_only = |path: &Path| std::fs::metadata(path).unwrap().permissions().readonly();
+        let path = scratch("held");
+        EditLog::new(path.clone(), true).append(Event::Write, None, &json!({"new": 1}));
+        assert!(read_only(&path));
+        // Another program has the file open and lets others only read it (FILE_SHARE_READ).
+        let held = OpenOptions::new().read(true).share_mode(1).open(&path).unwrap();
+        let log = EditLog::new(path.clone(), true);
+        log.append(Event::Write, None, &json!({"new": 2}));
+        assert_eq!((log.status().entries, log.status().failed_writes), (1, 1));
+        assert!(read_only(&path));
+        drop(held);
+        log.append(Event::Write, None, &json!({"new": 3}));
+        assert_eq!((log.status().entries, log.status().broken_at), (2, None));
+        assert!(read_only(&path));
+        set_read_only(&path, false);
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { appText } from "./labels";
+import { Button } from "./ui";
 
 const STORAGE_KEY = "fmlens.tour";
 const EXERCISE_KEY = "fmlens.tour.exercise";
@@ -143,17 +144,17 @@ export function GuidedTour({ ready, connected, editable }: { ready: boolean; con
         progress={text.progress(index + 1, ids.length)}
         onEscape={() => close(true)}
       >
-        <button type="button" onClick={() => close(true)}>
+        <Button onClick={() => close(true)}>
           {text.skip}
-        </button>
+        </Button>
         {index > 0 && (
-          <button type="button" onClick={() => setAt(index - 1)}>
+          <Button onClick={() => setAt(index - 1)}>
             {text.back}
-          </button>
+          </Button>
         )}
-        <button ref={primary} type="button" className="primary" onClick={() => (last ? close(false) : setAt(index + 1))}>
+        <Button variant="primary" ref={primary} onClick={() => (last ? close(false) : setAt(index + 1))}>
           {last ? text.done : text.next}
-        </button>
+        </Button>
       </TourCard>
     );
   }
@@ -175,13 +176,13 @@ export function GuidedTour({ ready, connected, editable }: { ready: boolean; con
         onEscape={end}
       >
         {last ? (
-          <button type="button" className="primary" onClick={end}>
+          <Button variant="primary" onClick={end}>
             {text.done}
-          </button>
+          </Button>
         ) : (
-          <button type="button" onClick={end}>
+          <Button onClick={end}>
             {text.skip}
-          </button>
+          </Button>
         )}
       </TourCard>
     );

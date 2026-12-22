@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { updateText } from "./labels";
+import { Button, IconButton } from "./ui";
 import { openRelease } from "./update";
 
 const text = updateText;
@@ -63,14 +64,12 @@ export function WhatsNewNotice({ version, onDismiss }: { version: string; onDism
         </ul>
       </div>
       <span className="update-actions">
-        <button type="button" onClick={() => openRelease(version)}>
-          {text.releaseNotes}
-        </button>
-        <button type="button" className="icon-button" aria-label={text.dismiss} title={text.dismiss} onClick={onDismiss}>
+        <Button onClick={() => openRelease(version)}>{text.releaseNotes}</Button>
+        <IconButton label={text.dismiss} title={text.dismiss} onClick={onDismiss}>
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="m5 5 10 10M15 5 5 15" />
           </svg>
-        </button>
+        </IconButton>
       </span>
     </div>
   );

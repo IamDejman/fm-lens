@@ -4,11 +4,10 @@
 
 import { useContext, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { createPortal } from "react-dom";
 import { gameClubNames, renameClub } from "./editing";
 import { describeError, isFailure } from "./format";
 import { renameText } from "./labels";
-import { useModal } from "./useModal";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, Input } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 const text = renameText;
@@ -44,15 +43,9 @@ export function RenameButton({ club }: { club: NamedClub }) {
 
   return (
     <>
-      <button
-        ref={button}
-        type="button"
-        className="move-toggle"
-        aria-haspopup="dialog"
-        onClick={() => setOpened(club)}
-      >
+      <Button ref={button} className="move-toggle" aria-haspopup="dialog" onClick={() => setOpened(club)}>
         {text.button}
-      </button>
+      </Button>
       {opened && <RenameDialog club={opened} onRenamed={onEdited} onClose={() => setOpened(null)} />}
     </>
   );
@@ -68,7 +61,6 @@ interface RenameDialogProps {
 function RenameDialog({ club, onRenamed, onClose }: RenameDialogProps) {
   const base = useId();
   const id = (part: string) => `${base}-${part}`;
-  const dialog = useRef<HTMLDivElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const alive = useRef(true);
   const running = useRef(false);
@@ -81,8 +73,6 @@ function RenameDialog({ club, onRenamed, onClose }: RenameDialogProps) {
   const [blocked, setBlocked] = useState(false);
   // The names the game gives the club without FM Lens's file, where the file gives it others.
   const [original, setOriginal] = useState<{ name: string | null; shortName: string | null } | null>(null);
-
-  useModal(dialog, !renaming, onClose);
 
   useEffect(() => {
     alive.current = true;
@@ -134,100 +124,81 @@ function RenameDialog({ club, onRenamed, onClose }: RenameDialogProps) {
     }
   };
 
-  return createPortal(
-    // A click beside the dialog does nothing, and keeps focus where it is.
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          event.preventDefault();
-        }
-      }}
-    >
-      <div
-        ref={dialog}
-        className="modal move-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={id("title")}
-        aria-busy={renaming || undefined}
-        tabIndex={-1}
-      >
-        <form onSubmit={(event) => void rename(event)}>
-          <header className="modal-head">
-            <h2 id={id("title")}>{text.title}</h2>
-          </header>
+  // A click beside the dialog does nothing, and keeps focus where it is.
+  return (
+    <Dialog labelledBy={id("title")} onClose={onClose} canClose={!renaming} busy={renaming} className="move-dialog">
+      <form onSubmit={(event) => void rename(event)}>
+        <DialogHead>
+          <h2 id={id("title")}>{text.title}</h2>
+        </DialogHead>
 
-          <div className="modal-body rename-fields">
+        <DialogBody className="rename-fields">
+          <div className="move-term">
+            <label htmlFor={id("name")}>{text.name}</label>
+            <Input
+              ref={nameInput}
+              id={id("name")}
+              name="name"
+              className="edit-input"
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={MOST_CHARS}
+              value={name}
+              disabled={renaming}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </div>
+          {club.shortName !== null && (
             <div className="move-term">
-              <label htmlFor={id("name")}>{text.name}</label>
-              <input
-                ref={nameInput}
-                id={id("name")}
-                name="name"
+              <label htmlFor={id("short")}>{text.shortName}</label>
+              <Input
+                id={id("short")}
+                name="shortName"
                 className="edit-input"
                 type="text"
                 autoComplete="off"
                 spellCheck={false}
                 maxLength={MOST_CHARS}
-                value={name}
+                value={shortName}
                 disabled={renaming}
-                onChange={(event) => setName(event.target.value)}
+                onChange={(event) => setShortName(event.target.value)}
               />
             </div>
-            {club.shortName !== null && (
-              <div className="move-term">
-                <label htmlFor={id("short")}>{text.shortName}</label>
-                <input
-                  id={id("short")}
-                  name="shortName"
-                  className="edit-input"
-                  type="text"
-                  autoComplete="off"
-                  spellCheck={false}
-                  maxLength={MOST_CHARS}
-                  value={shortName}
-                  disabled={renaming}
-                  onChange={(event) => setShortName(event.target.value)}
-                />
-              </div>
-            )}
-            {showOriginal && (
-              <button
-                type="button"
-                disabled={renaming}
-                onClick={() => {
-                  setName(originalName);
-                  setShortName(originalShort);
-                }}
-              >
-                {text.original}
-              </button>
-            )}
-          </div>
-
-          {failure !== null && (
-            <div className="banner move-error" role="alert">
-              {failure}
-              {blocked && (
-                <button type="button" onClick={() => void openUrl(APP_MANAGEMENT).catch(() => setBlocked(false))}>
-                  {text.appManagement}
-                </button>
-              )}
-            </div>
           )}
+          {showOriginal && (
+            <Button
+              disabled={renaming}
+              onClick={() => {
+                setName(originalName);
+                setShortName(originalShort);
+              }}
+            >
+              {text.original}
+            </Button>
+          )}
+        </DialogBody>
 
-          <footer className="modal-foot">
-            <button type="submit" className="primary" disabled={!canRename}>
-              {renaming ? text.renaming : text.rename}
-            </button>
-            <button type="button" disabled={renaming} onClick={onClose}>
-              {text.cancel}
-            </button>
-          </footer>
-        </form>
-      </div>
-    </div>,
-    document.body,
+        {failure !== null && (
+          <Banner className="move-error" role="alert">
+            {failure}
+            {blocked && (
+              <Button onClick={() => void openUrl(APP_MANAGEMENT).catch(() => setBlocked(false))}>
+                {text.appManagement}
+              </Button>
+            )}
+          </Banner>
+        )}
+
+        <DialogFoot>
+          <Button type="submit" variant="primary" disabled={!canRename}>
+            {renaming ? text.renaming : text.rename}
+          </Button>
+          <Button disabled={renaming} onClick={onClose}>
+            {text.cancel}
+          </Button>
+        </DialogFoot>
+      </form>
+    </Dialog>
   );
 }

@@ -11,6 +11,7 @@ import {
   useSavedFilters,
   type SavedFilterKind,
 } from "./savedFilters";
+import { Button, Input, Select } from "./ui";
 
 const text = playerListText.filters.saved;
 
@@ -149,27 +150,23 @@ export function SavedFilterControls<Fields, Order>({
     <>
       {form === null ? (
         filtered && (
-          <button ref={saveButton} type="button" className="filter-save" title={text.saveTitle} onClick={begin}>
+          <Button ref={saveButton} className="filter-save" title={text.saveTitle} onClick={begin}>
             {text.save}
-          </button>
+          </Button>
         )
       ) : form.stage === "replace" ? (
         <div className="saved-ask" role="group" aria-labelledby={questionId} onKeyDown={onKeyDown}>
           <span id={questionId}>{text.replaceQuestion(form.name)}</span>
-          <button
-            ref={cancelButton}
-            type="button"
-            onClick={() => setAsked({ name: form.name, stage: "name" })}
-          >
+          <Button ref={cancelButton} onClick={() => setAsked({ name: form.name, stage: "name" })}>
             {text.cancel}
-          </button>
-          <button type="button" className="danger" onClick={() => keep(form.name)}>
+          </Button>
+          <Button variant="danger" onClick={() => keep(form.name)}>
             {text.replace}
-          </button>
+          </Button>
         </div>
       ) : (
         <form className="saved-form" onSubmit={submit} onKeyDown={onKeyDown}>
-          <input
+          <Input
             ref={nameInput}
             type="text"
             autoComplete="off"
@@ -180,12 +177,12 @@ export function SavedFilterControls<Fields, Order>({
             value={form.name}
             onChange={(e) => setAsked({ name: e.currentTarget.value, stage: "name" })}
           />
-          <button type="submit" disabled={cleanName(form.name) === ""}>
+          <Button type="submit" disabled={cleanName(form.name) === ""}>
             {text.ok}
-          </button>
-          <button type="button" onClick={() => setAsked(null)}>
+          </Button>
+          <Button onClick={() => setAsked(null)}>
             {text.cancel}
-          </button>
+          </Button>
           {form.stage === "full" && (
             <span className="saved-note" role="alert">
               {text.full(MAX_SAVED)}
@@ -196,7 +193,7 @@ export function SavedFilterControls<Fields, Order>({
 
       {saved.length > 0 && (
         <span className="saved-pick">
-          <select
+          <Select
             ref={select}
             className="saved-select"
             aria-label={text.select}
@@ -211,17 +208,16 @@ export function SavedFilterControls<Fields, Order>({
                 {entry.name}
               </option>
             ))}
-          </select>
+          </Select>
           {current && (
-            <button
-              type="button"
+            <Button
               className="saved-delete"
               aria-label={text.deleteTitle(current.name)}
               title={text.deleteTitle(current.name)}
               onClick={() => del(current.name)}
             >
               {text.delete}
-            </button>
+            </Button>
           )}
         </span>
       )}

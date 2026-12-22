@@ -14,7 +14,6 @@ import {
   STAFF_ATTRIBUTE_NOTES,
   type StaffAttributeKey,
 } from "./labels";
-import { MoreMenu } from "./MoreMenu";
 import { MoveButton } from "./MoveDialog";
 import { RetirementPlan } from "./PlayerProfile";
 import { bestFits, BOARD_JOBS, STAFF_RECIPES } from "./recipes";
@@ -27,7 +26,6 @@ import {
   PersonalGroup,
   personalityRows,
   ProfileFrame,
-  ProfileTabs,
   RatingGroup,
   ReputationBars,
   useProfileDetails,
@@ -36,6 +34,7 @@ import {
 } from "./ProfileParts";
 import type { NationKnowledge, StaffContract, StaffDetails, StaffSummary, Tendency } from "./types";
 import { EditorContext, useProfileEditing } from "./useProfileEditing";
+import { Button, Input, MenuSeparator, MoreMenu, Note, Select, Tabs, Tag } from "./ui";
 
 // Attributes in the order FM lists them, by group.
 const COACHING: StaffAttributeKey[] = [
@@ -68,9 +67,9 @@ const STORED_AS_SHOWN = new Set<string>(["working_with_youngsters", "authority"]
 /** The "You" badge of the manager the user controls. */
 export function HumanBadge() {
   return (
-    <span className="tag you" title={profileText.youTitle}>
+    <Tag tone="you" title={profileText.youTitle}>
       {profileText.you}
-    </span>
+    </Tag>
   );
 }
 
@@ -207,7 +206,7 @@ export function StaffProfile({ member, version, tab, onTab, onClose }: StaffProf
       editing={editing}
       tabs={
         details && (
-          <ProfileTabs
+          <Tabs
             tabs={TABS}
             tab={tab}
             base={base}
@@ -250,7 +249,7 @@ export function StaffProfile({ member, version, tab, onTab, onClose }: StaffProf
                     ready
                   />
                 )}
-                <div className="menu-separator" />
+                <MenuSeparator />
               </>
             )}
             <StaffFreeze uid={info.uid} />
@@ -410,7 +409,7 @@ function StaffFreeze({ uid }: { uid: number }) {
   }, [uid]);
   if (!editable) return null;
   return <div className="attribute-actions">
-    <label className="freeze-toggle" title={profileText.freezeAttributesNote}><input type="checkbox" checked={frozen ?? false} disabled={busy || frozen === null}
+    <label className="freeze-toggle" title={profileText.freezeAttributesNote}><Input type="checkbox" checked={frozen ?? false} disabled={busy || frozen === null}
       onChange={(e) => {
         const next = e.target.checked;
         setBusy(true); setError(null);
@@ -418,8 +417,8 @@ function StaffFreeze({ uid }: { uid: number }) {
           .then((staff) => setFrozen(staff.includes(uid)))
           .catch((err) => setError(describeError(err))).finally(() => setBusy(false));
       }} /> <span>{profileText.freezeAttributes}</span></label>
-    {frozen && <p className="note">{profileText.freezeAttributesNote}</p>}
-    {error && <p className="note error" role="alert">{error}</p>}
+    {frozen && <Note>{profileText.freezeAttributesNote}</Note>}
+    {error && <Note tone="error" role="alert">{error}</Note>}
   </div>;
 }
 
@@ -538,8 +537,7 @@ function JobChange({ uid, job }: { uid: number; job: number }) {
   }
   if (!open) {
     return (
-      <button
-        type="button"
+      <Button
         className="job-change"
         title={profileText.changeJobTitle}
         onClick={() => {
@@ -549,7 +547,7 @@ function JobChange({ uid, job }: { uid: number; job: number }) {
         }}
       >
         {profileText.changeJob}
-      </button>
+      </Button>
     );
   }
   const byName = [...jobs].sort((a, b) => jobLabel(a).localeCompare(jobLabel(b)));
@@ -570,7 +568,7 @@ function JobChange({ uid, job }: { uid: number; job: number }) {
   return (
     <div className="job-change-form">
       <label htmlFor={selectId}>{profileText.newJob}</label>
-      <select
+      <Select
         id={selectId}
         value={picked}
         disabled={busy}
@@ -585,18 +583,18 @@ function JobChange({ uid, job }: { uid: number; job: number }) {
             {jobLabel(code)}
           </option>
         ))}
-      </select>
-      <button type="button" className="primary" disabled={busy || picked === job} onClick={() => void apply()}>
+      </Select>
+      <Button variant="primary" disabled={busy || picked === job} onClick={() => void apply()}>
         {profileText.applyJob}
-      </button>
-      <button type="button" disabled={busy} onClick={() => setOpen(false)}>
+      </Button>
+      <Button disabled={busy} onClick={() => setOpen(false)}>
         {profileText.cancelJob}
-      </button>
-      {permanent && !error && <p className="note">{profileText.jobPermanent}</p>}
+      </Button>
+      {permanent && !error && <Note>{profileText.jobPermanent}</Note>}
       {error && (
-        <p className="note error" role="alert">
+        <Note tone="error" role="alert">
           {error}
-        </p>
+        </Note>
       )}
     </div>
   );

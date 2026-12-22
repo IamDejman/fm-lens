@@ -1,4 +1,4 @@
-// A toolbar's less common actions, behind More.
+// A toolbar's or a profile's less common actions, behind a button: More, or Actions.
 
 import {
   createContext,
@@ -12,7 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { appText } from "./labels";
+import { Button } from "./Button";
 
 /** The menu an action is in: `hide` takes its panel off the screen, `focus` gives focus to its More button. */
 interface Menu {
@@ -43,11 +43,12 @@ export function useDialogReturn(open: boolean, button: RefObject<HTMLButtonEleme
 }
 
 /**
- * A More button (or another `label`) that opens `children` in a small panel. The actions stay mounted while it is closed, so a dialog one of
- * them opened survives the panel closing, which it does as the dialog opens (see `useDialogReturn`). Escape or a click
- * elsewhere closes it too.
+ * A button named `label` that opens `children`, buttons and MenuSeparators, in a small panel. The actions stay mounted
+ * while it is closed, so a dialog one of them opened survives the panel closing, which it does as the dialog opens (see
+ * `useDialogReturn`). Escape or a click elsewhere closes it too. Where no action opens a dialog of its own, a DropMenu
+ * will do.
  */
-export function MoreMenu({ label = appText.more, children }: { label?: ReactNode; children: ReactNode }) {
+export function MoreMenu({ label, children }: { label: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -85,16 +86,15 @@ export function MoreMenu({ label = appText.more, children }: { label?: ReactNode
         }
       }}
     >
-      <button
+      <Button
         ref={toggle}
-        type="button"
         className="more-toggle"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
         {label}
-      </button>
+      </Button>
       <div id={panelId} className="more-panel" hidden={!open}>
         <MenuContext value={menu}>{children}</MenuContext>
       </div>

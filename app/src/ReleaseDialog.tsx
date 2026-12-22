@@ -14,8 +14,6 @@
 // game withdraw them all. Nothing undoes it.
 
 import { useContext, useEffect, useId, useRef, useState } from "react";
-import { useDialogReturn } from "./MoreMenu";
-import { createPortal } from "react-dom";
 import {
   cancelFutureTransfers,
   endLoan,
@@ -30,7 +28,7 @@ import { describeError, formatDate, formatMoney } from "./format";
 import { cancelTransferText, endLoanText, moveText, profileText, releaseText, withdrawOffersText } from "./labels";
 import { ClubLine } from "./MoveDialog";
 import type { Offer, PlannedCancel } from "./types";
-import { useModal } from "./useModal";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, useDialogReturn } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 /** The player the dialog releases, and the club he is at (for Cancel transfer, the club he was to join). */
@@ -126,16 +124,15 @@ function EndingButton({ ending, player }: { ending: Ending; player: ReleasingPla
 
   return (
     <>
-      <button
+      <Button
         ref={button}
-        type="button"
         className="release-toggle"
         aria-haspopup="dialog"
         title={text.buttonTitle}
         onClick={() => setOpened(player)}
       >
         {text.button}
-      </button>
+      </Button>
       {opened && (
         <ReleaseDialog ending={ending} player={opened} onReleased={onEdited} onClose={() => setOpened(null)} />
       )}
@@ -159,7 +156,6 @@ function ReleaseDialog({ ending, player, onReleased, onClose }: ReleaseDialogPro
   const { text, plan: askPlan } = ENDINGS[ending];
   const base = useId();
   const id = (part: string) => `${base}-${part}`;
-  const dialog = useRef<HTMLDivElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const alive = useRef(true);
   const running = useRef(false);
@@ -171,8 +167,6 @@ function ReleaseDialog({ ending, player, onReleased, onClose }: ReleaseDialogPro
   const [replans, setReplans] = useState(0);
   const [releasing, setReleasing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-
-  useModal(dialog, !releasing, onClose);
 
   // Release is not offered until the game has said yes, so focus starts on Cancel.
   useEffect(() => {
@@ -242,78 +236,66 @@ function ReleaseDialog({ ending, player, onReleased, onClose }: ReleaseDialogPro
         ? { tone: "refused", message: planned.error }
         : { tone: "ok", message: planned.message };
 
-  return createPortal(
+  return (
     // A click beside the dialog does nothing, and keeps focus where it is.
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          event.preventDefault();
-        }
-      }}
+    <Dialog
+      className="move-dialog"
+      labelledBy={id("title")}
+      describedBy={id("player")}
+      busy={releasing}
+      canClose={!releasing}
+      onClose={onClose}
     >
-      <div
-        ref={dialog}
-        className="modal move-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={id("title")}
-        aria-describedby={id("player")}
-        aria-busy={releasing || undefined}
-        tabIndex={-1}
-      >
-        <header className="modal-head">
-          <h2 id={id("title")}>{text.title}</h2>
-          <p id={id("player")} className="move-player">
-            {player.name}
-          </p>
-        </header>
+      <DialogHead>
+        <h2 id={id("title")}>{text.title}</h2>
+        <p id={id("player")} className="move-player">
+          {player.name}
+        </p>
+      </DialogHead>
 
-        <div className="modal-body">
-          <section className="move-section" aria-labelledby={id("from")}>
-            <h3 id={id("from")}>{text.from}</h3>
-            {transfers ? transfers.map((transfer) => (
-              <div key={transfer.offer}>
-                <div className="move-club">
-                  <ClubLine uid={transfer.clubUid} name={transfer.club ?? profileText.none} />
-                </div>
-                <p className="move-plan ok">
-                  {cancelTransferText.ready(formatDate(transfer.joins) || profileText.none)}
-                  {!transfer.undoable && `\n${cancelTransferText.permanent}`}
-                </p>
-              </div>
-            )) : offers ? offers.map((offer) => (
-              <div key={offer.offer} className="move-club">
-                <ClubLine uid={offer.clubUid} name={offer.club ?? profileText.none} />
-              </div>
-            )) : (
+      <DialogBody>
+        <section className="move-section" aria-labelledby={id("from")}>
+          <h3 id={id("from")}>{text.from}</h3>
+          {transfers ? transfers.map((transfer) => (
+            <div key={transfer.offer}>
               <div className="move-club">
-                <ClubLine uid={player.clubUid} name={player.club} />
+                <ClubLine uid={transfer.clubUid} name={transfer.club ?? profileText.none} />
               </div>
-            )}
-          </section>
+              <p className="move-plan ok">
+                {cancelTransferText.ready(formatDate(transfer.joins) || profileText.none)}
+                {!transfer.undoable && `\n${cancelTransferText.permanent}`}
+              </p>
+            </div>
+          )) : offers ? offers.map((offer) => (
+            <div key={offer.offer} className="move-club">
+              <ClubLine uid={offer.clubUid} name={offer.club ?? profileText.none} />
+            </div>
+          )) : (
+            <div className="move-club">
+              <ClubLine uid={player.clubUid} name={player.club} />
+            </div>
+          )}
+        </section>
 
-          <p className={`move-plan ${plan.tone}`} role="status" hidden={!!transfers}>
-            {plan.message}
-          </p>
-        </div>
+        <p className={`move-plan ${plan.tone}`} role="status" hidden={!!transfers}>
+          {plan.message}
+        </p>
+      </DialogBody>
 
-        {failure !== null && (
-          <div className="banner move-error" role="alert">
-            {failure}
-          </div>
-        )}
+      {failure !== null && (
+        <Banner className="move-error" role="alert">
+          {failure}
+        </Banner>
+      )}
 
-        <footer className="modal-foot">
-          <button type="button" className="primary" disabled={!canRelease} onClick={() => void release()}>
-            {releasing ? text.busy : text.act}
-          </button>
-          <button ref={cancelButton} type="button" disabled={releasing} onClick={onClose}>
-            {text.cancel}
-          </button>
-        </footer>
-      </div>
-    </div>,
-    document.body,
+      <DialogFoot>
+        <Button variant="primary" disabled={!canRelease} onClick={() => void release()}>
+          {releasing ? text.busy : text.act}
+        </Button>
+        <Button ref={cancelButton} disabled={releasing} onClick={onClose}>
+          {text.cancel}
+        </Button>
+      </DialogFoot>
+    </Dialog>
   );
 }
