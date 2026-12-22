@@ -6873,9 +6873,9 @@ career dated 2 June 2028. No edit, save or restart of the game.
 
 Not run: Intel under Rosetta, Windows, and the header while editing.
 
-## Bridge, launcher and write guard checks, not run in a game (22 December 2026)
+## Bridge, launcher and write guard checks, no career loaded (22 December 2026)
 
-FM was not running, so nothing here was checked against it.
+Only step 6 ran against FM, at its main menu. Nothing was edited.
 
 What changed: the launcher loads only the bridge it was built for; the editor
 connects on macOS only to a process signed by the game's developer team and
@@ -6897,11 +6897,17 @@ What ran, on Apple Silicon:
    runtime, with the bridge loaded: `codesign` still called the running program valid.
 5. The game plugin of the five Mac builds kept so far and the installed game
    carry the same team, 3JJX9QL35J.
+6. Against the running game (plugin UUID 82818D44-7C55-3BFB-A26A-8A1DCE7805C9),
+   started by the 1.3.1 launcher with the 1.3.1 bridge: the signature check
+   accepted it and refused another team, in 14 ms natively and 340 ms from an
+   Intel build under Rosetta. The read-only probe got the task port through the
+   bridge, passed the check and stopped at the player list, since no save was
+   loaded.
 
 Owed before this is released: connect, edit and undo in the packaged app with
-FM running, on Apple Silicon, Intel under Rosetta and Windows. If the signature
-check refused the real game, no Mac could connect. Step 4 used an ad hoc
-signature, so it does not settle that.
+FM running, on Apple Silicon, Intel under Rosetta and Windows, with the new
+launcher and bridge installed. Step 4 used an ad hoc signature, so the game has
+not yet been checked with the new bridge loaded.
 
 ## The log of every change (22 December 2026)
 
