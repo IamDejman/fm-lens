@@ -6875,14 +6875,14 @@ What changed, none of it an edit to the game:
   entries is an error. A session whose list reads that long is no longer
   the current career until it reads sanely again.
 - A Steam config nested more than 64 blocks deep is refused.
-- Open and Show in folder take only a `.csv`, `.json` or `.png` that is a
+- Open and Show in folder take only a `.csv`, `.json`, `.png` or `.log` that is a
   plain file in the exports folder, not a link.
 - The Ko-fi panel is sandboxed: scripts, forms, its own origin and popups.
 
 Checks: `cargo fmt --all --check`, Clippy on the workspace and on the app
-alone, `cargo test --locked --workspace` (core 234, app 27, memory 11),
-`cargo test --locked -p fmlens-mem --no-default-features` (13),
-`npm test --prefix app` (231 and 8), `npm run build --prefix app`. The pack
+alone, `cargo test --locked --workspace` (core 234, app 39, memory 14),
+`cargo test --locked -p fmlens-mem --no-default-features` (16),
+`npm test --prefix app` (235 and 8), `npm run build --prefix app`. The pack
 test fails with the path check taken out.
 
 Not run: the packaged app on Apple Silicon, Intel under Rosetta or Windows.
@@ -6904,3 +6904,29 @@ career dated 2 June 2028. No edit, save or restart of the game.
    them. The build before this change drew the ability ring over a chip.
 
 Not run: Intel under Rosetta, Windows, and the header while editing.
+
+## The log of every change (22 December 2026)
+
+Every change the app writes, and every undo, is also added to
+`audit/edits.log` in the data folder (docs/DEVELOPING.md says how it is kept
+and what it cannot show). No field, call or guard changed. Nothing below ran
+against FM.
+
+1. Twelve tests of the log's own code: a chain that continues after a
+   restart, a line altered, removed, moved or cut short, a write that fails,
+   and the copy that Export full log saves. On macOS the file carried the
+   append-only flag and could not be deleted until the flag was taken off.
+2. 20,001 entries were written in 1.7 s and checked in 1.2 s, in a build
+   without optimization.
+3. In the browser preview with sample data, Export full log stood at the
+   right of the Changes toolbar and a click raised no error. The two warnings,
+   for a broken log and for a change that could not be logged, were checked by
+   test only.
+4. `relay/setup-logs.sh` ran against a stand-in for the AWS command line, for
+   a first setup and for a second run. It has not run against AWS. Whether
+   CloudTrail delivers to a bucket whose files are locked by default was not
+   settled by AWS's documentation: check `LatestDeliveryError` after the first
+   run, as docs/DEVELOPING.md shows.
+
+Not run: the packaged app on Apple Silicon, Intel under Rosetta or Windows,
+so no edit made in FM has been seen in the log there.

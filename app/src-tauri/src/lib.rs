@@ -1,3 +1,4 @@
+mod audit;
 mod bridge;
 mod scout_card;
 mod scouting;
@@ -322,6 +323,12 @@ struct PendingMass {
 }
 
 impl Connection {
+    /// Adds `logged` to this session's changes and to the edit log (see `audit`).
+    fn keep_change(&mut self, logged: LoggedChange) {
+        audit::record(audit::Event::Write, self.save.as_deref(), &logged);
+        self.log.push(logged);
+    }
+
     /// Reads every list, with an empty change log (see `carry_log`); a mass edit previewed before is dropped, since its
     /// people may have moved. Nothing is frozen yet.
     fn load(session: Session) -> Result<Self, Failure> {
@@ -756,7 +763,7 @@ impl Connection {
             undo: None,
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -916,7 +923,7 @@ impl Connection {
             undo: Some(Undo::Captain(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -948,7 +955,7 @@ impl Connection {
             undo: Some(Undo::Heal(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -973,7 +980,7 @@ impl Connection {
             undo: Some(undo),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1018,7 +1025,7 @@ impl Connection {
             undo: Some(Undo::Loan(started)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1061,7 +1068,7 @@ impl Connection {
             undo: Some(Undo::LoanEnded(ended)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1120,7 +1127,7 @@ impl Connection {
             undo: Some(Undo::Signed(signed)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1165,7 +1172,7 @@ impl Connection {
             undo: Some(Undo::Permanent),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1197,7 +1204,7 @@ impl Connection {
             undo: Some(Undo::Permanent),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1238,7 +1245,7 @@ impl Connection {
             undo: Some(undo),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1277,7 +1284,7 @@ impl Connection {
             undo: Some(Undo::SignedLater(agreed)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1309,7 +1316,7 @@ impl Connection {
             undo: Some(Undo::Promise(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1341,7 +1348,7 @@ impl Connection {
             undo: Some(Undo::Lift(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1375,7 +1382,7 @@ impl Connection {
         };
         self.pending_contract_refresh = true;
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1473,7 +1480,7 @@ impl Connection {
             undo: Some(Undo::Preference(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1517,7 +1524,7 @@ impl Connection {
             undo: Some(Undo::Language(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1557,7 +1564,7 @@ impl Connection {
             undo: Some(Undo::Injury(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1590,7 +1597,7 @@ impl Connection {
             undo: Some(Undo::Cohesion(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1624,7 +1631,7 @@ impl Connection {
             undo: Some(Undo::Tactics(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1657,7 +1664,7 @@ impl Connection {
             undo: Some(Undo::Retirement(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1693,7 +1700,7 @@ impl Connection {
             undo: Some(Undo::Kit(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1726,7 +1733,7 @@ impl Connection {
             undo: Some(Undo::Debt(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1759,7 +1766,7 @@ impl Connection {
             undo: Some(Undo::Sponsorship(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1804,7 +1811,7 @@ impl Connection {
             undo: Some(Undo::Interest(done)),
         };
         self.pending_refresh.push((Entity::Player, done.player));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1857,7 +1864,7 @@ impl Connection {
         };
         self.stadiums = None;
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1898,7 +1905,7 @@ impl Connection {
             undo: Some(Undo::Rival(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1943,7 +1950,7 @@ impl Connection {
             undo: Some(Undo::Tie(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -1974,7 +1981,7 @@ impl Connection {
             undo: Some(Undo::Bonus(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -2008,7 +2015,7 @@ impl Connection {
             undo: Some(Undo::Clause(done)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -2132,7 +2139,7 @@ impl Connection {
             undo: Some(Undo::Permanent),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -2202,7 +2209,7 @@ impl Connection {
             undo: Some(Undo::Staff(LoggedStaff { done, club, club_uid, team: staff_team, job, displaced })),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -2273,7 +2280,7 @@ impl Connection {
             undo: Some(Undo::Board(LoggedBoard { done, rows })),
         };
         self.pending_refresh.extend([(Entity::Staff, logged.change.uid), (Entity::Staff, other)]);
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -2405,7 +2412,7 @@ impl Connection {
             undo: Some(Undo::Permanent),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -2446,7 +2453,7 @@ impl Connection {
             undo: Some(Undo::Permanent),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -2472,7 +2479,7 @@ impl Connection {
             undo: Some(Undo::Permanent),
         };
         self.pending_refresh.push((Entity::Club, club));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -2509,7 +2516,7 @@ impl Connection {
         self.note_club_names(done.club, now(&done.name), now(&done.short_name));
         let logged = LoggedChange { undo: Some(Undo::Renamed(done)), ..logged };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -2596,7 +2603,7 @@ impl Connection {
             undo: Some(Undo::Move(before)),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -2655,7 +2662,7 @@ impl Connection {
             undo: Some(undo),
         };
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
-        self.log.push(logged.clone());
+        self.keep_change(logged.clone());
         logged
     }
 
@@ -2879,6 +2886,7 @@ impl Connection {
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
         self.pending_contract_refresh |= logged.change.field.starts_with("contract.");
         logged.undone_at = Some(now_ms());
+        audit::record(audit::Event::Undo, self.save.as_deref(), logged);
         Ok(logged.clone())
     }
 
@@ -4940,8 +4948,8 @@ fn card_stem_ok(stem: &str) -> bool {
         && stem.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
 }
 
-/// The kinds of file an export writes: a list of players, or a share card.
-const EXPORTED: [&str; 3] = ["csv", "json", "png"];
+/// The kinds of file an export writes: a list of players, a share card, or the edit log.
+const EXPORTED: [&str; 4] = ["csv", "json", "png", "log"];
 
 /// `path`, when it is a file an export wrote: the only files the app opens or shows. Anything else put in the
 /// exports folder, a program or a link to one, is not opened.
@@ -4971,6 +4979,35 @@ fn show_export(folder: State<'_, ExportsFolder>, path: PathBuf) -> Result<(), Fa
     let path = exported_file(&folder, &path)?;
     tauri_plugin_opener::reveal_item_in_dir(path)
         .map_err(|err| Failure::new("export.openFailed", err.to_string()).with("reason", err))
+}
+
+/// How many changes the edit log holds, and whether every line of it checks; none when the app keeps no log.
+#[tauri::command]
+async fn edit_log_status() -> Result<Option<audit::Status>, Failure> {
+    // It reads the whole file, so it keeps off the window's thread.
+    Ok(tauri::async_runtime::spawn_blocking(audit::status).await?)
+}
+
+/// Copies the edit log to the exports folder and says where. The copy is named after the hash of its last line, which a
+/// later log can be checked against.
+#[tauri::command]
+async fn export_edit_log(app: tauri::AppHandle) -> Result<PathBuf, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<PathBuf, Failure> {
+        let folder = app.state::<ExportsFolder>().0.clone();
+        let folder = folder.ok_or_else(|| Failure::new("export.noFolder", "There is no folder to export to."))?;
+        let failed = |err: std::io::Error| write_failure(&folder, err);
+        let (bytes, status) = audit::snapshot()
+            .map_err(|err| Failure::new("export.failed", err.to_string()).with("reason", err))?
+            .ok_or_else(|| Failure::new("editLog.empty", "No change has been logged yet."))?;
+        std::fs::create_dir_all(&folder).map_err(failed)?;
+        // Only its hex digits: a line changed outside FM Lens can hold anything, a path too.
+        let head: String = status.head.chars().filter(char::is_ascii_hexdigit).take(12).collect();
+        let stem = format!("edit-log-{head}");
+        let (path, mut file) = new_file(&folder, &stem, "log").map_err(failed)?;
+        std::io::Write::write_all(&mut file, &bytes).map_err(failed)?;
+        Ok(path)
+    })
+    .await?
 }
 
 /// The full profile of the club with `uid`. Only reads memory.
@@ -7507,6 +7544,9 @@ pub fn run() {
             };
             let data = std::env::var_os(DATA_FOLDER).map(PathBuf::from).or_else(|| app.path().app_data_dir().ok());
             app.manage(Histories::new(data.as_ref().map(|folder| folder.join(scouting::HISTORY_FOLDER))));
+            if let Some(folder) = data.as_ref() {
+                audit::start(folder.join(audit::EDIT_LOG_FOLDER).join(audit::EDIT_LOG_FILE));
+            }
             app.manage(FrozenFile(data.map(|folder| folder.join(FROZEN_FILE))));
             let exports = std::env::var_os(EXPORTS_FOLDER)
                 .map(PathBuf::from)
@@ -7598,6 +7638,8 @@ pub fn run() {
             export_players,
             open_export,
             show_export,
+            edit_log_status,
+            export_edit_log,
             save_card,
             player_details,
             staff_details,
@@ -7739,12 +7781,13 @@ mod tests {
     fn only_a_file_an_export_writes_is_opened() {
         let folder = std::env::temp_dir().join(format!("fmlens-exported-{}", std::process::id()));
         std::fs::create_dir_all(folder.join("inner")).unwrap();
-        for name in ["players-2027-01-02.csv", "players.json", "card-post.png", "run.command", "run.csv.app", "plain"] {
+        let written = ["players-2027-01-02.csv", "players.json", "card-post.png", "edit-log-0123456789ab.log"];
+        for name in written.into_iter().chain(["run.command", "run.csv.app", "plain"]) {
             std::fs::write(folder.join(name), b"x").unwrap();
         }
         std::fs::write(folder.join("inner").join("players.csv"), b"x").unwrap();
         let exports = ExportsFolder(Some(folder.clone()));
-        for name in ["players-2027-01-02.csv", "players.json", "card-post.png"] {
+        for name in written {
             assert!(exported_file(&exports, &folder.join(name)).is_ok(), "{name}");
         }
         for name in ["run.command", "run.csv.app", "plain", "inner", "missing.csv", "inner/players.csv"] {
