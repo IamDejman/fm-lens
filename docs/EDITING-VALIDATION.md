@@ -6872,3 +6872,31 @@ career dated 2 June 2028. No edit, save or restart of the game.
    them. The build before this change drew the ability ring over a chip.
 
 Not run: Intel under Rosetta, Windows, and the header while editing.
+
+## Bridge, launcher and write guard checks, not run in a game (22 December 2026)
+
+FM was not running, so nothing here was checked against it.
+
+What changed: the launcher loads only the bridge it was built for; the editor
+connects on macOS only to a process signed by the game's developer team and
+takes bridge answers only from that process; the write guard refuses thread
+stacks; on Windows the editor holds the bridge library open once it has checked it.
+
+What ran, on Apple Silicon:
+
+1. Tests and Clippy for the memory, bridge and core crates, the app build and
+   `cargo fmt --all --check`. The stack test fails without the new guard.
+2. `npm run bridge --prefix app`, and the launcher's `--check` natively and
+   under Rosetta. With a stand-in for the game, the launcher passed on the
+   right library and started the stand-in without a swapped or missing one.
+3. The signature check against two running signed apps: each was accepted for
+   its own team and refused for another, in 34 to 80 ms.
+4. A stand-in signed ad hoc with the game's own entitlements and the hardened
+   runtime, with the bridge loaded: `codesign` still called the running program valid.
+5. The game plugin of the five Mac builds kept so far and the installed game
+   carry the same team, 3JJX9QL35J.
+
+Owed before this is released: connect, edit and undo in the packaged app with
+FM running, on Apple Silicon, Intel under Rosetta and Windows. If the signature
+check refused the real game, no Mac could connect. Step 4 used an ad hoc
+signature, so it does not settle that.

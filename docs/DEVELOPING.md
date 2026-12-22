@@ -105,6 +105,18 @@ behind the launcher; another tool's launcher among them is started in turn.
 > the game through a launcher that is not there. **Remove the bridge** in the app does both,
 > in the right order. Without the bridge library, the launcher starts the game as it is.
 
+The launcher also starts the game without the bridge when the library is not a plain file,
+when another user could change it, or, in a release build, when its bytes are not the ones
+the launcher was built for. `npm run bridge` (`scripts/build-bridge.sh`) builds and signs the
+library first and gives the launcher its SHA-256, so signing the library again needs that
+script run again. `fmlens-launch --check` says whether a launcher accepts the library beside
+it. A process of the same user can still replace the launcher itself.
+
+Before it reads anything, the editor asks macOS whether the process with the game's name is
+signed by the game's developer team (`GAME_TEAM` in `crates/fmlens-core/src/game.rs`), and it
+takes a bridge answer only from that process. Any process of the same user can still ask the
+bridge for the game's task port.
+
 ## Repository layout
 
 | Path | Contents |
