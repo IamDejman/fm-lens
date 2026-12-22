@@ -6875,15 +6875,15 @@ Not run: Intel under Rosetta, Windows, and the header while editing.
 
 ## Bridge, launcher and write guard checks (22 December 2026)
 
-Steps 6 and 7 ran against FM: step 6 at its main menu, step 7 with a disposable
-copy of a career.
+Steps 6 to 9 ran against FM: step 6 at its main menu, the others with a
+disposable copy of a career.
 
 What changed: the launcher loads only the bridge it was built for; the editor
 connects on macOS only to a process signed by the game's developer team and
 takes bridge answers only from that process; the write guard refuses thread
 stacks; on Windows the editor holds the bridge library open once it has checked it.
 
-What ran, on Apple Silicon:
+What ran, on an Apple Silicon Mac:
 
 1. Tests and Clippy for the memory, bridge and core crates, the app build and
    `cargo fmt --all --check`. The stack test fails without the new guard.
@@ -6914,13 +6914,29 @@ What ran, on Apple Silicon:
    quit without saving, the hash of every save was unchanged, and the 1.3.1
    launcher and bridge were put back.
 
-Not tried in step 7: a game action through the bridge, so the check on who sent
-a bridge answer has run only in tests, and the refusal to undo a value the game
-has changed since.
+8. The same packaged app, launcher and bridge again, for a game action, with FM
+   started from Steam and a fresh disposable copy. Natively, Revoke on the
+   Contract tab took the England work permit of player UID 59130638 away, and
+   Undo in Changes gave it back. The probe read the permit as gone and then as
+   active, with every other value it reads the same as before. The 14 checks
+   passed before and after.
+9. Step 8 with FM, FM Lens and the probe all as Intel builds under Rosetta
+   (plugin UUID 0C3C149C-84F0-3E0D-92F7-773921574D79). FM was started directly
+   with the bridge loaded, not through Steam or the launcher. `codesign`
+   accepted the running game, and FM Lens connected and named the save. The
+   permit was revoked and restored, then Corners went from 8 to 9 and back. The
+   probe read each change, found the player the same as before at the end, and
+   its 14 checks passed before and after.
 
-Owed before this is released: connect, edit and undo in the packaged app on
-Intel under Rosetta and on Windows, and a game action through the new bridge on
-each platform.
+After steps 8 and 9 FM was quit without saving, the hash of every save was
+unchanged, and the 1.3.1 launcher and bridge were put back.
+
+Not tried in steps 7 to 9: the refusal to undo a value the game has changed
+since, a look at the permit on FM's own screens, a save and reload with the
+change in place, and the launcher starting FM under Rosetta.
+
+Owed before this is released: connect, edit, undo and a game action in the
+packaged app on Windows.
 
 ## The log of every change (22 December 2026)
 
