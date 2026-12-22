@@ -104,14 +104,25 @@ to name one offer in this call: it is all of a player's live offers or none.
 On Jakov Medić (UID 24055490) offers 698 and 699 went from status 8 to 16, and the offers of other players
 (700, 702) stayed at 8. The offer ids stay in the player's list as finished records.
 
-## The game's other routines, not called by the app yet
+## Ending one offer
 
 | Routine | ARM64 27.2.1 | Intel 27.2.1 | Windows 27.2.1 | Arguments as read |
 | --- | --- | --- | --- | --- |
 | withdraw one offer | 0x2D711D0 | 0x3085940 | 0xCD6CD0 | `(TM, &offer, 0, 1, 0, 1, 0)` as the user's own handler passes them |
 | reject an offer | 0x2DD1110 | 0x30EC9F0 | 0xD41120 | `(TM, &offer, 0, ...)`, not traced to a user call |
-| accept an offer | 0x2D7FDB8 | - | - | starts contract talks; not safe to call alone |
+| accept an offer | 0x2D7FDB8 | - | - | not called by the app: starts contract talks; not safe to call alone |
 
-The Intel and Windows addresses come from reading the binaries only; none was called.
+`&offer` is a slot, a pointer and a u32, that holds a reference to the offer. The count is the u32 at offer+0x08. The
+two routines treat the slot differently: withdraw leaves it as it was, reject gives its reference back and empties it.
+So what is left must be released through the slot, never by the offer's address. `ref_assign` (ARM64 0x79DB58, Intel
+0x7D7CA0) with an empty second slot does that, and does nothing for a slot that is empty already.
+
+The Mac profiles released it by address with `ref_drop` until 22 December. After a reject that was one release too
+many: the count reached 0, the offer was destroyed while the game's offer table still pointed at it, and FM crashed
+soon after. Withdraw was not affected.
+
+On ARM64 in a running game (22 December), a live offer at rest had a count of 2, and 1 after either call with
+`ref_assign`: status 2 after a reject, 3 after a withdraw. The Intel and Windows addresses come from reading the
+binaries only; neither routine was called there.
 
 Writing either list directly would leave the club's records out of step, so edits go through these or stay off.

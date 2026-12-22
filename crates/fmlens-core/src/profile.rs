@@ -1560,7 +1560,7 @@ pub struct CallRvas {
     /// `(object)`: gives back a reference to the object, destroying it with the last.
     pub ref_drop: Option<u64>,
     /// `(slot*, slot*)`: makes the first {pointer, u32} slot hold what the second does, giving back its reference to
-    /// the object it held. For builds without `ref_drop`: an empty second slot gives the reference back.
+    /// the object it held. An empty second slot gives the reference back, and does nothing if the first is empty.
     pub ref_assign: Option<u64>,
     /// `(Value*, map*)`: makes the Value of a struct, moving the map's entries into it.
     pub struct_value: Option<u64>,
@@ -2571,8 +2571,7 @@ mod tests {
     }
 
     /// 27.2.1 (Steam build 27314995, 15 December 2026) on macOS: a small update. No static moved in either half, the
-    /// Intel half's functions are where they were and the arm64 half's are at most 8 bytes on, apart from `ref_drop`,
-    /// which is one of three functions with the same body. Only the two constants moved.
+    /// Intel half's functions are where they were and the arm64 half's are at most 8 bytes on. Only the two constants moved.
     #[test]
     fn steam_27_2_1_on_macos_keeps_every_value_of_27_2_0() {
         let old_arm64 =
@@ -2595,16 +2594,20 @@ mod tests {
                 (new.work_permit_check.take().expect("check"), old.work_permit_check.take().expect("check"));
             assert_eq!((check.enabled, check.rules), (was.enabled, was.rules));
             assert_eq!(check.no_date as i64, was.no_date as i64 + constants);
-            let (mut calls, was) =
+            let (mut calls, mut was) =
                 (new.calls.take().expect("27.2.1's calls"), old.calls.take().expect("27.2.0's calls"));
             // The routines for the interested clubs and a competition's substitutions were traced on 27.2.1 only.
             assert!(calls.add_interest.take().is_some() && calls.remove_interest.take().is_some());
             assert!(calls.set_substitutions.take().is_some());
             // So were the routines that withdraw and reject one offer.
             assert!(calls.withdraw_offer.take().is_some() && calls.reject_offer.take().is_some());
+            // Rejecting needs the slot emptied, not the offer released: ref_assign, which follows ref_copy.
+            let ref_copy = calls.ref_copy.expect("ref_copy");
+            assert!((0x20..=0x24).contains(&(calls.ref_assign.take().expect("ref_assign") - ref_copy)));
+            assert!(calls.ref_drop.is_none() && was.ref_drop.take().is_some());
             assert_eq!(calls.all().len(), was.all().len());
             for (at, was) in calls.all().into_iter().zip(was.all()) {
-                assert!((was..=was + step).contains(&at) || at == 0x4BF_0A70, "{was:#x} -> {at:#x}");
+                assert!((was..=was + step).contains(&at), "{was:#x} -> {at:#x}");
             }
             assert_eq!(
                 (new.arrays.players, new.arrays.staff, new.arrays.clubs),
@@ -2623,6 +2626,21 @@ mod tests {
             assert_eq!(new.human_manager, old.human_manager);
             assert_eq!(new.editor.is_some(), old.editor.is_some());
         }
+    }
+
+    /// The game's reject routine releases the offer it is handed and empties the slot. A second release of the offer by
+    /// its address destroys it while FM still lists it, so a build that can reject must release by the slot.
+    #[test]
+    fn a_build_that_rejects_offers_releases_them_by_the_slot() {
+        let mut rejecting = 0;
+        for profile in BUILDS.iter().map(|text| parse::<BuildProfile>(text)) {
+            let Some(calls) = &profile.calls else { continue };
+            if calls.reject_offer.is_some() {
+                rejecting += 1;
+                assert!(calls.ref_assign.is_some() && calls.ref_drop.is_none(), "{}", profile.name);
+            }
+        }
+        assert_eq!(rejecting, 3, "27.2.1 on Apple silicon, Intel and Windows");
     }
 
     /// 27.1.1 on Windows (Steam build 26797085): the functions moved, the statics hardly did. The arrays, the table
