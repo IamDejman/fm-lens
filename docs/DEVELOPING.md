@@ -187,6 +187,23 @@ apart by the storefront and the UIDs of its human managers. A debug build uses
 `local.fm.lens.dev` instead, so it never shares that file with the installed app. To test
 without touching either, set `FMLENS_DATA` to another folder before starting the app.
 
+Every change the app writes to the game, and every undo, is also added to `audit/edits.log` in the data folder
+(`app/src-tauri/src/audit.rs`), which is kept across sessions, unlike the Changes list. Each line is a SHA-256 hash, a
+space and the change as JSON, and the JSON holds the hash of the line before, so a line that is altered, removed or
+moved breaks the chain from there on; the Changes view then says from which entry. The file only takes new lines: on
+macOS it carries the append-only flag (`uappnd`), on Windows it is read-only. To delete it, or the data folder, on
+macOS, take the flag off first:
+
+```sh
+chflags nouappnd ~/Library/Application\ Support/local.fm.lens/audit/edits.log
+```
+
+The same user of the computer can take the flag off too, and write a whole new chain or, while the app is closed, cut
+lines off the end. What shows that is a copy kept somewhere else: **Export full log** in the Changes view copies the log
+to the exports folder under the first 12 digits of its last hash, and an untouched log still holds that hash. The app
+never sends the log anywhere. A change that cannot be logged is still made, and the view says how many were missed.
+Values a freeze puts back are not logged, as they are not in the Changes list.
+
 Exports go to `Documents\FM Lens\Exports` (`~/Documents/FM Lens/Exports` on
 macOS); `FMLENS_EXPORTS` names another folder. The columns and the JSON keys are in
 `crates/fmlens-core/src/export.rs`.
@@ -378,6 +395,33 @@ dashboard. To run it now:
 aws lambda invoke --function-name fm-lens-report-relay --cli-binary-format raw-in-base64-out \
   --payload '{"job":"report-counts"}' /dev/stdout
 ```
+
+### The relay's audit trail
+
+`relay/setup-logs.sh` sets this up once, after `setup-email.sh` and `setup-attachments.sh`:
+
+- the relay's own log in CloudWatch is kept for 90 days (`LOG_DAYS`);
+- the private bucket `fm-lens-audit-<account>` (`LOG_BUCKET`) keeps each file written to it for as long with S3 Object
+  Lock, then drops it. In the default `GOVERNANCE` mode only someone given `s3:BypassGovernanceRetention` can delete a
+  file sooner. With `LOCK_MODE=COMPLIANCE` nobody can, the account's owner included, and a file's lock cannot be
+  shortened. Object Lock cannot be turned off on a bucket in either mode;
+- the CloudTrail trail `fm-lens-audit` writes there, with signed digests: changes to the setup of the whole AWS account,
+  whatever they are for, every use of the relay's two tables and every write to its report files. What the relay itself
+  does is left out, as an entry can name the address it was about; one for a change made by hand can too;
+- the policy `fm-lens-limits` keeps the relay's role to the calls the relay makes, on its own tables and files, whatever
+  its other policies allow. A relay that needs a new permission needs it in that policy too;
+- both tables have deletion protection.
+
+CloudTrail charges for table and file events, and S3 for the files. The first files arrive some minutes after the
+script; `LatestDeliveryError` is absent when they do. The second command checks them against their digests:
+
+```sh
+aws cloudtrail get-trail-status --name fm-lens-audit
+aws cloudtrail validate-logs --start-time <date> \
+  --trail-arn arn:aws:cloudtrail:<region>:<account>:trail/fm-lens-audit
+```
+
+### Deploying the relay
 
 To send new code, run `relay/deploy.sh` with `AWS_PROFILE` and
 `AWS_REGION` set for the account the function is in. The app's content security policy (`security.csp` in

@@ -454,6 +454,7 @@ const errors: ErrorTexts = {
     "contra ransomware › Permitir una aplicación a través del acceso controlado a carpetas y vuelve a exportar.",
   "export.noFolder": () => "No hay ninguna carpeta a la que exportar.",
   "export.notExported": () => "Ese no es un archivo que haya exportado FM Lens.",
+  "editLog.empty": () => "Todavía no se ha registrado ningún cambio.",
   "export.openFailed": (p) => `No se ha podido abrir: ${p.reason}`,
   "mass.noOperations": () => "Elige al menos un campo que cambiar.",
   "mass.tooMany": (p) =>
@@ -2587,6 +2588,12 @@ export const es: Strings = {
     stored: (change) => `valor interno ${change}`,
     undone: (time) => `Deshecho a las ${time}`,
     earlierGame: "Partida anterior",
+    exportLog: "Exportar registro completo",
+    logBroken: (entry) => `El registro completo se ha alterado fuera de FM Lens, desde la entrada ${format(entry)}.`,
+    logMissing: (count) =>
+      count === 1
+        ? "1 cambio no se ha podido guardar en el registro completo."
+        : `${format(count)} cambios no se han podido guardar en el registro completo.`,
     undo: "Deshacer",
     undoTitle: (label) => `Volver a escribir en el juego el valor anterior de ${label}`,
     undoLaterFirst: (label) => `${label} se volvió a cambiar después. Deshaz primero el cambio posterior.`,

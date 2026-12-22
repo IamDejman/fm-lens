@@ -172,6 +172,9 @@ a closed game or a loaded save are listed as Earlier game with Undo disabled;
 history retention does not authorize reuse of old targets. A companion quit is
 not covered by this in-memory history. See the 7 November refresh checks in
 [EDITING-VALIDATION.md](EDITING-VALIDATION.md#edits-show-without-continue-7-november-2026).
+Every change and undo is also added to a log on this computer that outlasts a
+quit; Export full log in Changes saves a copy. It is a record only: nothing is
+undone from it.
 
 Clone & templates can capture selected ability, attribute, personality, position
 and trait groups. Templates use versioned JSON, a local library and destination

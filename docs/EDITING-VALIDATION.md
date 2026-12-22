@@ -6886,6 +6886,8 @@ What ran, on Apple Silicon:
 
 1. Tests and Clippy for the memory, bridge and core crates, the app build and
    `cargo fmt --all --check`. The stack test fails without the new guard.
+   The Windows code has run only in CI. Its first stack check let a write to a
+   stack through there, and was corrected.
 2. `npm run bridge --prefix app`, and the launcher's `--check` natively and
    under Rosetta. With a stand-in for the game, the launcher passed on the
    right library and started the stand-in without a swapped or missing one.
@@ -6900,3 +6902,29 @@ Owed before this is released: connect, edit and undo in the packaged app with
 FM running, on Apple Silicon, Intel under Rosetta and Windows. If the signature
 check refused the real game, no Mac could connect. Step 4 used an ad hoc
 signature, so it does not settle that.
+
+## The log of every change (22 December 2026)
+
+Every change the app writes, and every undo, is also added to
+`audit/edits.log` in the data folder (docs/DEVELOPING.md says how it is kept
+and what it cannot show). No field, call or guard changed. Nothing below ran
+against FM.
+
+1. Twelve tests of the log's own code: a chain that continues after a
+   restart, a line altered, removed, moved or cut short, a write that fails,
+   and the copy that Export full log saves. On macOS the file carried the
+   append-only flag and could not be deleted until the flag was taken off.
+2. 20,001 entries were written in 1.7 s and checked in 1.2 s, in a build
+   without optimization.
+3. In the browser preview with sample data, Export full log stood at the
+   right of the Changes toolbar and a click raised no error. The two warnings,
+   for a broken log and for a change that could not be logged, were checked by
+   test only.
+4. `relay/setup-logs.sh` ran against a stand-in for the AWS command line, for
+   a first setup and for a second run. It has not run against AWS. Whether
+   CloudTrail delivers to a bucket whose files are locked by default was not
+   settled by AWS's documentation: check `LatestDeliveryError` after the first
+   run, as docs/DEVELOPING.md shows.
+
+Not run: the packaged app on Apple Silicon, Intel under Rosetta or Windows,
+so no edit made in FM has been seen in the log there.
