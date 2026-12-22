@@ -436,6 +436,26 @@ test('a more menu closes as an action opens its dialog, keeps the dialog, and ta
   expect(document.activeElement).toBe(more);
 });
 
+// Once a select with a label that was mounted under display: none is shown, WebKit leaves every dialog out of the
+// accessibility tree. jsdom has no such tree, so this holds the closed panel to what avoids it.
+test('a closed more menu is out of sight and reach without display: none', async () => {
+  render(<MoreMenu label="Actions"><label>Set all to <Select><option>20</option></Select></label></MoreMenu>);
+  const select = document.querySelector('select');
+  const underDisplayNone = () => {
+    for (let el: Element | null = select; el; el = el.parentElement) {
+      if (getComputedStyle(el).display === 'none') return true;
+    }
+    return false;
+  };
+  expect(underDisplayNone()).toBe(false);
+  expect(screen.queryByRole('combobox')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Actions' }));
+  expect(screen.getByRole('combobox', { name: 'Set all to' })).toBe(select);
+  await userEvent.click(screen.getByRole('button', { name: 'Actions' }));
+  expect(underDisplayNone()).toBe(false);
+  expect(screen.queryByRole('combobox')).toBeNull();
+});
+
 test('a more menu closes on Escape, with focus back on its button, and on a press elsewhere', async () => {
   render(<><MoreMenu label="More"><Button>Remove</Button></MoreMenu><p>Elsewhere</p></>);
   const more = screen.getByRole('button', { name: 'More' });
