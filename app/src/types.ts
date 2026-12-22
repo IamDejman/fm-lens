@@ -1516,6 +1516,15 @@ export interface FieldEdit {
   value: number;
 }
 
+/** What the log of every change, kept on disk across sessions, holds, from `edit_log_status`. */
+export interface EditLogStatus {
+  entries: number;
+  /** The first entry, from 0, that was altered or is missing; null when the whole log checks. */
+  brokenAt: number | null;
+  /** How many changes made since FM Lens started could not be added to it. */
+  failedWrites: number;
+}
+
 /** A change written to the game this session, from `apply_edits` and `change_log`. */
 export interface LoggedChange {
   id: number;
