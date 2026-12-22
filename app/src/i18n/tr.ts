@@ -311,6 +311,7 @@ const errors: ErrorTexts = {
     "dışa aktarın.",
   "export.noFolder": () => "Dışa aktarılacak bir klasör yok.",
   "export.notExported": () => "Bu, FM Lens'ün dışa aktardığı bir dosya değil.",
+  "editLog.empty": () => "Henüz kaydedilmiş bir değişiklik yok.",
   "export.openFailed": (p) => `Açılamadı: ${p.reason}`,
   "mass.noOperations": () => "Değiştirilecek en az bir alan seçin.",
   "mass.tooMany": (p) =>
@@ -2547,6 +2548,9 @@ export const tr: Strings = {
     stored: (change) => `saklanan ${change}`,
     undone: (time) => `Geri alındı: ${time}`,
     earlierGame: "Önceki oyun",
+    exportLog: "Tüm kaydı dışa aktar",
+    logBroken: (entry) => `Tüm kayıt, ${format(entry)}. girdiden itibaren FM Lens dışında değiştirilmiş.`,
+    logMissing: (count) => `${format(count)} değişiklik tüm kayda eklenemedi.`,
     undo: "Geri al",
     undoTitle: (label) => `Eski değeri oyuna geri yaz: ${label}`,
     undoLaterFirst: (label) => `${label} bundan sonra yeniden değiştirildi. Önce sonraki değişikliği geri alın.`,
