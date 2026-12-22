@@ -6919,12 +6919,20 @@ chain was checked by a script of its own, not by the app.
 On the Mac the unwritable log was the altered copy with the `uchg` flag; on
 Windows another process held the file open.
 
-Found on Windows, not fixed: `EditLog::open` takes the read-only attribute off
-before it opens the file, and leaves it off when that open fails. The file is
-then unprotected until the next change that is logged.
+Found on Windows and fixed: `EditLog::open` took the read-only attribute off
+before it opened the file, and left it off when that open failed, so the file
+was unprotected until the next change that was logged. It now puts the
+attribute back before it returns the error. On Windows the new test
+`a_log_that_does_not_open_stays_read_only` fails without the fix and passes
+with it. A release build with the fix was then checked against the same copy
+while another process held the log open. Rice's Corners went from 17 to 18, the
+warning showed, and the log kept its size and its read-only attribute. After
+the file was let go the undo was logged, the chain checked, the attribute was
+still set and Corners read 17 again. The Mac bundles were not rerun with the
+fix.
 
-FM was closed without saving every time. The nine saves on the Mac and the 47
-on Windows match their hashes from before the runs.
+FM was never saved. The nine saves on the Mac and the 47 on Windows match their
+hashes from before the runs.
 
 Not run: the edited values were read back in FM Lens only, not on FM's own
 screens, and there was no save, quit and reload check. The log does not change
