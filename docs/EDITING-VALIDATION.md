@@ -6578,6 +6578,9 @@ only, since the profile hides Edit.
 
 ## Competition match rules and single offers, not yet run in a game (18 December 2026)
 
+Run on Apple Silicon on 22 December: see Competition rules, single offers and
+bonus conditions on Apple Silicon.
+
 Branch Iamdejman/loan-terms, build 27314995 profiles. This is code and local
 checks only. No part of it has run against a game, on any platform, so none
 of it may merge or ship until the run below is done.
@@ -6621,6 +6624,9 @@ kinds 58 and 59 and the youth candidate mark were built the same day, also
 without a game: see the next section.
 
 ## Bonus conditions, youth candidates and dated clauses, not yet run in a game (18 December 2026)
+
+Run on Apple Silicon on 22 December: see Competition rules, single offers and
+bonus conditions on Apple Silicon.
 
 Same branch and profiles, built on request before any game run. Code and
 local checks only: nothing here has run against a game on any platform, so
@@ -6898,3 +6904,64 @@ against FM.
 
 Not run: the packaged app on Apple Silicon, Intel under Rosetta or Windows,
 so no edit made in FM has been seen in the log there.
+
+## Competition rules, single offers and bonus conditions on Apple Silicon (22 December 2026)
+
+The runs owed by the two 18 December sections above, on build 27314995 with a
+copy of a career (Arsenal, 2 September 2026), saved as a new copy. The hashes
+of the nine other careers were unchanged afterwards. Two builds ran: main at
+ae5e7125, which found the faults below, then a debug build of the packaged app
+with the fixes and its own helper loaded by FM.
+
+Faults found and fixed:
+
+- Reject on one offer crashed FM. The game's reject routine releases the
+  reference in the slot it is given and empties the slot; the app then
+  released the offer a second time by its address. Only the two 27314995 Mac
+  profiles did this, and it is in v1.2.6 to v1.3.1. The app now releases what
+  the slot holds, which is nothing after a reject. A save made between the
+  reject and the crash was not tested.
+- Reading a player's interested clubs could wait on itself forever when the
+  club list had not been read yet. It came in after v1.3.1 and was seen in the
+  probe.
+- A cup's substitutions could not be edited: the row was hidden because a cup
+  reads no season.
+- The Qualify targets listed youth and extinct competitions. The list now
+  holds only competitions that a qualification bonus somewhere in the career
+  is for: three for the Bundesliga.
+
+What ran:
+
+1. Match rules. Carabao Cup and Premier League substitutions to 3 from 7, La
+   Liga (Spanish First Division) VAR and goal-line technology to No. FM's
+   Rules pages showed the Premier League and La Liga changes before the save.
+   After save, quit and reload, memory and FM Lens gave the same values.
+   FM's Rules pages were not opened again after the reload, and the Carabao
+   Cup's was not opened at all.
+2. Bonus conditions. Marcel Sabitzer's Win Bundesliga to Avoid relegation and
+   Emre Can's to Qualify for the UEFA Champions League; Undo put a changed
+   condition back. After the reload FM Lens read both changed bonuses.
+   Neither player's contract page was opened in FM, so its wording for the
+   changed bonuses is unchecked and clause kind 63 (on Sabitzer's contract)
+   stays unnamed.
+3. One offer. Withdraw on a loan offer and Reject on a transfer and a loan
+   offer for one player: statuses 3, 2 and 2, each left with the one reference
+   the offers table holds. FM stayed up and its Transfer page showed only the
+   two offers left.
+4. Cancel transfer, which shares the changed release: an agreed January move
+   went to status 16 with one reference, left the future transfers, and FM
+   stayed up. Not saved.
+5. Change club, Arsenal to Borussia Dortmund, to read contracts FM hides from
+   other clubs. Not saved.
+
+A build of FM Lens with this fix hides Withdraw, Reject and Cancel transfer
+until FM restarts with the new helper.
+
+Checks: app build and tests (237), `cargo fmt --all --check`, workspace and
+app Clippy, workspace tests, and the `fmlens-mem` tests without default
+features.
+
+Not run: a match under a changed rule, Continue after an ended offer, an offer
+made by your own club, a bonus paying out, a youth candidate (no save on an
+intake day), clause kind 59 (in no contract of this save), Intel under Rosetta
+and Windows.
