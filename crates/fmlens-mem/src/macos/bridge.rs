@@ -271,6 +271,30 @@ unsafe extern "C" {
     fn pid_for_task(task: mach_port_name_t, pid: *mut c_int) -> kern_return_t;
 }
 
+/// What an answer from any process but the game comes back as.
+const ANOTHER_ANSWERED: &str = "another process answered for it";
+
+/// Whether the answer at the start of `buffer`, received with [`RECEIVE_WITH_AUDIT`], came from the game with `pid`.
+/// The bridge runs inside the game, so a process that holds the bridge's service name answers as itself: the kernel
+/// writes the sender's audit token after the message, and no sender can choose it. The kernel (pid 0) sends only the
+/// notice that a message went unanswered.
+fn from_the_game<T>(pid: u32, buffer: &T) -> bool {
+    let start = std::ptr::from_ref(buffer).cast::<u8>();
+    let header = unsafe { start.cast::<mach_msg_header_t>().read_unaligned() };
+    // The trailer follows the message, which the kernel pads to four bytes.
+    let at = (header.msgh_size as usize).next_multiple_of(4);
+    if at.checked_add(size_of::<mach_msg_audit_trailer_t>()).is_none_or(|end| end > size_of::<T>()) {
+        return false;
+    }
+    let trailer = unsafe { start.add(at).cast::<mach_msg_audit_trailer_t>().read_unaligned() };
+    if (trailer.msgh_trailer_size as usize) < size_of::<mach_msg_audit_trailer_t>() {
+        return false;
+    }
+    // The word audit_token_to_pid reads.
+    let sender = trailer.msgh_audit.val[5];
+    sender == pid || (sender == 0 && header.msgh_id == SEND_ONCE_NOTICE)
+}
+
 /// The bridge's service in the game with `pid`, and a port of this process to hear back on;
 /// `None` when the game runs without the bridge.
 fn connect(pid: u32) -> Result<Option<(SendRight, ReceiveRight)>> {
@@ -332,7 +356,7 @@ fn capabilities_on(pid: u32, server: &SendRight, reply_port: &ReceiveRight) -> R
     let code = unsafe {
         mach_msg(
             &mut buffer.reply.header,
-            MACH_SEND_MSG | MACH_RCV_MSG | MACH_RCV_TIMEOUT,
+            MACH_SEND_MSG | RECEIVE_WITH_AUDIT | MACH_RCV_TIMEOUT,
             size_of::<Request>() as mach_msg_size_t,
             size_of::<Buffer>() as mach_msg_size_t,
             reply_port.0,
@@ -342,6 +366,10 @@ fn capabilities_on(pid: u32, server: &SendRight, reply_port: &ReceiveRight) -> R
     };
     if code != KERN_SUCCESS {
         return Err(Error::Bridge { pid, reason: "capability discovery did not answer" });
+    }
+    if !from_the_game(pid, &*buffer) {
+        unsafe { mach_msg_destroy(&mut buffer.reply.header) };
+        return Err(Error::Bridge { pid, reason: ANOTHER_ANSWERED });
     }
     decode_capabilities(pid, &mut buffer.reply)
 }
@@ -388,7 +416,7 @@ pub(crate) fn request_task(pid: u32) -> Result<Option<mach_port_t>> {
     let code = unsafe {
         mach_msg(
             &mut buffer.reply.header,
-            MACH_SEND_MSG | MACH_RCV_MSG | MACH_RCV_TIMEOUT,
+            MACH_SEND_MSG | RECEIVE_WITH_AUDIT | MACH_RCV_TIMEOUT,
             size_of::<Request>() as mach_msg_size_t,
             size_of::<Buffer>() as mach_msg_size_t,
             reply_port.0,
@@ -398,6 +426,10 @@ pub(crate) fn request_task(pid: u32) -> Result<Option<mach_port_t>> {
     };
     if code != KERN_SUCCESS {
         return Err(Error::Bridge { pid, reason: "it did not answer" });
+    }
+    if !from_the_game(pid, &buffer) {
+        unsafe { mach_msg_destroy(&mut buffer.reply.header) };
+        return Err(Error::Bridge { pid, reason: ANOTHER_ANSWERED });
     }
 
     let reply = &buffer.reply;
@@ -420,7 +452,7 @@ pub(crate) fn request_task(pid: u32) -> Result<Option<mach_port_t>> {
     // process under the same name would hand over its own.
     let mut owner: c_int = 0;
     if unsafe { pid_for_task(task.0, &mut owner) } != KERN_SUCCESS || owner as u32 != pid {
-        return Err(Error::Bridge { pid, reason: "another process answered for it" });
+        return Err(Error::Bridge { pid, reason: ANOTHER_ANSWERED });
     }
     let task = std::mem::ManuallyDrop::new(task);
     Ok(Some(task.0))
@@ -479,7 +511,7 @@ fn call_on(
     let code = unsafe {
         mach_msg(
             &mut buffer.message.request.header,
-            MACH_SEND_MSG | MACH_RCV_MSG | MACH_RCV_TIMEOUT,
+            MACH_SEND_MSG | RECEIVE_WITH_AUDIT | MACH_RCV_TIMEOUT,
             size_of::<CallRequest>() as mach_msg_size_t,
             size_of::<Buffer>() as mach_msg_size_t,
             reply_port.0,
@@ -492,6 +524,10 @@ fn call_on(
             pid,
             reason: "it did not answer in time; check the game before trying again, the call may still have run",
         });
+    }
+    if !from_the_game(pid, &*buffer) {
+        unsafe { mach_msg_destroy(&mut buffer.message.reply.header) };
+        return Err(Error::Bridge { pid, reason: ANOTHER_ANSWERED });
     }
 
     decode_call(pid, steps.len(), unsafe { &mut buffer.message.reply })
@@ -613,12 +649,13 @@ mod tests {
             }
         });
         let reply_port = receive_right();
-        assert!(capabilities_on(1, &server, &reply_port).unwrap().is_none());
+        let game = std::process::id();
+        assert!(capabilities_on(game, &server, &reply_port).unwrap().is_none());
         let mut program = Program::new();
         program.push(Step::new(0x100, &[]));
-        assert_eq!(call_on(1, [7; 16], &program, &server, &reply_port).unwrap().results, [42]);
-        assert!(matches!(call_on(1, [7; 16], &program, &server, &reply_port), Err(Error::BridgeUnsupported { .. })));
-        assert!(call_on(1, [7; 16], &program, &server, &reply_port).unwrap().completed);
+        assert_eq!(call_on(game, [7; 16], &program, &server, &reply_port).unwrap().results, [42]);
+        assert!(matches!(call_on(game, [7; 16], &program, &server, &reply_port), Err(Error::BridgeUnsupported { .. })));
+        assert!(call_on(game, [7; 16], &program, &server, &reply_port).unwrap().completed);
         worker.join().unwrap();
     }
 
@@ -637,7 +674,7 @@ mod tests {
             reply.flags = 0;
             send(&mut reply);
         });
-        let caps = capabilities_on(1, &server, &receive_right()).unwrap().unwrap();
+        let caps = capabilities_on(std::process::id(), &server, &receive_right()).unwrap().unwrap();
         let mut program = Program::new();
         program.push(Step::new(0x100, &[]));
         assert!(caps.supports([7; 16], &program));
@@ -677,6 +714,36 @@ mod tests {
         assert!(matches!(decode_call(1, 1, &mut reply), Err(Error::Bridge { .. })));
         reply = CallReply::to(&header, Status::Busy);
         assert!(matches!(decode_call(1, 1, &mut reply), Err(Error::Bridge { .. })));
+    }
+
+    /// A process that holds the bridge's service name answers as itself, never as the game: its well-formed "done"
+    /// is refused, for discovery and for a call.
+    #[test]
+    fn an_answer_from_a_process_that_is_not_the_game_is_refused() {
+        let receive_port = receive_right();
+        let server = server_right(&receive_port);
+        let worker = std::thread::spawn(move || {
+            let message = receive(&receive_port);
+            send(&mut CapabilitiesReply::to(&message.header(), Status::Done));
+            let message = receive(&receive_port);
+            let mut reply = CallReply::to(&message.call().expect("a call").header, Status::Done);
+            reply.steps_run = 1;
+            send(&mut reply);
+        });
+        // Launchd is never this process.
+        let game = 1;
+        let reply_port = receive_right();
+        assert!(matches!(
+            capabilities_on(game, &server, &reply_port),
+            Err(Error::Bridge { reason: ANOTHER_ANSWERED, .. })
+        ));
+        let mut program = Program::new();
+        program.push(Step::new(0x100, &[]));
+        assert!(matches!(
+            call_on(game, [7; 16], &program, &server, &reply_port),
+            Err(Error::Bridge { reason: ANOTHER_ANSWERED, .. })
+        ));
+        worker.join().unwrap();
     }
 
     /// The trailer sits wherever the message ends: after a plain request it names this process as the sender.
