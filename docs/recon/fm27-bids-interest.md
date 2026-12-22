@@ -126,7 +126,7 @@ many: the count reached 0, the offer was destroyed while the game's offer table 
 soon after. Withdraw was not affected.
 
 On ARM64 in a running game (22 December), a live offer at rest had a count of 2, and 1 after either call with
-`ref_assign`: status 2 after a reject, 3 after a withdraw. The Intel and Windows addresses come from reading the
-binaries only; neither routine was called there.
+`ref_assign`: status 2 after a reject, 3 after a withdraw. Windows gave the same the same day, called at its own
+addresses. The Intel addresses come from reading the binary only; neither routine was called there.
 
 Writing either list directly would leave the club's records out of step, so edits go through these or stay off.

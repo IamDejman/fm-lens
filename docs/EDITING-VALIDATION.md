@@ -7067,5 +7067,57 @@ features.
 
 Not run: a match under a changed rule, Continue after an ended offer, an offer
 made by your own club, a bonus paying out, a youth candidate (no save on an
-intake day), clause kind 59 (in no contract of this save), Intel under Rosetta
-and Windows.
+intake day), clause kind 59 (in no contract of this save), and Intel
+under Rosetta. Windows is in the next section.
+
+## Competition rules, single offers and bonus conditions on Windows (22 December 2026)
+
+The same checks as the section above on Windows build 27314995, with a copy of
+another career (Arsenal, 19 July 2028) saved as a new copy. Of the 47 other
+saves, 46 hashed the same afterwards; the 47th is FM's own `last save
+overwrite backup.fm`, which it rewrites on each save.
+
+Two more faults, both only on Windows, found and fixed:
+
+- Offers with instalments could not be read. An instalment takes 12 bytes on
+  Windows and 8 on macOS; the app read 8 on both, so 25 players in this career
+  showed no offers. The size is now part of each layout.
+- Every offer's type read as Other, which hid Withdraw and Reject. Windows
+  names a class `.?AVLOAN_OFFER@@` and the app only knew the macOS form. It now
+  reads both.
+
+What ran:
+
+1. Interested clubs for the whole career: 1,057 players and 1,669 clubs, none
+   unread, and no wait on itself.
+2. Offer values against FM's Transfer Status: Joachim Andersen's Mallorca offer
+   ($8.5M with its instalment) and Anton Gaaei's Barcelona offer ($24.5M).
+3. Match rules. Premier League and FA Cup substitutions to 3 from 7, La Liga
+   (Spanish First Division) VAR and goal-line technology to No. FM's Rules
+   pages showed all of them before the save, and Undo put the Premier League
+   back once. After save, quit and reload, memory and FM's Rules pages gave the
+   same values; the Spanish page has no technology section.
+4. Bonus conditions. Dani Olmo's Win Spanish First Division to Avoid
+   relegation, with Undo once, and Raphinha's to Qualify for the UEFA Champions
+   League. After the reload memory and FM Lens gave both changed bonuses.
+   Neither player's contract page was opened in FM.
+5. One offer. Withdraw on a loan offer for Yeremaiah Ramos, and Reject on
+   another for him and on Gaaei's Barcelona offer: statuses 3, 2 and 2, each
+   left with one reference. FM stayed up, and before and after the reload its
+   Transfer Status showed only the offers left: two for Ramos, one for Gaaei.
+6. Cancel transfer. Bruno Duarte's agreed move to Angers went to status 16 with
+   one reference and left the agreed moves (7 to 6). FM stayed up, and it held
+   through the reload.
+7. One player's interested clubs. For Gaaei, Everton removed and Fulham added.
+   Both held through the reload, in memory and on FM's Transfer Status, where
+   the added club is under Rumored Interest.
+
+Checks, on macOS with `main` at 836b7ee6 merged in: app build and tests (258,
+and 12 node tests), `cargo fmt --all --check`, workspace and app Clippy,
+workspace tests (342), and the `fmlens-mem` tests without default features (15).
+The run in FM was on the branch before that merge.
+
+Not run: Withdraw offers for all of a player's offers, bonus amounts, an added
+release clause, ground moves and affiliations, a match under a changed rule,
+Continue after an ended offer, a bonus paying out, a youth candidate, and Intel
+under Rosetta.
