@@ -270,6 +270,8 @@ const errors: ErrorTexts = {
   "attributes.level": () => "1 ile 20 arasında bir değer seçin.",
   "session.playersNotFound": () => "FM27'de yüklü bir kariyer yok. Bir kayıt yükleyin, ardından bağlanın.",
   "session.severalRunning": (p) => `${p.exe ?? "fm.exe"} için ${p.count} kopya çalışıyor (${p.pids}); birini seçin.`,
+  "session.notGenuine": () =>
+    "FM Lens bu FM kopyasını doğrulayamadı. Oyunun dosyalarını Steam'de doğrulayın, ardından yeniden bağlanın.",
   "session.pluginNotLoaded": () => "Oyunun verisi henüz yüklenmedi; ana menüyü bekleyip tekrar deneyin.",
   "session.unsupportedEdition": (p) => `FM${p.edition} henüz desteklenmiyor.`,
   "session.unknownEdition": () => "Bunun hangi Football Manager olduğu anlaşılamadı.",

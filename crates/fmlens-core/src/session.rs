@@ -10,6 +10,8 @@ use crate::coded::Coded;
 use crate::date::FmDate;
 use crate::details::{PlayerDetails, read_player_details};
 use crate::edit::{Entity, Field};
+#[cfg(target_os = "macos")]
+use crate::game::GAME_TEAM;
 use crate::game::{GAME_EXE, GAME_PLUGIN, GameInfo};
 use crate::health::{Check, Health, Lock, STRUCTURE};
 use crate::players::{Division, PlayerSummary, read_players};
@@ -21,6 +23,8 @@ pub enum SessionError {
     NotRunning,
     NoSuchProcess(u32),
     SeveralRunning(Vec<u32>),
+    /// The process has the game's name but not its maker's signature.
+    NotGenuine,
     Memory(fmlens_mem::Error),
     PluginNotLoaded,
     UnsupportedEdition(Option<u32>),
@@ -38,6 +42,10 @@ impl fmt::Display for SessionError {
                 let pids: Vec<String> = pids.iter().map(u32::to_string).collect();
                 write!(f, "{} copies of {GAME_EXE} are running (pids {}); choose one", pids.len(), pids.join(", "))
             }
+            SessionError::NotGenuine => write!(
+                f,
+                "FM Lens couldn't verify this copy of FM. Verify the game's files in Steam, then connect again."
+            ),
             SessionError::Memory(err) => write!(f, "{err}"),
             SessionError::PluginNotLoaded => {
                 write!(f, "{GAME_PLUGIN} is not loaded yet; wait for the main menu and try again")
@@ -59,6 +67,7 @@ impl Coded for SessionError {
             SessionError::NotRunning => "session.notRunning",
             SessionError::NoSuchProcess(_) => "session.noSuchProcess",
             SessionError::SeveralRunning(_) => "session.severalRunning",
+            SessionError::NotGenuine => "session.notGenuine",
             SessionError::Memory(err) => err.code(),
             SessionError::PluginNotLoaded => "session.pluginNotLoaded",
             SessionError::UnsupportedEdition(Some(_)) => "session.unsupportedEdition",
@@ -167,6 +176,11 @@ pub struct Session {
 impl Session {
     /// Identifies the build behind `process` and locates its entity arrays. Only reads memory.
     pub fn connect(process: Process, source: ArraySource) -> Result<Self, SessionError> {
+        // Before anything it holds is read: any program can take the game's name.
+        #[cfg(target_os = "macos")]
+        if !process.is_signed_by(GAME_TEAM) {
+            return Err(SessionError::NotGenuine);
+        }
         let game = GameInfo::inspect(&process)?;
         let plugin = list_modules(&process)?
             .into_iter()

@@ -195,6 +195,11 @@ impl Process {
         Ok(PathBuf::from(std::ffi::OsString::from_vec(buf)))
     }
 
+    /// Whether the program is signed by the developer `team` and still is what was signed.
+    pub fn is_signed_by(&self, team: &str) -> bool {
+        super::signature::is_signed_by(self.task, team)
+    }
+
     /// Always `None`: games on macOS come as plain app bundles, with no package identity
     /// like the Microsoft Store's.
     pub fn package_full_name(&self) -> Result<Option<String>> {
