@@ -6858,3 +6858,17 @@ the packaged-app run against FM on Apple Silicon, Intel under Rosetta or
 Windows. What ran: the 231 app tests, the app build, and Validate FM Lens
 on macOS and Windows with the Windows installer build. The three
 packaged-app runs owed for 1.3.0 are still owed and now cover 1.3.1.
+
+## Section opening and the profile header on Apple Silicon (22 December 2026)
+
+A debug build of the packaged app, read-only throughout, against a running
+career dated 2 June 2028. No edit, save or restart of the game.
+
+1. Connect, then open Clubs, Staff, Stadiums, Competitions, Awards, Officials
+   and Nations for the first time, each captured right after it was chosen.
+   None showed the "Loading…" view. Stadiums was still reading its rows.
+2. Open a player with a wide panel, then narrow the window from 1280 to 960.
+   The abilities went under the text and the status chips moved down with
+   them. The build before this change drew the ability ring over a chip.
+
+Not run: Intel under Rosetta, Windows, and the header while editing.
