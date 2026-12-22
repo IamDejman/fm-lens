@@ -1,12 +1,15 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { call, inTauri, watchCommands } from "./api";
 import { addMenuItems } from "./appMenu";
+import { AwardBrowser } from "./AwardBrowser";
 import { BridgeSetup } from "./BridgeSetup";
 import { EmailGate, emailGiven } from "./EmailGate";
 import { ChangesView, useChangeLog } from "./ChangesView";
+import { ClubBrowser } from "./ClubBrowser";
 import { CompatibilityNotice } from "./CompatibilityNotice";
+import { CompetitionBrowser } from "./CompetitionBrowser";
 import { DropMenu } from "./DropMenu";
 import { forgetFieldTables } from "./fieldTables";
 import { describeBuild, describeError, formatDate, formatNumber, isFailure } from "./format";
@@ -33,8 +36,13 @@ import {
   supportText,
   updateText,
 } from "./labels";
+import { NationBrowser } from "./NationBrowser";
+import { OfficialBrowser } from "./OfficialBrowser";
 import { PlayerBrowser, type SimilarRequest } from "./PlayerBrowser";
 import { heldFor, restored, useSnapshot } from "./restore";
+import { StadiumBrowser } from "./StadiumBrowser";
+import { StaffBrowser } from "./StaffBrowser";
+import { TopPlayersBrowser } from "./TopPlayersBrowser";
 import { useUpdate } from "./update";
 import { UpdateNotice } from "./UpdateNotice";
 import { useWhatsNew, WhatsNewNotice } from "./WhatsNew";
@@ -57,15 +65,6 @@ import type {
 import lensSymbol from "./assets/brand/fm-lens-symbol-120.png";
 import { askToLeave, changesPending, EditorContext, NO_GAME_ACTIONS, EditHistoryContext, StandingFieldsContext } from "./useProfileEditing";
 import "./App.css";
-
-const StaffBrowser = lazy(() => import("./StaffBrowser").then((module) => ({ default: module.StaffBrowser })));
-const ClubBrowser = lazy(() => import("./ClubBrowser").then((module) => ({ default: module.ClubBrowser })));
-const NationBrowser = lazy(() => import("./NationBrowser").then((module) => ({ default: module.NationBrowser })));
-const CompetitionBrowser = lazy(() => import("./CompetitionBrowser").then((module) => ({ default: module.CompetitionBrowser })));
-const AwardBrowser = lazy(() => import("./AwardBrowser").then((module) => ({ default: module.AwardBrowser })));
-const StadiumBrowser = lazy(() => import("./StadiumBrowser").then((module) => ({ default: module.StadiumBrowser })));
-const OfficialBrowser = lazy(() => import("./OfficialBrowser").then((module) => ({ default: module.OfficialBrowser })));
-const TopPlayersBrowser = lazy(() => import("./TopPlayersBrowser").then((module) => ({ default: module.TopPlayersBrowser })));
 
 /** Who the in-game scout card was for, when it was clicked (see scout_card.rs). */
 interface ScoutCardOpen {
@@ -167,19 +166,13 @@ function SectionIcon({ name }: { name: View | "lists" }) {
   );
 }
 
-/** Load a secondary list on first use, then retain its filters, selection and profile state. */
-function DeferredView({ active, label, children }: { active: boolean; label: string; children: ReactNode }) {
+/** Mount a secondary list on first use, then retain its filters, selection and profile state. The lists are part of
+ *  the app's own code: loaded on demand, each would show React's loading fallback for at least 300 ms. */
+function DeferredView({ active, children }: { active: boolean; children: ReactNode }) {
   const [visited, setVisited] = useState(active);
   // Record the first visit during render so switching away never unmounts the loaded list.
   if (active && !visited) setVisited(true);
-  if (!active && !visited) return null;
-  return (
-    <Suspense fallback={active ? (
-      <div className="workspace" role="status" aria-label={label} aria-busy="true">{appText.loadingView}</div>
-    ) : null}>
-      {children}
-    </Suspense>
-  );
+  return active || visited ? children : null;
 }
 
 function App() {
@@ -846,28 +839,28 @@ function App() {
                 reveal={revealPlayer}
                 similar={similarRequest}
               />
-              <DeferredView active={view === "staff"} label={staffListText.nav}>
+              <DeferredView active={view === "staff"}>
                 <StaffBrowser version={dataVersion} game={game} active={view === "staff"} reveal={revealStaff} />
               </DeferredView>
-              <DeferredView active={view === "clubs"} label={clubListText.nav}>
+              <DeferredView active={view === "clubs"}>
                 <ClubBrowser version={dataVersion} game={game} active={view === "clubs"} reveal={revealClub} />
               </DeferredView>
-              <DeferredView active={view === "nations"} label={nationListText.nav}>
+              <DeferredView active={view === "nations"}>
                 <NationBrowser version={dataVersion} active={view === "nations"} />
               </DeferredView>
-              <DeferredView active={view === "competitions"} label={competitionListText.nav}>
+              <DeferredView active={view === "competitions"}>
                 <CompetitionBrowser version={dataVersion} active={view === "competitions"} />
               </DeferredView>
-              <DeferredView active={view === "awards"} label={awardListText.nav}>
+              <DeferredView active={view === "awards"}>
                 <AwardBrowser version={dataVersion} active={view === "awards"} />
               </DeferredView>
-              <DeferredView active={view === "stadiums"} label={stadiumListText.nav}>
+              <DeferredView active={view === "stadiums"}>
                 <StadiumBrowser version={dataVersion} active={view === "stadiums"} />
               </DeferredView>
-              <DeferredView active={view === "officials"} label={officialListText.nav}>
+              <DeferredView active={view === "officials"}>
                 <OfficialBrowser version={dataVersion} active={view === "officials"} />
               </DeferredView>
-              <DeferredView active={view === "top"} label={scoutText.top.nav}>
+              <DeferredView active={view === "top"}>
                 <TopPlayersBrowser version={dataVersion} active={view === "top"} />
               </DeferredView>
               {view === "changes" && <ChangesView log={log} error={logError} reload={reloadLog} onUndone={edited} />}
