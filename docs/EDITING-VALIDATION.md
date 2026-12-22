@@ -7003,7 +7003,7 @@ installed bridge files did not change.
 
 Not run: save, quit and reload; and whether a freeze holds over a game day.
 
-## Dialogs in the accessibility tree after Actions, on macOS (22 December 2026)
+## Dialogs in the accessibility tree after Actions (22 December 2026)
 
 Once a player's Actions menu had been opened, every dialog opened next was
 missing from the macOS accessibility tree until the profile closed. The cause is
@@ -7024,4 +7024,30 @@ pressed through the accessibility API, and the tree read after each press.
 | Transfer and Release, from Actions | Missing | In the tree, with title and buttons. Cancel returned focus to Actions |
 | Columns, after Actions was opened and closed | Missing | In the tree, with title and buttons. Done returned focus to More |
 
-Not run: the same with FM running, or on Windows. No career was opened.
+On Windows the bug was never there. How it was checked: Windows test box
+(Windows Server 2022), FM 27.2.1 (build 27314995), the disposable copy
+FM-Lens-27314995-Windows (Arsenal, 19 July 2028), FM Lens connected, Raphinha's
+profile. First the Windows CI build of #392, without the fix, then the one of
+`045a67b8`, with it. Each control was focused through UI Automation and pressed
+with Enter.
+
+| Check | Without the fix | With the fix |
+| --- | --- | --- |
+| Report a problem, Actions never opened | In the tree | In the tree |
+| Transfer and Release, from Actions | In the tree, with title and buttons. Cancel returned focus to Actions | The same |
+| Columns, after Actions was opened and closed | In the tree, with title and buttons. Done returned focus to More | The same |
+| Report a problem, after Actions was opened and closed | In the tree, with its title, text box and buttons | The same |
+| Transfer, then Release, 40 times over | All 80 opened | All 160 opened, half of them with the More menu open |
+
+Before those runs the build with the fix missed twice: Enter on Release did
+nothing in one pass, and Enter on Actions did nothing in one round of an earlier
+loop. Neither happened again, and the cause was not found.
+
+Cancel in Report a problem does not return focus to its button, on macOS or
+Windows, with or without the fix.
+
+Nothing was edited or saved in FM. All 48 career files had the same hash before
+and after.
+
+Not run: the macOS checks with FM running. The Mac's screen was locked, and
+loading a career in FM needs clicks.
