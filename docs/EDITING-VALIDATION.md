@@ -6887,8 +6887,8 @@ What ran, on an Apple Silicon Mac:
 
 1. Tests and Clippy for the memory, bridge and core crates, the app build and
    `cargo fmt --all --check`. The stack test fails without the new guard.
-   The Windows code has run only in CI. Its first stack check let a write to a
-   stack through there, and was corrected.
+   The Windows code ran only in CI at this point. Its first stack check let a
+   write to a stack through there, and was corrected.
 2. `npm run bridge --prefix app`, and the launcher's `--check` natively and
    under Rosetta. With a stand-in for the game, the launcher passed on the
    right library and started the stand-in without a swapped or missing one.
@@ -6935,8 +6935,31 @@ Not tried in steps 7 to 9: the refusal to undo a value the game has changed
 since, a look at the permit on FM's own screens, a save and reload with the
 change in place, and the launcher starting FM under Rosetta.
 
-Owed before this is released: connect, edit, undo and a game action in the
-packaged app on Windows.
+What ran on Windows (23 December 2026), against FM 27.2.1 (build 27314995) with
+a disposable career loaded:
+
+10. CI's installer for this change connected and named the save, and the probe's
+    14 checks passed. Corners of player UID 59130638 went from 9 to 10, the
+    probe read 10, and Undo in Changes left the record the same as before. The
+    game's own actions were not offered, because that installer has no bridge
+    library in it (see below).
+11. The same source built on the test machine, with `FMLENS_BRIDGE_DLL` naming the
+    library it had just built. After connecting, the placed library could be read
+    but not opened for writing. Revoke on the Contract tab took the England work
+    permit away, which was the only difference the probe found, and Undo gave it
+    back. The record was then the same as before and the 14 checks passed.
+
+Nothing was saved. The hash of all 49 saves was unchanged, and the installed
+1.3.1 and its data were put back. Not tried on Windows: the thread stack refusal
+against FM, and replacing the library while the app runs, beyond opening it for
+writing.
+
+CI's Windows installers have had no bridge library since 0.7.9, when CI moved to
+Rust 1.100. Cargo's build folder is one level deeper there, so
+`app/src-tauri/build.rs` looks for the library in the wrong place, prints a
+warning and builds without it. The CI logs of all 27 releases from 0.7.9 to
+1.3.1 have that warning for the release build; 0.7.6 to 0.7.8 do not. This
+change did not cause that and does not fix it.
 
 ## The log of every change (22 December 2026)
 
