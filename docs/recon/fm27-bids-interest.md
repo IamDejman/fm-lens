@@ -2,9 +2,11 @@
 
 Build 27314995 (27.2.1), Apple Silicon. Read from the game's code first, then from a running game on a career copy on
 17 December 2026 and compared with FM's Transfer Status screen (docs/EDITING-VALIDATION.md, Offers and interested
-clubs). The Intel half and Windows were read from the binaries only, not from a running game: Intel is laid out as
-ARM64, and on Windows the two lists sit 0x30 further from the person block (`[P + 0x320]` offers, `[P + 0x340]`
-interest, with `person_block = 0x288`), while an offer and its clause data are the same on all three. Addresses are RVAs in the ARM64 half. "TM" is the transfer manager, "P" a player object.
+clubs). Windows was read from a running game on 22 December 2026; the Intel half from the binary only. Intel is laid
+out as ARM64, and on Windows the two lists sit 0x30 further from the person block (`[P + 0x320]` offers,
+`[P + 0x340]` interest, with `person_block = 0x288`), while an offer is the same on all three and its clause data
+differs only in the size of an instalment. Addresses are RVAs in the ARM64 half. "TM" is the transfer manager, "P" a
+player object.
 
 ## Offers
 
@@ -17,7 +19,7 @@ empty slot, so a reader checks each: the offer's id at +0x5C is the id asked for
 
 | In an offer | Type | Holds | Evidence |
 | --- | --- | --- | --- |
-| +0x00 | pointer | the class: `FULL_TRANSFER_OFFER`, `LOAN_OFFER`, `TRIAL_OFFER`, `ENQUIRY_OFFER`, `B_CLUB_MOVE_OFFER` | read live |
+| +0x00 | pointer | the class: `FULL_TRANSFER_OFFER`, `LOAN_OFFER`, `TRIAL_OFFER`, `ENQUIRY_OFFER`, `B_CLUB_MOVE_OFFER`; named `.?AVLOAN_OFFER@@` on Windows and `10LOAN_OFFER` on macOS | read live |
 | +0x38 | pointer | the player's identity block, or a stand-in the game has not looked up | code |
 | +0x40 | pointer | the bidding team | matches FM |
 | +0x50 | pointer | the selling team, once the game has looked it up; null for a free agent | read live |
@@ -34,6 +36,8 @@ type byte.
 
 - +0x00: instalments. FM's Value column is the fee up front plus these: 473,164 + 201,348 shows as £675K, and
   2,701,125 + 438,220 as £3.1M.
+  On Windows an instalment takes 12 bytes: the amount, the count at +0x04, 0x7F at +0x05 and the months between two
+  at +0x08. The conditional fees below stay at 8 (read live on 22 December 2026).
 - +0x18 and +0x30: fees due on a condition, one entry seen live in each. FM marks an offer that has any with a plus
   after the value. +0x48 and +0x60 are lists of the same kind in the code (docs/recon/fm27-transfer-terms.md,
   section 3) and were empty in the offers read.

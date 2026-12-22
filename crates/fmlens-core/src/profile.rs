@@ -209,6 +209,8 @@ pub struct BidLayout {
     pub made: u64,
     pub shared: u64,
     pub instalments: u64,
+    /// The bytes one instalment takes in that list; the lists at `add_ons` take 8 an entry.
+    pub instalment_size: usize,
     pub add_ons: Vec<u64>,
     pub finished: Vec<u8>,
 }
