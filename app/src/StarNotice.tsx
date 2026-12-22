@@ -6,6 +6,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useState } from "react";
 import { watchCommands } from "./api";
 import { starText } from "./labels";
+import { Button } from "./ui";
 import { EDITS, track } from "./usage";
 import { ranBefore } from "./WhatsNew";
 
@@ -116,12 +117,12 @@ export function StarNotice({ onAnswer }: { onAnswer: (starred: boolean) => void 
     <div className="update-notice">
       <strong>{text.ask}</strong>
       <span className="update-actions">
-        <button type="button" className="primary" onClick={() => onAnswer(true)}>
+        <Button variant="primary" onClick={() => onAnswer(true)}>
           {text.button}
-        </button>
-        <button type="button" onClick={() => onAnswer(false)}>
+        </Button>
+        <Button onClick={() => onAnswer(false)}>
           {text.notNow}
-        </button>
+        </Button>
       </span>
     </div>
   );

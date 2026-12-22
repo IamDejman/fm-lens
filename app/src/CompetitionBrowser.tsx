@@ -23,6 +23,7 @@ import { SavedFilterControls } from "./SavedFilterControls";
 import { readPlain, savedKind } from "./savedFilters";
 import { SortHeader, useListSort, type SortStart } from "./SortHeader";
 import type { CompetitionFilter, CompetitionRule, CompetitionSort, CompetitionSummary, ListOrder } from "./types";
+import { Input, Tag } from "./ui";
 import { useProfileEditing } from "./useProfileEditing";
 
 const text = competitionListText;
@@ -144,7 +145,7 @@ export function CompetitionBrowser({ version, active }: { version: number; activ
           <KindField labels={filters} value={kind} onChange={setKind} />
           <label className="filter-field">
             <span>{filters.nation}</span>
-            <input
+            <Input
               value={nation}
               onChange={(e) => setNation(e.currentTarget.value)}
               autoComplete="off"
@@ -153,7 +154,7 @@ export function CompetitionBrowser({ version, active }: { version: number; activ
           </label>
           <label className="filter-field">
             <span>{filters.continent}</span>
-            <input
+            <Input
               value={continent}
               onChange={(e) => setContinent(e.currentTarget.value)}
               autoComplete="off"
@@ -204,7 +205,7 @@ function CompetitionCells({ competition }: { competition: CompetitionSummary }) 
         >
           <span className="name">
             <span className="name-text">{competition.name}</span>
-            {competition.women && <span className="tag women">{text.women}</span>}
+            {competition.women && <Tag tone="women">{text.women}</Tag>}
           </span>
         </WithPicture>
       </td>
@@ -255,7 +256,7 @@ function CompetitionProfile({
       picture={<CompetitionLogo uid={competition.uid} name={competition.name} size={PICTURE_SIZE.clubLogo} />}
       name={competition.name}
       fullName={competition.shortName !== competition.name ? competition.shortName : null}
-      badge={competition.women ? <span className="tag women">{text.women}</span> : undefined}
+      badge={competition.women ? <Tag tone="women">{text.women}</Tag> : undefined}
       meta={[competition.nation, competition.continent].filter(Boolean).join(", ") || undefined}
       vitals={[`${profileText.uid} ${competition.uid}`]}
       loaded={loaded}

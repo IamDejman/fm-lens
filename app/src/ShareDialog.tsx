@@ -3,7 +3,6 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { useContext, useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { call, inTauri } from "./api";
 import { describeError } from "./format";
 import { shareText as text } from "./labels";
@@ -11,7 +10,7 @@ import { useDialogReturn } from "./MoreMenu";
 import { CARD_FORMATS, CARD_SIZES, cardBlob, cardCaption, cardFileStem, drawCard, type CardFormat } from "./shareCard";
 import type { FmDate, PlayerDetails, SavedCard } from "./types";
 import { track } from "./usage";
-import { useModal } from "./useModal";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, IconButton, Input } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 /** Where the size and the CA and PA choice made last are kept. */
@@ -57,12 +56,10 @@ export function ShareButton({ details }: { details: PlayerDetails | undefined })
   useDialogReturn(subject !== null, button);
   return (
     <>
-      <button
+      <IconButton
         ref={button}
-        type="button"
-        className="icon-button"
         aria-haspopup="dialog"
-        aria-label={text.button}
+        label={text.button}
         disabled={details === undefined}
         title={text.buttonTitle}
         onClick={() => details && setSubject({ details, gameDate })}
@@ -70,7 +67,7 @@ export function ShareButton({ details }: { details: PlayerDetails | undefined })
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <path strokeLinejoin="round" d="M10 12.5V3M6.5 6.5 10 3l3.5 3.5M7 9H5v8h10V9h-2" />
         </svg>
-      </button>
+      </IconButton>
       {subject && <ShareDialog subject={subject} onClose={() => setSubject(null)} />}
     </>
   );
@@ -98,8 +95,6 @@ function ShareDialog({ subject, onClose }: { subject: CardSubject; onClose: () =
   const [message, setMessage] = useState<string | null>(null);
   const [savedCard, setSavedCard] = useState<SavedCard | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  useModal(dialog, !busy, onClose);
 
   useEffect(() => {
     alive.current = true;
@@ -205,98 +200,81 @@ function ShareDialog({ subject, onClose }: { subject: CardSubject; onClose: () =
   };
 
   const { width, height } = CARD_SIZES[format];
-  return createPortal(
-    // A click beside the dialog does nothing, and keeps focus where it is.
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          event.preventDefault();
-        }
-      }}
+  // A click beside the dialog does nothing, and keeps focus where it is.
+  return (
+    <Dialog
+      labelledBy={titleId}
+      onClose={onClose}
+      canClose={!busy}
+      busy={busy}
+      className="share-dialog"
+      boxRef={dialog}
     >
-      <div
-        ref={dialog}
-        className="modal share-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-busy={busy || undefined}
-        tabIndex={-1}
-      >
-        <header className="modal-head">
-          <h2 id={titleId}>{text.title}</h2>
-        </header>
+      <DialogHead>
+        <h2 id={titleId}>{text.title}</h2>
+      </DialogHead>
 
-        <div className="modal-body share-body">
-          <div ref={preview} className="share-preview" style={{ aspectRatio: `${width} / ${height}` }} />
-          <div className="share-controls">
-            <fieldset className="export-formats">
-              <legend>{text.formatLabel}</legend>
-              {CARD_FORMATS.map((option) => (
-                <label key={option} className="export-format">
-                  <input
-                    type="radio"
-                    name="card-format"
-                    value={option}
-                    checked={format === option}
-                    onChange={() => {
-                      setFormat(option);
-                      keep(FORMAT_KEY, option);
-                    }}
-                  />
-                  <span className="export-format-name">{text.formats[option]}</span>
-                </label>
-              ))}
-            </fieldset>
-            <label className="export-format">
-              <input
-                type="checkbox"
-                checked={showAbility}
-                onChange={(event) => {
-                  const next = event.currentTarget.checked;
-                  setShowAbility(next);
-                  keep(ABILITY_KEY, next ? "on" : "off");
-                }}
-              />
-              <span className="export-format-name">{text.showAbility}</span>
-            </label>
-            <div className="share-actions">
-              <button type="button" className="primary" disabled={!card} onClick={() => void copyImage()}>
-                {text.copyImage}
-              </button>
-              <button type="button" disabled={!card || busy} onClick={() => void save()}>
-                {text.save}
-              </button>
-              <button type="button" onClick={() => void copyCaption()}>
-                {text.copyCaption}
-              </button>
-            </div>
+      <DialogBody className="share-body">
+        <div ref={preview} className="share-preview" style={{ aspectRatio: `${width} / ${height}` }} />
+        <div className="share-controls">
+          <fieldset className="export-formats">
+            <legend>{text.formatLabel}</legend>
+            {CARD_FORMATS.map((option) => (
+              <label key={option} className="export-format">
+                <Input
+                  type="radio"
+                  name="card-format"
+                  value={option}
+                  checked={format === option}
+                  onChange={() => {
+                    setFormat(option);
+                    keep(FORMAT_KEY, option);
+                  }}
+                />
+                <span className="export-format-name">{text.formats[option]}</span>
+              </label>
+            ))}
+          </fieldset>
+          <label className="export-format">
+            <Input
+              type="checkbox"
+              checked={showAbility}
+              onChange={(event) => {
+                const next = event.currentTarget.checked;
+                setShowAbility(next);
+                keep(ABILITY_KEY, next ? "on" : "off");
+              }}
+            />
+            <span className="export-format-name">{text.showAbility}</span>
+          </label>
+          <div className="share-actions">
+            <Button variant="primary" disabled={!card} onClick={() => void copyImage()}>
+              {text.copyImage}
+            </Button>
+            <Button disabled={!card || busy} onClick={() => void save()}>
+              {text.save}
+            </Button>
+            <Button onClick={() => void copyCaption()}>{text.copyCaption}</Button>
           </div>
         </div>
+      </DialogBody>
 
-        <div className="mass-result" role="status" aria-live="polite">
-          {message !== null && <p>{message}</p>}
-        </div>
-        {error !== null && (
-          <div className="banner mass-error" role="alert">
-            {error}
-          </div>
-        )}
-
-        <footer className="modal-foot">
-          {savedCard !== null && (
-            <button type="button" onClick={() => void show()}>
-              {text.show}
-            </button>
-          )}
-          <span className="export-foot-gap" />
-          <button type="button" disabled={busy} onClick={onClose}>
-            {text.close}
-          </button>
-        </footer>
+      <div className="mass-result" role="status" aria-live="polite">
+        {message !== null && <p>{message}</p>}
       </div>
-    </div>,
-    document.body,
+      {error !== null && (
+        <Banner className="mass-error" role="alert">
+          {error}
+        </Banner>
+      )}
+
+      <DialogFoot>
+        {savedCard !== null && <Button onClick={() => void show()}>{text.show}</Button>}
+        <span className="export-foot-gap" />
+        <Button disabled={busy} onClick={onClose}>
+          {text.close}
+        </Button>
+      </DialogFoot>
+    </Dialog>
   );
 }

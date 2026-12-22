@@ -57,6 +57,7 @@ import type {
 import type { Comparison } from "./useComparison";
 import { EditorContext, useEditableField, useEditSession, useProfileEditing } from "./useProfileEditing";
 import { ReplaceSearch } from "./ValueListDialog";
+import { Banner, Button, Note, Tag } from "./ui";
 
 /** The tabs of a player's profile, in their order. */
 const TABS = ["attributes", "mood", "contract", "medical", "career", "scout"] as const;
@@ -220,9 +221,9 @@ function StatusChips({ details, onTab }: { details: PlayerDetails; onTab: (tab: 
     <ul className="status-chips" aria-label={profileText.statusLabel}>
       {chips.map((chip) => (
         <li key={chip.key}>
-          <button type="button" className="status-chip" data-tone={chip.tone} onClick={() => onTab(chip.tab)}>
+          <Button className="status-chip" data-tone={chip.tone} onClick={() => onTab(chip.tab)}>
             {chip.text}
-          </button>
+          </Button>
         </li>
       ))}
     </ul>
@@ -319,7 +320,7 @@ function ContractTab({ details }: { details: PlayerDetails }) {
       ) : (
         <section className="profile-group">
           <h3>{profileText.contract}</h3>
-          <p className="note">{profileText.noContract}</p>
+          <Note>{profileText.noContract}</Note>
           <dl className="stats">
             <TransferValue value={details.transferValue} />
             <AskingPrice price={details.askingPrice} />
@@ -660,8 +661,7 @@ function OfferGroup({ uid, offers }: { uid: number; offers: Offer[] }) {
                 (asked ? (
                   <>
                     <span>{profileText.offerPermanent}</span>
-                    <button
-                      type="button"
+                    <Button
                       autoFocus
                       disabled={busy}
                       onClick={() => {
@@ -670,20 +670,18 @@ function OfferGroup({ uid, offers }: { uid: number; offers: Offer[] }) {
                       }}
                     >
                       {profileText.offerKeep}
-                    </button>
-                    <button
-                      type="button"
-                      className="danger"
+                    </Button>
+                    <Button
+                      variant="danger"
                       disabled={busy}
                       onClick={() => end(offer.offer, asked.reject)}
                     >
                       {asked.reject ? profileText.offerReject : profileText.offerWithdraw}
-                    </button>
+                    </Button>
                   </>
                 ) : (
                   <>
-                    <button
-                      type="button"
+                    <Button
                       ref={(button) => {
                         if (button && back.current === offer.offer) {
                           back.current = null;
@@ -695,15 +693,14 @@ function OfferGroup({ uid, offers }: { uid: number; offers: Offer[] }) {
                       onClick={() => setAsking({ offer: offer.offer, reject: false })}
                     >
                       {profileText.offerWithdraw}
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
                       aria-label={`${profileText.offerReject}, ${club}`}
                       disabled={busy}
                       onClick={() => setAsking({ offer: offer.offer, reject: true })}
                     >
                       {profileText.offerReject}
-                    </button>
+                    </Button>
                   </>
                 ))}
             </li>
@@ -711,9 +708,9 @@ function OfferGroup({ uid, offers }: { uid: number; offers: Offer[] }) {
         })}
       </ul>
       {error && (
-        <p className="note error" role="alert">
+        <Note tone="error" role="alert">
           {error}
-        </p>
+        </Note>
       )}
     </section>
   );
@@ -770,14 +767,13 @@ function InterestGroup({ details }: { details: Pick<PlayerDetails, "uid" | "club
               {club.club}
             </WithPicture>
             {acts && (
-              <button
-                type="button"
+              <Button
                 aria-label={`${profileText.interestRemove}, ${club.club}`}
                 disabled={busy}
                 onClick={() => void change(setInterest(details.uid, club.clubUid, false))}
               >
                 {profileText.interestRemove}
-              </button>
+              </Button>
             )}
           </li>
         ))}
@@ -792,14 +788,14 @@ function InterestGroup({ details }: { details: Pick<PlayerDetails, "uid" | "club
             />
           </div>
         ) : (
-          <button type="button" className="objective-add" onClick={() => setAdding(true)}>
+          <Button className="objective-add" onClick={() => setAdding(true)}>
             {profileText.interestAdd}
-          </button>
+          </Button>
         ))}
       {error && (
-        <p className="note error" role="alert">
+        <Note tone="error" role="alert">
           {error}
-        </p>
+        </Note>
       )}
     </section>
   );
@@ -891,8 +887,7 @@ export function WorkPermitGroup({ details }: { details: Pick<PlayerDetails, "uid
     <section className="profile-group">
       <GroupHead title={profileText.workPermit}>
         {changeable && (granted || (needed !== undefined && needed !== false)) && (
-          <button
-            type="button"
+          <Button
             className="heal-toggle"
             disabled={!editable}
             aria-disabled={busy || undefined}
@@ -901,7 +896,7 @@ export function WorkPermitGroup({ details }: { details: Pick<PlayerDetails, "uid
             onClick={() => void toggle()}
           >
             {granted ? profileText.revokePermit : profileText.requestPermit}
-          </button>
+          </Button>
         )}
       </GroupHead>
       {notIssued && <p className="injuries-none" role="status">{profileText.permitNotIssued}</p>}
@@ -999,8 +994,7 @@ export function MoraleGroup({ details }: { details: Pick<PlayerDetails, "uid" | 
   return (
     <section className="profile-group">
       <GroupHead title={profileText.moraleAndHappiness} headingRef={heading}>
-        <button
-          type="button"
+        <Button
           className="heal-toggle"
           disabled={!editable || inspired}
           aria-disabled={busy || undefined}
@@ -1009,7 +1003,7 @@ export function MoraleGroup({ details }: { details: Pick<PlayerDetails, "uid" | 
           onClick={() => void inspire()}
         >
           {profileText.inspire}
-        </button>
+        </Button>
       </GroupHead>
       {error !== null && (
         <p className="heal-error" role="alert">
@@ -1073,8 +1067,7 @@ function ConcernList({ uid, concerns }: { uid: number; concerns: Concern[] }) {
   return (
     <section className="profile-group">
       <GroupHead title={profileText.unhappiness}>
-        <button
-          type="button"
+        <Button
           className="heal-toggle"
           disabled={!editable || lasting.length === 0}
           aria-disabled={removing || undefined}
@@ -1082,10 +1075,10 @@ function ConcernList({ uid, concerns }: { uid: number; concerns: Concern[] }) {
           onClick={() => void remove()}
         >
           {removing ? profileText.removingUnhappiness : profileText.removeUnhappiness}
-        </button>
+        </Button>
       </GroupHead>
       {lasting.length === 0 ? (
-        <p className="note">{profileText.noUnhappiness}</p>
+        <Note>{profileText.noUnhappiness}</Note>
       ) : (
         <dl className="stats">
           {lasting.map((concern, i) => (
@@ -1097,7 +1090,7 @@ function ConcernList({ uid, concerns }: { uid: number; concerns: Concern[] }) {
           ))}
         </dl>
       )}
-      {error && <p className="banner" role="alert">{error}</p>}
+      {error && <Banner role="alert">{error}</Banner>}
     </section>
   );
 }
@@ -1130,13 +1123,13 @@ function TraitTags({ traits }: { traits: number[] }) {
   // A bit the game shows nothing for is not listed here either.
   const named = traits.filter((bit) => TRAIT_RANK.has(bit)).sort(byTraitRank);
   return named.length === 0 ? (
-    <p className="note">{profileText.noTraits}</p>
+    <Note>{profileText.noTraits}</Note>
   ) : (
     <ul className="tags" aria-label={profileText.traits}>
       {named.map((bit) => (
-        <li key={bit} className="tag">
+        <Tag as="li" key={bit}>
           {profileText.traitName(bit)}
-        </li>
+        </Tag>
       ))}
     </ul>
   );
@@ -1259,8 +1252,7 @@ export function RetirementPlan({ uid, retires, staff = false, playsOn = false }:
   return (
     <section className="profile-group">
       <GroupHead title={profileText.retirement}>
-        <button
-          type="button"
+        <Button
           className="heal-toggle"
           disabled={!editable || !planned}
           aria-disabled={keeping || undefined}
@@ -1269,7 +1261,7 @@ export function RetirementPlan({ uid, retires, staff = false, playsOn = false }:
           onClick={() => void keep()}
         >
           {keeping ? profileText.keepingPlaying : profileText.keepPlaying}
-        </button>
+        </Button>
       </GroupHead>
       {retires === null ? (
         <p ref={none} tabIndex={-1} className="injuries-none">
@@ -1280,7 +1272,7 @@ export function RetirementPlan({ uid, retires, staff = false, playsOn = false }:
           <Fact label={profileText.retires}>{formatDate(retires)}</Fact>
         </dl>
       )}
-      {error && <p className="banner" role="alert">{error}</p>}
+      {error && <Banner role="alert">{error}</Banner>}
     </section>
   );
 }

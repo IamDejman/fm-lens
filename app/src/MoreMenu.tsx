@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import { appText } from "./labels";
+import { Button } from "./ui";
 
 /** The menu an action is in: `hide` takes its panel off the screen, `focus` gives focus to its More button. */
 interface Menu {
@@ -85,16 +86,15 @@ export function MoreMenu({ label = appText.more, children }: { label?: ReactNode
         }
       }}
     >
-      <button
+      <Button
         ref={toggle}
-        type="button"
         className="more-toggle"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
         {label}
-      </button>
+      </Button>
       <div id={panelId} className="more-panel" hidden={!open}>
         <MenuContext value={menu}>{children}</MenuContext>
       </div>

@@ -7,6 +7,7 @@ import { isShortcut, shortcutAria } from "./keys";
 import { ProfilePlaceContext, type ProfilePlace } from "./profilePlace";
 import { isRecord, noteChange, restored, useSnapshot } from "./restore";
 import type { Yours } from "./types";
+import { Banner, Button, Input } from "./ui";
 import { askToLeave } from "./useProfileEditing";
 import type { Ticks } from "./useTicks";
 
@@ -376,7 +377,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
               <circle cx="8.5" cy="8.5" r="5.5" />
               <path d="m13 13 4.5 4.5" />
             </svg>
-            <input
+            <Input
               ref={searchInput}
               value={query}
               onChange={(e) => setQuery(e.currentTarget.value)}
@@ -392,8 +393,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
               {/* A live region that is always there, so that the count is read out as rows are ticked. */}
               <span role="status">{ticked > 0 ? feedback.ticked(ticked) : ""}</span>
               {ticked > 0 && (
-                <button
-                  type="button"
+                <Button
                   onClick={() => {
                     ticks.clear();
                     // The button goes with the count: focus stays with the ticking, or goes to the search box where
@@ -403,14 +403,14 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
                   }}
                 >
                   {feedback.clearTicks}
-                </button>
+                </Button>
               )}
             </span>
           )}
           {toolbarActions?.(list)}
         </div>
         {filterBar}
-        {error && <div className="banner" role="alert">{error} <button type="button" onClick={() => setAttempt((value) => value + 1)}>{feedback.retry}</button></div>}
+        {error && <Banner role="alert">{error} <Button onClick={() => setAttempt((value) => value + 1)}>{feedback.retry}</Button></Banner>}
 
         <div
           className="table-wrap"
@@ -431,7 +431,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
               <tr ref={headRow}>
                 {ticks && (
                   <th className="col-tick">
-                    <input
+                    <Input
                       ref={tickShown}
                       type="checkbox"
                       aria-label={feedback.tickShown}
@@ -501,7 +501,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
                             }
                           }}
                         >
-                          <input
+                          <Input
                             type="checkbox"
                             aria-label={feedback.tickRow(ticking.name(row))}
                             aria-keyshortcuts="Shift+Space"
@@ -537,17 +537,17 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
         {page && page.total > ROW_LIMIT && (
           <div className="pager-bar">
             <div className="pager" role="group" aria-label={pagingText.pages}>
-              <button type="button" disabled={!settled || (shownFor?.offset ?? 0) === 0}
+              <Button disabled={!settled || (shownFor?.offset ?? 0) === 0}
                 onClick={() => goToPage(Math.max(0, (shownFor?.offset ?? 0) - ROW_LIMIT))}>
                 {pagingText.previous}
-              </button>
+              </Button>
               <span className="pager-range" role="status">
                 {settled ? pagingText.range((shownFor?.offset ?? 0) + 1, (shownFor?.offset ?? 0) + page.rows.length, page.total) : ""}
               </span>
-              <button type="button" disabled={!settled || (shownFor?.offset ?? 0) + page.rows.length >= page.total}
+              <Button disabled={!settled || (shownFor?.offset ?? 0) + page.rows.length >= page.total}
                 onClick={() => goToPage((shownFor?.offset ?? 0) + ROW_LIMIT)}>
                 {pagingText.next}
-              </button>
+              </Button>
             </div>
           </div>
         )}

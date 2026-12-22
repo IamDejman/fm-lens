@@ -29,6 +29,7 @@ import { Stars } from "./ScoutParts";
 import { roleLabel, roleShort } from "./scoutRoles";
 import { SortHeader, useListSort, type ListSort } from "./SortHeader";
 import type { PlayerColumnSort, PlayerOrder, PlayerRow, PlayerSort } from "./types";
+import { Button } from "./ui";
 import { useComparison } from "./useComparison";
 import { EditorContext } from "./useProfileEditing";
 import { useTicks } from "./useTicks";
@@ -348,12 +349,12 @@ export function PlayerBrowser({ version, game, active, reveal, similar: similarR
 function LikeHeader<Sort extends string>({ sort }: { sort: ListSort<Sort> }) {
   return (
     <th className="num col-like" aria-sort={sort.order === null ? "descending" : undefined}>
-      <button type="button" className="sort" title={scoutText.columnTitles.similarity} onClick={() => sort.set(null)}>
+      <Button className="sort" title={scoutText.columnTitles.similarity} onClick={() => sort.set(null)}>
         {text.columns.similarity}
         <svg className="sort-arrow" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M5 8.5v-7M2 4.5l3-3 3 3" />
         </svg>
-      </button>
+      </Button>
     </th>
   );
 }
@@ -373,16 +374,16 @@ function SimilarBar({
     <div className="similar-bar">
       <span className="similar-name">{words.like(similar.name)}</span>
       <div className="segmented" role="group" aria-label={words.when}>
-        <button type="button" aria-pressed={!similar.peak} onClick={() => onPeak(false)}>
+        <Button aria-pressed={!similar.peak} onClick={() => onPeak(false)}>
           {words.today}
-        </button>
-        <button type="button" aria-pressed={similar.peak} onClick={() => onPeak(true)}>
+        </Button>
+        <Button aria-pressed={similar.peak} onClick={() => onPeak(true)}>
           {words.peak}
-        </button>
+        </Button>
       </div>
-      <button type="button" className="bound-remove" aria-label={words.stop} title={words.stop} onClick={onStop}>
+      <Button className="bound-remove" aria-label={words.stop} title={words.stop} onClick={onStop}>
         ×
-      </button>
+      </Button>
     </div>
   );
 }

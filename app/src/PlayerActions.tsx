@@ -12,6 +12,7 @@ import { MoreMenu } from "./MoreMenu";
 import { MoveButton } from "./MoveDialog";
 import { CancelTransferButton, EndLoanButton, ReleaseButton, WithdrawOffersButton } from "./ReleaseDialog";
 import type { PlayerDetails } from "./types";
+import { Button } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 export function PlayerActions({ details }: { details: PlayerDetails }) {
@@ -128,16 +129,15 @@ function FixActions({ details }: { details: PlayerDetails }) {
   return (
     <>
       {actions.map((action) => (
-        <button
+        <Button
           key={action.key}
-          type="button"
           disabled={!editable || !action.ready}
           aria-disabled={busy || undefined}
           title={editable ? action.title : readOnlyNote}
           onClick={() => void run(action.task)}
         >
           {action.label}
-        </button>
+        </Button>
       ))}
       {error !== null && (
         <p className="heal-error" role="alert">

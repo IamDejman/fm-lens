@@ -99,6 +99,11 @@ macOS ARM64. Mapped Windows fields do not inherit it.
 - docs/internal/ holds notes for the next agent or maintainer; keep them out of
   the public docs list in README.md.
 
+Build all app UI from the design system in app/src/ui/ and its tokens; never
+around it. docs/internal/DESIGN-SYSTEM.md has the components and rules, and
+app/tests/design-system.test.mjs fails on any raw control, hand-built dialog or
+menu, or colour outside the tokens.
+
 Keep raw memory access out of the frontend. Use stable entity identifiers,
 validated fields and the guarded memory layer for domain operations.
 

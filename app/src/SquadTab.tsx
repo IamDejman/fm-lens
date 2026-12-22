@@ -3,10 +3,8 @@
 // logged like any change, and undone from the Changes view, or at once from the line under the buttons.
 
 import { useContext, useEffect, useId, useMemo, useRef, useState, type Ref } from "react";
-import { createPortal } from "react-dom";
 import { Ability } from "./Ability";
 import { CaptainMenu } from "./CaptainMenu";
-import { DropMenu } from "./DropMenu";
 import { changeLog, clubSquads, setCaptain, teamAction, undoBatch, undoChange } from "./editing";
 import { fieldIndex } from "./fieldTables";
 import { describeError, formatNumber } from "./format";
@@ -37,7 +35,7 @@ import type {
   SquadSort,
   TeamAction,
 } from "./types";
-import { useModal } from "./useModal";
+import { Banner, Button, Dialog, DialogFoot, DialogHead, DropMenu, MenuItem, Tag } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 /**
@@ -314,9 +312,7 @@ export function SquadTab({ clubUid, version, panel }: SquadTabProps) {
         </p>
       )}
       {loaded?.error !== undefined && (
-        <div className="banner" role="alert">
-          {loaded.error}
-        </div>
+        <Banner role="alert">{loaded.error}</Banner>
       )}
       {teams?.length === 0 && <p className="empty">{text.noTeams}</p>}
 
@@ -418,14 +414,9 @@ export function TeamSwitch({
   return (
     <div className="squad-teams" role="group" aria-label={text.teamsLabel}>
       {teams.map((candidate) => (
-        <button
-          key={candidate.index}
-          type="button"
-          aria-pressed={candidate.index === team}
-          onClick={() => onTeam(candidate.index)}
-        >
+        <Button key={candidate.index} aria-pressed={candidate.index === team} onClick={() => onTeam(candidate.index)}>
           {teamLabel(candidate)}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -508,33 +499,18 @@ function TeamActions({ team, editable, busy, onAction }: TeamActionsProps) {
           };
           return (
             <>
-              <button type="button" role="menuitem" tabIndex={-1} title={text.maxMoraleTitle} onClick={pick("maxMorale")}>
+              <MenuItem title={text.maxMoraleTitle} onClick={pick("maxMorale")}>
                 {text.maxMorale}
-              </button>
+              </MenuItem>
               {gameActions.maxTactics && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  tabIndex={-1}
-                  title={text.maxTacticsTitle}
-                  onClick={pick("maxTactics")}
-                >
+                <MenuItem title={text.maxTacticsTitle} onClick={pick("maxTactics")}>
                   {text.maxTactics}
-                </button>
+                </MenuItem>
               )}
-              <button
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                title={text.maxCohesionTitle}
-                onClick={pick("maxCohesion")}
-              >
+              <MenuItem title={text.maxCohesionTitle} onClick={pick("maxCohesion")}>
                 {text.maxCohesion}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
+              </MenuItem>
+              <MenuItem
                 title={text.maxAllTitle}
                 onClick={() => {
                   close();
@@ -542,53 +518,26 @@ function TeamActions({ team, editable, busy, onAction }: TeamActionsProps) {
                 }}
               >
                 {text.maxAll}
-              </button>
+              </MenuItem>
               <div role="separator" className="menu-separator" />
-              <button type="button" role="menuitem" tabIndex={-1} title={text.minMoraleTitle} onClick={pick("minMorale")}>
+              <MenuItem title={text.minMoraleTitle} onClick={pick("minMorale")}>
                 {text.minMorale}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                title={text.minHappinessTitle}
-                onClick={pick("minHappiness")}
-              >
+              </MenuItem>
+              <MenuItem title={text.minHappinessTitle} onClick={pick("minHappiness")}>
                 {text.minHappiness}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                title={text.minFitnessTitle}
-                onClick={pick("minFitness")}
-              >
+              </MenuItem>
+              <MenuItem title={text.minFitnessTitle} onClick={pick("minFitness")}>
                 {text.minFitness}
-              </button>
+              </MenuItem>
               {gameActions.minTactics && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  tabIndex={-1}
-                  title={text.minTacticsTitle}
-                  onClick={pick("minTactics")}
-                >
+                <MenuItem title={text.minTacticsTitle} onClick={pick("minTactics")}>
                   {text.minTactics}
-                </button>
+                </MenuItem>
               )}
-              <button
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                title={text.minCohesionTitle}
-                onClick={pick("minCohesion")}
-              >
+              <MenuItem title={text.minCohesionTitle} onClick={pick("minCohesion")}>
                 {text.minCohesion}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
+              </MenuItem>
+              <MenuItem
                 title={text.minAllTitle}
                 onClick={() => {
                   close();
@@ -596,7 +545,7 @@ function TeamActions({ team, editable, busy, onAction }: TeamActionsProps) {
                 }}
               >
                 {text.minAll}
-              </button>
+              </MenuItem>
             </>
           );
         }}
@@ -627,10 +576,8 @@ interface AllAttributesDialogProps {
 
 /** What Max attributes and Min attributes ask before they write: whether to change every attribute of the team. */
 function AllAttributesDialog({ ask, confirmLabel, onConfirm, onClose }: AllAttributesDialogProps) {
-  const dialog = useRef<HTMLDivElement>(null);
   const confirm = useRef<HTMLButtonElement>(null);
   const title = useId();
-  useModal(dialog, true, onClose);
 
   // Focus starts on the action, and goes back to where it was (the More button) once the dialog is gone.
   useEffect(() => {
@@ -643,23 +590,18 @@ function AllAttributesDialog({ ask, confirmLabel, onConfirm, onClose }: AllAttri
     };
   }, []);
 
-  return createPortal(
-    <div className="modal-backdrop">
-      <div ref={dialog} className="modal confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby={title} tabIndex={-1}>
-        <header className="modal-head">
-          <h2 id={title}>{ask}</h2>
-        </header>
-        <footer className="modal-foot">
-          <button ref={confirm} type="button" className="primary" onClick={onConfirm}>
-            {confirmLabel}
-          </button>
-          <button type="button" onClick={onClose}>
-            {text.cancel}
-          </button>
-        </footer>
-      </div>
-    </div>,
-    document.body,
+  return (
+    <Dialog className="confirm-dialog" role="alertdialog" labelledBy={title} onClose={onClose}>
+      <DialogHead>
+        <h2 id={title}>{ask}</h2>
+      </DialogHead>
+      <DialogFoot>
+        <Button ref={confirm} variant="primary" onClick={onConfirm}>
+          {confirmLabel}
+        </Button>
+        <Button onClick={onClose}>{text.cancel}</Button>
+      </DialogFoot>
+    </Dialog>
   );
 }
 
@@ -684,8 +626,7 @@ interface ActionButtonProps {
  */
 function ActionButton({ label, count = 0, counted, title, waiting, busy, onPress }: ActionButtonProps) {
   return (
-    <button
-      type="button"
+    <Button
       className="squad-action"
       disabled={waiting}
       aria-disabled={busy || undefined}
@@ -696,7 +637,7 @@ function ActionButton({ label, count = 0, counted, title, waiting, busy, onPress
     >
       {label}
       {count > 0 && <span className="action-count">{formatNumber(count)}</span>}
-    </button>
+    </Button>
   );
 }
 
@@ -721,15 +662,14 @@ function ResultLine({ result, busy, onUndo, ref }: ResultLineProps) {
           <div className="squad-result-line">
             <p className={result.failed ? "error" : undefined}>{result.message}</p>
             {result.undo && (
-              <button
-                type="button"
+              <Button
                 className="squad-action"
                 aria-disabled={busy || undefined}
                 title={text.undoTitle}
                 onClick={() => result.undo && onUndo(result.undo)}
               >
                 {text.undo}
-              </button>
+              </Button>
             )}
           </div>
           {result.problems.length > 0 && (
@@ -759,12 +699,12 @@ function SortHeader({ by, order, onSort, className }: SortHeaderProps) {
   const direction = order.by !== by ? undefined : order.ascending ? "ascending" : "descending";
   return (
     <th className={className} aria-sort={direction}>
-      <button type="button" className="sort" title={text.sortBy(text.sortNames[by])} onClick={() => onSort(by)}>
+      <Button className="sort" title={text.sortBy(text.sortNames[by])} onClick={() => onSort(by)}>
         {text.columns[by]}
         <svg className="sort-arrow" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M5 8.5v-7M2 4.5l3-3 3 3" />
         </svg>
-      </button>
+      </Button>
     </th>
   );
 }
@@ -800,9 +740,7 @@ function SquadRow({ player, role, editable, busy, onCaptain }: SquadRowProps) {
     >
       <td className="col-name" title={fullName === null ? player.name : `${player.name}\n${fullName}`}>
         <div className="squad-name">
-          <button type="button" className="name">
-            {player.name}
-          </button>
+          <Button className="name">{player.name}</Button>
           {role !== null && (
             <abbr className={`role-badge ${role}`} title={fieldLabel("club", ROLE_FIELD[role])}>
               {role === "captain" ? text.captainShort : text.viceCaptainShort}
@@ -842,28 +780,28 @@ function Tags({ player }: { player: SquadPlayer }) {
   return (
     <>
       {player.injuries > 0 && (
-        <span className="tag injured" title={text.injuredTitle(player.injuries)}>
+        <Tag tone="injured" title={text.injuredTitle(player.injuries)}>
           {text.injured}
-        </span>
+        </Tag>
       )}
       {player.bans > 0 && (
-        <span className="tag injured" title={text.bannedTitle(player.bans)}>
+        <Tag tone="injured" title={text.bannedTitle(player.bans)}>
           {text.banned}
-        </span>
+        </Tag>
       )}
       {player.loan === "out" ? (
-        <span className="tag loan" title={text.onLoanTitle}>
+        <Tag tone="loan" title={text.onLoanTitle}>
           {text.onLoan}
-        </span>
+        </Tag>
       ) : player.loan === "in" ? (
-        <span className="tag loan" title={text.loaneeTitle}>
+        <Tag tone="loan" title={text.loaneeTitle}>
           {text.loanee}
-        </span>
+        </Tag>
       ) : (
         !player.playsHere && (
-          <span className="tag" title={text.elsewhereTitle}>
+          <Tag title={text.elsewhereTitle}>
             {text.elsewhere}
-          </span>
+          </Tag>
         )
       )}
     </>

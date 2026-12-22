@@ -1,9 +1,11 @@
-// A button that opens a menu: the Lists menu of the side rail, and More among a squad's actions. The menu is drawn over
-// the window at the place of its button, so that no box with a scroll of its own cuts it off.
+// A button that opens a menu: the Lists menu of the side rail, More among a squad's actions, and the dots at the end of a
+// squad row. The menu is drawn over the window at the place of its button, so that no box with a scroll of its own cuts
+// it off.
 
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { layoutPixels } from "./appearance";
+import { layoutPixels } from "../appearance";
+import { cx } from "./cx";
 
 /** The room the menu keeps between itself and its button, and between itself and the edge of the window. */
 const GAP = 4;
@@ -20,10 +22,12 @@ interface Anchor {
 }
 
 interface DropMenuProps {
-  /** What the button shows; a chevron follows it. */
+  /** What the button shows; a chevron follows it, unless it is an `icon`. */
   label: ReactNode;
-  /** The menu's name for assistive technology. */
+  /** The menu's name for assistive technology, and the button's when it is an `icon`. */
   menuLabel: string;
+  /** Whether the button is only an icon, `label` its drawing. */
+  icon?: boolean;
   /** The button's class. */
   className: string;
   title?: string;
@@ -35,8 +39,10 @@ interface DropMenuProps {
   busy?: boolean;
   /** Whether the menu opens beside its button, from its top, and not under it: the side rail's does. */
   beside?: boolean;
+  /** Which edge of the button the menu lines up with. Defaults to "start". */
+  align?: "start" | "end";
   /**
-   * The items: buttons with the role "menuitem" or "menuitemradio" and a tabIndex of -1. `close` shuts the menu and
+   * The items, each a MenuItem. `close` shuts the menu and
    * gives focus back to its button; an item calls it before it does anything.
    */
   children: (close: () => void) => ReactNode;
@@ -52,7 +58,7 @@ export function Chevron() {
 }
 
 export function DropMenu(props: DropMenuProps) {
-  const { label, menuLabel, className, title, current, disabled, busy, beside, children } = props;
+  const { label, menuLabel, icon, className, title, current, disabled, busy, beside, align = "start", children } = props;
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -90,7 +96,7 @@ export function DropMenu(props: DropMenuProps) {
         list.style.top = `${Math.max(GAP, bottom - height)}px`;
       }
     } else {
-      if (anchor.left + width > right) {
+      if (align === "start" && anchor.left + width > right) {
         list.style.left = `${Math.max(GAP, right - width)}px`;
       }
       if (anchor.bottom + GAP + height > bottom) {
@@ -98,7 +104,7 @@ export function DropMenu(props: DropMenuProps) {
       }
     }
     (list.querySelector<HTMLElement>('[aria-checked="true"]') ?? list.querySelector<HTMLElement>(ITEMS))?.focus();
-  }, [anchor, beside]);
+  }, [anchor, beside, align]);
 
   // A press elsewhere closes it, and so does a scroll or a resize: the button may move, the menu would not.
   useEffect(() => {
@@ -162,7 +168,8 @@ export function DropMenu(props: DropMenuProps) {
       <button
         ref={button}
         type="button"
-        className={`${className} drop-toggle`}
+        className={icon ? cx("icon-button", className) : `${className} drop-toggle`}
+        aria-label={icon ? menuLabel : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-current={current ? "page" : undefined}
@@ -184,7 +191,7 @@ export function DropMenu(props: DropMenuProps) {
         }}
       >
         {label}
-        <Chevron />
+        {!icon && <Chevron />}
       </button>
       {anchor !== null &&
         createPortal(
@@ -194,7 +201,11 @@ export function DropMenu(props: DropMenuProps) {
             role="menu"
             aria-label={menuLabel}
             style={
-              beside ? { top: anchor.top, left: anchor.right + GAP } : { top: anchor.bottom + GAP, left: anchor.left }
+              beside
+                ? { top: anchor.top, left: anchor.right + GAP }
+                : align === "end"
+                  ? { top: anchor.bottom + GAP, right: layoutPixels(window.innerWidth) - anchor.right }
+                  : { top: anchor.bottom + GAP, left: anchor.left }
             }
             onKeyDown={keyDown}
           >
@@ -203,5 +214,23 @@ export function DropMenu(props: DropMenuProps) {
           document.body,
         )}
     </>
+  );
+}
+
+export interface MenuItemProps extends Omit<ComponentPropsWithRef<"button">, "role" | "tabIndex"> {
+  /** Set for an item that is one of a set of choices: whether it is the one chosen. */
+  checked?: boolean;
+}
+
+/** An item of a DropMenu: arrow keys move between them, and the menu gives focus to the checked one or the first. */
+export function MenuItem({ checked, type = "button", ...rest }: MenuItemProps) {
+  return (
+    <button
+      {...rest}
+      type={type}
+      role={checked === undefined ? "menuitem" : "menuitemradio"}
+      aria-checked={checked}
+      tabIndex={-1}
+    />
   );
 }

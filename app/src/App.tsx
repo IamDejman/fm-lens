@@ -7,7 +7,7 @@ import { BridgeSetup } from "./BridgeSetup";
 import { EmailGate, emailGiven } from "./EmailGate";
 import { ChangesView, useChangeLog } from "./ChangesView";
 import { CompatibilityNotice } from "./CompatibilityNotice";
-import { DropMenu } from "./DropMenu";
+import { Banner, Button, DropMenu, Hint, MenuItem, Tag } from "./ui";
 import { forgetFieldTables } from "./fieldTables";
 import { describeBuild, describeError, formatDate, formatNumber, isFailure } from "./format";
 import { FrozenNotice } from "./FrozenNotice";
@@ -707,13 +707,10 @@ function App() {
                       VIEWS.map(
                         (list, at) =>
                           LISTS.has(list.id) && (
-                            <button
+                            <MenuItem
                               key={list.id}
-                              type="button"
-                              role="menuitemradio"
-                              aria-checked={list.id === view}
+                              checked={list.id === view}
                               aria-keyshortcuts={at < SECTION_SHORTCUTS.length ? shortcutAria(String(at + 1)) : undefined}
-                              tabIndex={-1}
                               onClick={() => {
                                 close();
                                 show(list.id);
@@ -721,16 +718,15 @@ function App() {
                             >
                               {list.label}
                               {at < SECTION_SHORTCUTS.length && <kbd>{shortcutLabel(String(at + 1))}</kbd>}
-                            </button>
+                            </MenuItem>
                           ),
                       )
                     }
                   </DropMenu>
                 )
               ) : (
-                <button
+                <Button
                   key={id}
-                  type="button"
                   className={id === view ? "tab active" : "tab"}
                   aria-current={id === view ? "page" : undefined}
                   title={shortcutLabel(String(index + 1))}
@@ -741,7 +737,7 @@ function App() {
                   <SectionIcon name={id} />
                   <span className="tab-label">{label}</span>
                   {id === "changes" && standing > 0 && <span className="tab-count">{formatNumber(standing)}</span>}
-                </button>
+                </Button>
               ),
             )}
           </nav>
@@ -774,17 +770,17 @@ function App() {
           {/* Which career is connected: the manager, his club and the save FM has loaded. */}
           {career && (
             <span className="career">
-              <button type="button" className="career-manager" onClick={() => openManager(career)}>
+              <Button className="career-manager" onClick={() => openManager(career)}>
                 {career.manager}
-              </button>
+              </Button>
               {career.club !== null && career.clubUid !== null && (
                 <>
                   <span className="career-comma" aria-hidden="true">
                     ,
                   </span>
-                  <button type="button" className="career-club" onClick={() => openClub(career)}>
+                  <Button className="career-club" onClick={() => openClub(career)}>
                     {career.club}
-                  </button>
+                  </Button>
                 </>
               )}
               {career.saveName !== null && (
@@ -808,9 +804,9 @@ function App() {
               </span>
             ))}
           {connection && (
-            <button onClick={reload} disabled={busy !== null}>
+            <Button onClick={reload} disabled={busy !== null}>
               {appText.reload}
-            </button>
+            </Button>
           )}
         </div>
       </header>
@@ -831,7 +827,7 @@ function App() {
           )}
           {connection && refrozen && <FrozenNotice refrozen={refrozen} onDismiss={() => setRefrozen(null)} />}
         </div>
-        {error && <div className="banner" role="alert">{error}</div>}
+        {error && <Banner role="alert">{error}</Banner>}
 
         {connection ? (
           // Visited lists stay mounted, so each keeps its search and selection while another is shown.
@@ -892,23 +888,23 @@ function App() {
           <span className="colophon-name">
             FM Lens{version && <span className="colophon-version"> {version}</span>}
           </span>
-          {debugBuild && <span className="tag">{appText.debugTag}</span>}
+          {debugBuild && <Tag>{appText.debugTag}</Tag>}
           <span className={`status ${connection ? "on" : ""}`} data-tour="status">
             <span className="dot" />
             <span className="status-text">
               {connection ? appText.connected : appText.notConnected}
             </span>
           </span>
-          {!inTauri && <span className="tag">{appText.previewTag}</span>}
-          <button type="button" className="colophon-report" onClick={() => setReporting("problem")}>
+          {!inTauri && <Tag>{appText.previewTag}</Tag>}
+          <Button className="colophon-report" onClick={() => setReporting("problem")}>
             {appText.reportProblem}
-          </button>
-          <button type="button" className="colophon-wishlist" onClick={() => setReporting("wish")}>
+          </Button>
+          <Button className="colophon-wishlist" onClick={() => setReporting("wish")}>
             {appText.wishlist}
-          </button>
-          <button type="button" className="colophon-support" onClick={() => support("footer")}>
+          </Button>
+          <Button className="colophon-support" onClick={() => support("footer")}>
             {supportText.button}
-          </button>
+          </Button>
           {supporting && <SupportDialog onClose={() => setSupporting(false)} />}
           {reporting && (
             <ReportDialog
@@ -918,18 +914,17 @@ function App() {
             />
           )}
           {update?.phase === "ready" ? (
-            <button type="button" className="relaunch" onClick={() => relaunch(update.version)}>
+            <Button className="relaunch" onClick={() => relaunch(update.version)}>
               {updateText.relaunch}
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
+            <Button
               className="colophon-update"
               disabled={update?.phase === "checking"}
               onClick={() => void checkNow()}
             >
               {updateText.check}
-            </button>
+            </Button>
           )}
         </div>
         {connection && !editable && (
@@ -966,15 +961,15 @@ function ConnectPanel(props: {
         <p className="muted">{text.intro}</p>
         {bridge && !bridge.ready && bridgeSetup}
 
-        {detection && detection.games.length === 0 && <p className="hint">{text.notRunning}</p>}
-        {game && !game.info && <p className="hint error">{text.openFailed(describeError(game.error))}</p>}
+        {detection && detection.games.length === 0 && <Hint>{text.notRunning}</Hint>}
+        {game && !game.info && <Hint tone="error">{text.openFailed(describeError(game.error))}</Hint>}
         {/* Once the game is ready, the enabled Connect button says so; its version is under App details in Settings. */}
-        {game?.info && !game.pluginLoaded && <p className="hint">{text.stillLoading}</p>}
-        {detection && detection.games.length > 1 && <p className="hint">{text.several}</p>}
+        {game?.info && !game.pluginLoaded && <Hint>{text.stillLoading}</Hint>}
+        {detection && detection.games.length > 1 && <Hint>{text.several}</Hint>}
 
-        <button className="primary" onClick={onConnect} disabled={busy || !ready}>
+        <Button variant="primary" onClick={onConnect} disabled={busy || !ready}>
           {text.button}
-        </button>
+        </Button>
         {bridge?.ready && bridgeSetup}
       </div>
     </section>

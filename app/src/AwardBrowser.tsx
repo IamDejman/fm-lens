@@ -22,6 +22,7 @@ import { SavedFilterControls } from "./SavedFilterControls";
 import { readPlain, savedKind } from "./savedFilters";
 import { SortHeader, useListSort, type SortStart } from "./SortHeader";
 import type { AwardFilter, AwardSort, AwardSummary, ListOrder } from "./types";
+import { Input, Select, Tag } from "./ui";
 import { useProfileEditing } from "./useProfileEditing";
 
 const text = awardListText;
@@ -145,7 +146,7 @@ export function AwardBrowser({ version, active }: { version: number; active: boo
           <KindField labels={filters} value={kind} onChange={setKind} />
           <label className="filter-field">
             <span>{filters.nation}</span>
-            <input
+            <Input
               value={nation}
               onChange={(e) => setNation(e.currentTarget.value)}
               autoComplete="off"
@@ -154,14 +155,14 @@ export function AwardBrowser({ version, active }: { version: number; active: boo
           </label>
           <label className="filter-field">
             <span>{filters.recipients}</span>
-            <select value={recipients} onChange={(e) => setRecipients(e.currentTarget.value)}>
+            <Select value={recipients} onChange={(e) => setRecipients(e.currentTarget.value)}>
               <option value="">{filters.anyone}</option>
               {RECIPIENTS.map((code) => (
                 <option key={code} value={code}>
                   {text.recipientName(code)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <RangeField
             label={filters.prestige}
@@ -197,7 +198,7 @@ function AwardCells({ award }: { award: AwardSummary }) {
       <td className="col-name" title={award.name}>
         <span className="name">
           <span className="name-text">{award.name}</span>
-          {award.women && <span className="tag women">{text.women}</span>}
+          {award.women && <Tag tone="women">{text.women}</Tag>}
         </span>
       </td>
       <td className="col-competition" title={award.competition ?? undefined}>
@@ -228,7 +229,7 @@ function AwardProfile({ award, onClose }: { award: AwardSummary; onClose: () => 
     <ProfileFrame
       name={award.name}
       fullName={null}
-      badge={award.women ? <span className="tag women">{text.women}</span> : undefined}
+      badge={award.women ? <Tag tone="women">{text.women}</Tag> : undefined}
       meta={[award.nation, award.continent].filter(Boolean).join(", ") || undefined}
       vitals={[`${profileText.uid} ${award.uid}`]}
       loaded={{ details: award }}

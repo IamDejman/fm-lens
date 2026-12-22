@@ -1,5 +1,4 @@
 import { useContext, useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { call } from "./api";
 import { applyMassEdit, shownValue, undoBatch } from "./editing";
 import { describeFieldError } from "./editDraft";
@@ -15,7 +14,7 @@ import type {
   MassReport,
   PlayerSummary,
 } from "./types";
-import { useModal } from "./useModal";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, Input, Select, TextArea } from "./ui";
 import { askToLeave, EditorContext } from "./useProfileEditing";
 
 type Group = "ability" | "attributes" | "personality" | "positions" | "traits";
@@ -83,9 +82,8 @@ export function PlayerTemplatesButton({
   if (!editable) return null;
   return (
     <>
-      <button
+      <Button
         ref={button}
-        type="button"
         aria-haspopup="dialog"
         disabled={list.total === null}
         onClick={() =>
@@ -99,7 +97,7 @@ export function PlayerTemplatesButton({
         }
       >
         {text.button}
-      </button>
+      </Button>
       {scope && (
         <TemplatesDialog scope={scope} onClose={() => setScope(null)} />
       )}
@@ -136,7 +134,6 @@ function TemplatesDialog({
   const [report, setReport] = useState<MassReport | null>(null);
   const [fields, setFields] = useState<EditField[]>([]);
   const [targetUids, setTargetUids] = useState("");
-  useModal(box, !busy, onClose);
   useEffect(() => {
     alive.current = true;
     box.current?.focus();
@@ -282,351 +279,332 @@ function TemplatesDialog({
   // The saved template in use, for the picker: none while it is a copy or an import not saved yet.
   const chosen = template ? library.indexOf(template) : -1;
 
-  return createPortal(
-    <div className="modal-backdrop">
-      <div
-        className="modal template-dialog"
-        ref={box}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={title}
-      >
-        <header className="modal-head">
-          <h2 id={title}>{text.title}</h2>
-        </header>
-        <div className="modal-body">
-          <fieldset className="template-controls" disabled={busy}>
-            <div className="template-columns">
-              <section className="template-source">
-                <h3>{text.copyHeading}</h3>
-                <label>
-                  {text.findPlayer}
-                  <input
-                    type="search"
-                    value={query}
-                    onChange={(e) => {
-                      setQuery(e.target.value);
-                      setSource(null);
-                    }}
-                  />
-                </label>
-                {hits.length > 0 && (
-                  <div
-                    className="template-hits"
-                    role="group"
-                    aria-label={text.found}
-                  >
-                    {hits.map((player) => (
-                      <button
-                        type="button"
-                        key={player.uid}
-                        aria-pressed={source?.uid === player.uid}
-                        onClick={() => {
-                          setSource(player);
-                          setName(player.name);
-                        }}
-                      >
-                        <span>{player.name}</span>
-                        <span>
-                          {player.club ?? text.freeAgent}, {player.uid}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <div className="template-groups">
-                  {GROUPS.map((group) => (
-                    <label key={group}>
-                      <input
-                        type="checkbox"
-                        checked={groups.includes(group)}
-                        onChange={(e) =>
-                          setGroups((old) =>
-                            e.target.checked
-                              ? [...old, group]
-                              : old.filter((id) => id !== group),
-                          )
-                        }
-                      />
-                      {text.groups[group]}
-                    </label>
+  return (
+    <Dialog labelledBy={title} onClose={onClose} canClose={!busy} className="template-dialog" boxRef={box}>
+      <DialogHead>
+        <h2 id={title}>{text.title}</h2>
+      </DialogHead>
+      <DialogBody>
+        <fieldset className="template-controls" disabled={busy}>
+          <div className="template-columns">
+            <section className="template-source">
+              <h3>{text.copyHeading}</h3>
+              <label>
+                {text.findPlayer}
+                <Input
+                  type="search"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setSource(null);
+                  }}
+                />
+              </label>
+              {hits.length > 0 && (
+                <div
+                  className="template-hits"
+                  role="group"
+                  aria-label={text.found}
+                >
+                  {hits.map((player) => (
+                    <Button
+                      key={player.uid}
+                      aria-pressed={source?.uid === player.uid}
+                      onClick={() => {
+                        setSource(player);
+                        setName(player.name);
+                      }}
+                    >
+                      <span>{player.name}</span>
+                      <span>
+                        {player.club ?? text.freeAgent}, {player.uid}
+                      </span>
+                    </Button>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  disabled={!source || !groups.length}
+              )}
+              <div className="template-groups">
+                {GROUPS.map((group) => (
+                  <label key={group}>
+                    <Input
+                      type="checkbox"
+                      checked={groups.includes(group)}
+                      onChange={(e) =>
+                        setGroups((old) =>
+                          e.target.checked
+                            ? [...old, group]
+                            : old.filter((id) => id !== group),
+                        )
+                      }
+                    />
+                    {text.groups[group]}
+                  </label>
+                ))}
+              </div>
+              <Button
+                disabled={!source || !groups.length}
+                onClick={() =>
+                  void run(async () => {
+                    const value = await call<PlayerTemplate>(
+                      "capture_player_template",
+                      {
+                        uid: source!.uid,
+                        name: name.trim() || source!.name,
+                        groups,
+                      },
+                    );
+                    choose(value);
+                  })
+                }
+              >
+                {text.capture(source?.name ?? null)}
+              </Button>
+            </section>
+            <section>
+              <h3>{text.libraryHeading}</h3>
+              <label>
+                {text.library}
+                <Select
+                  value={chosen < 0 ? "" : chosen}
+                  onChange={(e) => {
+                    const value = library[Number(e.target.value)];
+                    if (value) choose(value);
+                  }}
+                >
+                  <option value="" disabled>
+                    {library.length ? text.choose : text.noneSaved}
+                  </option>
+                  {library.map((entry, i) => (
+                    <option key={entry.name} value={i}>
+                      {entry.name}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              <label>
+                {text.name}
+                <Input
+                  value={name}
+                  maxLength={80}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </label>
+              <div className="template-actions">
+                <Button
+                  disabled={!template || !name.trim()}
+                  onClick={() => void run(save)}
+                >
+                  {text.save}
+                </Button>
+                <Button
+                  disabled={
+                    !template ||
+                    !library.some((entry) => entry.name === template.name)
+                  }
                   onClick={() =>
                     void run(async () => {
-                      const value = await call<PlayerTemplate>(
-                        "capture_player_template",
-                        {
-                          uid: source!.uid,
-                          name: name.trim() || source!.name,
-                          groups,
-                        },
+                      const next = library.filter(
+                        (entry) => entry.name !== template?.name,
                       );
-                      choose(value);
+                      localStorage.setItem(STORAGE, JSON.stringify(next));
+                      setLibrary(next);
+                      setNotice(text.removedNotice);
                     })
                   }
                 >
-                  {text.capture(source?.name ?? null)}
-                </button>
-              </section>
-              <section>
-                <h3>{text.libraryHeading}</h3>
+                  {text.remove}
+                </Button>
+              </div>
+              <p className="live-region template-notice" role="status">
+                {notice}
+              </p>
+              <p className="live-region" role="status">
+                {template && (
+                  <>
+                    <strong>{template.name}</strong>, {text.fieldCount(Object.keys(template.values).length)}
+                  </>
+                )}
+              </p>
+              <details>
+                <summary>{text.jsonHeading}</summary>
                 <label>
-                  {text.library}
-                  <select
-                    value={chosen < 0 ? "" : chosen}
-                    onChange={(e) => {
-                      const value = library[Number(e.target.value)];
-                      if (value) choose(value);
-                    }}
-                  >
-                    <option value="" disabled>
-                      {library.length ? text.choose : text.noneSaved}
-                    </option>
-                    {library.map((entry, i) => (
-                      <option key={entry.name} value={i}>
-                        {entry.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  {text.name}
-                  <input
-                    value={name}
-                    maxLength={80}
-                    onChange={(e) => setName(e.target.value)}
+                  {text.json}
+                  <TextArea
+                    rows={6}
+                    value={json}
+                    maxLength={MAX_JSON}
+                    onChange={(e) => setJson(e.target.value)}
+                    spellCheck={false}
                   />
                 </label>
                 <div className="template-actions">
-                  <button
-                    type="button"
-                    disabled={!template || !name.trim()}
-                    onClick={() => void run(save)}
+                  <Button
+                    disabled={!json.trim()}
+                    onClick={() => void run(() => importJson(json))}
                   >
-                    {text.save}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={
-                      !template ||
-                      !library.some((entry) => entry.name === template.name)
-                    }
-                    onClick={() =>
-                      void run(async () => {
-                        const next = library.filter(
-                          (entry) => entry.name !== template?.name,
-                        );
-                        localStorage.setItem(STORAGE, JSON.stringify(next));
-                        setLibrary(next);
-                        setNotice(text.removedNotice);
-                      })
-                    }
+                    {text.loadJson}
+                  </Button>
+                  <Button
+                    disabled={!template}
+                    onClick={() => setJson(JSON.stringify(template, null, 2))}
                   >
-                    {text.remove}
-                  </button>
-                </div>
-                <p className="live-region template-notice" role="status">
-                  {notice}
-                </p>
-                <p className="live-region" role="status">
-                  {template && (
-                    <>
-                      <strong>{template.name}</strong>, {text.fieldCount(Object.keys(template.values).length)}
-                    </>
-                  )}
-                </p>
-                <details>
-                  <summary>{text.jsonHeading}</summary>
-                  <label>
-                    {text.json}
-                    <textarea
-                      rows={6}
-                      value={json}
-                      maxLength={MAX_JSON}
-                      onChange={(e) => setJson(e.target.value)}
-                      spellCheck={false}
+                    {text.showJson}
+                  </Button>
+                  <label className="template-file">
+                    {text.importFile}
+                    <Input
+                      type="file"
+                      accept=".json,application/json"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file)
+                          void run(async () => {
+                            if (file.size > MAX_JSON)
+                              throw new Error(text.tooBig);
+                            await importJson(await file.text());
+                          });
+                      }}
                     />
                   </label>
-                  <div className="template-actions">
-                    <button
-                      type="button"
-                      disabled={!json.trim()}
-                      onClick={() => void run(() => importJson(json))}
-                    >
-                      {text.loadJson}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!template}
-                      onClick={() => setJson(JSON.stringify(template, null, 2))}
-                    >
-                      {text.showJson}
-                    </button>
-                    <label className="template-file">
-                      {text.importFile}
-                      <input
-                        type="file"
-                        accept=".json,application/json"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = "";
-                          if (file)
-                            void run(async () => {
-                              if (file.size > MAX_JSON)
-                                throw new Error(text.tooBig);
-                              await importJson(await file.text());
-                            });
-                        }}
-                      />
-                    </label>
-                  </div>
-                </details>
-              </section>
-            </div>
-            <section className="template-targets">
-              <h3>
-                {scope.selected
-                  ? text.applyHeadingSelected(scope.total)
-                  : text.applyHeading(scope.total, scope.query)}
-              </h3>
-              {!scope.selected && (
-                <label>
-                  {text.limit}
-                  <input
-                    value={targetUids}
-                    onChange={(e) => {
-                      setTargetUids(e.target.value);
-                      invalidate();
-                    }}
-                    placeholder={text.limitPlaceholder}
-                  />
-                </label>
-              )}
-              <button
-                type="button"
-                disabled={
-                  !template || scope.total === 0 || (scope.total > 10_000 && !targetUids.trim())
-                }
-                onClick={() => void run(plan)}
-              >
-                {text.preview}
-              </button>
+                </div>
+              </details>
             </section>
-          </fieldset>
-          {/* A live region that is always there, so that it is read out when the preview fills it. */}
-          <p className="mass-summary" role="status">
-            {preview && text.summary(preview.targets, preview.changes, preview.skippedCount, preview.unchanged)}
-          </p>
-          {preview && (
-            <section aria-label={text.previewLabel}>
-              <div
-                className="mass-table-wrap"
-                tabIndex={0}
-                role="region"
-                aria-label={text.tableLabel}
-              >
-                <table className="grid mass-grid">
-                  <thead>
-                    <tr>
-                      <th>{text.columns.player}</th>
-                      <th>{text.columns.uid}</th>
-                      <th>{text.columns.field}</th>
-                      <th>{text.columns.change}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {preview.rows.map((row) => {
-                      const field = byKey.get(row.field);
-                      const shown = (value: number) =>
-                        field ? shownValue(field, value) : value;
-                      return (
-                        <tr key={`${row.uid}:${row.field}`}>
-                          <td>{row.name}</td>
-                          <td>{row.uid}</td>
-                          <td>{fieldLabel("player", row.field)}</td>
-                          <td>
-                            {shown(row.old)} → {shown(row.new)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              {preview.changes > preview.rows.length && (
-                <p>{text.firstRows(preview.rows.length)}</p>
-              )}
-              {preview.skippedCount > 0 && (
-                <details>
-                  <summary>{text.skipped}</summary>
-                  <ul>
-                    {preview.skipped.map((row, i) => (
-                      <li key={i}>
-                        {row.name}, {fieldLabel("player", row.field)}:{" "}
-                        {row.reason}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </section>
-          )}
-          <div className="live-region" role="status">
-            {report && (
-              <>
-                <p>{text.applied(report.applied)}</p>
-                {report.failed.length > 0 && (
-                  <ul>
-                    {report.failed.slice(0, 100).map((entry, i) => (
-                      <li key={i}>
-                        {entry.name}: {describeFieldError(entry.error, byKey.get(entry.field))}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </>
-            )}
           </div>
-          <p className="live-region" role="status">
-            {undone}
-          </p>
-          {error && (
-            <div className="banner" role="alert">
-              {error}
+          <section className="template-targets">
+            <h3>
+              {scope.selected
+                ? text.applyHeadingSelected(scope.total)
+                : text.applyHeading(scope.total, scope.query)}
+            </h3>
+            {!scope.selected && (
+              <label>
+                {text.limit}
+                <Input
+                  value={targetUids}
+                  onChange={(e) => {
+                    setTargetUids(e.target.value);
+                    invalidate();
+                  }}
+                  placeholder={text.limitPlaceholder}
+                />
+              </label>
+            )}
+            <Button
+              disabled={
+                !template || scope.total === 0 || (scope.total > 10_000 && !targetUids.trim())
+              }
+              onClick={() => void run(plan)}
+            >
+              {text.preview}
+            </Button>
+          </section>
+        </fieldset>
+        {/* A live region that is always there, so that it is read out when the preview fills it. */}
+        <p className="mass-summary" role="status">
+          {preview && text.summary(preview.targets, preview.changes, preview.skippedCount, preview.unchanged)}
+        </p>
+        {preview && (
+          <section aria-label={text.previewLabel}>
+            <div
+              className="mass-table-wrap"
+              tabIndex={0}
+              role="region"
+              aria-label={text.tableLabel}
+            >
+              <table className="grid mass-grid">
+                <thead>
+                  <tr>
+                    <th>{text.columns.player}</th>
+                    <th>{text.columns.uid}</th>
+                    <th>{text.columns.field}</th>
+                    <th>{text.columns.change}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {preview.rows.map((row) => {
+                    const field = byKey.get(row.field);
+                    const shown = (value: number) =>
+                      field ? shownValue(field, value) : value;
+                    return (
+                      <tr key={`${row.uid}:${row.field}`}>
+                        <td>{row.name}</td>
+                        <td>{row.uid}</td>
+                        <td>{fieldLabel("player", row.field)}</td>
+                        <td>
+                          {shown(row.old)} → {shown(row.new)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
+            {preview.changes > preview.rows.length && (
+              <p>{text.firstRows(preview.rows.length)}</p>
+            )}
+            {preview.skippedCount > 0 && (
+              <details>
+                <summary>{text.skipped}</summary>
+                <ul>
+                  {preview.skipped.map((row, i) => (
+                    <li key={i}>
+                      {row.name}, {fieldLabel("player", row.field)}:{" "}
+                      {row.reason}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </section>
+        )}
+        <div className="live-region" role="status">
+          {report && (
+            <>
+              <p>{text.applied(report.applied)}</p>
+              {report.failed.length > 0 && (
+                <ul>
+                  {report.failed.slice(0, 100).map((entry, i) => (
+                    <li key={i}>
+                      {entry.name}: {describeFieldError(entry.error, byKey.get(entry.field))}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
           )}
         </div>
-        <footer className="modal-foot">
-          {preview && (
-            <button
-              type="button"
-              className="primary"
-              disabled={busy || !preview.changes}
-              onClick={() => void run(apply)}
-            >
-              {text.apply(preview.changes)}
-            </button>
-          )}
-          {report && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void run(undo)}
-            >
-              {text.undo}
-            </button>
-          )}
-          <button type="button" disabled={busy} onClick={onClose}>
-            {busy ? text.working : text.close}
-          </button>
-        </footer>
-      </div>
-    </div>,
-    document.body,
+        <p className="live-region" role="status">
+          {undone}
+        </p>
+        {error && (
+          <Banner role="alert">
+            {error}
+          </Banner>
+        )}
+      </DialogBody>
+      <DialogFoot>
+        {preview && (
+          <Button
+            variant="primary"
+            disabled={busy || !preview.changes}
+            onClick={() => void run(apply)}
+          >
+            {text.apply(preview.changes)}
+          </Button>
+        )}
+        {report && (
+          <Button
+            disabled={busy}
+            onClick={() => void run(undo)}
+          >
+            {text.undo}
+          </Button>
+        )}
+        <Button disabled={busy} onClick={onClose}>
+          {busy ? text.working : text.close}
+        </Button>
+      </DialogFoot>
+    </Dialog>
   );
 }

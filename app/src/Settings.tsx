@@ -6,7 +6,6 @@
 // restore.ts).
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { appearance, setAppearance, setZoom, zoom, ZOOMS, type Appearance } from "./appearance";
 import { CURRENCIES, currency, setCurrency } from "./currency";
 import { currencyName, currencySymbolOf } from "./format";
@@ -16,7 +15,7 @@ import { appText, starText, supportText, updateText } from "./labels";
 import { restored, useSnapshot } from "./restore";
 import { scoutCardAvailable, scoutCardOn, setScoutCardOn } from "./scoutCardSetting";
 import { openRepository } from "./StarNotice";
-import { useModal } from "./useModal";
+import { Button, Dialog, DialogBody, DialogFoot, DialogHead, Input, Select } from "./ui";
 import { askToLeave } from "./useProfileEditing";
 import { setUsageOn, usageOn } from "./usage";
 
@@ -133,9 +132,8 @@ export function Settings({
 
   return (
     <>
-      <button
+      <Button
         ref={button}
-        type="button"
         className="settings-toggle"
         data-tour="settings"
         aria-haspopup="dialog"
@@ -150,7 +148,7 @@ export function Settings({
           <circle cx="12" cy="12" r="3" />
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
         </svg>
-      </button>
+      </Button>
       {open && (
         <SettingsDialog
           busy={busy}
@@ -183,181 +181,155 @@ function SettingsDialog({ busy, details, onCheckForUpdates, onSupport, onReload,
   const [sharing, updateSharing] = useState(usageOn);
   const [scoutCard, updateScoutCard] = useState(scoutCardOn);
 
-  useModal(dialog, true, onClose);
-
   useEffect(() => {
     dialog.current?.focus();
   }, []);
 
-  return createPortal(
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
-    >
-      <div
-        ref={dialog}
-        className="modal settings-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={id}
-        tabIndex={-1}
-      >
-        <header className="modal-head">
-          <h2 id={id}>{appText.settingsLabel}</h2>
-        </header>
+  return (
+    <Dialog labelledBy={id} onClose={onClose} closeOnBackdrop className="settings-dialog" boxRef={dialog}>
+      <DialogHead>
+        <h2 id={id}>{appText.settingsLabel}</h2>
+      </DialogHead>
 
-        <div className="modal-body">
-          <section className="settings-section" aria-labelledby={`${id}-general`}>
-            <h3 id={`${id}-general`}>{appText.general}</h3>
-            <div className="settings-row">
-              <span id={`${id}-language`}>{appText.languageLabel}</span>
-              <div className="settings-switch" role="group" aria-labelledby={`${id}-language`}>
-                {LANGUAGES.map(({ id: language, name }) => (
-                  <button
-                    key={language}
-                    type="button"
-                    lang={language}
-                    aria-pressed={language === locale}
-                    disabled={busy}
-                    onClick={() => language !== locale && onReload(() => setLocale(language))}
-                  >
-                    {FLAGS[language]}
-                    {name}
-                  </button>
-                ))}
-              </div>
+      <DialogBody>
+        <section className="settings-section" aria-labelledby={`${id}-general`}>
+          <h3 id={`${id}-general`}>{appText.general}</h3>
+          <div className="settings-row">
+            <span id={`${id}-language`}>{appText.languageLabel}</span>
+            <div className="settings-switch" role="group" aria-labelledby={`${id}-language`}>
+              {LANGUAGES.map(({ id: language, name }) => (
+                <Button
+                  key={language}
+                  lang={language}
+                  aria-pressed={language === locale}
+                  disabled={busy}
+                  onClick={() => language !== locale && onReload(() => setLocale(language))}
+                >
+                  {FLAGS[language]}
+                  {name}
+                </Button>
+              ))}
             </div>
-            <div className="settings-row">
-              <label htmlFor={`${id}-currency`}>{appText.currencyLabel}</label>
-              <select
-                id={`${id}-currency`}
-                className="edit-input"
-                value={currency}
-                disabled={busy}
-                onChange={(event) => {
-                  const next = CURRENCIES.find((code) => code === event.target.value);
-                  if (next && next !== currency) {
-                    onReload(() => setCurrency(next));
-                  }
-                }}
-              >
-                {CURRENCIES.map((code) => (
-                  <option key={code} value={code}>
-                    {`${currencySymbolOf(code)} ${currencyName(code)}`}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {scoutCardAvailable && (
-              <label className="settings-usage">
-                <input
-                  type="checkbox"
-                  checked={scoutCard}
-                  onChange={(event) => {
-                    setScoutCardOn(event.target.checked);
-                    updateScoutCard(event.target.checked);
-                  }}
-                />
-                {appText.scoutCardLabel}
-              </label>
-            )}
-          </section>
-
-          <section className="settings-section" aria-labelledby={`${id}-appearance`}>
-            <h3 id={`${id}-appearance`}>{appText.appearance}</h3>
-            <div className="settings-row">
-              <span id={`${id}-theme`}>{appText.theme}</span>
-              <div className="settings-switch" role="group" aria-labelledby={`${id}-theme`}>
-                {THEMES.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={theme === value}
-                    onClick={() => {
-                      setAppearance(value);
-                      updateTheme(value);
-                    }}
-                  >
-                    {appText.themes[value]}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="settings-row">
-              <span id={`${id}-zoom`}>{appText.zoomLabel}</span>
-              <div className="settings-switch" role="group" aria-labelledby={`${id}-zoom`}>
-                {ZOOMS.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={scale === value}
-                    onClick={() => {
-                      setZoom(value);
-                      updateScale(value);
-                    }}
-                  >
-                    {value}%
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          <section className="settings-section" aria-labelledby={`${id}-privacy`}>
-            <h3 id={`${id}-privacy`}>{appText.privacy}</h3>
-            <label className="settings-usage">
-              <input
-                type="checkbox"
-                checked={sharing}
-                onChange={(event) => {
-                  setUsageOn(event.target.checked);
-                  updateSharing(event.target.checked);
-                }}
-              />
-              {appText.usageLabel}
-            </label>
-          </section>
-
-          <section className="settings-section settings-about" aria-labelledby={`${id}-about`}>
-            <h3 id={`${id}-about`}>{appText.about}</h3>
-            {details}
-            {onCheckForUpdates && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onCheckForUpdates();
-                }}
-              >
-                {updateText.checkForUpdates}
-              </button>
-            )}
-            <button type="button" onClick={() => openRepository("settings")}>
-              {starText.button}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onSupport();
+          </div>
+          <div className="settings-row">
+            <label htmlFor={`${id}-currency`}>{appText.currencyLabel}</label>
+            <Select
+              id={`${id}-currency`}
+              className="edit-input"
+              value={currency}
+              disabled={busy}
+              onChange={(event) => {
+                const next = CURRENCIES.find((code) => code === event.target.value);
+                if (next && next !== currency) {
+                  onReload(() => setCurrency(next));
+                }
               }}
             >
-              {supportText.button}
-            </button>
-          </section>
-        </div>
+              {CURRENCIES.map((code) => (
+                <option key={code} value={code}>
+                  {`${currencySymbolOf(code)} ${currencyName(code)}`}
+                </option>
+              ))}
+            </Select>
+          </div>
+          {scoutCardAvailable && (
+            <label className="settings-usage">
+              <Input
+                type="checkbox"
+                checked={scoutCard}
+                onChange={(event) => {
+                  setScoutCardOn(event.target.checked);
+                  updateScoutCard(event.target.checked);
+                }}
+              />
+              {appText.scoutCardLabel}
+            </label>
+          )}
+        </section>
 
-        <footer className="modal-foot">
-          <button type="button" className="primary" onClick={onClose}>
-            {appText.done}
-          </button>
-        </footer>
-      </div>
-    </div>,
-    document.body,
+        <section className="settings-section" aria-labelledby={`${id}-appearance`}>
+          <h3 id={`${id}-appearance`}>{appText.appearance}</h3>
+          <div className="settings-row">
+            <span id={`${id}-theme`}>{appText.theme}</span>
+            <div className="settings-switch" role="group" aria-labelledby={`${id}-theme`}>
+              {THEMES.map((value) => (
+                <Button
+                  key={value}
+                  aria-pressed={theme === value}
+                  onClick={() => {
+                    setAppearance(value);
+                    updateTheme(value);
+                  }}
+                >
+                  {appText.themes[value]}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div className="settings-row">
+            <span id={`${id}-zoom`}>{appText.zoomLabel}</span>
+            <div className="settings-switch" role="group" aria-labelledby={`${id}-zoom`}>
+              {ZOOMS.map((value) => (
+                <Button
+                  key={value}
+                  aria-pressed={scale === value}
+                  onClick={() => {
+                    setZoom(value);
+                    updateScale(value);
+                  }}
+                >
+                  {value}%
+                </Button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="settings-section" aria-labelledby={`${id}-privacy`}>
+          <h3 id={`${id}-privacy`}>{appText.privacy}</h3>
+          <label className="settings-usage">
+            <Input
+              type="checkbox"
+              checked={sharing}
+              onChange={(event) => {
+                setUsageOn(event.target.checked);
+                updateSharing(event.target.checked);
+              }}
+            />
+            {appText.usageLabel}
+          </label>
+        </section>
+
+        <section className="settings-section settings-about" aria-labelledby={`${id}-about`}>
+          <h3 id={`${id}-about`}>{appText.about}</h3>
+          {details}
+          {onCheckForUpdates && (
+            <Button
+              onClick={() => {
+                onClose();
+                onCheckForUpdates();
+              }}
+            >
+              {updateText.checkForUpdates}
+            </Button>
+          )}
+          <Button onClick={() => openRepository("settings")}>{starText.button}</Button>
+          <Button
+            onClick={() => {
+              onClose();
+              onSupport();
+            }}
+          >
+            {supportText.button}
+          </Button>
+        </section>
+      </DialogBody>
+
+      <DialogFoot>
+        <Button variant="primary" onClick={onClose}>
+          {appText.done}
+        </Button>
+      </DialogFoot>
+    </Dialog>
   );
 }

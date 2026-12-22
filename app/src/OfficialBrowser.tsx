@@ -12,6 +12,7 @@ import { SavedFilterControls } from "./SavedFilterControls";
 import { readPlain, savedKind } from "./savedFilters";
 import { SortHeader, useListSort, type SortStart } from "./SortHeader";
 import { OFFICIAL_ATTRIBUTES, type ListOrder, type OfficialFilter, type OfficialSort, type OfficialSummary } from "./types";
+import { Input } from "./ui";
 import { useProfileEditing } from "./useProfileEditing";
 
 const text = officialListText;
@@ -225,7 +226,7 @@ export function OfficialBrowser({
           />
           <label className="filter-field">
             <span>{filters.nation}</span>
-            <input
+            <Input
               value={nation}
               onChange={(e) => setNation(e.currentTarget.value)}
               autoComplete="off"

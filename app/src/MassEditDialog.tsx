@@ -3,7 +3,6 @@
 // or unfreezes it: it previews exactly what would be written, applies it, and can undo it.
 
 import { useContext, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
-import { createPortal } from "react-dom";
 import { DateInput } from "./DateInput";
 import { describeFieldError, valueText } from "./editDraft";
 import {
@@ -51,7 +50,7 @@ import type {
   MassReport,
   SelectionFreeze,
 } from "./types";
-import { useModal } from "./useModal";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, IconButton, Input, Select } from "./ui";
 import { askToLeave, EditorContext } from "./useProfileEditing";
 
 /** What a mass edit applies to: the list as it was when the dialog opened, or the rows ticked in it then. */
@@ -112,9 +111,8 @@ export function MassEditButton({ entity, filters, list, ticked = [] }: MassEditB
 
   return (
     <>
-      <button
+      <Button
         ref={button}
-        type="button"
         className="mass-edit-toggle"
         aria-haspopup="dialog"
         disabled={total === null}
@@ -122,7 +120,7 @@ export function MassEditButton({ entity, filters, list, ticked = [] }: MassEditB
         onClick={open}
       >
         {text.button}
-      </button>
+      </Button>
       {scope && <MassEditDialog entity={entity} scope={scope} onClose={() => setScope(null)} />}
     </>
   );
@@ -180,7 +178,6 @@ function MassEditDialog({ entity, scope, onClose }: { entity: MassEntity; scope:
   const applied = report !== null;
   const byKey = useMemo(() => new Map((fields ?? []).map((field) => [field.key, field] as const)), [fields]);
 
-  useModal(dialog, busy === null, onClose);
 
   useEffect(() => {
     alive.current = true;
@@ -476,220 +473,203 @@ function MassEditDialog({ entity, scope, onClose }: { entity: MassEntity; scope:
           ? undefined
           : text.applyNothing;
 
-  return createPortal(
+  return (
     // A click beside the dialog does nothing, and keeps focus where it is.
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          event.preventDefault();
-        }
-      }}
+    <Dialog
+      boxRef={dialog}
+      className="mass-dialog"
+      labelledBy={titleId}
+      describedBy={scopeId}
+      busy={busy !== null}
+      canClose={busy === null}
+      onClose={onClose}
     >
-      <div
-        ref={dialog}
-        className="modal mass-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={scopeId}
-        aria-busy={busy !== null || undefined}
-        tabIndex={-1}
-      >
-        <header className="modal-head">
-          <h2 id={titleId}>{text.title[entity]}</h2>
-          <div className="mass-scope-row">
-            <p id={scopeId} className={scope.total > MASS_LIMIT ? "mass-scope warn" : "mass-scope"}>
-              {scopeText}
-            </p>
-            {freeze !== null && (
-              // After Apply it shows what is frozen now, as the fields show what was applied.
-              <label className="freeze-toggle">
-                <input
-                  ref={(box) => {
-                    if (box) {
-                      box.indeterminate = someFrozen && (applied || wanted === null);
-                    }
-                  }}
-                  type="checkbox"
-                  checked={applied ? allFrozen : (wanted ?? allFrozen)}
-                  disabled={busy !== null || applied}
-                  onChange={toggleFreeze}
-                />
-                <span>{entity === "club" ? clubProfileText.freeze : profileText.freezeAttributes}</span>
-              </label>
-            )}
-          </div>
-        </header>
-
-        <div className="modal-body">
-          {fieldsError !== null && (
-            <div className="banner" role="alert">
-              {text.fieldsFailed(fieldsError)}
-            </div>
-          )}
-          {!blocked && fields === null && fieldsError === null && (
-            <p className="muted" role="status">
-              {text.loadingFields}
-            </p>
-          )}
-
-          {!blocked && fields !== null && rows.length > 0 && (
-            <>
-              <form
-                className="mass-form"
-                noValidate
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void showPreview();
+      <DialogHead>
+        <h2 id={titleId}>{text.title[entity]}</h2>
+        <div className="mass-scope-row">
+          <p id={scopeId} className={scope.total > MASS_LIMIT ? "mass-scope warn" : "mass-scope"}>
+            {scopeText}
+          </p>
+          {freeze !== null && (
+            // After Apply it shows what is frozen now, as the fields show what was applied.
+            <label className="freeze-toggle">
+              <Input
+                ref={(box) => {
+                  if (box) {
+                    box.indeterminate = someFrozen && (applied || wanted === null);
+                  }
                 }}
-              >
-                <fieldset className="mass-fields" disabled={busy !== null || applied} aria-label={text.fieldsLabel}>
-                  <div className="mass-rows">
-                    {rows.map((row, index) => {
-                      const field = byKey.get(row.field);
-                      if (field === undefined) {
-                        return null;
-                      }
-                      return (
-                        <OperationRow
-                          key={row.id}
-                          entity={entity}
-                          position={index + 1}
-                          draft={row}
-                          field={field}
-                          groups={groupFields(
-                            entity,
-                            fields.filter((offered) => offered.key === row.field || !used.has(offered.key)),
-                          )}
-                          verdict={verdicts[index]}
-                          canRemove={rows.length > 1}
-                          onField={setField}
-                          onKind={setKind}
-                          onText={setText}
-                          onRemove={removeRow}
-                        />
-                      );
-                    })}
-                  </div>
-                  <div className="mass-form-foot">
-                    <button
-                      type="button"
-                      className="mass-add"
-                      disabled={rows.length >= MAX_OPERATIONS}
-                      title={rows.length >= MAX_OPERATIONS ? text.addFieldFull(MAX_OPERATIONS) : undefined}
-                      onClick={addRow}
-                    >
-                      <svg viewBox="0 0 20 20" aria-hidden="true">
-                        <path d="M10 4v12M4 10h12" />
-                      </svg>
-                      {text.addField}
-                    </button>
-                    <span className="mass-hint">{previewHint ?? ""}</span>
-                    <button
-                      ref={previewButton}
-                      type="submit"
-                      className="mass-preview"
-                      disabled={!complete}
-                      title={previewHint}
-                    >
-                      {busy === "preview" ? text.previewing : text.preview}
-                    </button>
-                  </div>
-                </fieldset>
-              </form>
-
-              {/* A live region that is always there, so that it is read out when the preview fills it. */}
-              <p ref={summary} className="mass-summary" role="status">
-                {previewed
-                  ? text.summary(entity, previewed)
-                  : freezeOnly !== null
-                    ? text.toFreeze(freezeOnly.frozen, freezeOnly.count)
-                    : ""}
-              </p>
-              {current !== null && <PreviewTable entity={entity} preview={current} fields={byKey} />}
-              {current !== null && current.skippedCount > 0 && <SkippedList entity={entity} preview={current} />}
-            </>
-          )}
-        </div>
-
-        {/* What the last Apply or Undo did: outside the scrolling body, so that it is always in view. It is a Tab stop
-            once it has something to say, so that a long list of problems can be scrolled with the keyboard. */}
-        <div
-          ref={result}
-          className="mass-result"
-          role="status"
-          aria-live="polite"
-          tabIndex={applied || undone !== null ? 0 : -1}
-        >
-          {report !== null && (
-            <>
-              {(report.applied > 0 || froze === null || froze.count === 0) && <p>{text.applied(report.applied)}</p>}
-              {froze !== null && froze.count > 0 && <p>{text.frozenCount(froze.frozen, froze.count)}</p>}
-              <Problems
-                lines={[
-                  ...report.failed.map((failed) =>
-                    text.failure(
-                      failed.name,
-                      fieldLabel(entity, failed.field),
-                      describeFieldError(failed.error, byKey.get(failed.field)),
-                    ),
-                  ),
-                  ...(froze !== null && froze.error !== null
-                    ? [text.freezeFailed(froze.failed, describeError(froze.error))]
-                    : []),
-                ]}
+                type="checkbox"
+                checked={applied ? allFrozen : (wanted ?? allFrozen)}
+                disabled={busy !== null || applied}
+                onChange={toggleFreeze}
               />
-            </>
-          )}
-          {undone !== null && (
-            <>
-              {(undone.undone > 0 || undone.freeze === null || undone.freeze.count === 0) && (
-                <p>{text.undone(undone.undone)}</p>
-              )}
-              {undone.freeze !== null && undone.freeze.count > 0 && (
-                <p>{text.frozenCount(undone.freeze.frozen, undone.freeze.count)}</p>
-              )}
-              <Problems lines={undone.problems} />
-            </>
+              <span>{entity === "club" ? clubProfileText.freeze : profileText.freezeAttributes}</span>
+            </label>
           )}
         </div>
-        {error !== null && (
-          <div className="banner mass-error" role="alert">
-            {error}
-          </div>
+      </DialogHead>
+
+      <DialogBody>
+        {fieldsError !== null && <Banner role="alert">{text.fieldsFailed(fieldsError)}</Banner>}
+        {!blocked && fields === null && fieldsError === null && (
+          <p className="muted" role="status">
+            {text.loadingFields}
+          </p>
         )}
 
-        <footer className="modal-foot">
-          {canUndo && (
-            <button
-              type="button"
-              className="mass-undo"
-              disabled={busy !== null}
-              title={text.undoTitle}
-              onClick={() => void undo()}
+        {!blocked && fields !== null && rows.length > 0 && (
+          <>
+            <form
+              className="mass-form"
+              noValidate
+              onSubmit={(event) => {
+                event.preventDefault();
+                void showPreview();
+              }}
             >
-              {busy === "undo" ? text.undoing : text.undo}
-            </button>
-          )}
-          {!applied && !blocked && (
-            <button
-              type="button"
-              className="primary mass-apply"
-              disabled={!canApply || busy !== null}
-              title={applyTitle}
-              onClick={() => void apply()}
-            >
-              {busy === "apply" ? text.applying : text.apply}
-            </button>
-          )}
-          <button type="button" className="mass-close" disabled={busy !== null} onClick={onClose}>
-            {text.close}
-          </button>
-        </footer>
+              <fieldset className="mass-fields" disabled={busy !== null || applied} aria-label={text.fieldsLabel}>
+                <div className="mass-rows">
+                  {rows.map((row, index) => {
+                    const field = byKey.get(row.field);
+                    if (field === undefined) {
+                      return null;
+                    }
+                    return (
+                      <OperationRow
+                        key={row.id}
+                        entity={entity}
+                        position={index + 1}
+                        draft={row}
+                        field={field}
+                        groups={groupFields(
+                          entity,
+                          fields.filter((offered) => offered.key === row.field || !used.has(offered.key)),
+                        )}
+                        verdict={verdicts[index]}
+                        canRemove={rows.length > 1}
+                        onField={setField}
+                        onKind={setKind}
+                        onText={setText}
+                        onRemove={removeRow}
+                      />
+                    );
+                  })}
+                </div>
+                <div className="mass-form-foot">
+                  <Button
+                    className="mass-add"
+                    disabled={rows.length >= MAX_OPERATIONS}
+                    title={rows.length >= MAX_OPERATIONS ? text.addFieldFull(MAX_OPERATIONS) : undefined}
+                    onClick={addRow}
+                  >
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M10 4v12M4 10h12" />
+                    </svg>
+                    {text.addField}
+                  </Button>
+                  <span className="mass-hint">{previewHint ?? ""}</span>
+                  <Button
+                    ref={previewButton}
+                    type="submit"
+                    className="mass-preview"
+                    disabled={!complete}
+                    title={previewHint}
+                  >
+                    {busy === "preview" ? text.previewing : text.preview}
+                  </Button>
+                </div>
+              </fieldset>
+            </form>
+
+            {/* A live region that is always there, so that it is read out when the preview fills it. */}
+            <p ref={summary} className="mass-summary" role="status">
+              {previewed
+                ? text.summary(entity, previewed)
+                : freezeOnly !== null
+                  ? text.toFreeze(freezeOnly.frozen, freezeOnly.count)
+                  : ""}
+            </p>
+            {current !== null && <PreviewTable entity={entity} preview={current} fields={byKey} />}
+            {current !== null && current.skippedCount > 0 && <SkippedList entity={entity} preview={current} />}
+          </>
+        )}
+      </DialogBody>
+
+      {/* What the last Apply or Undo did: outside the scrolling body, so that it is always in view. It is a Tab stop
+          once it has something to say, so that a long list of problems can be scrolled with the keyboard. */}
+      <div
+        ref={result}
+        className="mass-result"
+        role="status"
+        aria-live="polite"
+        tabIndex={applied || undone !== null ? 0 : -1}
+      >
+        {report !== null && (
+          <>
+            {(report.applied > 0 || froze === null || froze.count === 0) && <p>{text.applied(report.applied)}</p>}
+            {froze !== null && froze.count > 0 && <p>{text.frozenCount(froze.frozen, froze.count)}</p>}
+            <Problems
+              lines={[
+                ...report.failed.map((failed) =>
+                  text.failure(
+                    failed.name,
+                    fieldLabel(entity, failed.field),
+                    describeFieldError(failed.error, byKey.get(failed.field)),
+                  ),
+                ),
+                ...(froze !== null && froze.error !== null
+                  ? [text.freezeFailed(froze.failed, describeError(froze.error))]
+                  : []),
+              ]}
+            />
+          </>
+        )}
+        {undone !== null && (
+          <>
+            {(undone.undone > 0 || undone.freeze === null || undone.freeze.count === 0) && (
+              <p>{text.undone(undone.undone)}</p>
+            )}
+            {undone.freeze !== null && undone.freeze.count > 0 && (
+              <p>{text.frozenCount(undone.freeze.frozen, undone.freeze.count)}</p>
+            )}
+            <Problems lines={undone.problems} />
+          </>
+        )}
       </div>
-    </div>,
-    document.body,
+      {error !== null && (
+        <Banner className="mass-error" role="alert">
+          {error}
+        </Banner>
+      )}
+
+      <DialogFoot>
+        {canUndo && (
+          <Button
+            className="mass-undo"
+            disabled={busy !== null}
+            title={text.undoTitle}
+            onClick={() => void undo()}
+          >
+            {busy === "undo" ? text.undoing : text.undo}
+          </Button>
+        )}
+        {!applied && !blocked && (
+          <Button
+            variant="primary"
+            className="mass-apply"
+            disabled={!canApply || busy !== null}
+            title={applyTitle}
+            onClick={() => void apply()}
+          >
+            {busy === "apply" ? text.applying : text.apply}
+          </Button>
+        )}
+        <Button className="mass-close" disabled={busy !== null} onClick={onClose}>
+          {text.close}
+        </Button>
+      </DialogFoot>
+    </Dialog>
   );
 }
 
@@ -732,7 +712,7 @@ function OperationRow(props: OperationRowProps) {
 
   return (
     <div className="mass-row" role="group" aria-label={text.row(position)} data-row={draft.id}>
-      <select
+      <Select
         className="mass-field"
         aria-label={text.field}
         value={draft.field}
@@ -747,9 +727,9 @@ function OperationRow(props: OperationRowProps) {
             ))}
           </optgroup>
         ))}
-      </select>
+      </Select>
 
-      <select
+      <Select
         className="mass-op"
         aria-label={text.operation}
         value={draft.kind}
@@ -760,7 +740,7 @@ function OperationRow(props: OperationRowProps) {
             {text.operations[kind]}
           </option>
         ))}
-      </select>
+      </Select>
 
       <span className="mass-value-cell">
         {field.kind === "i32" && draft.kind !== "scale" && (
@@ -781,7 +761,7 @@ function OperationRow(props: OperationRowProps) {
             onChange={(value) => onText(draft.id, value)}
           />
         ) : (
-          <input
+          <Input
             className={message === null ? "mass-input mass-value" : "mass-input mass-value invalid"}
             style={{ "--digits": digits } as CSSProperties}
             type="number"
@@ -811,10 +791,9 @@ function OperationRow(props: OperationRowProps) {
         )}
       </span>
 
-      <button
-        type="button"
-        className="icon-button mass-remove"
-        aria-label={text.remove}
+      <IconButton
+        className="mass-remove"
+        label={text.remove}
         title={canRemove ? text.remove : text.removeLast}
         disabled={!canRemove}
         onClick={() => onRemove(draft.id)}
@@ -822,7 +801,7 @@ function OperationRow(props: OperationRowProps) {
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <path d="m5 5 10 10M15 5 5 15" />
         </svg>
-      </button>
+      </IconButton>
 
       {message !== null && (
         <p id={noteId} className="mass-note">

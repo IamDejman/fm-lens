@@ -2,11 +2,10 @@
 // hidden ratings, feet, personality, then positions and contract). The best value of a row is highlighted.
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { Ability } from "./Ability";
 import { call } from "./api";
 import { describeError, formatDate, formatMoney } from "./format";
-import { useHoverNote } from "./HoverNote";
+import { Button, Dialog, DialogBody, DialogFoot, DialogHead, useHoverNote } from "./ui";
 import {
   ATTRIBUTE_LABELS,
   ATTRIBUTE_NOTES,
@@ -30,7 +29,6 @@ import {
 } from "./ProfileParts";
 import type { PlayerDetails } from "./types";
 import type { ComparedPlayer } from "./useComparison";
-import { useModal } from "./useModal";
 
 /** A column of the table: a player, and what the game says about them, or why it could not say. */
 export type Column = { player: ComparedPlayer } & Loaded<PlayerDetails>;
@@ -82,62 +80,48 @@ export function ComparisonDialog({ players, onClose }: ComparisonDialogProps) {
   const columns = useColumns(players);
   const enough = players.length >= 2;
 
-  useModal(dialog, true, onClose);
-
   useEffect(() => {
     dialog.current?.focus();
   }, []);
 
-  return createPortal(
-    // A click beside the dialog does nothing, and keeps focus where it is.
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          event.preventDefault();
-        }
-      }}
+  // A click beside the dialog does nothing, and keeps focus where it is.
+  return (
+    <Dialog
+      labelledBy={titleId}
+      describedBy={enough ? undefined : noteId}
+      onClose={onClose}
+      busy={enough && columns === null}
+      className="compare-dialog"
+      boxRef={dialog}
     >
-      <div
-        ref={dialog}
-        className="modal compare-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={enough ? undefined : noteId}
-        aria-busy={(enough && columns === null) || undefined}
-        tabIndex={-1}
-      >
-        <header className="modal-head">
-          <h2 id={titleId}>{text.title}</h2>
-        </header>
+      <DialogHead>
+        <h2 id={titleId}>{text.title}</h2>
+      </DialogHead>
 
-        <div className="modal-body">
-          {!enough && (
-            <p id={noteId} className="compare-status">
-              {text.tooFew}
-            </p>
-          )}
-          {enough && columns === null && (
-            <p className="compare-status" role="status">
-              {text.loading}
-            </p>
-          )}
-          {enough && columns !== null && (
-            <div className="compare-wrap" role="region" aria-label={text.tableLabel} tabIndex={0}>
-              <ComparisonTable columns={columns} />
-            </div>
-          )}
-        </div>
+      <DialogBody>
+        {!enough && (
+          <p id={noteId} className="compare-status">
+            {text.tooFew}
+          </p>
+        )}
+        {enough && columns === null && (
+          <p className="compare-status" role="status">
+            {text.loading}
+          </p>
+        )}
+        {enough && columns !== null && (
+          <div className="compare-wrap" role="region" aria-label={text.tableLabel} tabIndex={0}>
+            <ComparisonTable columns={columns} />
+          </div>
+        )}
+      </DialogBody>
 
-        <footer className="modal-foot">
-          <button type="button" className="compare-close" onClick={onClose}>
-            {text.close}
-          </button>
-        </footer>
-      </div>
-    </div>,
-    document.body,
+      <DialogFoot>
+        <Button className="compare-close" onClick={onClose}>
+          {text.close}
+        </Button>
+      </DialogFoot>
+    </Dialog>
   );
 }
 

@@ -4,11 +4,10 @@
 // added the same way. Each change is written at once, logged like any change and undone from the Changes view.
 
 import { Fragment, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { RangeHint } from "./EditControls";
 import { describeError, formatNumber } from "./format";
 import { editText, listText, tieText } from "./labels";
-import { useModal } from "./useModal";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, Input } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 /** One entry of the list: its place in the list as the game holds it, its name, and its number. */
@@ -189,7 +188,7 @@ export function ReplaceSearch({
           <circle cx="8.5" cy="8.5" r="5.5" />
           <path d="m13 13 4.5 4.5" />
         </svg>
-        <input
+        <Input
           ref={input}
           role="combobox"
           aria-label={replacement.label}
@@ -265,8 +264,6 @@ export function ValueListDialog({
   const [search, setSearch] = useState<Search | null>(null);
 
   const back = () => setSearch(null);
-  // Escape leaves the search before it closes the dialog.
-  useModal(dialog, !busy, search === null ? onClose : back);
 
   useEffect(() => {
     alive.current = true;
@@ -354,7 +351,7 @@ export function ValueListDialog({
             </span>
           )}
         </span>
-        <input
+        <Input
           type="text"
           inputMode="numeric"
           autoComplete="off"
@@ -375,13 +372,12 @@ export function ValueListDialog({
             }
           }}
         />
-        <button type="button" disabled={busy || !changed} onClick={saveRow}>
+        <Button disabled={busy || !changed} onClick={saveRow}>
           {listText.save}
-        </button>
+        </Button>
         {replace !== undefined && (
-          <button
+          <Button
             id={id(`replace-${index}`)}
-            type="button"
             disabled={busy}
             title={listText.replaceTitle(name)}
             onClick={() =>
@@ -389,115 +385,103 @@ export function ValueListDialog({
             }
           >
             {listText.replace}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
+        <Button
           disabled={busy}
           title={tieText.removeTitle(name)}
           onClick={() => void write(() => remove(index))}
         >
           {tieText.remove}
-        </button>
+        </Button>
       </li>
     );
   };
 
-  return createPortal(
-    // A click beside the dialog does nothing, and keeps focus where it is.
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          event.preventDefault();
-        }
-      }}
+  // A click beside the dialog does nothing, and keeps focus where it is. Escape leaves the search before it closes the
+  // dialog.
+  return (
+    <Dialog
+      labelledBy={id("title")}
+      describedBy={id("who")}
+      onClose={search === null ? onClose : back}
+      canClose={!busy}
+      busy={busy}
+      className="move-dialog ties-dialog"
+      boxRef={dialog}
     >
-      <div
-        ref={dialog}
-        className="modal move-dialog ties-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={id("title")}
-        aria-describedby={id("who")}
-        aria-busy={busy || undefined}
-        tabIndex={-1}
-      >
-        <header className="modal-head">
-          <h2 id={id("title")}>{title}</h2>
-          <p id={id("who")} className="move-player">
-            {who}
-          </p>
-          {/* Every row takes the same numbers: one hint says them for all, while the rows are on show. */}
-          {search === null && <RangeHint id={id("range")} min={formatNumber(least)} max={formatNumber(most)} />}
-        </header>
+      <DialogHead>
+        <h2 id={id("title")}>{title}</h2>
+        <p id={id("who")} className="move-player">
+          {who}
+        </p>
+        {/* Every row takes the same numbers: one hint says them for all, while the rows are on show. */}
+        {search === null && <RangeHint id={id("range")} min={formatNumber(least)} max={formatNumber(most)} />}
+      </DialogHead>
 
-        <div className="modal-body">
-          {search !== null ? (
-            <section
-              className="move-section"
-              aria-labelledby={search.heading === null ? undefined : id("search")}
-              aria-label={search.heading === null ? search.replacement.label : undefined}
-            >
-              {search.heading !== null && <h3 id={id("search")}>{search.heading}</h3>}
-              <ReplaceSearch
-                replacement={search.replacement}
-                busy={busy}
-                onPick={(option) => void write(option.choose)}
-              />
-            </section>
-          ) : (
-            sections.map((section) => {
-              const { key, heading, rows, add } = section;
-              if (rows.length === 0 && add === undefined) {
-                return null;
-              }
-              const list = rows.length > 0 && <ul className="tie-rows">{rows.map(row)}</ul>;
-              const adder = add !== undefined && (
-                <div className="tie-row">
-                  <button
-                    id={id(`add-${key}`)}
-                    type="button"
-                    disabled={busy}
-                    title={listText.addTo(heading ?? title)}
-                    onClick={() => setSearch({ heading, replacement: add, from: id(`add-${key}`) })}
-                  >
-                    {tieText.add}
-                  </button>
-                </div>
-              );
-              return heading === null ? (
-                <Fragment key={key}>
-                  {list}
-                  {adder}
-                </Fragment>
-              ) : (
-                <section key={key} className="move-section" aria-labelledby={id(key)}>
-                  <h3 id={id(key)}>{heading}</h3>
-                  {list}
-                  {adder}
-                </section>
-              );
-            })
-          )}
-        </div>
-
-        <div className="ties-status" role="status">
-          {busy ? tieText.working : ""}
-        </div>
-        {error !== null && (
-          <div className="banner move-error" role="alert">
-            {error}
-          </div>
+      <DialogBody>
+        {search !== null ? (
+          <section
+            className="move-section"
+            aria-labelledby={search.heading === null ? undefined : id("search")}
+            aria-label={search.heading === null ? search.replacement.label : undefined}
+          >
+            {search.heading !== null && <h3 id={id("search")}>{search.heading}</h3>}
+            <ReplaceSearch
+              replacement={search.replacement}
+              busy={busy}
+              onPick={(option) => void write(option.choose)}
+            />
+          </section>
+        ) : (
+          sections.map((section) => {
+            const { key, heading, rows, add } = section;
+            if (rows.length === 0 && add === undefined) {
+              return null;
+            }
+            const list = rows.length > 0 && <ul className="tie-rows">{rows.map(row)}</ul>;
+            const adder = add !== undefined && (
+              <div className="tie-row">
+                <Button
+                  id={id(`add-${key}`)}
+                  disabled={busy}
+                  title={listText.addTo(heading ?? title)}
+                  onClick={() => setSearch({ heading, replacement: add, from: id(`add-${key}`) })}
+                >
+                  {tieText.add}
+                </Button>
+              </div>
+            );
+            return heading === null ? (
+              <Fragment key={key}>
+                {list}
+                {adder}
+              </Fragment>
+            ) : (
+              <section key={key} className="move-section" aria-labelledby={id(key)}>
+                <h3 id={id(key)}>{heading}</h3>
+                {list}
+                {adder}
+              </section>
+            );
+          })
         )}
+      </DialogBody>
 
-        <footer className="modal-foot">
-          <button ref={closeButton} type="button" disabled={busy} onClick={search === null ? onClose : back}>
-            {search === null ? tieText.close : listText.back}
-          </button>
-        </footer>
+      <div className="ties-status" role="status">
+        {busy ? tieText.working : ""}
       </div>
-    </div>,
-    document.body,
+      {error !== null && (
+        <Banner className="move-error" role="alert">
+          {error}
+        </Banner>
+      )}
+
+      <DialogFoot>
+        <Button ref={closeButton} disabled={busy} onClick={search === null ? onClose : back}>
+          {search === null ? tieText.close : listText.back}
+        </Button>
+      </DialogFoot>
+    </Dialog>
   );
 }

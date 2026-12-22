@@ -12,6 +12,7 @@ import { ListChange } from "./RelationGroups";
 import { ValueListDialog } from "./ValueListDialog";
 import type { Ban, Injury, InjuryKind, PlayerDetails } from "./types";
 import { EditorContext } from "./useProfileEditing";
+import { Button, Select } from "./ui";
 
 /** The days an injury can be made to last from when it began, as the editor writes them. */
 const INJURY_DAYS = { least: 1, most: 730 };
@@ -113,8 +114,7 @@ function BanGroup({ uid, bans }: { uid: number; bans: Ban[] }) {
   return (
     <section className="profile-group">
       <GroupHead title={fieldLabel("player", "bans")}>
-        <button
-          type="button"
+        <Button
           className="heal-toggle"
           disabled={!editable || !banned}
           aria-disabled={busy || undefined}
@@ -123,7 +123,7 @@ function BanGroup({ uid, bans }: { uid: number; bans: Ban[] }) {
           onClick={() => void run(() => liftBans(uid))}
         >
           {profileText.liftBans}
-        </button>
+        </Button>
       </GroupHead>
       {error !== null && (
         <p className="heal-error" role="alert">
@@ -217,8 +217,7 @@ function InjuryGroup({ uid, who, injuries }: { uid: number; who: string; injurie
                 />
               )}
             />
-            <button
-              type="button"
+            <Button
               className="heal-toggle"
               disabled={!editable}
               aria-disabled={action.busy || undefined}
@@ -227,7 +226,7 @@ function InjuryGroup({ uid, who, injuries }: { uid: number; who: string; injurie
               onClick={() => void action.run(() => healPlayer(uid))}
             >
               {profileText.heal}
-            </button>
+            </Button>
           </>
         ) : (
           gameActions.addInjury && <AddInjury uid={uid} action={action} />
@@ -293,7 +292,7 @@ function AddInjury({ uid, action }: { uid: number; action: ReturnType<typeof use
   const unavailable = !editable || kinds === null || kinds.length === 0;
   return (
     <div className="injury-add">
-      <select
+      <Select
         className="edit-input"
         aria-label={profileText.injuryKind}
         value={kind ?? ""}
@@ -306,9 +305,8 @@ function AddInjury({ uid, action }: { uid: number; action: ReturnType<typeof use
             {k.name}
           </option>
         ))}
-      </select>
-      <button
-        type="button"
+      </Select>
+      <Button
         className="heal-toggle"
         disabled={unavailable}
         aria-disabled={action.busy || undefined}
@@ -321,7 +319,7 @@ function AddInjury({ uid, action }: { uid: number; action: ReturnType<typeof use
         }}
       >
         {profileText.addInjury}
-      </button>
+      </Button>
     </div>
   );
 }

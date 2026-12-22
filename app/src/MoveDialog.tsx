@@ -16,7 +16,6 @@
 
 import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { useDialogReturn } from "./MoreMenu";
-import { createPortal } from "react-dom";
 import { Ability } from "./Ability";
 import { call } from "./api";
 import {
@@ -72,7 +71,7 @@ import type {
   PlayerPage,
   PlayerSummary,
 } from "./types";
-import { useModal } from "./useModal";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, Input, Select, Tag } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 /** The player the dialog moves, and the club he is at. */
@@ -128,9 +127,8 @@ export function MoveButton({ player, kind = "player", contract, ready, agreed }:
 
   return (
     <>
-      <button
+      <Button
         ref={button}
-        type="button"
         className="move-toggle"
         aria-haspopup="dialog"
         disabled={!ready}
@@ -158,7 +156,7 @@ export function MoveButton({ player, kind = "player", contract, ready, agreed }:
               : player.club === null
               ? text.signButton
               : text.button}
-      </button>
+      </Button>
       {opened && (
         <MoveDialog
           player={opened.player}
@@ -334,7 +332,7 @@ export function ClubLine({ uid, name, women = false }: { uid: number | null; nam
         <span className="move-club-name" title={name}>
           {name}
         </span>
-        {women && <span className="tag women">{clubListText.women}</span>}
+        {women && <Tag tone="women">{clubListText.women}</Tag>}
       </span>
     </WithPicture>
   );
@@ -348,7 +346,7 @@ function NationLine({ team }: { team: NationalSide }) {
         <span className="move-club-name" title={team.name}>
           {team.name}
         </span>
-        {team.women && <span className="tag women">{clubListText.women}</span>}
+        {team.women && <Tag tone="women">{clubListText.women}</Tag>}
       </span>
     </WithPicture>
   );
@@ -501,9 +499,9 @@ function PartnerPicker({ club, partner, busy, inputRef, onPick, onChange }: Part
     return (
       <div className="move-club">
         <PlayerLine player={partner} />
-        <button ref={changeButton} type="button" className="move-change" disabled={busy} onClick={searchAgain}>
+        <Button ref={changeButton} className="move-change" disabled={busy} onClick={searchAgain}>
           {text.changePlayer}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -530,7 +528,7 @@ function PartnerPicker({ club, partner, busy, inputRef, onPick, onChange }: Part
           <circle cx="8.5" cy="8.5" r="5.5" />
           <path d="m13 13 4.5 4.5" />
         </svg>
-        <input
+        <Input
           ref={inputRef}
           role="combobox"
           aria-label={text.playerSearchLabel}
@@ -693,9 +691,9 @@ function BoardPicker({ club, self, seat, busy, listRef, onPick, onChange }: Boar
     return (
       <div className="move-club">
         <SeatLine member={seat} />
-        <button ref={changeButton} type="button" className="move-change" disabled={busy} onClick={chooseAgain}>
+        <Button ref={changeButton} className="move-change" disabled={busy} onClick={chooseAgain}>
           {text.changeMember}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -771,7 +769,6 @@ function MoveDialog({ player, kind, contract, agreed, onMoved, onClose }: MoveDi
   const jobPicked = hire || (kind === "staff" && gameActions.signStaff);
   const base = useId();
   const id = (part: string) => `${base}-${part}`;
-  const dialog = useRef<HTMLDivElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const partnerInput = useRef<HTMLInputElement>(null);
   const seatList = useRef<HTMLUListElement>(null);
@@ -815,7 +812,6 @@ function MoveDialog({ player, kind, contract, agreed, onMoved, onClose }: MoveDi
   const [moving, setMoving] = useState(false);
   const [moveError, setMoveError] = useState<{ key: string; message: string } | null>(null);
 
-  useModal(dialog, !moving, onClose);
 
   useEffect(() => {
     if (!jobPicked) {
@@ -1264,370 +1260,356 @@ function MoveDialog({ player, kind, contract, agreed, onMoved, onClose }: MoveDi
   // A failed move is told for the club and terms it was tried with only (a swap: for the player picked).
   const failure = moveError !== null && moveError.key === key ? moveError.message : null;
 
-  return createPortal(
+  return (
     // A click beside the dialog does nothing, and keeps focus where it is.
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          event.preventDefault();
-        }
-      }}
+    <Dialog
+      className="move-dialog"
+      labelledBy={id("title")}
+      describedBy={id("player")}
+      busy={moving}
+      canClose={!moving}
+      onClose={onClose}
     >
-      <div
-        ref={dialog}
-        className="modal move-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={id("title")}
-        aria-describedby={id("player")}
-        aria-busy={moving || undefined}
-        tabIndex={-1}
-      >
-        <header className="modal-head">
-          <h2 id={id("title")}>{words.title}</h2>
-          <p id={id("player")} className="move-player">
-            {player.name}
-          </p>
-        </header>
+      <DialogHead>
+        <h2 id={id("title")}>{words.title}</h2>
+        <p id={id("player")} className="move-player">
+          {player.name}
+        </p>
+      </DialogHead>
 
-        <div className="modal-body">
-          {!staff && !sign && (
-            <div className="move-mode" role="group" aria-label={text.modeLabel}>
-              {(gameActions.startLoan ? MODES_WITH_LOAN : MODES).map(({ id: kindOfMove, label }) => (
-                <button
-                  key={kindOfMove}
-                  type="button"
-                  aria-pressed={kindOfMove === mode}
-                  disabled={moving}
-                  onClick={() => setMode(kindOfMove)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* A national team's job is taken with the club's: there is nothing he leaves. */}
-          {!national && (
-            <section className="move-section" aria-labelledby={id("from")}>
-              <h3 id={id("from")}>{text.from}</h3>
-              <div className="move-club">
-                {player.club === null ? (
-                  <span className="move-club-text">{from}</span>
-                ) : (
-                  <ClubLine uid={player.clubUid} name={player.club} />
-                )}
-              </div>
-            </section>
-          )}
-
-          <section className="move-section" aria-labelledby={id("to")}>
-            <h3 id={id("to")}>{text.to}</h3>
-            {club === null ? (
-              <>
-                <label className="search move-search">
-                  <svg viewBox="0 0 20 20" aria-hidden="true">
-                    <circle cx="8.5" cy="8.5" r="5.5" />
-                    <path d="m13 13 4.5 4.5" />
-                  </svg>
-                  <input
-                    ref={searchInput}
-                    role="combobox"
-                    aria-label={national ? text.nationalSearchLabel : text.searchLabel}
-                    aria-autocomplete="list"
-                    aria-expanded={rows.length > 0}
-                    aria-controls={id("clubs")}
-                    aria-activedescendant={rows.length > 0 ? id(`club-${active}`) : undefined}
-                    value={query}
-                    placeholder={national ? nationListText.search : clubListText.search}
-                    spellCheck={false}
-                    autoComplete="off"
-                    onChange={(e) => setQuery(e.currentTarget.value)}
-                    onKeyDown={searchKeyDown}
-                  />
-                </label>
-                {/* The box keeps the room of a full list, so that the dialog does not jump as results come and go. */}
-                <div className="move-results-box" aria-busy={!settled || undefined}>
-                  <ul
-                    ref={results}
-                    id={id("clubs")}
-                    className="move-results"
-                    role="listbox"
-                    aria-label={national ? text.nationalResultsLabel : text.resultsLabel}
-                  >
-                    {rows.map((row, index) => (
-                      <li
-                        key={row.uid}
-                        id={id(`club-${index}`)}
-                        className={index === active ? "move-option active" : "move-option"}
-                        role="option"
-                        aria-selected={index === active}
-                        // Focus stays in the search box: a click only picks.
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => pick(row)}
-                      >
-                        {isNational(row) ? (
-                          <NationLine team={row} />
-                        ) : (
-                          <>
-                            <ClubLine uid={row.uid} name={row.name} women={row.women} />
-                            <ReputationMeter value={row.reputation} />
-                          </>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className={noteIsError ? "move-results-note error" : "move-results-note"} role="status">
-                    {note}
-                  </p>
-                </div>
-              </>
-            ) : (
-              <div className="move-club">
-                {isNational(club) ? (
-                  <NationLine team={club} />
-                ) : (
-                  <>
-                    <ClubLine uid={club.uid} name={club.name} women={club.women} />
-                    <ReputationMeter value={club.reputation} />
-                  </>
-                )}
-                <button
-                  ref={changeButton}
-                  type="button"
-                  className="move-change"
-                  disabled={moving}
-                  onClick={searchAgain}
-                >
-                  {national ? text.nationalChange : text.change}
-                </button>
-              </div>
-            )}
-          </section>
-
-          {swap && club !== null && !isNational(club) && (
-            <section className="move-section" aria-labelledby={id("swap-with")}>
-              <h3 id={id("swap-with")}>{text.swapWith}</h3>
-              {board ? (
-                <BoardPicker
-                  key={club.uid}
-                  club={club}
-                  self={player.uid}
-                  seat={seat}
-                  busy={moving}
-                  listRef={seatList}
-                  onPick={setSeat}
-                  onChange={() => setSeat(null)}
-                />
-              ) : (
-                <PartnerPicker
-                  key={club.uid}
-                  club={club}
-                  partner={partner}
-                  busy={moving}
-                  inputRef={partnerInput}
-                  onPick={setPartner}
-                  onChange={() => setPartner(null)}
-                />
-              )}
-            </section>
-          )}
-
-          {!sign && !swap && !loan && !staff && (
-            <section className="move-section" aria-labelledby={id("fee-heading")}>
-              <h3 id={id("fee-heading")}>{text.feeHeading}</h3>
-              <div className="move-terms">
-                <div className="move-term">
-                  <label htmlFor={id("fee")}>{text.fee}</label>
-                  <span className="move-money">
-                    <span className="move-unit" aria-hidden="true">
-                      {currencySymbol}
-                    </span>
-                    <input
-                      id={id("fee")}
-                      className={inputClass(feeVerdict)}
-                      type="number"
-                      min={0}
-                      max={MAX_FEE_SHOWN}
-                      step={1}
-                      placeholder="0"
-                      value={feeText}
-                      readOnly={moving}
-                      aria-invalid={feeVerdict.status === "invalid" || undefined}
-                      aria-describedby={feeNote ? id("fee-note") : undefined}
-                      onChange={(e) => setFeeText(e.currentTarget.value)}
-                      onWheel={(e) => e.currentTarget.blur()}
-                    />
-                  </span>
-                  {feeNote && (
-                    <p id={id("fee-note")} className="move-note invalid">
-                      {feeNote.message}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </section>
-          )}
-
-          {loan ? (
-            <section className="move-section" aria-labelledby={id("loan-heading")}>
-              <h3 id={id("loan-heading")}>{text.loanTitle}</h3>
-              <div className="move-terms">
-                <div className="move-term">
-                  <label htmlFor={id("loan-ends")}>{fieldLabel("player", "loan.ends")}</label>
-                  <DateInput
-                    id={id("loan-ends")}
-                    className={loanEnds === null ? "move-input invalid" : "move-input"}
-                    value={loanEndsText}
-                    min={gameDate ? dayAfter(gameDate) : undefined}
-                    readOnly={moving}
-                    aria-invalid={loanEnds === null || undefined}
-                    onChange={setLoanEndsText}
-                  />
-                </div>
-              </div>
-            </section>
-          ) : (
-            <section className="move-section" aria-labelledby={id("contract")}>
-              <h3 id={id("contract")}>{profileText.contract}</h3>
-              {jobPicked ? (
-                <div className="move-terms">
-                  <div className="move-term">
-                    <label htmlFor={id("job")}>{profileText.job}</label>
-                    <select
-                      id={id("job")}
-                      className="move-input"
-                      value={job ?? ""}
-                      disabled={moving}
-                      onChange={(e) => setJob(Number(e.currentTarget.value))}
-                    >
-                      {jobs.map((code) => (
-                        <option key={code} value={code}>
-                          {jobLabel(code)}
-                        </option>
-                      ))}
-                    </select>
-                    {(hire || hired === undefined) && (
-                      <p className="move-note">{hire ? text.staffHireContract : text.staffContract}</p>
-                    )}
-                  </div>
-                </div>
-              ) : swap || staff ? (
-                <p className="move-note">
-                  {manager
-                    ? text.managerContract
-                    : board
-                      ? text.boardContract
-                      : staff
-                        ? text.staffContract
-                        : text.swapContract}
-                </p>
-              ) : (
-                <div className="move-terms">
-                  {dated && today !== null && (
-                    <div className="move-term">
-                      <label htmlFor={id("joins")}>{fieldLabel("player", "transfer.joins")}</label>
-                      <DateInput
-                        id={id("joins")}
-                        className={joins === null ? "move-input invalid" : "move-input"}
-                        value={joinsText}
-                        min={isoFromNumber(today)}
-                        readOnly={moving}
-                        aria-invalid={joins === null || undefined}
-                        onChange={setJoinsText}
-                      />
-                    </div>
-                  )}
-                  {/* On a later day the game makes the contract on its own terms. */}
-                  {!later && (
-                    <>
-                      <div className="move-term">
-                        <label htmlFor={id("wage")}>{fieldLabel("player", "contract.wage")}</label>
-                        <span className="move-money">
-                          <span className="move-unit" aria-hidden="true">
-                            {currencySymbol}
-                          </span>
-                          <input
-                            id={id("wage")}
-                            className={inputClass(wageVerdict)}
-                            type="number"
-                            min={0}
-                            step={1}
-                            value={wageText}
-                            readOnly={moving}
-                            aria-invalid={wageVerdict.status === "invalid" || undefined}
-                            aria-describedby={wageNote ? id("wage-note") : undefined}
-                            onChange={(e) => setWageText(e.currentTarget.value)}
-                            // A wheel turned over the focused input would change it: let go of it, so the dialog
-                            // scrolls.
-                            onWheel={(e) => e.currentTarget.blur()}
-                          />
-                        </span>
-                        {wageNote && (
-                          <p id={id("wage-note")} className={wageNote.invalid ? "move-note invalid" : "move-note"}>
-                            {wageNote.message}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="move-term">
-                        <label htmlFor={id("expires")}>{fieldLabel("player", "contract.expires")}</label>
-                        <DateInput
-                          id={id("expires")}
-                          className={inputClass(expiresVerdict)}
-                          value={expiresText}
-                          readOnly={moving}
-                          aria-invalid={expiresVerdict.status === "invalid" || undefined}
-                          aria-describedby={expiresNote ? id("expires-note") : undefined}
-                          onChange={setExpiresText}
-                        />
-                        {expiresNote && (
-                          <p
-                            id={id("expires-note")}
-                            className={expiresNote.invalid ? "move-note invalid" : "move-note"}
-                          >
-                            {expiresNote.message}
-                          </p>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-            </section>
-          )}
-
-          {sign && agreed && (
-            <p className="move-note">
-              {text.replacesMove(
-                agreed.club ?? profileText.none,
-                agreed.joins ? formatDate(agreed.joins) : profileText.none,
-              )}
-            </p>
-          )}
-
-          <p className={`move-plan ${plan.tone}`} role="status">
-            {plan.message}
-          </p>
-        </div>
-
-        {failure !== null && (
-          <div className="banner move-error" role="alert">
-            {failure}
+      <DialogBody>
+        {!staff && !sign && (
+          <div className="move-mode" role="group" aria-label={text.modeLabel}>
+            {(gameActions.startLoan ? MODES_WITH_LOAN : MODES).map(({ id: kindOfMove, label }) => (
+              <Button
+                key={kindOfMove}
+                aria-pressed={kindOfMove === mode}
+                disabled={moving}
+                onClick={() => setMode(kindOfMove)}
+              >
+                {label}
+              </Button>
+            ))}
           </div>
         )}
 
-        <footer className="modal-foot">
-          <button ref={moveButton} type="button" className="primary" disabled={!canMove} onClick={() => void move()}>
-            {moving ? words.busy : words.button}
-          </button>
-          <button ref={cancelButton} type="button" disabled={moving} onClick={onClose}>
-            {text.cancel}
-          </button>
-        </footer>
-      </div>
-    </div>,
-    document.body,
+        {/* A national team's job is taken with the club's: there is nothing he leaves. */}
+        {!national && (
+          <section className="move-section" aria-labelledby={id("from")}>
+            <h3 id={id("from")}>{text.from}</h3>
+            <div className="move-club">
+              {player.club === null ? (
+                <span className="move-club-text">{from}</span>
+              ) : (
+                <ClubLine uid={player.clubUid} name={player.club} />
+              )}
+            </div>
+          </section>
+        )}
+
+        <section className="move-section" aria-labelledby={id("to")}>
+          <h3 id={id("to")}>{text.to}</h3>
+          {club === null ? (
+            <>
+              <label className="search move-search">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <circle cx="8.5" cy="8.5" r="5.5" />
+                  <path d="m13 13 4.5 4.5" />
+                </svg>
+                <Input
+                  ref={searchInput}
+                  role="combobox"
+                  aria-label={national ? text.nationalSearchLabel : text.searchLabel}
+                  aria-autocomplete="list"
+                  aria-expanded={rows.length > 0}
+                  aria-controls={id("clubs")}
+                  aria-activedescendant={rows.length > 0 ? id(`club-${active}`) : undefined}
+                  value={query}
+                  placeholder={national ? nationListText.search : clubListText.search}
+                  spellCheck={false}
+                  autoComplete="off"
+                  onChange={(e) => setQuery(e.currentTarget.value)}
+                  onKeyDown={searchKeyDown}
+                />
+              </label>
+              {/* The box keeps the room of a full list, so that the dialog does not jump as results come and go. */}
+              <div className="move-results-box" aria-busy={!settled || undefined}>
+                <ul
+                  ref={results}
+                  id={id("clubs")}
+                  className="move-results"
+                  role="listbox"
+                  aria-label={national ? text.nationalResultsLabel : text.resultsLabel}
+                >
+                  {rows.map((row, index) => (
+                    <li
+                      key={row.uid}
+                      id={id(`club-${index}`)}
+                      className={index === active ? "move-option active" : "move-option"}
+                      role="option"
+                      aria-selected={index === active}
+                      // Focus stays in the search box: a click only picks.
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => pick(row)}
+                    >
+                      {isNational(row) ? (
+                        <NationLine team={row} />
+                      ) : (
+                        <>
+                          <ClubLine uid={row.uid} name={row.name} women={row.women} />
+                          <ReputationMeter value={row.reputation} />
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <p className={noteIsError ? "move-results-note error" : "move-results-note"} role="status">
+                  {note}
+                </p>
+              </div>
+            </>
+          ) : (
+            <div className="move-club">
+              {isNational(club) ? (
+                <NationLine team={club} />
+              ) : (
+                <>
+                  <ClubLine uid={club.uid} name={club.name} women={club.women} />
+                  <ReputationMeter value={club.reputation} />
+                </>
+              )}
+              <Button
+                ref={changeButton}
+                className="move-change"
+                disabled={moving}
+                onClick={searchAgain}
+              >
+                {national ? text.nationalChange : text.change}
+              </Button>
+            </div>
+          )}
+        </section>
+
+        {swap && club !== null && !isNational(club) && (
+          <section className="move-section" aria-labelledby={id("swap-with")}>
+            <h3 id={id("swap-with")}>{text.swapWith}</h3>
+            {board ? (
+              <BoardPicker
+                key={club.uid}
+                club={club}
+                self={player.uid}
+                seat={seat}
+                busy={moving}
+                listRef={seatList}
+                onPick={setSeat}
+                onChange={() => setSeat(null)}
+              />
+            ) : (
+              <PartnerPicker
+                key={club.uid}
+                club={club}
+                partner={partner}
+                busy={moving}
+                inputRef={partnerInput}
+                onPick={setPartner}
+                onChange={() => setPartner(null)}
+              />
+            )}
+          </section>
+        )}
+
+        {!sign && !swap && !loan && !staff && (
+          <section className="move-section" aria-labelledby={id("fee-heading")}>
+            <h3 id={id("fee-heading")}>{text.feeHeading}</h3>
+            <div className="move-terms">
+              <div className="move-term">
+                <label htmlFor={id("fee")}>{text.fee}</label>
+                <span className="move-money">
+                  <span className="move-unit" aria-hidden="true">
+                    {currencySymbol}
+                  </span>
+                  <Input
+                    id={id("fee")}
+                    className={inputClass(feeVerdict)}
+                    type="number"
+                    min={0}
+                    max={MAX_FEE_SHOWN}
+                    step={1}
+                    placeholder="0"
+                    value={feeText}
+                    readOnly={moving}
+                    aria-invalid={feeVerdict.status === "invalid" || undefined}
+                    aria-describedby={feeNote ? id("fee-note") : undefined}
+                    onChange={(e) => setFeeText(e.currentTarget.value)}
+                    onWheel={(e) => e.currentTarget.blur()}
+                  />
+                </span>
+                {feeNote && (
+                  <p id={id("fee-note")} className="move-note invalid">
+                    {feeNote.message}
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {loan ? (
+          <section className="move-section" aria-labelledby={id("loan-heading")}>
+            <h3 id={id("loan-heading")}>{text.loanTitle}</h3>
+            <div className="move-terms">
+              <div className="move-term">
+                <label htmlFor={id("loan-ends")}>{fieldLabel("player", "loan.ends")}</label>
+                <DateInput
+                  id={id("loan-ends")}
+                  className={loanEnds === null ? "move-input invalid" : "move-input"}
+                  value={loanEndsText}
+                  min={gameDate ? dayAfter(gameDate) : undefined}
+                  readOnly={moving}
+                  aria-invalid={loanEnds === null || undefined}
+                  onChange={setLoanEndsText}
+                />
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section className="move-section" aria-labelledby={id("contract")}>
+            <h3 id={id("contract")}>{profileText.contract}</h3>
+            {jobPicked ? (
+              <div className="move-terms">
+                <div className="move-term">
+                  <label htmlFor={id("job")}>{profileText.job}</label>
+                  <Select
+                    id={id("job")}
+                    className="move-input"
+                    value={job ?? ""}
+                    disabled={moving}
+                    onChange={(e) => setJob(Number(e.currentTarget.value))}
+                  >
+                    {jobs.map((code) => (
+                      <option key={code} value={code}>
+                        {jobLabel(code)}
+                      </option>
+                    ))}
+                  </Select>
+                  {(hire || hired === undefined) && (
+                    <p className="move-note">{hire ? text.staffHireContract : text.staffContract}</p>
+                  )}
+                </div>
+              </div>
+            ) : swap || staff ? (
+              <p className="move-note">
+                {manager
+                  ? text.managerContract
+                  : board
+                    ? text.boardContract
+                    : staff
+                      ? text.staffContract
+                      : text.swapContract}
+              </p>
+            ) : (
+              <div className="move-terms">
+                {dated && today !== null && (
+                  <div className="move-term">
+                    <label htmlFor={id("joins")}>{fieldLabel("player", "transfer.joins")}</label>
+                    <DateInput
+                      id={id("joins")}
+                      className={joins === null ? "move-input invalid" : "move-input"}
+                      value={joinsText}
+                      min={isoFromNumber(today)}
+                      readOnly={moving}
+                      aria-invalid={joins === null || undefined}
+                      onChange={setJoinsText}
+                    />
+                  </div>
+                )}
+                {/* On a later day the game makes the contract on its own terms. */}
+                {!later && (
+                  <>
+                    <div className="move-term">
+                      <label htmlFor={id("wage")}>{fieldLabel("player", "contract.wage")}</label>
+                      <span className="move-money">
+                        <span className="move-unit" aria-hidden="true">
+                          {currencySymbol}
+                        </span>
+                        <Input
+                          id={id("wage")}
+                          className={inputClass(wageVerdict)}
+                          type="number"
+                          min={0}
+                          step={1}
+                          value={wageText}
+                          readOnly={moving}
+                          aria-invalid={wageVerdict.status === "invalid" || undefined}
+                          aria-describedby={wageNote ? id("wage-note") : undefined}
+                          onChange={(e) => setWageText(e.currentTarget.value)}
+                          // A wheel turned over the focused input would change it: let go of it, so the dialog
+                          // scrolls.
+                          onWheel={(e) => e.currentTarget.blur()}
+                        />
+                      </span>
+                      {wageNote && (
+                        <p id={id("wage-note")} className={wageNote.invalid ? "move-note invalid" : "move-note"}>
+                          {wageNote.message}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="move-term">
+                      <label htmlFor={id("expires")}>{fieldLabel("player", "contract.expires")}</label>
+                      <DateInput
+                        id={id("expires")}
+                        className={inputClass(expiresVerdict)}
+                        value={expiresText}
+                        readOnly={moving}
+                        aria-invalid={expiresVerdict.status === "invalid" || undefined}
+                        aria-describedby={expiresNote ? id("expires-note") : undefined}
+                        onChange={setExpiresText}
+                      />
+                      {expiresNote && (
+                        <p
+                          id={id("expires-note")}
+                          className={expiresNote.invalid ? "move-note invalid" : "move-note"}
+                        >
+                          {expiresNote.message}
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
+        {sign && agreed && (
+          <p className="move-note">
+            {text.replacesMove(
+              agreed.club ?? profileText.none,
+              agreed.joins ? formatDate(agreed.joins) : profileText.none,
+            )}
+          </p>
+        )}
+
+        <p className={`move-plan ${plan.tone}`} role="status">
+          {plan.message}
+        </p>
+      </DialogBody>
+
+      {failure !== null && (
+        <Banner className="move-error" role="alert">
+          {failure}
+        </Banner>
+      )}
+
+      <DialogFoot>
+        <Button ref={moveButton} variant="primary" disabled={!canMove} onClick={() => void move()}>
+          {moving ? words.busy : words.button}
+        </Button>
+        <Button ref={cancelButton} disabled={moving} onClick={onClose}>
+          {text.cancel}
+        </Button>
+      </DialogFoot>
+    </Dialog>
   );
 }

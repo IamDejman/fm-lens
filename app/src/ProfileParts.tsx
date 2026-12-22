@@ -16,7 +16,7 @@ import { call } from "./api";
 import { ActivatableValue, EditableValue, EditBar, EditButton, EditInput } from "./EditControls";
 import { converts, toShown } from "./currency";
 import { describeError, formatAmount, formatDate, formatMoney, formatNumber } from "./format";
-import { useHoverNote } from "./HoverNote";
+import { Banner, Button, IconButton, useHoverNote } from "./ui";
 import { isShortcut } from "./keys";
 import { fieldLabel, PERSONALITY_LABELS, PERSONALITY_NOTES, profileText } from "./labels";
 import { PERSONALITY } from "./playerAttributes";
@@ -195,16 +195,15 @@ export function ProfileFrame(props: ProfileFrameProps) {
                 {editing && <EditButton editing={editing} ready={loaded?.details !== undefined} />}
                 {headIcons}
                 <PanelWidthButton panelWidth={panelWidth} />
-                <button
-                  className="icon-button"
+                <IconButton
                   onClick={closeProfile}
-                  aria-label={profileText.close}
+                  label={profileText.close}
                   title={profileText.close}
                 >
                   <svg viewBox="0 0 20 20" aria-hidden="true">
                     <path d="m5 5 10 10M15 5 5 15" />
                   </svg>
-                </button>
+                </IconButton>
               </div>
             </div>
             <div className="profile-summary">
@@ -271,9 +270,9 @@ export function ProfileFrame(props: ProfileFrameProps) {
             </p>
           )}
           {loaded?.error !== undefined && (
-            <div className="banner" role="alert">
+            <Banner role="alert">
               {loaded.error}
-            </div>
+            </Banner>
           )}
           {children}
         </div>
@@ -333,13 +332,13 @@ function SectionJump({ body }: { body: RefObject<HTMLDivElement | null> }) {
   };
   return (
     <nav className="section-jump" aria-label={profileText.sections}>
-      <button type="button" onClick={() => go(null)}>
+      <Button onClick={() => go(null)}>
         {profileText.top}
-      </button>
+      </Button>
       {sections.map(({ heading, label }) => (
-        <button key={label} type="button" onClick={() => go(heading.closest("section"))}>
+        <Button key={label} onClick={() => go(heading.closest("section"))}>
           {label}
-        </button>
+        </Button>
       ))}
     </nav>
   );
@@ -398,12 +397,11 @@ export function ProfileTabs<T extends string>({
         {tabs.map((id) => {
           const lockedTitle = locked?.(id);
           return (
-            <button
+            <Button
               key={id}
               ref={(button) => {
                 buttons.current[id] = button;
               }}
-              type="button"
               role="tab"
               id={`${base}-${id}`}
               className="profile-tab"
@@ -416,7 +414,7 @@ export function ProfileTabs<T extends string>({
               onClick={() => onSelect(id)}
             >
               {names[id]}
-            </button>
+            </Button>
           );
         })}
       </div>

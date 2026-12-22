@@ -3,7 +3,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { layoutPixels } from "./appearance";
+import { layoutPixels } from "../appearance";
 
 /** The space between the box and its row, and between the box and the edge of the window. */
 const GAP = 6;

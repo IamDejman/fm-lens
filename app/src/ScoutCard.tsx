@@ -22,6 +22,7 @@ import { roleLabel } from "./scoutRoles";
 import { Stars } from "./ScoutParts";
 import { employerOf, jobOf } from "./StaffProfile";
 import type { ClubDetails, PlayerDetails, ScoutReport, StaffDetails } from "./types";
+import { Button } from "./ui";
 import "./App.css";
 
 type Kind = "player" | "staff" | "club";
@@ -162,9 +163,9 @@ function Head({
       {picture}
       <div className="scout-card-who">
         <h1>
-          <button type="button" onClick={onOpen}>
+          <Button onClick={onOpen}>
             {name}
-          </button>
+          </Button>
         </h1>
         {shown.length > 0 && (
           <p>

@@ -1,167 +1,5 @@
-/*
- * FM Lens is built around its own mark, the camera shutter: an ink side rail, white rounded cards on a cool grey
- * page, and the mark's green as the one accent. Green is always a fill with ink on it (the main action, the blade
- * beside what is open), never a line or text on a light surface. Two typefaces: Geologica for names, headings and
- * figures, Instrument Sans for text. Other colour means something: FM's four bands rate a 1–20 value, amber marks an
- * edit not yet applied, red is danger, and blue is the keyboard's focus. Light and dark are the same layout in two
- * lightings.
- */
-:root {
-  /* The window; a panel on it; what sits a step off a panel (a header, a pressed control); the hover; an input. */
-  --bg: #edefee;
-  --panel: #ffffff;
-  --raised: #f3f5f4;
-  --hover: #e4e8e5;
-  --field: #ffffff;
-  /* Alternate rows of a table or a group, faintly. */
-  --zebra: rgb(14 16 32 / 0.035);
-  --border: #dde1de;
-  --border-strong: #7c847f;
-  --text: #0e1020;
-  --muted: #586069;
-
-  /* The mark's green: the fill of the main action and the blade beside what is open, with ink on it. */
-  --accent: #45d50b;
-  --accent-hover: #3bbd08;
-  --accent-soft: rgb(69 213 11 / 0.2);
-  --accent-faint: rgb(69 213 11 / 0.1);
-  --on-accent: #0e1020;
-  /* Where the accent has to be a line (a field in use, the best of a comparison): ink on light, green on dark. */
-  --accent-line: #0e1020;
-  /* The side rail and the open row are ink in both lightings. */
-  --strip: #0e1020;
-  --on-strip: #ffffff;
-  /* The open row of a list: an ink slab with white on it; in dark, a step up from the panel. */
-  --slab: #0e1020;
-  /* On ink, in both lightings: the keyboard's focus ring. */
-  --strip-focus: #8fb1ff;
-  /* Blue is for the keyboard's focus only. */
-  --accent-text: #2457c5;
-
-  /* An edit not yet applied. --pending is its edge and its words on the page. */
-  --pending: #8a6a00;
-  --pending-soft: #ffe27a;
-  --on-pending: #16181d;
-
-  --danger: #b23a2b;
-  --danger-soft: rgb(178 58 43 / 0.09);
-  --ok: #1f7547;
-  /* What dims the app behind a dialog. */
-  --scrim: rgb(17 19 31 / 0.45);
-
-  /* FM's bands, 1–5, 6–10, 11–15, 16–20; --on-tier is the text on a band's fill. */
-  --tier-1: #b3402f;
-  --tier-2: #8f5d0e;
-  --tier-3: #5a761b;
-  --tier-4: #1f7547;
-  --on-tier: #ffffff;
-
-  /* The kinds of supporters in the supporter-mix bar: six distinct hues, one per kind, in a fixed order. */
-  --mix-1: #a8483a;
-  --mix-2: #a8781e;
-  --mix-3: #6f8a2c;
-  --mix-4: #2f7a52;
-  --mix-5: #4f5b6b;
-  --mix-6: #7c4a6e;
-
-  /*
-   * The badge that stands in for a club's logo has the hue of the club's name (see `Picture.tsx`) at this saturation
-   * and lightness: muted, so it sits with the panels, and dark enough for its white initials to keep 4.5:1.
-   */
-  --badge-saturation: 28%;
-  --badge-lightness: 32%;
-
-  /* The type scale: every font size in the app is one of these. 12px is the floor. */
-  --type-sm: 12px;
-  --type-base: 13px;
-  --type-md: 14px;
-  --type-lg: 16px;
-  --type-xl: 20px;
-  --type-2xl: 24px;
-  --type-3xl: 28px;
-
-  /* Corners: a small mark (a tag, a swatch), a control or a panel, a dialog. A circle is 50%. */
-  --radius-sm: 6px;
-  --radius: 10px;
-  --radius-lg: 16px;
-  --radius-pill: 999px;
-  /* Weights: text, what is stressed, names and figures, and a screen's title. */
-  --weight-regular: 400;
-  --weight-medium: 600;
-  --weight-bold: 700;
-  --weight-black: 800;
-  /* The spacing scale: every margin, padding and gap is one of these. Under 4px is an optical nudge inside a control
-     (a chip, a table cell, a border's width), not spacing. */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --scroll: #b9c0bb;
-  /* Geologica: names, headings and figures. Instrument Sans: everything read as text. */
-  --display: "Geologica Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --body: "Instrument Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
-
-  color-scheme: light;
-  font-family: var(--body);
-  font-size: 14px;
-  font-stretch: 100%;
-  line-height: 1.45;
-  color: var(--text);
-  background: var(--bg);
-  caret-color: var(--text);
-  -webkit-font-smoothing: antialiased;
-}
-
-/* Dark: near-black ink, panels a step up from it, the same green. */
-:root[data-appearance="dark"] {
-    --bg: #090b14;
-    --panel: #141726;
-    --raised: #1c2032;
-    --hover: #252a3f;
-    --field: #0e101b;
-    --zebra: rgb(242 244 243 / 0.03);
-    --border: #2c3146;
-    --border-strong: #6d7590;
-    --text: #f2f4f3;
-    --muted: #aab2c0;
-
-    --accent: #45d50b;
-    --accent-hover: #5fe02a;
-    --accent-soft: rgb(69 213 11 / 0.2);
-    --accent-faint: rgb(69 213 11 / 0.1);
-    --on-accent: #0e1020;
-    --accent-line: #45d50b;
-    --strip: #04050b;
-    --slab: #2b3150;
-    --accent-text: #8fb1ff;
-
-    --pending: #e8c547;
-    --pending-soft: #e8c547;
-
-    --danger: #f0705f;
-    --danger-soft: rgb(240 112 95 / 0.14);
-    --ok: #57b784;
-    --scrim: rgb(0 0 0 / 0.6);
-
-    --tier-1: #e8775f;
-    --tier-2: #dca244;
-    --tier-3: #a8c45e;
-    --tier-4: #57b784;
-    --on-tier: #090b14;
-
-    --mix-1: #d4765f;
-    --mix-2: #d6a24a;
-    --mix-3: #a3bd5c;
-    --mix-4: #5bb383;
-    --mix-5: #8d9aab;
-    --mix-6: #b87fa8;
-
-    --scroll: #3b4159;
-
-    color-scheme: dark;
-}
+@import "./ui/tokens.css";
+@import "./ui/components.css";
 
 * {
   box-sizing: border-box;
@@ -205,63 +43,9 @@ body {
   background: transparent;
 }
 
-/* One button: an outline on the page by default, filled with green for the main action, red for what removes. */
-button {
-  min-height: 30px;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: var(--type-base);
-  font-weight: var(--weight-medium);
-  line-height: 1.3;
-  cursor: pointer;
-  transition:
-    background-color 120ms ease-out,
-    border-color 120ms ease-out,
-    color 120ms ease-out;
-}
 
-button:hover:not(:disabled) {
-  border-color: var(--text);
-  background: var(--hover);
-}
 
-button:active:not(:disabled) {
-  background: var(--raised);
-}
 
-:focus-visible {
-  outline: 2px solid var(--accent-text);
-  outline-offset: 2px;
-}
-
-button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-button.primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-button.primary:hover:not(:disabled) {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
-}
-
-/* A ticked box is the mark's green. */
-input:is([type="checkbox"], [type="radio"]) {
-  accent-color: var(--accent);
-}
-
-.muted {
-  color: var(--muted);
-}
 
 /* Numbers line up in every column and every row. */
 table,
@@ -827,28 +611,9 @@ dd,
   background: var(--ok);
 }
 
-/* A label beside a value: small, in a hairline frame. */
-.tag {
-  display: inline-block;
-  padding: 0 var(--space-1);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  color: var(--muted);
-  font-size: var(--type-sm);
-  font-family: var(--display);
-  font-weight: var(--weight-bold);
-  line-height: 16px;
-  white-space: nowrap;
-}
 
-.banner {
-  margin: var(--space-3) var(--space-4) 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--danger);
-  border-radius: var(--radius);
-  background: var(--danger-soft);
-  color: var(--danger);
-}
+
+
 
 /* A newer version is being installed, or is out: the notice at the head of the page, its two buttons at the right. So is what connecting froze
    again, with the button that dismisses it. */
@@ -984,9 +749,7 @@ dd,
   border-bottom: 1px solid var(--border);
 }
 
-.hint {
-  margin: 0 0 var(--space-4);
-}
+
 
 /* The email the app asks for before it opens: the field and its button on one line. */
 .email-form {
@@ -1020,9 +783,7 @@ dd,
   margin-bottom: var(--space-3);
 }
 
-.hint.error {
-  color: var(--danger);
-}
+
 
 /* macOS: the bridge the game loads, a section of the card under a rule. First while it is not set up, under the
    button once it is. */
@@ -1099,7 +860,7 @@ dd,
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--field);
-  font-family: "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--mono);
   font-size: var(--type-sm);
   overflow-wrap: anywhere;
   user-select: all;
@@ -1599,9 +1360,7 @@ input::placeholder {
   margin-top: var(--space-2);
 }
 
-.note.error {
-  color: var(--danger);
-}
+
 
 /* Giving a member of staff another job: a quiet button under the job, then the select and its buttons in a row. */
 .job-change {
@@ -1840,21 +1599,15 @@ input::placeholder {
   --text: var(--on-strip);
   --muted: color-mix(in srgb, var(--on-strip) 72%, transparent);
   --border-strong: color-mix(in srgb, var(--on-strip) 55%, transparent);
-  --tier-1: #e8775f;
-  --tier-2: #dca244;
-  --tier-3: #a8c45e;
-  --tier-4: #57b784;
-  --danger: #f0705f;
-  --ok: #57b784;
-  --pending: #e8c547;
+  --tier-1: var(--slab-tier-1);
+  --tier-2: var(--slab-tier-2);
+  --tier-3: var(--slab-tier-3);
+  --tier-4: var(--slab-tier-4);
+  --danger: var(--slab-danger);
+  --ok: var(--slab-ok);
+  --pending: var(--slab-pending);
   --accent-text: var(--strip-focus);
   background: var(--slab);
-}
-
-/* In dark the slab is lighter than ink, so the reds on it go a step lighter to keep 4.5:1. */
-:root[data-appearance="dark"] .grid tbody tr.selected {
-  --tier-1: #f09480;
-  --danger: #f09480;
 }
 
 .grid tbody tr.selected td {
@@ -2137,7 +1890,7 @@ input::placeholder {
   border-radius: var(--radius-lg);
   background: var(--panel);
   color: var(--text);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  box-shadow: var(--shadow-float);
 }
 
 .tour.top {
@@ -2440,8 +2193,8 @@ input::placeholder {
   height: 100%;
   border-radius: 50%;
   background: hsl(var(--hue) var(--badge-saturation) var(--badge-lightness));
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
-  color: #fff;
+  box-shadow: inset 0 0 0 1px var(--badge-ring);
+  color: var(--on-badge);
   font-size: max(12px, calc(var(--picture-h) * 0.42));
   font-family: var(--display);
   font-weight: var(--weight-bold);
@@ -2779,32 +2532,7 @@ input::placeholder {
   margin-top: var(--space-1);
 }
 
-.icon-button {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  min-height: 30px;
-  height: 30px;
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-}
 
-.icon-button:hover:not(:disabled) {
-  border-color: transparent;
-  background: var(--hover);
-  color: var(--text);
-}
-
-.icon-button svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
 
 /* Current and potential ability, large, side by side, each after its label: the two numbers a player reads first. */
 .profile-abilities {
@@ -3050,7 +2778,7 @@ input::placeholder {
   border-radius: var(--radius);
   background: var(--panel);
   color: var(--text);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+  box-shadow: var(--shadow-menu);
   font-size: var(--type-base);
   font-weight: var(--weight-regular);
   line-height: 1.4;
@@ -3109,12 +2837,7 @@ input::placeholder {
   color: var(--tier-4);
 }
 
-.note {
-  margin: 0 var(--space-2) var(--space-2);
-  color: var(--muted);
-  font-size: var(--type-sm);
-  line-height: 1.35;
-}
+
 
 /* An amount below zero, e.g. a club's overdraft. */
 .negative {
@@ -3885,16 +3608,7 @@ select.edit-input {
   color: var(--danger);
 }
 
-button.danger {
-  border-color: var(--danger);
-  background: transparent;
-  color: var(--danger);
-}
 
-button.danger:hover:not(:disabled) {
-  border-color: var(--danger);
-  background: var(--danger-soft);
-}
 
 /* Changes */
 
@@ -3993,7 +3707,7 @@ button.danger:hover:not(:disabled) {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--panel);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.25);
+  box-shadow: var(--shadow-popover);
 }
 
 .more-panel button {
@@ -4156,82 +3870,14 @@ button.danger:hover:not(:disabled) {
   gap: var(--space-2);
 }
 
-/* A dialog over the whole app: the dimmed backdrop, and the box with a head, a scrolling body and a foot. */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-5);
-  background: var(--scrim);
-}
 
-.modal {
-  display: flex;
-  flex-direction: column;
-  width: min(960px, 100%);
-  max-height: 100%;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--panel);
-  box-shadow: 0 18px 48px rgb(0 0 0 / 0.3);
-}
 
-/* Focus goes to the box itself when the dialog opens: no ring around the whole dialog. */
-.modal:focus {
-  outline: none;
-}
-
-.modal-head,
-.modal-foot,
 .mass-result,
 .mass-error {
   flex: none;
 }
 
-/* A dialog's head: its title and subject, over a hairline. */
-.modal-head {
-  padding: var(--space-4) var(--space-5) var(--space-3);
-  border-bottom: 1px solid var(--border);
-}
 
-.modal-head h2 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--type-2xl);
-  font-family: var(--display);
-  font-weight: var(--weight-bold);
-}
-
-.modal-body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-height: 0;
-  padding: var(--space-4) var(--space-5);
-  overflow-y: auto;
-}
-
-/* The tables inside scroll on their own; the body scrolls rather than squeezing them. */
-.modal-body > * {
-  flex: none;
-}
-
-.modal-body .banner {
-  margin: 0;
-}
-
-.modal-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--border);
-}
 
 .mass-scope {
   margin: 0;
@@ -5268,7 +4914,7 @@ button.danger:hover:not(:disabled) {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--panel);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.25);
+  box-shadow: var(--shadow-popover);
   color: var(--text);
   font-size: var(--type-sm);
   font-weight: var(--weight-regular);
@@ -5436,7 +5082,7 @@ button.danger:hover:not(:disabled) {
   width: 100%;
   height: 712px;
   border: 0;
-  background: #f9f9f9;
+  background: var(--embed-bg);
 }
 
 /* Once sent, Close sits where Send was. */
@@ -5976,7 +5622,7 @@ button.danger:hover:not(:disabled) {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--panel);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.25);
+  box-shadow: var(--shadow-popover);
 }
 
 .squad-menu button {

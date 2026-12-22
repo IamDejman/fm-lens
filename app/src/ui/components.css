@@ -1,0 +1,209 @@
+/* FM Lens design system: the styles of the shared components in src/ui. Screens style their own layout in App.css. */
+
+/* One button: an outline on the page by default, filled with green for the main action, red for what removes. */
+button {
+  min-height: 30px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--type-base);
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--text);
+  background: var(--hover);
+}
+
+button:active:not(:disabled) {
+  background: var(--raised);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+button.primary:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+/* A ticked box is the mark's green. */
+input:is([type="checkbox"], [type="radio"]) {
+  accent-color: var(--accent);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* A label beside a value: small, in a hairline frame. */
+.tag {
+  display: inline-block;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--type-sm);
+  font-family: var(--display);
+  font-weight: var(--weight-bold);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.banner {
+  margin: var(--space-3) var(--space-4) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.hint {
+  margin: 0 0 var(--space-4);
+}
+
+.hint.error {
+  color: var(--danger);
+}
+
+.note.error {
+  color: var(--danger);
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  min-height: 30px;
+  height: 30px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.icon-button:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--hover);
+  color: var(--text);
+}
+
+.icon-button svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.note {
+  margin: 0 var(--space-2) var(--space-2);
+  color: var(--muted);
+  font-size: var(--type-sm);
+  line-height: 1.35;
+}
+
+button.danger {
+  border-color: var(--danger);
+  background: transparent;
+  color: var(--danger);
+}
+
+button.danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+/* A dialog over the whole app: the dimmed backdrop, and the box with a head, a scrolling body and a foot. */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+  background: var(--scrim);
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: min(960px, 100%);
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-dialog);
+}
+
+/* Focus goes to the box itself when the dialog opens: no ring around the whole dialog. */
+.modal:focus {
+  outline: none;
+}
+
+/* A dialog's head: its title and subject, over a hairline. */
+.modal-head {
+  padding: var(--space-4) var(--space-5) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-head h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--type-2xl);
+  font-family: var(--display);
+  font-weight: var(--weight-bold);
+}
+
+.modal-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow-y: auto;
+}
+
+/* The tables inside scroll on their own; the body scrolls rather than squeezing them. */
+.modal-body > * {
+  flex: none;
+}
+
+.modal-body .banner {
+  margin: 0;
+}
+
+.modal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+}

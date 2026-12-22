@@ -10,6 +10,7 @@ import { useProfileDetails, type PanelIds } from "./ProfileParts";
 import { TeamSwitch } from "./SquadTab";
 import { HumanBadge } from "./StaffProfile";
 import type { StaffSummary } from "./types";
+import { Banner, Button } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 const columns = staffListText.columns;
@@ -86,9 +87,9 @@ export function ClubStaffTab({ clubUid, clubName, version, panel }: ClubStaffTab
         </p>
       )}
       {loaded?.error !== undefined && (
-        <div className="banner" role="alert">
+        <Banner role="alert">
           {loaded.error}
-        </div>
+        </Banner>
       )}
       {details?.length === 0 && <p className="empty">{text.noStaff}</p>}
       {teams !== undefined && team !== undefined && (
@@ -129,9 +130,9 @@ function StaffRow({ member }: { member: StaffSummary }) {
     <tr onClick={() => openStaff(member.uid)}>
       <td className="col-name" title={fullName === null ? member.name : `${member.name}\n${fullName}`}>
         <div className="squad-name">
-          <button type="button" className="name">
+          <Button className="name">
             {member.name}
-          </button>
+          </Button>
           {member.isHuman && <HumanBadge />}
         </div>
       </td>
