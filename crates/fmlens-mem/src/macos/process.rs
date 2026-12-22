@@ -394,6 +394,16 @@ mod tests {
         assert!(matches!(process.write_bytes(code, &[0xCC]), Err(Error::NotWritable { .. })));
         assert!(matches!(process.write_bytes(0x10, &[1]), Err(Error::NotWritable { .. })));
 
+        // Nor is a thread's stack, this one's or another's.
+        let here = [0u8; 8];
+        assert!(matches!(process.write_bytes(here.as_ptr() as u64, &[1]), Err(Error::NotWritable { .. })));
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let there = [0u8; 8];
+                assert!(matches!(process.write_bytes(there.as_ptr() as u64, &[1]), Err(Error::NotWritable { .. })));
+            });
+        });
+
         let read_only = Process::open_read(std::process::id()).expect("open this process");
         assert!(matches!(read_only.write_bytes(addr, &[1]), Err(Error::ReadOnly)));
         drop(heap);

@@ -67,6 +67,14 @@ impl Region {
     }
 }
 
+/// Whether `region` is the used part of a thread's stack: Windows keeps a guard page right below it, in the same
+/// allocation, to grow the stack when it is touched.
+pub(super) fn is_stack(process: &Process, region: &Region) -> bool {
+    region.base > region.allocation_base
+        && region_at(process, region.base - 1)
+            .is_some_and(|below| below.allocation_base == region.allocation_base && below.protect & PAGE_GUARD != 0)
+}
+
 /// Walks the address space of `process` between `start` and `end`.
 pub fn regions(process: &Process, start: u64, end: u64) -> Vec<Region> {
     let mut out = Vec::new();
