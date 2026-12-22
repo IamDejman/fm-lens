@@ -18,7 +18,9 @@ docs/EDITING-VALIDATION.md has the full record of every run.
   0C3C149C-84F0-3E0D-92F7-773921574D79). They passed a shorter run that day on
   Apple Silicon, under Rosetta and on the Windows test box: field edits, undo,
   work permit, loan, save and reload, plus an injury and Max tactics on
-  Windows, not the other actions (docs/recon/fm27-steam-27314995.md). Build 26797085 (27.1.1) passed the same run on 24 November; every
+  Windows, not the other actions (docs/recon/fm27-steam-27314995.md). On
+  Windows a transfer, a release and a heal also showed in FM and were undone
+  on 22 December, without a save and reload. Build 26797085 (27.1.1) passed the same run on 24 November; every
   function moved a little (docs/recon/fm27-steam-26797085.md). Its profiles
   remain. Build 26620374 (27.1.0)
   passed the same run on 17 November; every function and static moved in it and

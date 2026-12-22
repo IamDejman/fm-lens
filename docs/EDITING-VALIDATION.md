@@ -6898,3 +6898,37 @@ against FM.
 
 Not run: the packaged app on Apple Silicon, Intel under Rosetta or Windows,
 so no edit made in FM has been seen in the log there.
+
+## The shared UI library in the packaged app on Windows (22 December 2026)
+
+Every screen now draws its controls from `app/src/ui`
+(docs/internal/DESIGN-SYSTEM.md). No field, call, guard or profile changed, so
+this run asks whether each control still does its job against a running game.
+
+How it was checked: Windows test box (Windows Server 2022), FM 27.2.1 (build
+27314995), the disposable copy FM-Lens-27314995-Windows (Arsenal, 19 July
+2028). First the release build of `cf7eb413`, then FM Lens as installed by the
+installer the Windows CI job built from the same commit. Nothing was saved in
+FM.
+
+| Check | Result |
+| --- | --- |
+| Installer | Pass. It ran over an installed 1.0.0, kept the app data, and FM Lens opened from its Finish page and from the Start menu |
+| Sections, profile tabs, menus, search, Settings, dialogs | Pass. Each opened, drew and closed |
+| Player edit, template, mass edit on one player | Pass. Previewed, applied, read back and undone. FM's profile showed Bukayo Saka's Heading change both ways |
+| Undo of an older change under a newer one | Refused, as it should be |
+| Staff edit | Pass. Albert Stuivenberg's Goalkeeping 1 to 18: FM's Coaching tab said Outstanding. Undone |
+| Club edit | Pass. Arsenal's Training facilities 20 to 5: FM's Facilities page said Basic training facilities. Undone |
+| Freeze | Pass for the switch: ticking it stored Nico Paz's attributes and unticking removed them |
+| Heal | Pass. Florian Wirtz lost his injury badge in FM and showed Peak condition. Undone as one group |
+| Transfer | Pass. Nico Paz to Barcelona, the club picked with the keyboard: FM showed him there. Undone |
+| Release | Pass. Khvicha Kvaratskhelia, confirmed with the keyboard: FM showed him as a free agent. Undone |
+| After both undos | Arsenal's Squad Numbers page, first opened after them, listed Paz as 16 and Kvaratskhelia as 18 |
+
+All 47 career files had the same hash before and after.
+
+FM keeps a page it has already drawn, so after an undo an open profile still
+showed the changed value. Each check in FM used a page not opened before.
+
+Not run: save, quit and reload; whether a freeze holds over a game day; and
+the packaged app on Apple Silicon and on Intel under Rosetta.
