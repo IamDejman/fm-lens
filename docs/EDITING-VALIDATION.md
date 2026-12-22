@@ -7012,9 +7012,10 @@ mounted under `display: none` and then shown, empties the tree for every later
 modal dialog until the `select` is removed. In Actions it is the one under Set
 all attributes. The closed menu is now `visibility: hidden` instead.
 
-Two ARM64 debug bundles, the shared UI library at `78714281` without and with
-the fix, on the built-in sample career instead of FM. Each control was pressed
-through the accessibility API, and the tree read after each press.
+Two debug bundles, the shared UI library at `78714281` without and with the fix,
+on the built-in sample career instead of FM. Each was built for ARM64 and for
+x86_64, the second run under Rosetta, with the same results. Each control was
+pressed through the accessibility API, and the tree read after each press.
 
 | Check | Without the fix | With the fix |
 | --- | --- | --- |
@@ -7023,4 +7024,4 @@ through the accessibility API, and the tree read after each press.
 | Transfer and Release, from Actions | Missing | In the tree, with title and buttons. Cancel returned focus to Actions |
 | Columns, after Actions was opened and closed | Missing | In the tree, with title and buttons. Done returned focus to More |
 
-Not run: the same with FM running, on Intel, or on Windows. No career was opened.
+Not run: the same with FM running, or on Windows. No career was opened.
