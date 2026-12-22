@@ -6877,8 +6877,8 @@ Not run: Intel under Rosetta, Windows, and the header while editing.
 
 Every change the app writes, and every undo, is also added to
 `audit/edits.log` in the data folder (docs/DEVELOPING.md says how it is kept
-and what it cannot show). No field, call or guard changed. Nothing below ran
-against FM.
+and what it cannot show). No field, call or guard changed. Items 1 to 4 ran
+without FM; the run in FM follows them.
 
 1. Twelve tests of the log's own code: a chain that continues after a
    restart, a line altered, removed, moved or cut short, a write that fails,
@@ -6896,5 +6896,36 @@ against FM.
    settled by AWS's documentation: check `LatestDeliveryError` after the first
    run, as docs/DEVELOPING.md shows.
 
-Not run: the packaged app on Apple Silicon, Intel under Rosetta or Windows,
-so no edit made in FM has been seen in the log there.
+### In the packaged app against FM (22 December 2026)
+
+FM 27.2.1 (build 27314995) with a separate career copy on each platform, and
+the app built from ae5e7125 with its data and exports in scratch folders. The
+chain was checked by a script of its own, not by the app.
+
+| Check | Apple Silicon | Intel (FM and the app under Rosetta) | Windows |
+| --- | --- | --- | --- |
+| App | Debug bundle, arm64 | Debug bundle, x86_64 | Release build |
+| Copy | `FM-Lens-Grounds-Dec15` | `FM-Lens-Grounds-Dec15` | `FM-Lens-27314995-Windows` |
+| Before the first change | No Export full log | No Export full log | No Export full log |
+| One edit | Saka's Corners 16 to 17 (stored 81 to 85): one `write` line | The same | Haaland's Passing 13 to 14 (stored 65 to 70): one `write` line |
+| Lock on the file | Append-only flag set | Append-only flag set | Read-only attribute set |
+| Export full log, after the edit and after the undo | Both files equal the log byte for byte | The same | The same |
+| Undo | One `undo` line, the chain checks, Corners reads 16 again after an app restart | The same | One `undo` line, the chain checks, Passing reads 13 again after an app restart |
+| Changing the file from outside | Overwriting, deleting and renaming refused | Overwriting and deleting refused | Writing refused |
+| A line altered with the lock taken off | "The full log was altered outside FM Lens, from entry 2." | The same | The same |
+| A log that cannot be written | The edit went through; "1 change couldn't be saved to the full log." | The same | The same |
+| Writable again | The next undo was logged, the chain went on and the flag came back | The same | The same, with the attribute back |
+
+On the Mac the unwritable log was the altered copy with the `uchg` flag; on
+Windows another process held the file open.
+
+Found on Windows, not fixed: `EditLog::open` takes the read-only attribute off
+before it opens the file, and leaves it off when that open fails. The file is
+then unprotected until the next change that is logged.
+
+FM was closed without saving every time. The nine saves on the Mac and the 47
+on Windows match their hashes from before the runs.
+
+Not run: the edited values were read back in FM Lens only, not on FM's own
+screens, and there was no save, quit and reload check. The log does not change
+how a value is written.
