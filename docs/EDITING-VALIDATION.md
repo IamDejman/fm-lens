@@ -6930,5 +6930,36 @@ All 47 career files had the same hash before and after.
 FM keeps a page it has already drawn, so after an undo an open profile still
 showed the changed value. Each check in FM used a page not opened before.
 
-Not run: save, quit and reload; whether a freeze holds over a game day; and
-the packaged app on Apple Silicon and on Intel under Rosetta.
+Not run: save, quit and reload; and whether a freeze holds over a game day.
+The macOS runs are in the next section.
+
+## The shared UI library in the packaged app on macOS (22 December 2026)
+
+The same question as the Windows run above, on one Mac: first an ARM64 debug
+bundle of `cf7eb413` with FM running natively, then an x86_64 debug bundle with
+FM running as Intel under Rosetta with the bridge. FM 27.2.1 (build 27314995),
+the disposable copy FM-Lens-Grounds-Dec15 (Arsenal, 2 June 2028), 31,785
+players. Nothing was saved in FM.
+
+| Check | Apple Silicon | Intel under Rosetta |
+| --- | --- | --- |
+| Sections, lists and the six player tabs | Pass | Pass |
+| Comparison, Settings (theme and language), saved filter, Columns, Export, Share card, Report a problem | Pass | Not run |
+| Bukayo Saka's Long Throws 6 to 18 | Pass. FM's profile showed 18. Undone | Pass, the same |
+| Aaron Briggs's Goalkeeping 5 to 19 | Pass. FM said Outstanding. Undone | Pass, the same |
+| Arsenal's Training facilities 20 to 4 | Pass. FM's Club page said Basic training facilities, and State of the art again after the undo | Pass, the same |
+| Injury added to Declan Rice | Pass. FM showed him injured. Undone | Pass, the same |
+| Mass edit on one player | Pass. Previewed, applied and undone | Not run |
+| Transfer, by keyboard: Nico Paz to Barcelona | Pass. FM showed him there | Pass, the same |
+| Release, by keyboard: Khvicha Kvaratskhelia | Pass. FM showed him as a free agent | Pass, the same |
+| Undo of an older change under a newer one | Refused, as it should be | Refused, the same |
+| Freeze money | Pass for the switch: on stored the club, off removed it | Pass, the same |
+| Export full log | Pass. The file was the same size as the log | Pass, the same |
+
+The transfer and the release have no Undo here, because the game makes them
+itself, and the dialogs say so first. FM was closed without saving instead.
+
+All ten career files had the same hash before and after each run, and the
+installed bridge files did not change.
+
+Not run: save, quit and reload; and whether a freeze holds over a game day.

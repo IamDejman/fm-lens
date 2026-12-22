@@ -20,7 +20,9 @@ docs/EDITING-VALIDATION.md has the full record of every run.
   work permit, loan, save and reload, plus an injury and Max tactics on
   Windows, not the other actions (docs/recon/fm27-steam-27314995.md). On
   Windows a transfer, a release and a heal also showed in FM and were undone
-  on 22 December, without a save and reload. Build 26797085 (27.1.1) passed the same run on 24 November; every
+  on 22 December, without a save and reload. The same day a transfer, a
+  release and an added injury showed in FM on Apple Silicon and under Rosetta,
+  also without a save and reload. Build 26797085 (27.1.1) passed the same run on 24 November; every
   function moved a little (docs/recon/fm27-steam-26797085.md). Its profiles
   remain. Build 26620374 (27.1.0)
   passed the same run on 17 November; every function and static moved in it and
