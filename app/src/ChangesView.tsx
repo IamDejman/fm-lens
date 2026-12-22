@@ -5,7 +5,16 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bonusConditionName, clauseLine } from "./ClauseList";
 import { valueText } from "./editDraft";
-import { changeLog, dateFromNumber, isStoredFiner, shownValue, undoBatch, undoChange } from "./editing";
+import {
+  changeLog,
+  dateFromNumber,
+  editLogStatus,
+  exportEditLog,
+  isStoredFiner,
+  shownValue,
+  undoBatch,
+  undoChange,
+} from "./editing";
 import { fieldIndex, fieldIndexKey } from "./fieldTables";
 import { describeError, formatDate, formatDateTime, formatMoney, formatNumber, formatTime } from "./format";
 import {
@@ -22,7 +31,7 @@ import {
 } from "./labels";
 import { undoFailureLines, undoFailureText } from "./massDraft";
 import { ruleLabel } from "./TiesGroup";
-import type { Clause, EditField, Entity, LoggedChange, TeamAction, TieEnd } from "./types";
+import type { Clause, EditField, EditLogStatus, Entity, LoggedChange, TeamAction, TieEnd } from "./types";
 import { Banner, Button, Tag } from "./ui";
 
 /**
@@ -193,9 +202,38 @@ export function ChangesView({ log, error, reload, onUndone }: ChangesViewProps) 
   const entries = useMemo(() => entriesOf(log), [log]);
   const tableWrap = useRef<HTMLDivElement>(null);
 
+  // The log on disk, of every session's changes: null until read, or when there is none.
+  const [saved, setSaved] = useState<EditLogStatus | null>(null);
+  const [savedError, setSavedError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+
   useEffect(() => {
     reload();
   }, [reload]);
+
+  // Read again with every change of the list: an undo here adds to it.
+  useEffect(() => {
+    let current = true;
+    editLogStatus().then(
+      (status) => current && setSaved(status),
+      (e) => current && setSavedError(describeError(e)),
+    );
+    return () => {
+      current = false;
+    };
+  }, [log]);
+
+  const exportLog = async () => {
+    setExporting(true);
+    setSavedError(null);
+    try {
+      await exportEditLog();
+    } catch (e) {
+      setSavedError(describeError(e));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const undo = async (change: LoggedChange) => {
     setUndoing(true);
@@ -265,7 +303,12 @@ export function ChangesView({ log, error, reload, onUndone }: ChangesViewProps) 
   // Stored values are turned into shown ones with the field tables, so the rows wait for them.
   const ready = fields !== null || fieldsError !== null;
   const undone = log.filter((change) => change.undoneAt !== null).length;
-  const problem = error ?? fieldsError;
+  const problems = [
+    error ?? fieldsError,
+    savedError,
+    saved !== null && saved.brokenAt !== null ? text.logBroken(saved.brokenAt + 1) : null,
+    saved !== null && saved.failedWrites > 0 ? text.logMissing(saved.failedWrites) : null,
+  ].filter((problem) => problem !== null);
   const shownPage = withinPages(page, entries.length);
 
   const changeRow = (change: LoggedChange, inBatch: boolean) => (
@@ -290,12 +333,17 @@ export function ChangesView({ log, error, reload, onUndone }: ChangesViewProps) 
           ) : (
             ready && <span className="count">{text.empty}</span>
           )}
+          {saved !== null && saved.entries > 0 && (
+            <Button className="log-export" disabled={exporting} onClick={() => void exportLog()}>
+              {text.exportLog}
+            </Button>
+          )}
         </div>
-        {problem && (
-          <Banner role="alert">
+        {problems.map((problem) => (
+          <Banner role="alert" key={problem}>
             {problem}
           </Banner>
-        )}
+        ))}
 
         {/* No table until the rows are ready, and none for an empty log: the line beside the title says so. */}
         {ready && log.length > 0 && (

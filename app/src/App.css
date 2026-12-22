@@ -3484,7 +3484,7 @@ select.edit-input {
 /* Mass edit */
 
 /* The button at the end of a list's toolbar. */
-.toolbar > .mass-edit-toggle {
+.toolbar > :is(.mass-edit-toggle, .log-export) {
   margin-left: auto;
 }
 

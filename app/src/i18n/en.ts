@@ -2755,6 +2755,12 @@ export const en = {
     undone: (time: string) => `Undone at ${time}`,
     /** A change made before FM was closed or loaded a save: it can no longer be undone. */
     earlierGame: "Earlier game",
+    /** Saves a copy of the log of every session's changes, not only the ones listed. */
+    exportLog: "Export full log",
+    /** That log was altered or cut outside FM Lens; `entry` is the first entry that no longer checks, from 1. */
+    logBroken: (entry: number) => `The full log was altered outside FM Lens, from entry ${format(entry)}.`,
+    /** Changes made in the game that could not be added to that log. */
+    logMissing: (count: number) => `${changeCount(count)} couldn't be saved to the full log.`,
     undo: "Undo",
     /** Hover text of Undo; `label` is the field's name. */
     undoTitle: (label: string) => `Put ${label} back to its old value`,

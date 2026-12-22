@@ -152,6 +152,10 @@ To show how a player developed in your other careers, the app keeps each
 connected career's player ages and abilities in its own data folder on your
 computer. They are never sent anywhere.
 
+It keeps a log of every change it makes to your saves there too, with the names
+of the players, staff and clubs changed. **Changes › Export full log** saves a
+copy, and FM Lens never sends it anywhere.
+
 Before it opens for the first time on a computer, the app asks for an email
 address. FM Lens's own server keeps it, on Amazon Web Services, and emails it
 a link to confirm. A confirmed address is on FM Lens's email list, and FM Lens

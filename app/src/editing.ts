@@ -13,6 +13,7 @@ import type {
   CompetitionBonus,
   ClubTeam,
   EditField,
+  EditLogStatus,
   Entity,
   FieldEdit,
   FieldValues,
@@ -114,6 +115,15 @@ export const applyEdits = (entity: Entity, uid: number, edits: FieldEdit[]) =>
 
 /** Every change written this session, newest first. */
 export const changeLog = () => call<LoggedChange[]>("change_log");
+
+/** What the log on disk of every session's changes holds, checked entry by entry; null when there is no log. */
+export const editLogStatus = () => call<EditLogStatus | null>("edit_log_status");
+
+/** Copies that log to the exports folder and shows the copy there. */
+export const exportEditLog = async () => {
+  const path = await call<string>("export_edit_log");
+  await call("show_export", { path });
+};
 
 /** Writes back the old value of a logged change; fails if the game has changed the value since. */
 export const undoChange = (id: number) => call<LoggedChange>("undo_change", { id });
