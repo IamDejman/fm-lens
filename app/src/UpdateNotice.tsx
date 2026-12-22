@@ -1,4 +1,5 @@
 import { updateText } from "./labels";
+import { Button } from "./ui";
 import { openLatestRelease, type UpdateState } from "./update";
 
 const text = updateText;
@@ -28,9 +29,9 @@ export function UpdateNotice({
         <strong>{CHECK_RESULT[update.phase]}</strong>
         {update.phase !== "checking" && (
           <span className="update-actions">
-            <button type="button" onClick={onDismiss}>
+            <Button onClick={onDismiss}>
               {text.dismiss}
-            </button>
+            </Button>
           </span>
         )}
       </div>
@@ -43,12 +44,12 @@ export function UpdateNotice({
         {update.phase === "failed" && <span className="update-error">{text.installFailed(update.reason)}</span>}
       </span>
       <span className="update-actions">
-        <button type="button" className="primary" onClick={openLatestRelease}>
+        <Button variant="primary" onClick={openLatestRelease}>
           {text.download}
-        </button>
-        <button type="button" onClick={onDismiss}>
+        </Button>
+        <Button onClick={onDismiss}>
           {text.later}
-        </button>
+        </Button>
       </span>
     </div>
   );

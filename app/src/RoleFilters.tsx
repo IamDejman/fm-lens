@@ -7,6 +7,7 @@ import { playerListText, scoutText } from "./labels";
 import { isRecord } from "./restore";
 import { ROLE_GROUPS, ROLE_IDS, roleLabel } from "./scoutRoles";
 import type { RoleBound } from "./types";
+import { Button, Input, Select } from "./ui";
 
 const text = playerListText.filters;
 
@@ -90,7 +91,7 @@ export function RoleFilters({ rows, onChange }: RoleFiltersProps) {
       <span id={heading}>{text.roles.heading}</span>
       {rows.map((row, index) => (
         <div key={index} className="attribute-bound">
-          <select
+          <Select
             aria-label={text.roles.role}
             autoFocus={added && index === rows.length - 1}
             value={row.role}
@@ -106,8 +107,8 @@ export function RoleFilters({ rows, onChange }: RoleFiltersProps) {
                 ))}
               </optgroup>
             ))}
-          </select>
-          <input
+          </Select>
+          <Input
             type="number"
             min={SCALE.min}
             max={SCALE.max}
@@ -117,20 +118,18 @@ export function RoleFilters({ rows, onChange }: RoleFiltersProps) {
             value={row.min}
             onChange={(e) => set(index, { ...row, min: e.currentTarget.value })}
           />
-          <button
-            type="button"
+          <Button
             className="bound-remove"
             aria-label={text.roles.remove(name(row.role))}
             title={text.roles.remove(name(row.role))}
             onClick={() => onChange(rows.filter((_, i) => i !== index))}
           >
             ×
-          </button>
+          </Button>
         </div>
       ))}
       {rows.length < MAX_ROLE_ROWS && (
-        <button
-          type="button"
+        <Button
           className="bound-add"
           onClick={() => {
             setAdded(true);
@@ -138,7 +137,7 @@ export function RoleFilters({ rows, onChange }: RoleFiltersProps) {
           }}
         >
           {text.roles.add}
-        </button>
+        </Button>
       )}
     </div>
   );

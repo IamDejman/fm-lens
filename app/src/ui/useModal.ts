@@ -1,7 +1,7 @@
 // What makes a dialog modal: Tab and focus stay inside it, and Escape closes it without anything behind it hearing it.
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
-import { isAppShortcut } from "./keys";
+import { isAppShortcut } from "../keys";
 
 /** The elements of `box` that Tab stops at, in order. */
 function tabbable(box: HTMLElement): HTMLElement[] {

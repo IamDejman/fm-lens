@@ -6937,3 +6937,68 @@ hashes from before the runs.
 Not run: the edited values were read back in FM Lens only, not on FM's own
 screens, and there was no save, quit and reload check. The log does not change
 how a value is written.
+
+## The shared UI library in the packaged app on Windows (22 December 2026)
+
+Every screen now draws its controls from `app/src/ui`
+(docs/internal/DESIGN-SYSTEM.md). No field, call, guard or profile changed, so
+this run asks whether each control still does its job against a running game.
+
+How it was checked: Windows test box (Windows Server 2022), FM 27.2.1 (build
+27314995), the disposable copy FM-Lens-27314995-Windows (Arsenal, 19 July
+2028). First the release build of `cf7eb413`, then FM Lens as installed by the
+installer the Windows CI job built from the same commit. Nothing was saved in
+FM.
+
+| Check | Result |
+| --- | --- |
+| Installer | Pass. It ran over an installed 1.0.0, kept the app data, and FM Lens opened from its Finish page and from the Start menu |
+| Sections, profile tabs, menus, search, Settings, dialogs | Pass. Each opened, drew and closed |
+| Player edit, template, mass edit on one player | Pass. Previewed, applied, read back and undone. FM's profile showed Bukayo Saka's Heading change both ways |
+| Undo of an older change under a newer one | Refused, as it should be |
+| Staff edit | Pass. Albert Stuivenberg's Goalkeeping 1 to 18: FM's Coaching tab said Outstanding. Undone |
+| Club edit | Pass. Arsenal's Training facilities 20 to 5: FM's Facilities page said Basic training facilities. Undone |
+| Freeze | Pass for the switch: ticking it stored Nico Paz's attributes and unticking removed them |
+| Heal | Pass. Florian Wirtz lost his injury badge in FM and showed Peak condition. Undone as one group |
+| Transfer | Pass. Nico Paz to Barcelona, the club picked with the keyboard: FM showed him there. Undone |
+| Release | Pass. Khvicha Kvaratskhelia, confirmed with the keyboard: FM showed him as a free agent. Undone |
+| After both undos | Arsenal's Squad Numbers page, first opened after them, listed Paz as 16 and Kvaratskhelia as 18 |
+
+All 47 career files had the same hash before and after.
+
+FM keeps a page it has already drawn, so after an undo an open profile still
+showed the changed value. Each check in FM used a page not opened before.
+
+Not run: save, quit and reload; and whether a freeze holds over a game day.
+The macOS runs are in the next section.
+
+## The shared UI library in the packaged app on macOS (22 December 2026)
+
+The same question as the Windows run above, on one Mac: first an ARM64 debug
+bundle of `cf7eb413` with FM running natively, then an x86_64 debug bundle with
+FM running as Intel under Rosetta with the bridge. FM 27.2.1 (build 27314995),
+the disposable copy FM-Lens-Grounds-Dec15 (Arsenal, 2 June 2028), 31,785
+players. Nothing was saved in FM.
+
+| Check | Apple Silicon | Intel under Rosetta |
+| --- | --- | --- |
+| Sections, lists and the six player tabs | Pass | Pass |
+| Comparison, Settings (theme and language), saved filter, Columns, Export, Share card, Report a problem | Pass | Not run |
+| Bukayo Saka's Long Throws 6 to 18 | Pass. FM's profile showed 18. Undone | Pass, the same |
+| Aaron Briggs's Goalkeeping 5 to 19 | Pass. FM said Outstanding. Undone | Pass, the same |
+| Arsenal's Training facilities 20 to 4 | Pass. FM's Club page said Basic training facilities, and State of the art again after the undo | Pass, the same |
+| Injury added to Declan Rice | Pass. FM showed him injured. Undone | Pass, the same |
+| Mass edit on one player | Pass. Previewed, applied and undone | Not run |
+| Transfer, by keyboard: Nico Paz to Barcelona | Pass. FM showed him there | Pass, the same |
+| Release, by keyboard: Khvicha Kvaratskhelia | Pass. FM showed him as a free agent | Pass, the same |
+| Undo of an older change under a newer one | Refused, as it should be | Refused, the same |
+| Freeze money | Pass for the switch: on stored the club, off removed it | Pass, the same |
+| Export full log | Pass. The file was the same size as the log | Pass, the same |
+
+The transfer and the release have no Undo here, because the game makes them
+itself, and the dialogs say so first. FM was closed without saving instead.
+
+All ten career files had the same hash before and after each run, and the
+installed bridge files did not change.
+
+Not run: save, quit and reload; and whether a freeze holds over a game day.

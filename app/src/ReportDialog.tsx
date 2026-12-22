@@ -3,7 +3,6 @@
 // knows, with any screenshots and videos attached, pasted or dropped on the dialog. The user never leaves the app.
 
 import { type ClipboardEvent, type DragEvent, useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { reportText, wishText } from "./labels";
 import {
   ACCEPTED_FILES,
@@ -15,7 +14,7 @@ import {
   sendReport,
   sendWish,
 } from "./report";
-import { useModal } from "./useModal";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, Input, TextArea } from "./ui";
 
 /** The longest report the relay takes, in characters. */
 const MAX_LENGTH = 5000;
@@ -39,7 +38,6 @@ export function ReportDialog({
 }) {
   const text = kind === "wish" ? { ...reportText, ...wishText } : reportText;
   const id = useId();
-  const dialog = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const [what, setWhat] = useState("");
   const [phase, setPhase] = useState<Phase>("writing");
@@ -48,8 +46,6 @@ export function ReportDialog({
   const picker = useRef<HTMLInputElement>(null);
   const sending = phase === "sending";
   const sent = phase === "sent";
-
-  useModal(dialog, !sending, onClose);
 
   // The previews still shown, let go when the dialog closes.
   const shown = useRef(files);
@@ -118,130 +114,111 @@ export function ReportDialog({
           ? text.fileProblem[problem]
           : null;
 
-  return createPortal(
-    // A click beside the dialog does nothing, and keeps focus where it is.
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
+  return (
+    <Dialog
+      className="report-dialog"
+      labelledBy={id}
+      busy={sending}
+      canClose={!sending}
+      onClose={onClose}
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes("Files")) {
           event.preventDefault();
+          event.dataTransfer.dropEffect = sending || sent ? "none" : "copy";
         }
       }}
+      onDrop={drop}
     >
-      <div
-        ref={dialog}
-        className="modal report-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={id}
-        aria-busy={sending || undefined}
-        tabIndex={-1}
-        onDragOver={(event) => {
-          if (event.dataTransfer.types.includes("Files")) {
-            event.preventDefault();
-            event.dataTransfer.dropEffect = sending || sent ? "none" : "copy";
-          }
-        }}
-        onDrop={drop}
-      >
-        <header className="modal-head">
-          <h2 id={id}>{text.title}</h2>
-        </header>
+      <DialogHead>
+        <h2 id={id}>{text.title}</h2>
+      </DialogHead>
 
-        <div className="modal-body">
-          <div className="live-region" role="status">
-            {sent && <p className="move-plan ok">{text.sent}</p>}
-          </div>
-          {!sent && (
-            <>
-              <label className="report-what">
-                {text.what}
-                <textarea
-                  ref={field}
-                  // The dialog opens to write in.
-                  autoFocus
-                  name="what"
-                  autoComplete="off"
-                  rows={7}
-                  value={what}
-                  maxLength={MAX_LENGTH}
-                  readOnly={sending}
-                  onChange={(event) => setWhat(event.target.value)}
-                  onPaste={paste}
-                />
-              </label>
-              <div className="report-files">
-                {files.length > 0 && (
-                  <ul aria-label={text.files}>
-                    {files.map((attachment, i) => (
-                      <li key={`${attachment.file.name}-${i}`} title={attachment.file.name}>
-                        {attachment.kind === "image" ? (
-                          <img src={attachment.preview} alt={attachment.file.name} width={64} height={64} />
-                        ) : (
-                          <span className="report-video">{text.video}</span>
-                        )}
-                        <button
-                          type="button"
-                          className="report-remove"
-                          aria-label={text.remove(attachment.file.name)}
-                          disabled={sending}
-                          onClick={() => remove(attachment)}
-                        >
-                          ×
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <button type="button" disabled={sending} onClick={() => picker.current?.click()}>
-                  {text.attach}
-                </button>
-                <input
-                  ref={picker}
-                  type="file"
-                  accept={ACCEPTED_FILES}
-                  multiple
-                  hidden
-                  onChange={(event) => {
-                    add([...(event.target.files ?? [])]);
-                    event.target.value = "";
-                  }}
-                />
-              </div>
-            </>
-          )}
+      <DialogBody>
+        <div className="live-region" role="status">
+          {sent && <p className="move-plan ok">{text.sent}</p>}
         </div>
-
-        {failure !== null && (
-          <div className="banner move-error" role="alert">
-            {failure}
-          </div>
+        {!sent && (
+          <>
+            <label className="report-what">
+              {text.what}
+              <TextArea
+                ref={field}
+                // The dialog opens to write in.
+                autoFocus
+                name="what"
+                autoComplete="off"
+                rows={7}
+                value={what}
+                maxLength={MAX_LENGTH}
+                readOnly={sending}
+                onChange={(event) => setWhat(event.target.value)}
+                onPaste={paste}
+              />
+            </label>
+            <div className="report-files">
+              {files.length > 0 && (
+                <ul aria-label={text.files}>
+                  {files.map((attachment, i) => (
+                    <li key={`${attachment.file.name}-${i}`} title={attachment.file.name}>
+                      {attachment.kind === "image" ? (
+                        <img src={attachment.preview} alt={attachment.file.name} width={64} height={64} />
+                      ) : (
+                        <span className="report-video">{text.video}</span>
+                      )}
+                      <Button
+                        className="report-remove"
+                        aria-label={text.remove(attachment.file.name)}
+                        disabled={sending}
+                        onClick={() => remove(attachment)}
+                      >
+                        ×
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Button disabled={sending} onClick={() => picker.current?.click()}>
+                {text.attach}
+              </Button>
+              <Input
+                ref={picker}
+                type="file"
+                accept={ACCEPTED_FILES}
+                multiple
+                hidden
+                onChange={(event) => {
+                  add([...(event.target.files ?? [])]);
+                  event.target.value = "";
+                }}
+              />
+            </div>
+          </>
         )}
+      </DialogBody>
 
-        <footer className="modal-foot">
-          {sent ? (
-            <button type="button" className="primary" autoFocus onClick={onClose}>
-              {text.close}
-            </button>
-          ) : (
-            <>
-              <span className="move-foot-note">{text.sentWith}</span>
-              <button
-                type="button"
-                className="primary"
-                disabled={sending || what.trim() === ""}
-                onClick={() => void send()}
-              >
-                {sending ? text.sending : text.send}
-              </button>
-              <button type="button" disabled={sending} onClick={onClose}>
-                {text.cancel}
-              </button>
-            </>
-          )}
-        </footer>
-      </div>
-    </div>,
-    document.body,
+      {failure !== null && (
+        <Banner className="move-error" role="alert">
+          {failure}
+        </Banner>
+      )}
+
+      <DialogFoot>
+        {sent ? (
+          <Button variant="primary" autoFocus onClick={onClose}>
+            {text.close}
+          </Button>
+        ) : (
+          <>
+            <span className="move-foot-note">{text.sentWith}</span>
+            <Button variant="primary" disabled={sending || what.trim() === ""} onClick={() => void send()}>
+              {sending ? text.sending : text.send}
+            </Button>
+            <Button disabled={sending} onClick={onClose}>
+              {text.cancel}
+            </Button>
+          </>
+        )}
+      </DialogFoot>
+    </Dialog>
   );
 }

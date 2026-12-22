@@ -12,6 +12,7 @@ import { PlayerProfile, readPlayerTab, type PlayerTab } from "./PlayerProfile";
 import { restored, useSnapshot } from "./restore";
 import { Stars } from "./ScoutParts";
 import type { PlayerRow, TopKind, TopScope } from "./types";
+import { Select } from "./ui";
 import { useComparison } from "./useComparison";
 
 const text = scoutText.top;
@@ -88,21 +89,21 @@ export function TopPlayersBrowser({ version, active }: { version: number; active
         <div className="filter-fields top-bar">
           <label className="filter-field">
             <span id={ids.kind}>{text.kind}</span>
-            <select aria-labelledby={ids.kind} value={choice.kind} onChange={(e) => set("kind", e.currentTarget.value === "promising" ? "promising" : "best")}>
+            <Select aria-labelledby={ids.kind} value={choice.kind} onChange={(e) => set("kind", e.currentTarget.value === "promising" ? "promising" : "best")}>
               <option value="best">{text.best}</option>
               <option value="promising">{text.promising}</option>
-            </select>
+            </Select>
           </label>
           <label className="filter-field">
             <span id={ids.game}>{text.game}</span>
-            <select aria-labelledby={ids.game} value={choice.women ? "women" : "men"} onChange={(e) => set("women", e.currentTarget.value === "women")}>
+            <Select aria-labelledby={ids.game} value={choice.women ? "women" : "men"} onChange={(e) => set("women", e.currentTarget.value === "women")}>
               <option value="men">{text.men}</option>
               <option value="women">{text.women}</option>
-            </select>
+            </Select>
           </label>
           <label className="filter-field">
             <span id={ids.where}>{text.where}</span>
-            <select aria-labelledby={ids.where} value={choice.where} onChange={(e) => set("where", e.currentTarget.value)}>
+            <Select aria-labelledby={ids.where} value={choice.where} onChange={(e) => set("where", e.currentTarget.value)}>
               <option value="">{text.world}</option>
               {places && places.continents.length > 0 && (
                 <optgroup label={text.continents}>
@@ -122,12 +123,12 @@ export function TopPlayersBrowser({ version, active }: { version: number; active
                   ))}
                 </optgroup>
               )}
-            </select>
+            </Select>
           </label>
           {divisions.length > 0 ? (
             <label className="filter-field top-division">
               <span id={ids.division}>{text.division}</span>
-              <select
+              <Select
                 aria-labelledby={ids.division}
                 value={divisions.some((d) => d.uid === choice.division) ? String(choice.division) : ""}
                 onChange={(e) => set("division", e.currentTarget.value === "" ? null : Number(e.currentTarget.value))}
@@ -138,7 +139,7 @@ export function TopPlayersBrowser({ version, active }: { version: number; active
                     {d.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           ) : null}
         </div>

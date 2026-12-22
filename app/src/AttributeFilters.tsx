@@ -10,6 +10,7 @@ import {
 import { FEET, GOALKEEPING, HIDDEN, MENTAL, PERSONALITY, PHYSICAL, TECHNICAL } from "./playerAttributes";
 import { isRecord } from "./restore";
 import type { AttributeBound } from "./types";
+import { Button, Input, Select } from "./ui";
 
 const text = playerListText.filters;
 
@@ -162,7 +163,7 @@ export function AttributeFilters({ rows, choices, onChange, heading: title = tex
       <span id={heading}>{title}</span>
       {rows.map((row, index) => (
         <div key={index} className="attribute-bound">
-          <select
+          <Select
             aria-label={text.attributes.attribute}
             autoFocus={added && index === rows.length - 1}
             value={row.key}
@@ -178,8 +179,8 @@ export function AttributeFilters({ rows, choices, onChange, heading: title = tex
                 ))}
               </optgroup>
             ))}
-          </select>
-          <input
+          </Select>
+          <Input
             type="number"
             min={SCALE.min}
             max={SCALE.max}
@@ -190,7 +191,7 @@ export function AttributeFilters({ rows, choices, onChange, heading: title = tex
             onChange={(e) => set(index, { ...row, min: e.currentTarget.value })}
           />
           <span aria-hidden="true">–</span>
-          <input
+          <Input
             type="number"
             min={SCALE.min}
             max={SCALE.max}
@@ -200,20 +201,18 @@ export function AttributeFilters({ rows, choices, onChange, heading: title = tex
             value={row.max}
             onChange={(e) => set(index, { ...row, max: e.currentTarget.value })}
           />
-          <button
-            type="button"
+          <Button
             className="bound-remove"
             aria-label={text.attributes.remove(row.key === "" ? "" : name(row.key))}
             title={text.attributes.remove(row.key === "" ? "" : name(row.key))}
             onClick={() => onChange(rows.filter((_, i) => i !== index))}
           >
             ×
-          </button>
+          </Button>
         </div>
       ))}
       {rows.length < MAX_ROWS && (
-        <button
-          type="button"
+        <Button
           className="bound-add"
           onClick={() => {
             setAdded(true);
@@ -221,7 +220,7 @@ export function AttributeFilters({ rows, choices, onChange, heading: title = tex
           }}
         >
           {text.attributes.add}
-        </button>
+        </Button>
       )}
     </div>
   );

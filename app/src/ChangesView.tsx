@@ -32,6 +32,7 @@ import {
 import { undoFailureLines, undoFailureText } from "./massDraft";
 import { ruleLabel } from "./TiesGroup";
 import type { Clause, EditField, EditLogStatus, Entity, LoggedChange, TeamAction, TieEnd } from "./types";
+import { Banner, Button, Tag } from "./ui";
 
 /**
  * This session's change log. `reload` reads it again; when several reads overlap, the answer to the last one asked
@@ -333,15 +334,15 @@ export function ChangesView({ log, error, reload, onUndone }: ChangesViewProps) 
             ready && <span className="count">{text.empty}</span>
           )}
           {saved !== null && saved.entries > 0 && (
-            <button type="button" className="log-export" disabled={exporting} onClick={() => void exportLog()}>
+            <Button className="log-export" disabled={exporting} onClick={() => void exportLog()}>
               {text.exportLog}
-            </button>
+            </Button>
           )}
         </div>
         {problems.map((problem) => (
-          <div className="banner" role="alert" key={problem}>
+          <Banner role="alert" key={problem}>
             {problem}
-          </div>
+          </Banner>
         ))}
 
         {/* No table until the rows are ready, and none for an empty log: the line beside the title says so. */}
@@ -441,16 +442,16 @@ function Pager({ label, page, total, onPage }: PagerProps) {
 
   return (
     <div ref={box} className="pager" role="group" aria-label={label}>
-      <button type="button" disabled={page === 0} onClick={() => onPage(page - 1)}>
+      <Button disabled={page === 0} onClick={() => onPage(page - 1)}>
         {text.previous}
-      </button>
+      </Button>
       {/* A live region, so that the new range is read out when a page changes. */}
       <span className="pager-range" role="status">
         {text.range(first, last, total)}
       </span>
-      <button type="button" disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>
+      <Button disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>
         {text.next}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -500,15 +501,15 @@ function BatchRow({ batch, open, undoing, outcome, onToggle, onUndo }: BatchRowP
         {team === undefined ? (
           <div className="name">
             {batch.fields.join(", ")}
-            <span className="tag kind">{text.kinds[batch.entity]}</span>
-            <span className="tag batch">{text.batch}</span>
+            <Tag className="kind">{text.kinds[batch.entity]}</Tag>
+            <Tag className="batch">{text.batch}</Tag>
           </div>
         ) : (
           <div className="name">
             {teamActionNames[team.action]}
-            <span className="tag kind">{team.club}</span>
+            <Tag className="kind">{team.club}</Tag>
             {team.team !== 0 && (
-              <span className="tag kind">{teamLabel({ index: team.team, kind: team.kind, ageLimit: team.ageLimit })}</span>
+              <Tag className="kind">{teamLabel({ index: team.team, kind: team.kind, ageLimit: team.ageLimit })}</Tag>
             )}
           </div>
         )}
@@ -520,19 +521,18 @@ function BatchRow({ batch, open, undoing, outcome, onToggle, onUndo }: BatchRowP
             (batch.earlierGame ? (
               text.earlierGame
             ) : (
-              <button
-                type="button"
+              <Button
                 className="batch-undo"
                 disabled={undoing}
                 title={text.undoBatchTitle(batch.remaining)}
                 onClick={() => onUndo(batch.id)}
               >
                 {team === undefined ? text.undoBatch : text.undoAll}
-              </button>
+              </Button>
             ))}
-          <button type="button" className="batch-toggle" aria-expanded={open} onClick={() => onToggle(batch.id)}>
+          <Button className="batch-toggle" aria-expanded={open} onClick={() => onToggle(batch.id)}>
             {open ? text.hideChanges : text.showChanges}
-          </button>
+          </Button>
         </div>
         <BatchOutcomeNote outcome={outcome} />
       </td>
@@ -685,7 +685,7 @@ function ChangeRow({ change, field, failure, undoing, onUndo, inBatch }: ChangeR
       <td className="col-person">
         <div className="name">
           {named(change.name)}
-          <span className="tag kind">{text.kinds[change.entity]}</span>
+          <Tag className="kind">{text.kinds[change.entity]}</Tag>
         </div>
         <div className="sub uid">
           {change.entity === "staff" ? profileText.id : profileText.uid} {change.uid}
@@ -717,9 +717,9 @@ function ChangeRow({ change, field, failure, undoing, onUndo, inBatch }: ChangeR
           ) : change.permanent ? (
             profileText.none
           ) : (
-            <button type="button" disabled={undoing} title={text.undoTitle(label)} onClick={() => onUndo(change)}>
+            <Button disabled={undoing} title={text.undoTitle(label)} onClick={() => onUndo(change)}>
               {text.undo}
-            </button>
+            </Button>
           )}
         </div>
         {change.undoneAt === null && failure !== undefined && (

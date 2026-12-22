@@ -28,6 +28,7 @@ import type {
   NationalTeam,
   WomenFootball,
 } from "./types";
+import { Input } from "./ui";
 
 const text = nationListText;
 const columns = text.columns;
@@ -116,7 +117,7 @@ export function NationBrowser({
           >
             <label className="filter-field">
               <span>{filters.continent}</span>
-              <input
+              <Input
                 value={continent}
                 onChange={(e) => setContinent(e.currentTarget.value)}
                 autoComplete="off"

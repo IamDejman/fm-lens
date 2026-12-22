@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ComparisonDialog } from "./ComparisonDialog";
 import { comparisonText as text } from "./labels";
 import { MAX_COMPARED, type ComparedPlayer, type Comparison } from "./useComparison";
+import { Button, IconButton } from "./ui";
 
 /**
  * The Compare button of a player's profile: it puts the player into the comparison, or takes them out again. A full
@@ -15,8 +16,7 @@ export function CompareToggle({ comparison, player }: { comparison: Comparison; 
   const included = comparison.has(player.uid);
   const blocked = !included && comparison.full;
   return (
-    <button
-      type="button"
+    <Button
       className="compare-toggle"
       aria-pressed={included}
       aria-disabled={blocked || undefined}
@@ -28,7 +28,7 @@ export function CompareToggle({ comparison, player }: { comparison: Comparison; 
       }}
     >
       {text.compare}
-    </button>
+    </Button>
   );
 }
 
@@ -87,33 +87,31 @@ export function ComparisonTray({ comparison }: { comparison: Comparison }) {
               <span className="compare-chip-name" title={player.name}>
                 {player.name}
               </span>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={text.removePlayer(player.name)}
+              <IconButton
+                label={text.removePlayer(player.name)}
                 title={text.removePlayer(player.name)}
                 onClick={() => removeAt(index)}
               >
                 <svg viewBox="0 0 20 20" aria-hidden="true">
                   <path d="m5 5 10 10M15 5 5 15" />
                 </svg>
-              </button>
+              </IconButton>
             </li>
           ))}
         </ul>
-        <button type="button" className="compare-clear" onClick={clearAll}>
+        <Button className="compare-clear" onClick={clearAll}>
           {text.clear}
-        </button>
+        </Button>
         {/* One player is no comparison yet: the button is plain until there are two, but the dialog says why. */}
-        <button
+        <Button
           ref={openButton}
-          type="button"
-          className={players.length >= 2 ? "primary compare-open" : "compare-open"}
+          variant={players.length >= 2 ? "primary" : "default"}
+          className="compare-open"
           aria-haspopup="dialog"
           onClick={() => setOpened(players)}
         >
           {text.open(players.length)}
-        </button>
+        </Button>
       </section>
       {opened && <ComparisonDialog players={opened} onClose={() => setOpened(null)} />}
     </>

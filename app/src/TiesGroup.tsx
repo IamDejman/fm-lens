@@ -4,14 +4,13 @@
 // once, logged like any change and undone from the Changes view.
 
 import { useContext, useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { addTie, changeTie, homegrownRules, listNations, removeTie } from "./editing";
 import { describeError } from "./format";
 import { profileText, tieText as text } from "./labels";
 import { ClubLogo, NationFlag, PICTURE_SIZE, WithPicture } from "./Picture";
 import { Fact, GroupHead } from "./ProfileParts";
 import type { Nation, PlayerDetails, Tie, TieKind } from "./types";
-import { useModal } from "./useModal";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, Select } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 /** The name of a homegrown rule: the game's, or its number for one without a name here. */
@@ -63,9 +62,8 @@ export function TiesGroup({ details }: { details: PlayerDetails }) {
   return (
     <section className="profile-group">
       <GroupHead title={text.heading}>
-        <button
+        <Button
           ref={button}
-          type="button"
           className="heal-toggle"
           aria-haspopup="dialog"
           disabled={!editable}
@@ -73,7 +71,7 @@ export function TiesGroup({ details }: { details: PlayerDetails }) {
           onClick={() => setOpen(true)}
         >
           {text.change}
-        </button>
+        </Button>
       </GroupHead>
       <dl className="stats ties">
         {SECTIONS.map(({ kind, label }) => {
@@ -128,8 +126,6 @@ function TiesDialog({ details, onClose }: TiesDialogProps) {
   // The nation and rule of the row that adds a training.
   const [newNation, setNewNation] = useState("");
   const [newRule, setNewRule] = useState(1);
-
-  useModal(dialog, !busy, onClose);
 
   useEffect(() => {
     alive.current = true;
@@ -210,7 +206,7 @@ function TiesDialog({ details, onClose }: TiesDialogProps) {
             <TieLine tie={tie} rule={false} />
           </span>
         ) : (
-          <select
+          <Select
             aria-label={text.nationOf(name)}
             value={tie.targetUid}
             disabled={busy}
@@ -220,10 +216,10 @@ function TiesDialog({ details, onClose }: TiesDialogProps) {
             }}
           >
             {nationOptions(tie)}
-          </select>
+          </Select>
         )}
         {tie.rule !== null && (
-          <select
+          <Select
             aria-label={text.ruleOf(name)}
             value={tie.rule}
             disabled={busy}
@@ -233,122 +229,109 @@ function TiesDialog({ details, onClose }: TiesDialogProps) {
             }}
           >
             {ruleOptions(tie.rule)}
-          </select>
+          </Select>
         )}
-        <button
-          type="button"
+        <Button
           disabled={busy}
           title={text.removeTitle(name)}
           onClick={() => void write(() => removeTie(uid, tie.index))}
         >
           {text.remove}
-        </button>
+        </Button>
       </li>
     );
   };
 
   const room = details.tieRoom > 0;
 
-  return createPortal(
-    // A click beside the dialog does nothing, and keeps focus where it is.
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          event.preventDefault();
-        }
-      }}
+  // A click beside the dialog does nothing, and keeps focus where it is.
+  return (
+    <Dialog
+      labelledBy={id("title")}
+      describedBy={id("player")}
+      onClose={onClose}
+      canClose={!busy}
+      busy={busy}
+      className="move-dialog ties-dialog"
+      boxRef={dialog}
     >
-      <div
-        ref={dialog}
-        className="modal move-dialog ties-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={id("title")}
-        aria-describedby={id("player")}
-        aria-busy={busy || undefined}
-        tabIndex={-1}
-      >
-        <header className="modal-head">
-          <h2 id={id("title")}>{text.title}</h2>
-          <p id={id("player")} className="move-player">
-            {details.name}
-          </p>
-        </header>
+      <DialogHead>
+        <h2 id={id("title")}>{text.title}</h2>
+        <p id={id("player")} className="move-player">
+          {details.name}
+        </p>
+      </DialogHead>
 
-        <div className="modal-body">
-          <p className="move-note">{room ? text.hint : `${text.hint} ${text.full}`}</p>
+      <DialogBody>
+        <p className="move-note">{room ? text.hint : `${text.hint} ${text.full}`}</p>
 
-          {SECTIONS.map(({ kind, label }) => {
-            const ties = details.ties.filter((tie) => tie.tie === kind);
-            return (
-              <section key={kind} className="move-section" aria-labelledby={id(kind)}>
-                <h3 id={id(kind)}>{label}</h3>
-                {ties.length === 0 && <p className="muted tie-none">{text.none}</p>}
-                <ul className="tie-rows">{ties.map(row)}</ul>
-                {kind === "nationality" && room && (
-                  <select
-                    aria-label={text.addNationality}
-                    value=""
+        {SECTIONS.map(({ kind, label }) => {
+          const ties = details.ties.filter((tie) => tie.tie === kind);
+          return (
+            <section key={kind} className="move-section" aria-labelledby={id(kind)}>
+              <h3 id={id(kind)}>{label}</h3>
+              {ties.length === 0 && <p className="muted tie-none">{text.none}</p>}
+              <ul className="tie-rows">{ties.map(row)}</ul>
+              {kind === "nationality" && room && (
+                <Select
+                  aria-label={text.addNationality}
+                  value=""
+                  disabled={busy}
+                  onChange={(e) => {
+                    const nation = Number(e.currentTarget.value);
+                    void write(() => addTie(uid, "nationality", nation));
+                  }}
+                >
+                  <option value="">{text.addNationality}</option>
+                  {nationOptions(null)}
+                </Select>
+              )}
+              {kind === "trainedInNation" && room && (
+                <div className="tie-row">
+                  <Select
+                    aria-label={text.addNation}
+                    value={newNation}
                     disabled={busy}
-                    onChange={(e) => {
-                      const nation = Number(e.currentTarget.value);
-                      void write(() => addTie(uid, "nationality", nation));
-                    }}
+                    onChange={(e) => setNewNation(e.currentTarget.value)}
                   >
-                    <option value="">{text.addNationality}</option>
+                    <option value="">{text.addNation}</option>
                     {nationOptions(null)}
-                  </select>
-                )}
-                {kind === "trainedInNation" && room && (
-                  <div className="tie-row">
-                    <select
-                      aria-label={text.addNation}
-                      value={newNation}
-                      disabled={busy}
-                      onChange={(e) => setNewNation(e.currentTarget.value)}
-                    >
-                      <option value="">{text.addNation}</option>
-                      {nationOptions(null)}
-                    </select>
-                    <select
-                      aria-label={text.newRule}
-                      value={newRule}
-                      disabled={busy}
-                      onChange={(e) => setNewRule(Number(e.currentTarget.value))}
-                    >
-                      {ruleOptions(null)}
-                    </select>
-                    <button
-                      type="button"
-                      disabled={busy || newNation === ""}
-                      onClick={() => void write(() => addTie(uid, "trainedInNation", Number(newNation), newRule))}
-                    >
-                      {text.add}
-                    </button>
-                  </div>
-                )}
-              </section>
-            );
-          })}
-        </div>
+                  </Select>
+                  <Select
+                    aria-label={text.newRule}
+                    value={newRule}
+                    disabled={busy}
+                    onChange={(e) => setNewRule(Number(e.currentTarget.value))}
+                  >
+                    {ruleOptions(null)}
+                  </Select>
+                  <Button
+                    disabled={busy || newNation === ""}
+                    onClick={() => void write(() => addTie(uid, "trainedInNation", Number(newNation), newRule))}
+                  >
+                    {text.add}
+                  </Button>
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </DialogBody>
 
-        <div className="ties-status" role="status">
-          {busy ? text.working : ""}
-        </div>
-        {error !== null && (
-          <div className="banner move-error" role="alert">
-            {error}
-          </div>
-        )}
-
-        <footer className="modal-foot">
-          <button ref={closeButton} type="button" disabled={busy} onClick={onClose}>
-            {text.close}
-          </button>
-        </footer>
+      <div className="ties-status" role="status">
+        {busy ? text.working : ""}
       </div>
-    </div>,
-    document.body,
+      {error !== null && (
+        <Banner className="move-error" role="alert">
+          {error}
+        </Banner>
+      )}
+
+      <DialogFoot>
+        <Button ref={closeButton} disabled={busy} onClick={onClose}>
+          {text.close}
+        </Button>
+      </DialogFoot>
+    </Dialog>
   );
 }
