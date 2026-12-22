@@ -42,7 +42,7 @@ interface DropMenuProps {
   /** Which edge of the button the menu lines up with. Defaults to "start". */
   align?: "start" | "end";
   /**
-   * The items, each a MenuItem. `close` shuts the menu and
+   * The items, each a MenuItem, with a MenuSeparator where a rule sets some apart. `close` shuts the menu and
    * gives focus back to its button; an item calls it before it does anything.
    */
   children: (close: () => void) => ReactNode;
@@ -197,7 +197,7 @@ export function DropMenu(props: DropMenuProps) {
         createPortal(
           <div
             ref={menu}
-            className="squad-menu drop-menu"
+            className="drop-menu"
             role="menu"
             aria-label={menuLabel}
             style={
@@ -233,4 +233,9 @@ export function MenuItem({ checked, type = "button", ...rest }: MenuItemProps) {
       tabIndex={-1}
     />
   );
+}
+
+/** A rule between the items of a DropMenu or a MoreMenu. */
+export function MenuSeparator() {
+  return <div role="separator" className="menu-separator" />;
 }

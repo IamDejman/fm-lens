@@ -14,7 +14,6 @@
 // game withdraw them all. Nothing undoes it.
 
 import { useContext, useEffect, useId, useRef, useState } from "react";
-import { useDialogReturn } from "./MoreMenu";
 import {
   cancelFutureTransfers,
   endLoan,
@@ -29,7 +28,7 @@ import { describeError, formatDate, formatMoney } from "./format";
 import { cancelTransferText, endLoanText, moveText, profileText, releaseText, withdrawOffersText } from "./labels";
 import { ClubLine } from "./MoveDialog";
 import type { Offer, PlannedCancel } from "./types";
-import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead } from "./ui";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, useDialogReturn } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 /** The player the dialog releases, and the club he is at (for Cancel transfer, the club he was to join). */

@@ -15,7 +15,7 @@ import { appText, starText, supportText, updateText } from "./labels";
 import { restored, useSnapshot } from "./restore";
 import { scoutCardAvailable, scoutCardOn, setScoutCardOn } from "./scoutCardSetting";
 import { openRepository } from "./StarNotice";
-import { Button, Dialog, DialogBody, DialogFoot, DialogHead, Input, Select } from "./ui";
+import { Button, Dialog, DialogBody, DialogFoot, DialogHead, Input, Segmented, Select } from "./ui";
 import { askToLeave } from "./useProfileEditing";
 import { setUsageOn, usageOn } from "./usage";
 
@@ -196,20 +196,23 @@ function SettingsDialog({ busy, details, onCheckForUpdates, onSupport, onReload,
           <h3 id={`${id}-general`}>{appText.general}</h3>
           <div className="settings-row">
             <span id={`${id}-language`}>{appText.languageLabel}</span>
-            <div className="settings-switch" role="group" aria-labelledby={`${id}-language`}>
-              {LANGUAGES.map(({ id: language, name }) => (
-                <Button
-                  key={language}
-                  lang={language}
-                  aria-pressed={language === locale}
-                  disabled={busy}
-                  onClick={() => language !== locale && onReload(() => setLocale(language))}
-                >
-                  {FLAGS[language]}
-                  {name}
-                </Button>
-              ))}
-            </div>
+            <Segmented
+              className="settings-switch"
+              aria-labelledby={`${id}-language`}
+              segments={LANGUAGES.map(({ id: language, name }) => ({
+                value: language,
+                lang: language,
+                label: (
+                  <>
+                    {FLAGS[language]}
+                    {name}
+                  </>
+                ),
+              }))}
+              value={locale}
+              disabled={busy}
+              onPick={(language) => language !== locale && onReload(() => setLocale(language))}
+            />
           </div>
           <div className="settings-row">
             <label htmlFor={`${id}-currency`}>{appText.currencyLabel}</label>
@@ -251,37 +254,29 @@ function SettingsDialog({ busy, details, onCheckForUpdates, onSupport, onReload,
           <h3 id={`${id}-appearance`}>{appText.appearance}</h3>
           <div className="settings-row">
             <span id={`${id}-theme`}>{appText.theme}</span>
-            <div className="settings-switch" role="group" aria-labelledby={`${id}-theme`}>
-              {THEMES.map((value) => (
-                <Button
-                  key={value}
-                  aria-pressed={theme === value}
-                  onClick={() => {
-                    setAppearance(value);
-                    updateTheme(value);
-                  }}
-                >
-                  {appText.themes[value]}
-                </Button>
-              ))}
-            </div>
+            <Segmented
+              className="settings-switch"
+              aria-labelledby={`${id}-theme`}
+              segments={THEMES.map((value) => ({ value, label: appText.themes[value] }))}
+              value={theme}
+              onPick={(value) => {
+                setAppearance(value);
+                updateTheme(value);
+              }}
+            />
           </div>
           <div className="settings-row">
             <span id={`${id}-zoom`}>{appText.zoomLabel}</span>
-            <div className="settings-switch" role="group" aria-labelledby={`${id}-zoom`}>
-              {ZOOMS.map((value) => (
-                <Button
-                  key={value}
-                  aria-pressed={scale === value}
-                  onClick={() => {
-                    setZoom(value);
-                    updateScale(value);
-                  }}
-                >
-                  {value}%
-                </Button>
-              ))}
-            </div>
+            <Segmented
+              className="settings-switch"
+              aria-labelledby={`${id}-zoom`}
+              segments={ZOOMS.map((value) => ({ value, label: `${value}%` }))}
+              value={scale}
+              onPick={(value) => {
+                setZoom(value);
+                updateScale(value);
+              }}
+            />
           </div>
         </section>
 

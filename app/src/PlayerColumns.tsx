@@ -3,9 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { PERSONALITY_PREFIX, PLAYER_ATTRIBUTES } from "./AttributeFilters";
 import { ATTRIBUTE_LABELS, playerListText, type AttributeKey } from "./labels";
-import { useDialogReturn } from "./MoreMenu";
 import { isRecord } from "./restore";
-import { Button, Dialog, DialogBody, DialogFoot, DialogHead, Input, Note } from "./ui";
+import { Button, Dialog, DialogBody, DialogFoot, DialogHead, Input, Note, useDialogReturn } from "./ui";
 
 const text = playerListText.columnChooser;
 

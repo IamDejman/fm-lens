@@ -3,11 +3,22 @@
 // removed, or, where the list allows it, the row pointed at another club or person found by a search, or another row
 // added the same way. Each change is written at once, logged like any change and undone from the Changes view.
 
-import { Fragment, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { RangeHint } from "./EditControls";
 import { describeError, formatNumber } from "./format";
 import { editText, listText, tieText } from "./labels";
-import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, Input } from "./ui";
+import {
+  Banner,
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFoot,
+  DialogHead,
+  Input,
+  SearchList,
+  useSearch,
+  type PickListText,
+} from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 /** One entry of the list: its place in the list as the game holds it, its name, and its number. */
@@ -76,11 +87,11 @@ interface ValueListDialogProps {
   onClose: () => void;
 }
 
-/** How long the search waits after the last key, so that a burst of keys asks the game once. */
-const SEARCH_DELAY = 150;
-
-/** What the search found for `query`, or why it found nothing. */
-type Found = { query: string; options: ReplacementOption[] } | { query: string; error: string };
+const SEARCH_TEXT: PickListText = {
+  searching: listText.searching,
+  failed: listText.searchFailed,
+  empty: listText.noMatch,
+};
 
 /**
  * The search box that finds what a row can be pointed at, and its results: the arrows move through them, and Enter or
@@ -95,140 +106,28 @@ export function ReplaceSearch({
   busy: boolean;
   onPick: (option: ReplacementOption) => void;
 }) {
-  const base = useId();
-  const id = (part: string) => `${base}-${part}`;
   const input = useRef<HTMLInputElement>(null);
-  const results = useRef<HTMLUListElement>(null);
-  // Set when a key moved the highlight, so that the row it reached scrolls into view; the mouse is not followed.
-  const keyboardMoved = useRef(false);
-  const [query, setQuery] = useState("");
-  const [found, setFound] = useState<Found | null>(null);
-  // The option Enter picks.
-  const [active, setActive] = useState(0);
-
-  // Until the search has answered for what is typed the options are the last ones: Enter leaves them alone.
-  const options = found !== null && "options" in found ? found.options : [];
-  const settled = found !== null && found.query === query;
+  const { search: find } = replacement;
+  const search = useSearch(useCallback(async (query: string) => ({ rows: await find(query) }), [find]));
 
   useEffect(() => {
     input.current?.focus();
   }, []);
 
-  // The search asks the game a moment after the last key. An answer that comes after the text changed is dropped.
-  const { search } = replacement;
-  useEffect(() => {
-    let cancelled = false;
-    const answer = (next: Found) => {
-      if (!cancelled) {
-        setFound(next);
-        setActive(0);
-      }
-    };
-    const timer = setTimeout(
-      () => {
-        search(query).then(
-          (options) => answer({ query, options }),
-          (e) => answer({ query, error: describeError(e) }),
-        );
-      },
-      // The first look needs no wait.
-      query === "" ? 0 : SEARCH_DELAY,
-    );
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [search, query]);
-
-  useEffect(() => {
-    if (keyboardMoved.current) {
-      keyboardMoved.current = false;
-      results.current?.children[active]?.scrollIntoView?.({ block: "nearest" });
-    }
-  }, [active]);
-
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing) {
-      return;
-    }
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      // The arrows move through the options, not the caret.
-      event.preventDefault();
-      if (options.length > 0) {
-        const step = event.key === "ArrowDown" ? 1 : -1;
-        keyboardMoved.current = true;
-        setActive((index) => (index + step + options.length) % options.length);
-      }
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      const option = options[active];
-      if (settled && option) {
-        onPick(option);
-      }
-    }
-  };
-
-  // What the search says under its list: a live region that is always there, so that it is read out when it fills.
-  const note =
-    found === null
-      ? listText.searching
-      : !settled
-        ? ""
-        : "error" in found
-          ? listText.searchFailed(found.error)
-          : found.options.length === 0
-            ? listText.noMatch(query)
-            : "";
-  const noteIsError = found !== null && settled && "error" in found;
-
   return (
-    <>
-      <label className="search move-search">
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <circle cx="8.5" cy="8.5" r="5.5" />
-          <path d="m13 13 4.5 4.5" />
-        </svg>
-        <Input
-          ref={input}
-          role="combobox"
-          aria-label={replacement.label}
-          aria-autocomplete="list"
-          aria-expanded={options.length > 0}
-          aria-controls={id("options")}
-          aria-activedescendant={options.length > 0 ? id(`option-${active}`) : undefined}
-          value={query}
-          placeholder={replacement.label}
-          spellCheck={false}
-          autoComplete="off"
-          // Read-only, not disabled, while a pick is written: focus stays here for the next try if it fails.
-          readOnly={busy}
-          onChange={(e) => setQuery(e.currentTarget.value)}
-          onKeyDown={onKeyDown}
-        />
-      </label>
-      <div className="move-results-box" aria-busy={!settled || undefined}>
-        <ul ref={results} id={id("options")} className="move-results" role="listbox" aria-label={replacement.label}>
-          {options.map((option, index) => (
-            <li
-              key={option.key}
-              id={id(`option-${index}`)}
-              className={index === active ? "move-option active" : "move-option"}
-              role="option"
-              aria-selected={index === active}
-              aria-disabled={busy || undefined}
-              // Focus stays in the search box: a click only picks.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => onPick(option)}
-            >
-              {option.label}
-            </li>
-          ))}
-        </ul>
-        <p className={noteIsError ? "move-results-note error" : "move-results-note"} role="status">
-          {note}
-        </p>
-      </div>
-    </>
+    <SearchList
+      search={search}
+      searchLabel={replacement.label}
+      placeholder={replacement.label}
+      inputRef={input}
+      label={replacement.label}
+      text={SEARCH_TEXT}
+      optionKey={(option) => option.key}
+      busy={busy}
+      onPick={onPick}
+    >
+      {(option) => option.label}
+    </SearchList>
   );
 }
 

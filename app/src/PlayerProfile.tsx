@@ -31,7 +31,6 @@ import {
   PersonalGroup,
   personalityRows,
   ProfileFrame,
-  ProfileTabs,
   RatingGroup,
   RatingList,
   ReputationBars,
@@ -57,7 +56,7 @@ import type {
 import type { Comparison } from "./useComparison";
 import { EditorContext, useEditableField, useEditSession, useProfileEditing } from "./useProfileEditing";
 import { ReplaceSearch } from "./ValueListDialog";
-import { Banner, Button, Note, Tag } from "./ui";
+import { Banner, Button, Note, Tabs, Tag } from "./ui";
 
 /** The tabs of a player's profile, in their order. */
 const TABS = ["attributes", "mood", "contract", "medical", "career", "scout"] as const;
@@ -142,7 +141,7 @@ export function PlayerProfile({ player, version, tab, onTab, onClose, comparison
       actions={suggestion}
       tabs={
         details && (
-          <ProfileTabs
+          <Tabs
             tabs={TABS}
             tab={tab}
             base={base}

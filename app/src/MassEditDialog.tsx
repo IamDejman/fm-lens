@@ -27,7 +27,6 @@ import {
   valueChange,
 } from "./labels";
 import type { ListState } from "./ListBrowser";
-import { useDialogReturn } from "./MoreMenu";
 import {
   groupFields,
   inputRange,
@@ -50,7 +49,7 @@ import type {
   MassReport,
   SelectionFreeze,
 } from "./types";
-import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, IconButton, Input, Select } from "./ui";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, IconButton, Input, Select, useDialogReturn } from "./ui";
 import { askToLeave, EditorContext } from "./useProfileEditing";
 
 /** What a mass edit applies to: the list as it was when the dialog opened, or the rows ticked in it then. */
@@ -177,7 +176,6 @@ function MassEditDialog({ entity, scope, onClose }: { entity: MassEntity; scope:
   const blocked = scope.total === 0 || scope.total > MASS_LIMIT;
   const applied = report !== null;
   const byKey = useMemo(() => new Map((fields ?? []).map((field) => [field.key, field] as const)), [fields]);
-
 
   useEffect(() => {
     alive.current = true;

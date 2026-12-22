@@ -14,7 +14,6 @@ import {
   STAFF_ATTRIBUTE_NOTES,
   type StaffAttributeKey,
 } from "./labels";
-import { MoreMenu } from "./MoreMenu";
 import { MoveButton } from "./MoveDialog";
 import { RetirementPlan } from "./PlayerProfile";
 import { bestFits, BOARD_JOBS, STAFF_RECIPES } from "./recipes";
@@ -27,7 +26,6 @@ import {
   PersonalGroup,
   personalityRows,
   ProfileFrame,
-  ProfileTabs,
   RatingGroup,
   ReputationBars,
   useProfileDetails,
@@ -36,7 +34,7 @@ import {
 } from "./ProfileParts";
 import type { NationKnowledge, StaffContract, StaffDetails, StaffSummary, Tendency } from "./types";
 import { EditorContext, useProfileEditing } from "./useProfileEditing";
-import { Button, Input, Note, Select, Tag } from "./ui";
+import { Button, Input, MenuSeparator, MoreMenu, Note, Select, Tabs, Tag } from "./ui";
 
 // Attributes in the order FM lists them, by group.
 const COACHING: StaffAttributeKey[] = [
@@ -208,7 +206,7 @@ export function StaffProfile({ member, version, tab, onTab, onClose }: StaffProf
       editing={editing}
       tabs={
         details && (
-          <ProfileTabs
+          <Tabs
             tabs={TABS}
             tab={tab}
             base={base}
@@ -251,7 +249,7 @@ export function StaffProfile({ member, version, tab, onTab, onClose }: StaffProf
                     ready
                   />
                 )}
-                <div className="menu-separator" />
+                <MenuSeparator />
               </>
             )}
             <StaffFreeze uid={info.uid} />

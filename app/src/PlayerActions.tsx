@@ -8,11 +8,10 @@ import { AttributeActions } from "./AttributeActions";
 import { healPlayer, liftBans, removeUnhappiness } from "./editing";
 import { describeError } from "./format";
 import { profileText, squadText } from "./labels";
-import { MoreMenu } from "./MoreMenu";
 import { MoveButton } from "./MoveDialog";
 import { CancelTransferButton, EndLoanButton, ReleaseButton, WithdrawOffersButton } from "./ReleaseDialog";
 import type { PlayerDetails } from "./types";
-import { Button } from "./ui";
+import { Button, MenuSeparator, MoreMenu } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 export function PlayerActions({ details }: { details: PlayerDetails }) {
@@ -47,11 +46,11 @@ export function PlayerActions({ details }: { details: PlayerDetails }) {
           {gameActions.withdrawOffers && agreed === undefined && offer !== undefined && (
             <WithdrawOffersButton player={{ ...player, club: offer.club ?? profileText.none, clubUid: offer.clubUid }} />
           )}
-          <div className="menu-separator" />
+          <MenuSeparator />
         </>
       )}
       <FixActions details={details} />
-      <div className="menu-separator" />
+      <MenuSeparator />
       <AttributeActions uid={uid} />
     </MoreMenu>
   );

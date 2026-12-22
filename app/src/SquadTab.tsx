@@ -35,7 +35,18 @@ import type {
   SquadSort,
   TeamAction,
 } from "./types";
-import { Banner, Button, Dialog, DialogFoot, DialogHead, DropMenu, MenuItem, Tag } from "./ui";
+import {
+  Banner,
+  Button,
+  Dialog,
+  DialogFoot,
+  DialogHead,
+  DropMenu,
+  MenuItem,
+  MenuSeparator,
+  Segmented,
+  Tag,
+} from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 /**
@@ -412,13 +423,13 @@ export function TeamSwitch({
   onTeam: (index: number) => void;
 }) {
   return (
-    <div className="squad-teams" role="group" aria-label={text.teamsLabel}>
-      {teams.map((candidate) => (
-        <Button key={candidate.index} aria-pressed={candidate.index === team} onClick={() => onTeam(candidate.index)}>
-          {teamLabel(candidate)}
-        </Button>
-      ))}
-    </div>
+    <Segmented
+      className="squad-teams"
+      aria-label={text.teamsLabel}
+      segments={teams.map((candidate) => ({ value: candidate.index, label: teamLabel(candidate) }))}
+      value={team}
+      onPick={onTeam}
+    />
   );
 }
 
@@ -519,7 +530,7 @@ function TeamActions({ team, editable, busy, onAction }: TeamActionsProps) {
               >
                 {text.maxAll}
               </MenuItem>
-              <div role="separator" className="menu-separator" />
+              <MenuSeparator />
               <MenuItem title={text.minMoraleTitle} onClick={pick("minMorale")}>
                 {text.minMorale}
               </MenuItem>

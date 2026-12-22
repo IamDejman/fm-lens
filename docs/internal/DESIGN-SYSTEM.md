@@ -17,7 +17,12 @@ Never import a file inside `ui/` directly.
 | A drop-down list | `Select` | `select` |
 | Text of several lines | `TextArea` | `textarea` |
 | A modal dialog | `Dialog`, `DialogHead`, `DialogBody`, `DialogFoot` | `.modal-backdrop > .modal` in a portal, with Tab kept inside and Escape closing |
-| A menu under a button | `DropMenu` (`icon` for a button that is only a drawing, `align="end"`, `beside`), `MenuItem` (`checked` for a choice) | `[role=menu]` in a portal, arrow keys, focus back to the button |
+| A menu under a button | `DropMenu` (`icon` for a button that is only a drawing, `align="end"`, `beside`), `MenuItem` (`checked` for a choice), `MenuSeparator` | `[role=menu]` in a portal, arrow keys, focus back to the button |
+| Less common actions, some of which open dialogs | `MoreMenu`, with `useDialogReturn` in each action that opens a dialog | `.more-menu`; its actions stay mounted while it is closed, so their dialogs survive, which a `DropMenu`'s would not |
+| A choice of a few, always on show | `Segmented` (`segments`, `value`, `onPick`) | `div.segmented[role=group]` of pressed buttons |
+| The parts of a profile | `Tabs` | `[role=tablist]`, arrow keys, one Tab stop |
+| A box that filters what is on screen | `SearchBox` (`boxClassName` for the frame) | `label.search > input` |
+| Finding one row to pick | `useSearch` with `SearchList`, or `PickList` where nothing is typed (`scrolls` for a long list) | a combobox over a `[role=listbox]`: arrow keys, Enter, late answers dropped, a live note |
 | A failure across a panel | `Banner` | `div.banner` |
 | Quiet text under a section | `Note` (`tone="error"`, `as`) | `p.note` |
 | A line at the head of a form | `Hint` (`tone="error"`, `as`) | `p.hint` |
@@ -36,8 +41,9 @@ holds only the layout of screens.
 
 1. A screen never writes a raw `<button>`, `<input>`, `<select>` or
    `<textarea>`, never builds a modal or a menu by hand, and never writes the
-   library's classes (`modal*`, `banner`, `icon-button`, `note`, `hint`, `tag`)
-   itself.
+   library's classes (those `components.css` styles: `modal*`, `banner`, `note`,
+   `tag`, `segmented`, `search`, `pick-*`, `tab-*`, `drop-*`, `more-*` and so on)
+   itself. `App.css` may place a component on its screen, never draw it again.
 2. A stylesheet outside `tokens.css` never writes a colour (hex, `rgb()`,
    `hsl()`) or a font name: it uses a token. When a new colour is really needed,
    add a token, with its dark value, and say in a comment what it means.
@@ -45,7 +51,10 @@ holds only the layout of screens.
    `--radius*` tokens wherever a step fits.
 4. A `Button` is `type="button"`. A button that submits its form says
    `type="submit"`.
-5. A dialog passes `labelledBy` (its heading's id), `canClose` while a call
+5. `useSearch` asks again whenever its `read` changes: wrap it in `useCallback`.
+   Call it in the screen, not in the list, so that what was typed is still there
+   when the list comes back.
+6. A dialog passes `labelledBy` (its heading's id), `canClose` while a call
    runs, `busy`, and `closeOnBackdrop` only when a press beside it should close
    it. A `<form>` around head, body and foot sits inside `Dialog`.
 

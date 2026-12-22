@@ -168,6 +168,7 @@ button.danger:hover:not(:disabled) {
 
 /* A dialog's head: its title and subject, over a hairline. */
 .modal-head {
+  flex: none;
   padding: var(--space-4) var(--space-5) var(--space-3);
   border-bottom: 1px solid var(--border);
 }
@@ -199,6 +200,7 @@ button.danger:hover:not(:disabled) {
 }
 
 .modal-foot {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -206,4 +208,407 @@ button.danger:hover:not(:disabled) {
   gap: var(--space-2);
   padding: var(--space-3) var(--space-5);
   border-top: 1px solid var(--border);
+}
+
+/* A segmented switch: a few buttons in one frame; the pressed one is the choice in effect. */
+.segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+.segmented button {
+  min-width: 40px;
+  min-height: 26px;
+  padding: 3px var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--type-sm);
+  font-family: var(--display);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.3px;
+}
+
+.segmented button + button {
+  border-left: 1px solid var(--border-strong);
+}
+
+.segmented button:hover:not(:disabled, [aria-pressed="true"]) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--panel);
+}
+
+.segmented button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* On the ink of a picked segment the ring takes the panel colour, which the blue does not stand out from. */
+.segmented button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--panel);
+}
+
+/* A search box: a magnifier and an input in one frame. */
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 240px;
+  min-width: 200px;
+  max-width: 440px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--field);
+}
+
+.search:hover {
+  border-color: var(--text);
+}
+
+.search:focus-within {
+  border-color: var(--text);
+  box-shadow: 0 0 0 1px var(--text);
+}
+
+.search svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+/* The search box is as wide as the dialog. */
+.pick-search {
+  width: 100%;
+}
+
+/* The rows to pick from. The box keeps the room of a full list, so that the dialog does not jump while results
+   come and go; the list is dimmed while the search has not answered for what is typed. */
+.pick-list {
+  min-height: 21rem;
+  margin-top: var(--space-2);
+  padding: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+.pick-list[aria-busy="true"] .pick-options {
+  opacity: 0.55;
+}
+
+/* A list that can be longer than its room: the box keeps its height, and the rows scroll in it. */
+.pick-list.scrolls {
+  height: 21rem;
+  overflow-y: auto;
+}
+
+.pick-options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.pick-option:hover {
+  background: var(--raised);
+}
+
+/* The row Enter picks. Focus itself stays in the search box, so the row carries the mark: a faint accent wash (faint,
+   to keep a rating bar on it in view) and an outline, which also holds in forced-colors mode. */
+.pick-option.active {
+  background: var(--accent-faint);
+  outline: 2px solid var(--accent-text);
+  outline-offset: -2px;
+}
+
+/* What the search says under its list: a live region that is always there, and out of the layout while it is empty. */
+.pick-note {
+  margin: var(--space-1) var(--space-1) 0;
+  color: var(--muted);
+  font-size: var(--type-base);
+}
+
+.pick-note:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.pick-note.error {
+  color: var(--danger);
+}
+
+/* The tabs of a panel; the open one is an ink pill. */
+.tab-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  padding: 0 var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.tab-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.tab-pill {
+  min-height: 30px;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--type-md);
+  font-weight: var(--weight-medium);
+}
+
+.tab-pill:hover:not(:disabled, [aria-selected="true"]) {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.tab-pill[aria-selected="true"],
+.tab-pill[aria-selected="true"]:hover:not(:disabled) {
+  background: var(--text);
+  color: var(--panel);
+}
+
+.tab-pill:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -2px;
+}
+
+/* The menu a button opens, over the window (see DropMenu). */
+.drop-menu {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  min-width: 12rem;
+  max-height: calc(100vh / var(--ui-scale, 1) - 80px);
+  overflow-y: auto;
+  padding: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+}
+
+.drop-menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.drop-menu button:hover,
+.drop-menu button:focus-visible {
+  background: var(--hover);
+}
+
+.drop-menu button:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -2px;
+}
+
+/* Its button ends with a chevron; an item may end with a tag or a shortcut, and a rule sets apart the item that changes
+   the most. */
+.drop-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.drop-chevron {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.drop-toggle[aria-expanded="true"] .drop-chevron {
+  transform: rotate(180deg);
+}
+
+.drop-menu .tag,
+.drop-menu kbd {
+  margin-left: auto;
+}
+
+.drop-menu kbd {
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-sm);
+}
+
+/* The picked item of a choice has a tick before it; the others keep its room, so the labels line up. */
+.drop-menu [role="menuitemradio"]::before {
+  width: 1em;
+  margin-right: calc(var(--space-2) - var(--space-4));
+  content: "✓";
+  /* Not read aloud where the engine takes alt text: the item says it is checked. */
+  content: "✓" / "";
+  visibility: hidden;
+}
+
+.drop-menu [aria-checked="true"] {
+  font-family: var(--display);
+  font-weight: var(--weight-bold);
+}
+
+.drop-menu [aria-checked="true"]::before {
+  visibility: visible;
+}
+
+.menu-separator {
+  flex: none;
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--border);
+}
+
+/* Less common actions, behind a button (see MoreMenu). */
+.more-menu {
+  position: relative;
+  margin-left: auto;
+}
+
+.more-panel:not([hidden]) {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 12rem;
+  padding: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+}
+
+.more-panel button {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.more-panel button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+/* What a rating measures, in a box over its row (HoverNote places it, then shows it). */
+.hover-note {
+  position: fixed;
+  z-index: 110;
+  visibility: hidden;
+  max-width: min(21rem, calc(100vw / var(--ui-scale, 1) - 12px));
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-menu);
+  font-size: var(--type-base);
+  font-weight: var(--weight-regular);
+  line-height: 1.4;
+  text-align: left;
+  pointer-events: none;
+}
+
+.hover-note p {
+  margin: 0;
+  /* The parts of a fit are a line each. */
+  white-space: pre-line;
+}
+
+.hover-note .hover-note-detail {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--type-sm);
+}
+
+/* What the tones of a tag look like. */
+.tag.listed {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+/* Marks the manager the user controls, beside the name. */
+.tag.you {
+  margin-left: var(--space-2);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  vertical-align: middle;
+}
+
+/* Marks a women's club, beside the name. */
+.tag.women {
+  margin-left: var(--space-2);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.tag.injured {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.tag.loan {
+  border-color: var(--tier-2);
+  color: var(--tier-2);
 }

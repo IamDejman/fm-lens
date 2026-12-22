@@ -6,7 +6,6 @@ import { fieldTable } from "./fieldTables";
 import { describeError } from "./format";
 import { fieldLabel, templatesText as text } from "./labels";
 import type { ListState } from "./ListBrowser";
-import { useDialogReturn } from "./MoreMenu";
 import type {
   EditField,
   MassFilters,
@@ -14,7 +13,7 @@ import type {
   MassReport,
   PlayerSummary,
 } from "./types";
-import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, Input, Select, TextArea } from "./ui";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, Input, Select, TextArea, useDialogReturn } from "./ui";
 import { askToLeave, EditorContext } from "./useProfileEditing";
 
 type Group = "ability" | "attributes" | "personality" | "positions" | "traits";

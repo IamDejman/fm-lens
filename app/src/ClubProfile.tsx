@@ -43,7 +43,6 @@ import { clubKits, type KitKind } from "./pictures";
 import {
   Fact,
   ProfileFrame,
-  ProfileTabs,
   RatingGroup,
   RatingList,
   ReputationMeter,
@@ -72,7 +71,7 @@ import type {
   StaffSummary,
 } from "./types";
 import { EditorContext, useEditSession, useProfileEditing } from "./useProfileEditing";
-import { Button, Input, Note, Select, Tag } from "./ui";
+import { Button, Input, Note, Select, Tabs, Tag } from "./ui";
 
 const text = clubProfileText;
 
@@ -138,7 +137,7 @@ export function ClubProfile({ club, version, tab, onTab, onClose }: ClubProfileP
       }
       tabs={
         details && (
-          <ProfileTabs
+          <Tabs
             tabs={TABS}
             tab={shown}
             base={base}

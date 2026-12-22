@@ -43,10 +43,6 @@ body {
   background: transparent;
 }
 
-
-
-
-
 /* Numbers line up in every column and every row. */
 table,
 dd,
@@ -409,73 +405,7 @@ dd,
   outline-offset: -1px;
 }
 
-/* A segmented switch: two or three buttons in one frame; the pressed one is the choice in effect. The mode switch of
-   the move dialog (see Moving a player) is one, so is the switch between the teams of a squad (see Club squad), and so
-   are the language, theme and zoom of Settings. */
-.move-mode,
-.squad-teams,
-.segmented,
-.settings-switch {
-  display: inline-flex;
-  align-self: flex-start;
-  overflow: hidden;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-}
-
-.move-mode button,
-.squad-teams button,
-.segmented button,
-.settings-switch button {
-  min-width: 40px;
-  min-height: 26px;
-  padding: 3px var(--space-3);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--type-sm);
-  font-family: var(--display);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.3px;
-}
-
-.move-mode button + button,
-.squad-teams button + button,
-.segmented button + button,
-.settings-switch button + button {
-  border-left: 1px solid var(--border-strong);
-}
-
-.move-mode button:hover:not(:disabled, [aria-pressed="true"]),
-.squad-teams button:hover:not(:disabled, [aria-pressed="true"]),
-.segmented button:hover:not(:disabled, [aria-pressed="true"]),
-.settings-switch button:hover:not(:disabled, [aria-pressed="true"]) {
-  background: var(--hover);
-  color: var(--text);
-}
-
-.move-mode button[aria-pressed="true"],
-.squad-teams button[aria-pressed="true"],
-.segmented button[aria-pressed="true"],
-.settings-switch button[aria-pressed="true"] {
-  background: var(--text);
-  color: var(--panel);
-}
-
-.move-mode button:focus-visible,
-.squad-teams button:focus-visible,
-.segmented button:focus-visible,
-.settings-switch button:focus-visible {
-  outline-offset: -2px;
-}
-
-/* On the ink of a picked segment the ring takes the panel colour, which the blue does not stand out from. */
-:is(.move-mode, .squad-teams, .segmented, .settings-switch) button[aria-pressed="true"]:focus-visible {
-  outline-color: var(--panel);
-}
-
-/* The hairline too, so a white edge still ends on the light fill dark gives a picked segment. */
+/* The hairline of a picked segment is the panel colour, so a white edge still ends on the light fill dark gives it. */
 [aria-pressed="true"] .language-flag {
   outline-color: color-mix(in srgb, var(--panel) 45%, transparent);
 }
@@ -611,10 +541,6 @@ dd,
   background: var(--ok);
 }
 
-
-
-
-
 /* A newer version is being installed, or is out: the notice at the head of the page, its two buttons at the right. So is what connecting froze
    again, with the button that dismisses it. */
 .update-notice,
@@ -749,8 +675,6 @@ dd,
   border-bottom: 1px solid var(--border);
 }
 
-
-
 /* The email the app asks for before it opens: the field and its button on one line. */
 .email-form {
   display: flex;
@@ -782,8 +706,6 @@ dd,
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
-
-
 
 /* macOS: the bridge the game loads, a section of the card under a rule. First while it is not set up, under the
    button once it is. */
@@ -942,53 +864,6 @@ dd,
   margin-bottom: var(--space-3);
 }
 
-/* The search field leads the list: the first thing to type into after alt-tabbing in. */
-.search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex: 1 1 240px;
-  min-width: 200px;
-  max-width: 440px;
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--field);
-}
-
-.search:hover {
-  border-color: var(--text);
-}
-
-.search:focus-within {
-  border-color: var(--text);
-  box-shadow: 0 0 0 1px var(--text);
-}
-
-.search svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-
-.search input {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-2) 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  text-overflow: ellipsis;
-}
-
-.search input::placeholder,
 input::placeholder {
   color: var(--muted);
   opacity: 1;
@@ -1356,8 +1231,6 @@ input::placeholder {
 .attribute-actions > :not([hidden], :empty) ~ :not([hidden], :empty) {
   margin-top: var(--space-2);
 }
-
-
 
 /* Giving a member of staff another job: a quiet button under the job, then the select and its buttons in a row. */
 .job-change {
@@ -2532,8 +2405,6 @@ input::placeholder {
   margin-top: var(--space-1);
 }
 
-
-
 /* Current and potential ability, large, side by side, each after its label: the two numbers a player reads first. */
 .profile-abilities {
   display: flex;
@@ -2767,37 +2638,6 @@ input::placeholder {
   color: var(--text);
 }
 
-/* What a rating measures, in a box over its row (HoverNote places it, then shows it). */
-.hover-note {
-  position: fixed;
-  z-index: 110;
-  visibility: hidden;
-  max-width: min(21rem, calc(100vw / var(--ui-scale, 1) - 12px));
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: var(--shadow-menu);
-  font-size: var(--type-base);
-  font-weight: var(--weight-regular);
-  line-height: 1.4;
-  text-align: left;
-  pointer-events: none;
-}
-
-.hover-note p {
-  margin: 0;
-  /* The parts of a fit are a line each. */
-  white-space: pre-line;
-}
-
-.hover-note .hover-note-detail {
-  margin-top: var(--space-1);
-  color: var(--muted);
-  font-size: var(--type-sm);
-}
-
 /* The unit of an amount, in small print after it. */
 .stat dd .unit {
   margin-left: 3px;
@@ -2837,8 +2677,6 @@ input::placeholder {
   color: var(--tier-4);
 }
 
-
-
 /* An amount below zero, e.g. a club's overdraft. */
 .negative {
   color: var(--danger);
@@ -2856,28 +2694,6 @@ input::placeholder {
 /* A long trait breaks onto a second line rather than run over the column beside it. */
 .tags .tag {
   white-space: normal;
-}
-
-.tag.listed {
-  border-color: var(--text);
-  color: var(--text);
-}
-
-/* Marks the manager the user controls, beside the name. */
-.tag.you {
-  margin-left: var(--space-2);
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-  vertical-align: middle;
-}
-
-/* Marks a women's club, beside the name. */
-.tag.women {
-  margin-left: var(--space-2);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-  vertical-align: middle;
 }
 
 .bar-stat dt {
@@ -3608,8 +3424,6 @@ select.edit-input {
   color: var(--danger);
 }
 
-
-
 /* Changes */
 
 .view-title {
@@ -3674,12 +3488,6 @@ select.edit-input {
   margin-left: auto;
 }
 
-/* The player list's less common actions, behind More (see MoreMenu). */
-.more-menu {
-  position: relative;
-  margin-left: auto;
-}
-
 /* How many rows are ticked and the button that unticks them, beside the actions that take them. */
 .ticked {
   display: flex;
@@ -3693,33 +3501,6 @@ select.edit-input {
 /* The actions keep to the right edge, the count just before them. */
 .toolbar > .ticked + :is(.more-menu, .mass-edit-toggle) {
   margin-left: 0;
-}
-
-.more-panel:not([hidden]) {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  min-width: 12rem;
-  padding: var(--space-1);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--panel);
-  box-shadow: var(--shadow-popover);
-}
-
-.more-panel button {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-radius: var(--radius-sm);
-  text-align: left;
-}
-
-.more-panel button:hover:not(:disabled) {
-  background: var(--hover);
 }
 
 /* The export dialog is narrower than a mass edit's: a choice of three formats, and what a file holds. */
@@ -3870,14 +3651,10 @@ select.edit-input {
   gap: var(--space-2);
 }
 
-
-
 .mass-result,
 .mass-error {
   flex: none;
 }
-
-
 
 .mass-scope {
   margin: 0;
@@ -4627,7 +4404,7 @@ select.edit-input {
 
 /* The club's line takes the room the rest leaves, and its name is cut short before it pushes them out. */
 .move-club > .with-picture,
-.move-option > .with-picture {
+.pick-option > .with-picture {
   flex: 1;
   min-width: 0;
 }
@@ -4691,77 +4468,6 @@ select.edit-input {
   flex: none;
   align-items: center;
   gap: var(--space-1) var(--space-2);
-}
-
-/* The search box is as wide as the dialog. */
-.move-search {
-  width: 100%;
-}
-
-/* The clubs the search found. The box keeps the room of a full list, so that the dialog does not jump while results
-   come and go; the list is dimmed while the search has not answered for what is typed. */
-.move-results-box {
-  min-height: 21rem;
-  margin-top: var(--space-2);
-  padding: var(--space-1);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-}
-
-.move-results-box[aria-busy="true"] .move-results {
-  opacity: 0.55;
-}
-
-/* A club has many more players than the list has room for clubs: the box keeps its height, and the list scrolls in it. */
-.move-results-box.move-partners {
-  height: 21rem;
-  overflow-y: auto;
-}
-
-.move-results {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.move-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-.move-option:hover {
-  background: var(--raised);
-}
-
-/* The row Enter picks. Focus itself stays in the search box, so the row carries the mark: a faint accent wash (faint,
-   to keep the reputation bar on it in view) and an outline, which also holds in forced-colors mode. */
-.move-option.active {
-  background: var(--accent-faint);
-  outline: 2px solid var(--accent-text);
-  outline-offset: -2px;
-}
-
-/* What the search says under its list: a live region that is always there, and out of the layout while it is empty. */
-.move-results-note {
-  margin: var(--space-1) var(--space-1) 0;
-  color: var(--muted);
-  font-size: var(--type-base);
-}
-
-.move-results-note:empty {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-
-.move-results-note.error {
-  color: var(--danger);
 }
 
 /* The wage and the contract end side by side, one under the other when the dialog is narrow. */
@@ -5338,25 +5044,7 @@ select.edit-input {
 
 /* Club squad */
 
-/* The tabs under the header of a club's profile: the body scrolls under them. The open tab is an ink pill. */
-.profile-tabs {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-2);
-  padding: 0 var(--space-4) var(--space-3);
-  border-bottom: 1px solid var(--border);
-}
-
-.profile-tablist {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.profile-tabs .max-toggle {
+.tab-bar .max-toggle {
   min-height: 26px;
   margin: var(--space-1) 0 var(--space-1) auto;
   padding: 2px var(--space-3);
@@ -5365,33 +5053,6 @@ select.edit-input {
 /* The tab on show in a player's profile: its groups one under another, like the body of a profile without tabs. */
 .profile-panel > * + * {
   margin-top: var(--space-5);
-}
-
-.profile-tab {
-  min-height: 30px;
-  padding: var(--space-1) var(--space-3);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--type-md);
-  font-weight: var(--weight-medium);
-}
-
-.profile-tab:hover:not(:disabled, [aria-selected="true"]) {
-  background: var(--raised);
-  color: var(--text);
-}
-
-.profile-tab[aria-selected="true"],
-.profile-tab[aria-selected="true"]:hover:not(:disabled) {
-  background: var(--text);
-  color: var(--panel);
-}
-
-.profile-tab:focus-visible {
-  outline: 2px solid var(--accent-text);
-  outline-offset: -2px;
 }
 
 /* The body of a profile on its squad tab: the controls keep their place and the table scrolls in a box of its own. For
@@ -5563,16 +5224,6 @@ select.edit-input {
   white-space: nowrap;
 }
 
-.tag.injured {
-  border-color: var(--danger);
-  color: var(--danger);
-}
-
-.tag.loan {
-  border-color: var(--tier-2);
-  color: var(--tier-2);
-}
-
 /* C and VC after a name: the captain's is filled in the accent colour, the vice-captain's outlined. */
 .role-badge {
   padding: 0 var(--space-1);
@@ -5607,107 +5258,6 @@ select.edit-input {
 .squad-menu-toggle[aria-disabled="true"] {
   opacity: 0.55;
   cursor: default;
-}
-
-/* A menu over the window: the captain menu of a squad row, and the menus that open from a button (see DropMenu). */
-.squad-menu {
-  position: fixed;
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  min-width: 12rem;
-  max-height: calc(100vh / var(--ui-scale, 1) - 80px);
-  overflow-y: auto;
-  padding: var(--space-1);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--panel);
-  box-shadow: var(--shadow-popover);
-}
-
-.squad-menu button {
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  text-align: left;
-}
-
-.squad-menu button:hover,
-.squad-menu button:focus-visible {
-  background: var(--hover);
-}
-
-.squad-menu button:focus-visible {
-  outline: 2px solid var(--accent-text);
-  outline-offset: -2px;
-}
-
-/* A menu that opens from a button (see DropMenu): its button ends with a chevron; an item may end with a tag or a
-   shortcut, and a rule sets apart the item that changes the most. */
-.drop-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.drop-chevron {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.drop-toggle[aria-expanded="true"] .drop-chevron {
-  transform: rotate(180deg);
-}
-
-.drop-menu button {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  white-space: nowrap;
-}
-
-.drop-menu .tag,
-.drop-menu kbd {
-  margin-left: auto;
-}
-
-.drop-menu kbd {
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--type-sm);
-}
-
-/* The picked item of a choice has a tick before it; the others keep its room, so the labels line up. */
-.drop-menu [role="menuitemradio"]::before {
-  width: 1em;
-  margin-right: calc(var(--space-2) - var(--space-4));
-  content: "✓";
-  /* Not read aloud where the engine takes alt text: the item says it is checked. */
-  content: "✓" / "";
-  visibility: hidden;
-}
-
-.drop-menu [aria-checked="true"] {
-  font-family: var(--display);
-  font-weight: var(--weight-bold);
-}
-
-.drop-menu [aria-checked="true"]::before {
-  visibility: visible;
-}
-
-.menu-separator {
-  flex: none;
-  height: 1px;
-  margin: var(--space-1) 0;
-  background: var(--border);
 }
 
 /* A question before an action that writes a lot. */

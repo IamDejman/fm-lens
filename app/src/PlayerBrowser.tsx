@@ -6,10 +6,9 @@ import { PLAYER_RECIPES } from "./recipes";
 import { ComparisonTray } from "./Comparison";
 import { ExportButton } from "./ExportDialog";
 import { formatDate, formatMoney, formatNumber } from "./format";
-import { playerListText, positionLabel, profileText, scoutText } from "./labels";
+import { appText, playerListText, positionLabel, profileText, scoutText } from "./labels";
 import { ListBrowser, type Reveal } from "./ListBrowser";
 import { MassEditButton } from "./MassEditDialog";
-import { MoreMenu } from "./MoreMenu";
 import { ClubLogo, NationFlag, PICTURE_SIZE, WithPicture } from "./Picture";
 import { attributeHeading, attributeName, ColumnsButton, usePlayerColumns, type PlayerColumn } from "./PlayerColumns";
 import {
@@ -29,7 +28,7 @@ import { Stars } from "./ScoutParts";
 import { roleLabel, roleShort } from "./scoutRoles";
 import { SortHeader, useListSort, type ListSort } from "./SortHeader";
 import type { PlayerColumnSort, PlayerOrder, PlayerRow, PlayerSort, Yours } from "./types";
-import { Button } from "./ui";
+import { Button, MoreMenu, Segmented } from "./ui";
 import { useComparison } from "./useComparison";
 import { EditorContext } from "./useProfileEditing";
 import { useTicks } from "./useTicks";
@@ -278,7 +277,7 @@ export function PlayerBrowser({ version, game, active, reveal, similar: similarR
             }}
           />
           <YourBest yours={list.yours} />
-          <MoreMenu>
+          <MoreMenu label={appText.more}>
             <ColumnsButton choice={columns} onChoose={setColumns} />
             <ExportButton
               list={list}
@@ -379,14 +378,15 @@ function SimilarBar({
   return (
     <div className="similar-bar">
       <span className="similar-name">{words.like(similar.name)}</span>
-      <div className="segmented" role="group" aria-label={words.when}>
-        <Button aria-pressed={!similar.peak} onClick={() => onPeak(false)}>
-          {words.today}
-        </Button>
-        <Button aria-pressed={similar.peak} onClick={() => onPeak(true)}>
-          {words.peak}
-        </Button>
-      </div>
+      <Segmented
+        aria-label={words.when}
+        segments={[
+          { value: false, label: words.today },
+          { value: true, label: words.peak },
+        ]}
+        value={similar.peak}
+        onPick={onPeak}
+      />
       <Button className="bound-remove" aria-label={words.stop} title={words.stop} onClick={onStop}>
         ×
       </Button>

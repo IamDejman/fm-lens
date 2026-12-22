@@ -7,7 +7,7 @@ import { isShortcut, shortcutAria } from "./keys";
 import { ProfilePlaceContext, type ProfilePlace } from "./profilePlace";
 import { isRecord, noteChange, restored, useSnapshot } from "./restore";
 import type { Yours } from "./types";
-import { Banner, Button, Input } from "./ui";
+import { Banner, Button, Input, SearchBox } from "./ui";
 import { askToLeave } from "./useProfileEditing";
 import type { Ticks } from "./useTicks";
 
@@ -524,21 +524,14 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     <div className={className} ref={workspace}>
       <section className="players">
         <div className="toolbar" data-tour={active ? "search" : undefined}>
-          <label className="search">
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <circle cx="8.5" cy="8.5" r="5.5" />
-              <path d="m13 13 4.5 4.5" />
-            </svg>
-            <Input
-              ref={searchInput}
-              value={query}
-              onChange={(e) => setQuery(e.currentTarget.value)}
-              placeholder={placeholder}
-              aria-label={placeholder}
-              aria-keyshortcuts={shortcutAria("f")}
-              spellCheck={false}
-            />
-          </label>
+          <SearchBox
+            ref={searchInput}
+            value={query}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+            placeholder={placeholder}
+            aria-label={placeholder}
+            aria-keyshortcuts={shortcutAria("f")}
+          />
           <span className="count" id={countId} role="status">{shownRows ? summary(page.total, page.total) : ""}</span>
           {ticks && (
             <span className="ticked">

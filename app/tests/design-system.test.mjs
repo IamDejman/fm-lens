@@ -19,6 +19,9 @@ const MARKUP_RULES = [
   { pattern: /<textarea\b/, use: "TextArea from ./ui" },
   { pattern: /^(?!.*<Dialog\b).*(?<!\[)\brole=["{]["']?alertdialog\b|aria-modal/, use: "Dialog from ./ui" },
   { pattern: /(?<!\[)\brole=["{]["']?(menu|menuitem|menuitemradio)["'}]/, use: "DropMenu and MenuItem from ./ui" },
+  { pattern: /(?<!\[)\brole=["{]["']?(listbox|option|combobox)["'}]/, use: "SearchList or PickList from ./ui" },
+  { pattern: /(?<!\[)\brole=["{]["']?(tablist|tab)["'}]/, use: "Tabs from ./ui" },
+  { pattern: /(?<!\[)\brole=["{]["']?tooltip["'}]/, use: "useHoverNote from ./ui" },
   { pattern: /\buseModal\(/, use: "Dialog from ./ui, which makes the box modal" },
   {
     pattern: /className=(?:"|\{[^}]*?["'`])[^"'`]*(?<![\w-])(modal(?:-backdrop|-head|-body|-foot)?|banner|icon-button)(?![\w-])/,
@@ -27,6 +30,11 @@ const MARKUP_RULES = [
   {
     pattern: /className=(?:"|\{[^}]*?["'`])[^"'`]*(?<![\w-])(note|hint|tag)(?![\w-])/,
     use: "Note, Hint or Tag from ./ui",
+  },
+  {
+    pattern:
+      /className=(?:"|\{[^}]*?["'`])[^"'`]*(?<![\w-])(segmented|search|pick-(?:search|list|options?|note)|tab-(?:bar|list|pill)|drop-(?:menu|toggle|chevron)|menu-separator|more-(?:menu|toggle|panel)|hover-note)(?![\w-])/,
+    use: "Segmented, SearchBox, SearchList, PickList, Tabs, DropMenu, MenuSeparator, MoreMenu or useHoverNote from ./ui",
   },
   { pattern: /from ["']\.\/ui\/[^"']+["']/, use: 'the library\'s one entry point, "./ui"' },
 ];
@@ -95,4 +103,11 @@ test("the library's components and tokens are all reachable from its entry point
   }
   const app = readFileSync(join(SRC, "App.css"), "utf8");
   assert.match(app, /^@import "\.\/ui\/tokens\.css";\n@import "\.\/ui\/components\.css";/, "App.css must import the tokens first");
+});
+
+test("a screen's stylesheet places the library's components and does not draw them again", () => {
+  const ownRules = (path) => new Set([...readFileSync(path, "utf8").matchAll(/^\.([\w-]+) \{/gm)].map((match) => match[1]));
+  const library = ownRules(join(LIBRARY, "components.css"));
+  const again = [...ownRules(join(SRC, "App.css"))].filter((name) => library.has(name));
+  assert.deepEqual(again, [], `src/App.css styles these classes of src/ui/components.css: ${again.join(", ")}`);
 });

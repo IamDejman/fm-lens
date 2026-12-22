@@ -7,9 +7,8 @@ import { describeError } from "./format";
 import { locale } from "./i18n";
 import { exportText as text } from "./labels";
 import type { ListState } from "./ListBrowser";
-import { useDialogReturn } from "./MoreMenu";
 import type { BestFor, ExportFormat, ExportReport, PlayerFilter, PlayerOrder, SimilarTo } from "./types";
-import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, Input } from "./ui";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, Input, useDialogReturn } from "./ui";
 
 const FORMATS: readonly ExportFormat[] = ["csv", "csvSemicolon", "json"];
 

@@ -6,11 +6,10 @@ import { useContext, useEffect, useId, useRef, useState } from "react";
 import { call, inTauri } from "./api";
 import { describeError } from "./format";
 import { shareText as text } from "./labels";
-import { useDialogReturn } from "./MoreMenu";
 import { CARD_FORMATS, CARD_SIZES, cardBlob, cardCaption, cardFileStem, drawCard, type CardFormat } from "./shareCard";
 import type { FmDate, PlayerDetails, SavedCard } from "./types";
 import { track } from "./usage";
-import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, IconButton, Input } from "./ui";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, IconButton, Input, useDialogReturn } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 /** Where the size and the CA and PA choice made last are kept. */
