@@ -1125,7 +1125,6 @@ dd,
   min-width: 0;
   min-height: 0;
   padding: var(--space-1) var(--space-4) var(--space-3);
-  container: workspace / inline-size;
 }
 
 /* The list that is not shown: out of the way, but laid out, so its scroll position survives. Hidden for focus and assistive technology too. */
@@ -1136,22 +1135,20 @@ dd,
 }
 
 /* Too narrow for the list's minimum beside the profile's (LIST_MIN and PANEL_MIN in PanelResizer.tsx): the profile
-   takes the list's place, and closing it shows the list where it was. */
-@container workspace (width < 800px) {
-  .with-profile > .players {
-    position: absolute;
-    inset: 0;
-    visibility: hidden;
-  }
+   takes the list's place, and closing it shows the list where it was. ListBrowser measures it (PROFILE_ALONE_BELOW). */
+.narrow.with-profile > .players {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
 
-  .with-profile > .profile {
-    flex-grow: 1;
-    min-width: 0;
-  }
+.narrow.with-profile > .profile {
+  flex-grow: 1;
+  min-width: 0;
+}
 
-  .with-profile > .profile > .panel-resizer {
-    display: none;
-  }
+.narrow.with-profile > .profile > .panel-resizer {
+  display: none;
 }
 
 /* The table section of a workspace: a white card on the page. */
@@ -2572,8 +2569,8 @@ input::placeholder {
 }
 
 /* While the edge is dragged the pointer keeps its shape over the list and the panel, and no text is selected. */
-:root:has(.panel-resizer.dragging),
-:root:has(.panel-resizer.dragging) * {
+:root.resizing-panel,
+:root.resizing-panel * {
   cursor: col-resize !important;
   user-select: none;
 }
@@ -2583,6 +2580,9 @@ input::placeholder {
 .profile-head {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  /* Not the default auto, with which WebKit keeps a row's old height when the panel narrows and the abilities wrap,
+     so they would cover the status under them. */
+  grid-auto-rows: max-content;
   align-items: start;
   gap: 0 var(--space-4);
   padding: var(--space-3) var(--space-4) var(--space-3);
@@ -3510,8 +3510,8 @@ input::placeholder {
 }
 
 /* While a number is dragged the pointer keeps its shape wherever it goes, and no text is selected. */
-:root:has(.edit-input.dragging),
-:root:has(.edit-input.dragging) * {
+:root.dragging-value,
+:root.dragging-value * {
   cursor: ew-resize !important;
   user-select: none;
 }

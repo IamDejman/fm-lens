@@ -307,6 +307,11 @@ fn save_of(session: &Session, humans: &[u32]) -> Option<String> {
     Some(format!("{:?}:{}", session.game.storefront, managers.join("+")))
 }
 
+/// What a thread of a scope came to; a panic in it carries on here.
+fn joined<T>(thread: std::thread::ScopedJoinHandle<'_, T>) -> T {
+    thread.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+}
+
 /// A mass edit that was worked out and shown, waiting to be applied as it was shown.
 struct PendingMass {
     id: u32,
@@ -323,8 +328,24 @@ impl Connection {
         // The game may have loaded a save or moved on since the checks last ran; the date the lists' ages are worked
         // out from is one of them.
         session.recheck();
-        let players = PlayerIndex::new(session.players()?);
-        let mut staff = session.staff()?;
+        // The game's memory is kept as the lists read it: a piece at a time, not a field at a time.
+        let kept = session.process.keep_reads();
+        // The lists are read side by side, and with them those a section used to read at its first opening, so that
+        // none is read while the window waits. One of those that cannot be read is left for its section to report.
+        let (players, staff, clubs, stadiums, officials, competitions, awards) = std::thread::scope(|scope| {
+            let players = scope.spawn(|| session.players());
+            let staff = scope.spawn(|| (session.staff(), session.officials().ok(), session.awards().ok()));
+            let others = scope.spawn(|| (session.competitions().ok(), session.stadium_table().unwrap_or_default()));
+            let clubs = session.clubs().map(ClubIndex::new);
+            let (competitions, table) = joined(others);
+            let stadiums =
+                clubs.as_ref().ok().map(|clubs| read_stadiums(&session.process, &session.layout, clubs.iter(), table));
+            let (staff, officials, awards) = joined(staff);
+            (joined(players), staff, clubs, stadiums, officials, competitions, awards)
+        });
+        let players = PlayerIndex::new(players?);
+        let mut staff = staff?;
+        let clubs = clubs?;
         // A national team's manager has no club contract: the teams say who manages them.
         let national = session.national_managers(
             players
@@ -332,6 +353,7 @@ impl Connection {
                 .map(|p| (p.nation_address, p.nation.as_deref(), p.nation_uid))
                 .chain(staff.iter().map(|s| (s.nation_address, s.nation.as_deref(), s.nation_uid))),
         );
+        drop(kept);
         for member in &mut staff {
             member.national = national.get(&member.address).cloned();
         }
@@ -349,7 +371,6 @@ impl Connection {
                 key: save.clone().unwrap_or_default(),
             });
         let staff = StaffIndex::new(staff);
-        let clubs = ClubIndex::new(session.clubs()?);
         let frozen = Frozen::default();
         Ok(Self {
             session,
@@ -366,10 +387,10 @@ impl Connection {
             frozen,
             save,
             career,
-            stadiums: None,
-            officials: None,
-            competitions: None,
-            awards: None,
+            stadiums: stadiums.map(SearchIndex::new),
+            officials: officials.map(SearchIndex::new),
+            competitions: competitions.map(SearchIndex::new),
+            awards: awards.map(SearchIndex::new),
             nation_table: None,
         })
     }

@@ -151,7 +151,7 @@ pub struct Session {
     /// The class of the full club finance record, found the first time it is needed.
     finance_class: OnceLock<Option<u64>>,
     pub(crate) refresh_support: crate::refresh::OptionalRefresh,
-    /// Where the club of each club index is, read the first time interest in a player is.
+    /// Where the club of each club index is, kept from the first read of the clubs.
     pub(crate) club_indexes: OnceLock<std::collections::HashMap<u32, u64>>,
     /// The class of stadiums, found the first time it is needed.
     stadium_class: OnceLock<Option<u64>>,
@@ -326,7 +326,10 @@ impl Session {
         let Some(array) = self.arrays.clubs.as_ref() else {
             return Ok(Vec::new());
         };
-        Ok(read_clubs(&self.process, &self.plugin, array, &self.layout)?)
+        let clubs = read_clubs(&self.process, &self.plugin, array, &self.layout)?;
+        // Kept from the first read, so that no profile reads every club again to find the interested ones.
+        self.club_indexes.get_or_init(|| clubs.iter().map(|club| (club.index, club.address)).collect());
+        Ok(clubs)
     }
 
     /// Reads the full profile of `club`; `None` when its object has changed. Only reads memory.
