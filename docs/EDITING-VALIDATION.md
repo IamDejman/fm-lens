@@ -5218,9 +5218,26 @@ division UID sent to search, removes the chip and checks saved filter parsing.
 Run `cargo test --locked -p fmlens-core league_filter` for the matching test
 with a missing division, equal names, different IDs and an age bound.
 
-Live comparison pending. In Players → Filters choose a league, compare clubs
-with FM's league table, combine with an age limit and reload a saved filter.
-Check that clearing League keeps the age limit.
+### Live comparison on Apple Silicon (13 December 2026)
+
+Released FM Lens 1.2.2, Steam build 27154886, validation copy dated 8 April
+2028. The read-only probe confirmed the save name and native module UUID.
+All 12 health checks passed.
+
+1. Open FM’s Premier League overview. In FM Lens select Players → Filters →
+   League → Premier League · England. The list went from 31,216 to 1,562.
+2. Export the filtered list as CSV. All 1,562 player UIDs were distinct.
+   The set of clubs matched all 20 in FM’s standings, with no extras.
+3. Set maximum age to 21. The 987 matches agreed with the age count in the
+   export. Save the search and remove only League. The age limit remained
+   and 13,090 players matched. Choosing the saved search restored both
+   filters and 987 matches. Delete the test search and clear the filters
+   to restore 31,216 players.
+
+No game edits or saves. The main and validation files retained their SHA-256
+hashes. This checked club membership against FM, not each individual roster.
+Other leagues, Intel and Windows were not checked live in this run.
+
 
 ## Editor backlog (12 December 2026)
 
@@ -6841,3 +6858,17 @@ the packaged-app run against FM on Apple Silicon, Intel under Rosetta or
 Windows. What ran: the 231 app tests, the app build, and Validate FM Lens
 on macOS and Windows with the Windows installer build. The three
 packaged-app runs owed for 1.3.0 are still owed and now cover 1.3.1.
+
+## Section opening and the profile header on Apple Silicon (22 December 2026)
+
+A debug build of the packaged app, read-only throughout, against a running
+career dated 2 June 2028. No edit, save or restart of the game.
+
+1. Connect, then open Clubs, Staff, Stadiums, Competitions, Awards, Officials
+   and Nations for the first time, each captured right after it was chosen.
+   None showed the "Loading…" view. Stadiums was still reading its rows.
+2. Open a player with a wide panel, then narrow the window from 1280 to 960.
+   The abilities went under the text and the status chips moved down with
+   them. The build before this change drew the ability ring over a chip.
+
+Not run: Intel under Rosetta, Windows, and the header while editing.

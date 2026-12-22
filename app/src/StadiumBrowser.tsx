@@ -141,7 +141,7 @@ export function StadiumBrowser({ version, active }: { version: number; active: b
           <SortHeader by="expansion" sort={sort} label={columns.expansion} className="num col-expansion" />
         </>
       }
-      cells={(stadium) => <StadiumCells stadium={stadium} />}
+      cells={stadiumCells}
       profile={(stadium, panel) => <StadiumProfile stadium={stadium} onClose={panel.onClose} />}
     />
   );
@@ -191,6 +191,9 @@ const clubTitle = (club: StadiumClub) => (club.women ? `${club.name} (${clubList
 
 /** A stadium's name: its own, or else that of the first club that plays there. */
 const stadiumName = (stadium: StadiumSummary) => stadium.name ?? stadium.clubs[0]?.name ?? profileText.none;
+
+/** One function for every draw, so a row whose data is as it was is not drawn again. */
+const stadiumCells = (stadium: StadiumSummary) => <StadiumCells stadium={stadium} />;
 
 function StadiumCells({ stadium }: { stadium: StadiumSummary }) {
   const [club, ...others] = stadium.clubs;

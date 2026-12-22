@@ -1,4 +1,4 @@
-import { useContext, useId, useState } from "react";
+import { useCallback, useContext, useId, useState } from "react";
 import { Ability } from "./Ability";
 import {
   attributeChips,
@@ -262,6 +262,12 @@ export function StaffBrowser({ version, game, active, reveal }: StaffBrowserProp
     }
   }
 
+  // The same function from one draw to the next, so a row whose data is as it was is not drawn again.
+  const cells = useCallback(
+    (s: StaffSummary, yours: Yours | null) => <StaffCells staff={s} recipe={best.recipe} yours={yours} />,
+    [best.recipe],
+  );
+
   return (
     <ListBrowser<StaffSummary>
       name="staff"
@@ -408,7 +414,7 @@ export function StaffBrowser({ version, game, active, reveal }: StaffBrowserProp
           <th className="num col-uid">{columns.id}</th>
         </>
       }
-      cells={(s, list) => <StaffCells staff={s} recipe={best.recipe} yours={list.yours} />}
+      cells={cells}
       profile={(s, panel) => (
         <StaffProfile member={s} version={panel.version} tab={tab} onTab={setTab} onClose={panel.onClose} />
       )}

@@ -259,13 +259,16 @@ export function OfficialBrowser({
           <th className="num col-uid">{columns.uid}</th>
         </>
       }
-      cells={(official) => <OfficialCells official={official} />}
+      cells={officialCells}
       profile={(official, panel) => (
         <OfficialProfile official={official} onClose={panel.onClose} />
       )}
     />
   );
 }
+
+/** One function for every draw, so a row whose data is as it was is not drawn again. */
+const officialCells = (official: OfficialSummary) => <OfficialCells official={official} />;
 
 function OfficialCells({ official }: { official: OfficialSummary }) {
   return (

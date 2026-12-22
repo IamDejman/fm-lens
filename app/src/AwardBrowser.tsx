@@ -186,11 +186,14 @@ export function AwardBrowser({ version, active }: { version: number; active: boo
           <th className="num col-uid">{columns.uid}</th>
         </>
       }
-      cells={(award) => <AwardCells award={award} />}
+      cells={awardCells}
       profile={(award, panel) => <AwardProfile award={award} onClose={panel.onClose} />}
     />
   );
 }
+
+/** One function for every draw, so a row whose data is as it was is not drawn again. */
+const awardCells = (award: AwardSummary) => <AwardCells award={award} />;
 
 function AwardCells({ award }: { award: AwardSummary }) {
   return (
