@@ -393,6 +393,14 @@ impl CompetitionBonus {
         };
     }
 
+    /// The place in the game's table of the competition a qualification entry is for.
+    pub fn qualification_place(&self) -> Option<u32> {
+        match self.terms {
+            Some([target, u32::MAX, u32::MAX, 10]) if target != u32::MAX && target != self.key => Some(target),
+            _ => None,
+        }
+    }
+
     /// A qualification entry names the league at +20 and its target competition at +4.
     pub fn resolve_condition(
         &mut self,
@@ -416,11 +424,10 @@ impl CompetitionBonus {
             Some([u32::MAX, 0x7738_fb63, u32::MAX, 1]) if competition_uid == 31_051_584 => {
                 Some(BonusCondition::LeaguePhase)
             }
-            Some([target, u32::MAX, u32::MAX, 10]) if target != u32::MAX && target != self.key => {
-                self.qualification = lookup(target);
+            _ => {
+                self.qualification = self.qualification_place().and_then(lookup);
                 self.qualification.as_ref().map(|_| BonusCondition::Qualify)
             }
-            _ => None,
         };
     }
 }
@@ -723,6 +730,8 @@ mod tests {
             let words = [0x076c0001, target, detail, none, trigger, 7, 416562, 65535];
             let mut bonus = bonus_at(0, &words.map(u32::to_le_bytes).concat().try_into().unwrap());
             bonus.competition = Some("Premier League".into());
+            // What it is for is read from its terms alone, and never the competition that pays it.
+            assert_eq!(bonus.qualification_place(), (trigger == 10 && target != 7).then_some(target));
             let lookup = |id| (id == 637).then(|| "Champions League".to_string());
             bonus.resolve_condition(false, 11, lookup);
             assert_eq!(bonus.condition, None);

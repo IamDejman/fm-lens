@@ -32,8 +32,12 @@ pub enum BidKind {
 
 impl BidKind {
     fn of(class: Option<&str>) -> Self {
-        // Itanium type names carry their length first.
-        match class.map(|class| class.trim_start_matches(|c: char| c.is_ascii_digit())) {
+        // MSVC's names read `.?AVLOAN_OFFER@@`; Itanium type names carry their length first.
+        let name = class.map(|class| match class.strip_prefix(".?AV") {
+            Some(msvc) => msvc.trim_end_matches('@'),
+            None => class.trim_start_matches(|c: char| c.is_ascii_digit()),
+        });
+        match name {
             Some("FULL_TRANSFER_OFFER") => Self::Transfer,
             Some(class) if class.starts_with("LOAN_OFFER") => Self::Loan,
             Some("ENQUIRY_OFFER") => Self::Enquiry,
@@ -88,6 +92,11 @@ pub struct InterestedClub {
     pub club_uid: u32,
 }
 
+/// The amount at the start of each `size`-byte entry of a list of an offer's fees.
+fn entry_amounts(bytes: &[u8], size: usize) -> Vec<i32> {
+    bytes.chunks_exact(size).filter_map(|entry| entry.first_chunk()).map(|amount| i32::from_le_bytes(*amount)).collect()
+}
+
 impl Session {
     /// The u32 values of the list `player`'s person block points at from `offset`: empty when he has none.
     fn person_ids(&self, player: &PlayerSummary, offset: u64) -> Result<Vec<u32>, MoveError> {
@@ -111,22 +120,17 @@ impl Session {
         Ok(bytes.as_chunks::<4>().0.iter().map(|id| u32::from_le_bytes(*id)).collect())
     }
 
-    /// The amounts of the clause entries in the (begin, end) list at `list`: 8 bytes each, the amount first.
-    fn clause_amounts(&self, list: u64) -> Result<Vec<i32>, MoveError> {
+    /// The amounts of the clause entries in the (begin, end) list at `list`: `size` bytes each, the amount first.
+    fn clause_amounts(&self, list: u64, size: usize) -> Result<Vec<i32>, MoveError> {
         let (begin, end) = (self.process.read_u64(list)?, self.process.read_u64(list + 8)?);
         if begin == end {
             return Ok(Vec::new());
         }
-        if !is_user_pointer(begin) || end < begin || !(end - begin).is_multiple_of(8) || end - begin > 8 * 64 {
+        let entry = size as u64;
+        if !is_user_pointer(begin) || end < begin || !(end - begin).is_multiple_of(entry) || end - begin > entry * 64 {
             return Err(MoveError::Changed { address: list });
         }
-        let bytes = self.process.read_bytes(begin, (end - begin) as usize)?;
-        Ok(bytes
-            .as_chunks::<8>()
-            .0
-            .iter()
-            .map(|entry| i32::from_le_bytes([entry[0], entry[1], entry[2], entry[3]]))
-            .collect())
+        Ok(entry_amounts(&self.process.read_bytes(begin, (end - begin) as usize)?, size))
     }
 
     /// Every offer the game holds for `player`, live or finished, as his own list names them. Only reads memory.
@@ -165,9 +169,9 @@ impl Session {
             let (instalments, add_ons) = if live && is_user_pointer(shared) {
                 let mut add_ons = false;
                 for &list in &b.add_ons {
-                    add_ons |= !self.clause_amounts(shared + list)?.is_empty();
+                    add_ons |= !self.clause_amounts(shared + list, 8)?.is_empty();
                 }
-                (self.clause_amounts(shared + b.instalments)?, add_ons)
+                (self.clause_amounts(shared + b.instalments, b.instalment_size)?, add_ons)
             } else {
                 (Vec::new(), false)
             };
@@ -273,9 +277,11 @@ impl Session {
         let c = &self.layout.club;
         // A club's index is the u32 before its UID. Where each club is does not change within a career, so the
         // lookup is made once for the session; every hit is still checked against the club it finds.
-        let by_index = self.club_indexes.get_or_init(|| {
-            self.clubs().map(|clubs| clubs.iter().map(|club| (club.index, club.address)).collect()).unwrap_or_default()
-        });
+        if self.club_indexes.get().is_none() {
+            // Fills the lookup itself, so it cannot run inside the `get_or_init` below: that would wait on itself.
+            let _ = self.clubs();
+        }
+        let by_index = self.club_indexes.get_or_init(Default::default);
         let mut clubs = Vec::new();
         for index in indexes {
             let club = *by_index.get(&index).ok_or(MoveError::Changed { address: u64::from(index) })?;
@@ -349,7 +355,20 @@ mod tests {
         assert_eq!(BidKind::of(Some("10LOAN_OFFER")), BidKind::Loan);
         assert_eq!(BidKind::of(Some("ENQUIRY_OFFER")), BidKind::Enquiry);
         assert_eq!(BidKind::of(Some("DRAFT_OFFER")), BidKind::Other);
+        assert_eq!(BidKind::of(Some(".?AVFULL_TRANSFER_OFFER@@")), BidKind::Transfer);
+        assert_eq!(BidKind::of(Some(".?AVLOAN_OFFER@@")), BidKind::Loan);
+        assert_eq!(BidKind::of(Some(".?AVTRIAL_OFFER@@")), BidKind::Trial);
+        assert_eq!(BidKind::of(Some(".?AVB_CLUB_MOVE_OFFER@@")), BidKind::Other);
         assert_eq!(BidKind::of(None), BidKind::Other);
+    }
+
+    #[test]
+    fn instalments_are_read_at_each_platforms_entry_size() {
+        // One of 1,778,629 over 36 months, paid every 12, as Windows holds it, then the same one twice.
+        let entry = [0xC5, 0x23, 0x1B, 0, 0x24, 0x7F, 0, 0, 12, 0xEB, 0xDF, 0x39];
+        assert_eq!(entry_amounts(&entry, 12), [1_778_629]);
+        assert_eq!(entry_amounts(&[entry, entry].concat(), 12), [1_778_629, 1_778_629]);
+        assert_eq!(entry_amounts(&entry[..8], 8), [1_778_629]);
     }
 
     #[test]
@@ -370,6 +389,8 @@ mod tests {
         assert_eq!(bid.interest_owner.map(|owner| bid.interested_clubs - owner), Some(0x88));
         assert_eq!(windows_bid.interest_owner.map(|owner| windows_bid.interested_clubs - owner), Some(0x90));
         assert_eq!((windows_bid.fee, windows_bid.made, windows_bid.shared), (bid.fee, bid.made, bid.shared));
+        // The Windows compiler gives an instalment 12 bytes where the macOS one packs the same three values into 8.
+        assert_eq!((windows_bid.instalment_size, bid.instalment_size), (12, 8));
         assert_eq!(windows_bid.finished, bid.finished);
         assert!(windows.future_transfer.is_some());
     }
