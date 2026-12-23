@@ -54,8 +54,7 @@ pub fn install_on_exit(app: &AppHandle) {
     let Ok(mut waiting) = waiting.0.try_lock() else {
         return;
     };
-    let replaceable =
-        std::env::current_exe().is_ok_and(|exe| crate::app_bundle(&exe).is_some_and(|bundle| replaceable(bundle)));
+    let replaceable = std::env::current_exe().is_ok_and(|exe| crate::app_bundle(&exe).is_some_and(replaceable));
     if !replaceable {
         return;
     }
