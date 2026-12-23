@@ -10,8 +10,13 @@ vi.mock('../src/api', async (original) => ({ ...(await original<typeof import('.
 vi.mock('../src/appMenu', () => ({ addMenuItems: vi.fn(async () => {}) }));
 vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }));
 
-// Past the first screen, which asks for an email address.
-beforeEach(() => rememberEmail());
+// Past the first screen, which asks for an email address, and the introduction, which opens over the page once the app
+// has looked for the game.
+beforeEach(() => {
+  rememberEmail();
+  localStorage.setItem('fmlens.tour', 'done');
+  localStorage.setItem('fmlens.tour.exercise', 'done');
+});
 
 const button = (name: string) => screen.getByRole('button', { name });
 
