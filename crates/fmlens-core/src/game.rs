@@ -11,6 +11,10 @@ pub const GAME_EXE: &str = "fm.exe";
 #[cfg(target_os = "macos")]
 pub const GAME_EXE: &str = "Football Manager 27";
 
+/// The Apple developer team that signs Football Manager 27: Sega of America.
+#[cfg(target_os = "macos")]
+pub const GAME_TEAM: &str = "3JJX9QL35J";
+
 /// Native module that holds the game database and simulation.
 #[cfg(windows)]
 pub const GAME_PLUGIN: &str = "game_plugin.dll";

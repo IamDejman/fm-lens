@@ -270,6 +270,8 @@ const errors: ErrorTexts = {
   "attributes.level": () => "1 ile 20 arasında bir değer seçin.",
   "session.playersNotFound": () => "FM27'de yüklü bir kariyer yok. Bir kayıt yükleyin, ardından bağlanın.",
   "session.severalRunning": (p) => `${p.exe ?? "fm.exe"} için ${p.count} kopya çalışıyor (${p.pids}); birini seçin.`,
+  "session.notGenuine": () =>
+    "FM Lens bu FM kopyasını doğrulayamadı. Oyunun dosyalarını Steam'de doğrulayın, ardından yeniden bağlanın.",
   "session.pluginNotLoaded": () => "Oyunun verisi henüz yüklenmedi; ana menüyü bekleyip tekrar deneyin.",
   "session.unsupportedEdition": (p) => `FM${p.edition} henüz desteklenmiyor.`,
   "session.unknownEdition": () => "Bunun hangi Football Manager olduğu anlaşılamadı.",
@@ -2204,6 +2206,13 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.3.3": [
+        "Bir kiralamayı geri aldığında oyuncu forma numarasına yeniden kavuşur; numara artık bir takım arkadaşındaysa onda kalır.",
+        "FM yanıt vermediğinde FM Lens artık takılı kalmıyor.",
+        "Bu pencerenin kayıtlarında oyun kaydındaki isimler, kulüpler ve dosya yolları artık yıldız işareti olarak görünüyor.",
+        "Bir grafik paketi yalnızca kendi klasöründeki resimleri gösterebilir.",
+        "FM Lens meşgulken Ayarlar'ı kapattığında Ayarlar düğmesine geri dönersin.",
+      ],
       "1.3.2": [
         "Bir transfer teklifini reddetmek artık FM'i çökertmiyor. Bu güncellemeden sonra FM'i bir kez yeniden başlat.",
         "Çalışma izinleri, kiralamalar, transferler, sakatlıklar ve serbest oyuncu hamleleri sende eksikse geri geldi.",

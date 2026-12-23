@@ -201,6 +201,7 @@ pub fn set_up(places: &Places, from: &Path) -> Result<BridgeStatus, SetupError> 
         write_new(&places.bridge, &bridge, false)?;
     }
     write_new(&places.launcher, &launcher, true)?;
+    keep_private(places)?;
     keep_earlier(places, &launcher)?;
 
     if steam_running() {
@@ -262,6 +263,7 @@ fn refresh_while(places: &Places, from: &Path, steam_running: bool) -> Result<bo
         write_new(place, bytes, program)?;
         replaced = true;
     }
+    keep_private(places)?;
     if !steam_running {
         for config in configs(&places.steam_users) {
             if names_earlier(&config, places) {
@@ -270,6 +272,21 @@ fn refresh_while(places: &Places, from: &Path, steam_running: bool) -> Result<bo
         }
     }
     Ok(keep_earlier(places, &launcher)? || replaced)
+}
+
+/// Leaves the folder of the bridge and its launcher to the user alone: the game runs what is in it. The launcher
+/// refuses a bridge that others can write to, as a new file is under some users' settings.
+fn keep_private(places: &Places) -> Result<(), SetupError> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let Some(folder) = places.bridge.parent() else {
+        return Ok(());
+    };
+    for (path, mode) in [(folder, 0o700), (places.bridge.as_path(), 0o644)] {
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
+            .map_err(|err| SetupError::Io(path.to_owned(), err))?;
+    }
+    Ok(())
 }
 
 /// Whether the bridge library and its launcher are in place, under their names now or before 0.5.3.
@@ -812,6 +829,7 @@ mod tests {
         assert_eq!(std::fs::read(&places.launcher).expect("launcher"), b"new launcher");
         let mode = std::fs::metadata(&places.launcher).expect("launcher").permissions().mode();
         assert_eq!(mode & 0o777, 0o755);
+        assert_eq!(std::fs::metadata(folder).expect("folder").permissions().mode() & 0o777, 0o700);
         // Once they are the app's, nothing is written.
         assert!(!refresh(&places, &bundle).expect("refresh again"));
         std::fs::remove_dir_all(&home).expect("clean up");

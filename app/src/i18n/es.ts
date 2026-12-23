@@ -407,6 +407,8 @@ const errors: ErrorTexts = {
   "attributes.level": () => "Elige un valor del 1 al 20.",
   "session.playersNotFound": () => "No hay ninguna partida cargada en FM27. Carga una partida y conecta.",
   "session.severalRunning": (p) => `Hay ${p.count} copias de ${p.exe ?? "fm.exe"} en ejecución (${p.pids}); elige una.`,
+  "session.notGenuine": () =>
+    "FM Lens no ha podido verificar esta copia de FM. Verifica los archivos del juego en Steam y vuelve a conectar.",
   "session.pluginNotLoaded": () =>
     "Los datos del juego aún no se han cargado; espera al menú principal y vuelve a intentarlo.",
   "session.unsupportedEdition": (p) => `FM${p.edition} aún no es compatible.`,
@@ -2234,6 +2236,13 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.3.3": [
+        "Deshaz una cesión y el jugador recupera su dorsal, salvo que ahora lo tenga un compañero.",
+        "FM Lens ya no se queda bloqueado cuando FM deja de responder.",
+        "Las grabaciones de esta ventana muestran ahora como asteriscos los nombres, los clubes y las rutas de archivos de tu partida.",
+        "Un paquete de gráficos solo puede mostrar imágenes de su propia carpeta.",
+        "Cierra Ajustes mientras FM Lens está ocupado y vuelves al botón de Ajustes.",
+      ],
       "1.3.2": [
         "Rechazar una oferta de traspaso ya no cierra FM. Reinicia FM una vez después de esta actualización.",
         "Vuelven los permisos de trabajo, las cesiones, los traspasos, las lesiones y los fichajes de agentes libres si faltaban en tu copia.",

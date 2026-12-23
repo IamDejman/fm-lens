@@ -12,13 +12,17 @@
 // for upload addresses (POST /uploads), puts each file under the private `uploads/`, and sends the report with the
 // files' keys. Filing the report checks that each file starts as its kind does, and copies it to `reports/`, which the
 // bucket serves publicly and the issue links; the bucket drops `uploads/` after a day, so a file no report names is
-// never public (relay/setup-attachments.sh).
+// never public, and `reports/` after 90 days (relay/setup-attachments.sh). A file is filed once.
+//
+// A page may post here only from the app's window or the site (`ORIGINS`). What a sender wrote goes in the issue as a
+// code block, where GitHub reads none of it as a mention, a reference or a link.
 // Without UPLOAD_BUCKET, reports without files work as before.
 //
 // The app's email screen posts here too (POST /subscribe): the relay checks the address and keeps it in the DynamoDB
-// table SUBSCRIBERS_TABLE (fm-lens-subscribers by default), with a token for its links, and emails it a link to confirm
-// (getfmlens.com/confirm). Only POST /confirm with the address and its token puts it on the list, so nobody is put there
-// by someone else. POST /unsubscribe with an address and its token takes it off the list: the link in every email
+// table SUBSCRIBERS_TABLE (fm-lens-subscribers by default), and emails it a link to confirm (getfmlens.com/confirm)
+// with a token that only confirms, for a week. Only POST /confirm with the address and that token puts it on the list,
+// so nobody is put there by someone else. POST /unsubscribe with an address and its other token, which only
+// unsubscribes, takes it off the list for good: the link in every email
 // (getfmlens.com/unsubscribe) and email apps' own unsubscribe button (List-Unsubscribe) both post here.
 // scripts/send-email.mjs sends the emails, from getfmlens.com with Amazon SES.
 //
@@ -65,8 +69,11 @@ export const PER_ADDRESS_DAY = 10;
 export const PER_HOUR = 200;
 export const PER_DAY = 1000;
 
-/** How many addresses one sender may subscribe an hour and a day, and all senders together. */
-export const SUBSCRIBE_LIMITS = { addressHour: 5, addressDay: 10, hour: 500, day: 3000 };
+/**
+ * How many addresses one sender may subscribe an hour and a day, and all senders together: each is emailed a link, so
+ * few enough that strangers' addresses given here can't cost the sender its standing with SES.
+ */
+export const SUBSCRIBE_LIMITS = { addressHour: 5, addressDay: 10, hour: 100, day: 500 };
 
 /**
  * How many confirm links one sender may press an hour and a day, and all senders together: more than the addresses
@@ -74,8 +81,20 @@ export const SUBSCRIBE_LIMITS = { addressHour: 5, addressDay: 10, hour: 500, day
  */
 export const CONFIRM_LIMITS = { addressHour: 20, addressDay: 40, hour: 1000, day: 6000 };
 
+/**
+ * How many unsubscribe links one sender may press an hour and a day, and all senders together: many, as an email app
+ * presses them for all its people from a few addresses.
+ */
+export const UNSUBSCRIBE_LIMITS = { addressHour: 200, addressDay: 1000, hour: 2000, day: 10_000 };
+
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
+
+/**
+ * How long an upload stays filed, so that no second report names it: longer than the bucket keeps it, since its upload
+ * address still takes another file for a while, which a second report would copy over the one the first issue links.
+ */
+const FILED_FOR = 7 * DAY;
 
 /**
  * Who sent a request from `address`, for counting: an IPv4 address as it is, and an IPv6 address by its /64 network,
@@ -151,7 +170,8 @@ export function readFiles(input) {
   const counts = { image: 0, video: 0 };
   const read = [];
   for (const file of files) {
-    const type = FILES[file?.type];
+    // Only a type of its own: `FILES.constructor` is every object's.
+    const type = typeof file?.type === "string" && Object.hasOwn(FILES, file.type) ? FILES[file.type] : undefined;
     if (!type || !Number.isInteger(file.size) || file.size <= 0) {
       return { error: "invalid" };
     }
@@ -242,8 +262,22 @@ function titleOf(what) {
   return firstLine.length > 70 ? `${firstLine.slice(0, 69)}…` : firstLine;
 }
 
-/** A part of an issue as GitHub's issue forms lay it out. */
-const section = (label, value) => `### ${label}\n\n${value === "" ? "_No response_" : quiet(value)}`;
+/** A part of an issue as GitHub's issue forms lay it out, with what the sender wrote as a code block. */
+const section = (label, value) => `### ${label}\n\n${value === "" ? "_No response_" : fenced(value)}`;
+
+/** The files of an issue, which the relay names itself. */
+const filesSection = (files) => `### Files\n\n${files.map(fileLink).join("\n\n")}`;
+
+/**
+ * `text` as a code block, whose fence is longer than any run of backticks in it, so nothing in it ends the block.
+ * GitHub shows a code block as it is: no mention notifies, no `owner/repo#1` writes in another repository's issue, and
+ * no heading or link of the sender's passes for the relay's own.
+ */
+export function fenced(text) {
+  const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(Math.max(3, longest + 1));
+  return `${fence}\n${text}\n${fence}`;
+}
 
 /** The issue for `report`, laid out as GitHub lays out its own bug report form (.github/ISSUE_TEMPLATE/bug_report.yml). */
 export function issueFor(report, files = []) {
@@ -255,7 +289,7 @@ export function issueFor(report, files = []) {
     section("System", report.system),
     section("What happened", report.what),
     section("What you changed in FM Lens before it happened", report.changes),
-    ...(files.length > 0 ? [section("Files", files.map(fileLink).join("\n\n"))] : []),
+    ...(files.length > 0 ? [filesSection(files)] : []),
     "_Sent from Report a problem in FM Lens._",
   ].join("\n\n");
   return { title, body, labels: ["bug"] };
@@ -272,17 +306,17 @@ export function wishFor(wish, files = []) {
     section("FM Lens version", wish.version),
     ...(wish.fmBuild ? [section("FM build", wish.fmBuild)] : []),
     ...(wish.system ? [section("System", wish.system)] : []),
-    ...(files.length > 0 ? [section("Files", files.map(fileLink).join("\n\n"))] : []),
+    ...(files.length > 0 ? [filesSection(files)] : []),
     "_Sent from the wishlist in FM Lens._",
   ].join("\n\n");
   return { title: titleOf(wish.what), body, labels: ["enhancement"] };
 }
 
 /**
- * `text` with its @mentions broken by a zero-width space, so a report, which anyone may send, can't have the relay's
- * token notify people.
+ * `text`, an issue's title, with its @mentions and its references to issues (`#1`, `GH-1`) broken by a zero-width
+ * space, so a report, which anyone may send, can't have the relay's token notify people or write in other issues.
  */
-export const quiet = (text) => text.replace(/@(?=[\w-])/g, "@\u200b");
+export const quiet = (text) => text.replace(/@(?=[\w-])|#(?=\d)|\bGH-(?=\d)/gi, (found) => `${found}\u200b`);
 
 /** A screenshot shown in the issue, or a link to a video, which GitHub plays only from its own storage. */
 function fileLink(url, index) {
@@ -393,15 +427,15 @@ export function createTableLimiter({ table, update, now = Date.now }) {
     /**
      * Counts one report from `address`, or with `what` "wish", one wish, or "uploads", one request for upload
      * addresses, or "subscribe", one address to subscribe (`SUBSCRIBE_LIMITS`), or "confirm", one confirm link
-     * pressed (`CONFIRM_LIMITS`). Reports and wishes together stay under the 500 issues an hour GitHub lets one token
-     * open.
+     * pressed (`CONFIRM_LIMITS`), or "unsubscribe", one unsubscribe link (`UNSUBSCRIBE_LIMITS`). Reports and wishes
+     * together stay under the 500 issues an hour GitHub lets one token open.
      */
     async allow(address, what = "report") {
       const at = now();
       const hour = Math.floor(at / HOUR);
       const day = Math.floor(at / DAY);
       const prefix = what === "report" ? "" : `${what}#`;
-      const max = { subscribe: SUBSCRIBE_LIMITS, confirm: CONFIRM_LIMITS }[what] ?? {
+      const max = { subscribe: SUBSCRIBE_LIMITS, confirm: CONFIRM_LIMITS, unsubscribe: UNSUBSCRIBE_LIMITS }[what] ?? {
         addressHour: PER_ADDRESS_HOUR,
         addressDay: PER_ADDRESS_DAY,
         hour: PER_HOUR,
@@ -417,19 +451,34 @@ export function createTableLimiter({ table, update, now = Date.now }) {
   };
 }
 
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
+/**
+ * The pages that may post here: the app's window, as each system names it (and as `npm run tauri dev` does), and the
+ * site, whose confirm and unsubscribe pages do. Any other page is turned away, so no site can have its visitors'
+ * browsers send reports, each from its own address. A request that names no origin is no page's: email apps'
+ * unsubscribe button sends none.
+ */
+export const ORIGINS = [
+  "tauri://localhost",
+  "http://tauri.localhost",
+  "https://tauri.localhost",
+  "http://localhost:1420",
+  "https://getfmlens.com",
+];
+
+/** What tells the browser of the page at `origin`, one of `ORIGINS`, that it may read the answer. */
+const corsFor = (origin) => ({
+  ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Access-Control-Max-Age": "86400",
-};
-
-function answer(statusCode, body) {
-  return { statusCode, headers: { ...CORS, "Content-Type": "application/json" }, body: JSON.stringify(body) };
-}
+  Vary: "Origin",
+});
 
 /** How long an address that was emailed its link to confirm waits before it is emailed another. */
 export const ASK_AGAIN = DAY;
+
+/** How long a link to confirm works. */
+export const CONFIRM_FOR = 7 * DAY;
 
 /** The site's page that confirms an address: the link in the email `confirmationFor` writes. */
 const CONFIRM_PAGE = "https://getfmlens.com/confirm/";
@@ -450,9 +499,11 @@ export function confirmationFor(email, token) {
 /**
  * The list of addresses in the DynamoDB table `table`, one row for each `email`: its `status` ("pending" until its
  * owner confirms it, then "active", "unsubscribed", or "bounced" or "complained" once SES won't send to it), its
- * `token`, a random secret its confirm and unsubscribe links carry, and when it was `subscribed`, last `asked` to
- * confirm, `confirmed` and `unsubscribed`. Only "active" addresses are emailed news and counted. `update` sends one
- * UpdateItem request and `scan` one Scan request.
+ * `token`, a random secret its unsubscribe links carry, its `confirmToken`, another its newest confirm link carries,
+ * and when it was `subscribed`, last `asked` to confirm, `confirmed` and `unsubscribed`. Neither token does the
+ * other's work: an email passed on lets its reader unsubscribe the address, as any newsletter does, and never put it
+ * back. Only "active" addresses are emailed news and counted. `update` sends one UpdateItem request and `scan` one
+ * Scan request.
  */
 export function createSubscribers({
   table,
@@ -462,6 +513,7 @@ export function createSubscribers({
   newToken = () => randomBytes(16).toString("hex"),
 }) {
   const names = { "#status": "status", "#token": "token" };
+  const confirmNames = { ...names, "#confirm": "confirmToken", "#asked": "asked" };
   /** Runs `update`, and gives its answer, or null when its condition didn't hold. */
   const unless = async (input) => {
     try {
@@ -475,8 +527,9 @@ export function createSubscribers({
   };
   return {
     /**
-     * Keeps `email` to be confirmed, with the token it had, and gives that token for the email that asks. Gives null
-     * when there is no one to ask: the address is on the list already, or was asked within `ASK_AGAIN`.
+     * Keeps `email` to be confirmed, with a new token to confirm with, and gives that token for the email that asks.
+     * Gives null when there is no one to ask: the address is on the list already, was asked within `ASK_AGAIN`, or
+     * is one never to ask again, as it unsubscribed, bounced or complained.
      */
     async add(email) {
       const at = now();
@@ -484,39 +537,46 @@ export function createSubscribers({
         TableName: table,
         Key: { email: { S: email } },
         UpdateExpression:
-          "SET #status = :pending, #token = if_not_exists(#token, :token), subscribed = if_not_exists(subscribed, :now), #asked = :now REMOVE unsubscribed",
+          "SET #status = :pending, #token = if_not_exists(#token, :token), #confirm = :confirm, subscribed = if_not_exists(subscribed, :now), #asked = :now",
         ConditionExpression:
-          "(attribute_not_exists(#status) OR #status <> :active) AND (attribute_not_exists(#asked) OR #asked < :before)",
-        ExpressionAttributeNames: { ...names, "#asked": "asked" },
+          "(attribute_not_exists(#status) OR #status = :pending) AND (attribute_not_exists(#asked) OR #asked < :before)",
+        ExpressionAttributeNames: confirmNames,
         ExpressionAttributeValues: {
           ":pending": { S: "pending" },
-          ":active": { S: "active" },
           ":token": { S: newToken() },
+          ":confirm": { S: newToken() },
           ":now": { S: at.toISOString() },
           ":before": { S: new Date(at.getTime() - ASK_AGAIN).toISOString() },
         },
         ReturnValues: "ALL_NEW",
       });
-      return kept?.Attributes?.token?.S ?? null;
+      return kept?.Attributes?.confirmToken?.S ?? null;
     },
-    /** Puts `email` on the list when `token` is its token and it was asked to confirm. Gives whether it is on it. */
+    /**
+     * Puts `email` on the list when `token` is the one it was last asked to confirm with, within `CONFIRM_FOR`; for
+     * an address on the list already, the link goes on saying so. An address asked before it had such a token confirms
+     * with its only one. Gives whether it is on the list.
+     */
     async confirm(email, token) {
+      const at = now();
       const confirmed = await unless({
         TableName: table,
         Key: { email: { S: email } },
         UpdateExpression: "SET #status = :active, #confirmed = if_not_exists(#confirmed, :now)",
-        ConditionExpression: "#token = :token AND #status IN (:pending, :active)",
-        ExpressionAttributeNames: { ...names, "#confirmed": "confirmed" },
+        ConditionExpression:
+          "(#confirm = :token OR (attribute_not_exists(#confirm) AND #token = :token)) AND (#status = :active OR (#status = :pending AND #asked > :since))",
+        ExpressionAttributeNames: { ...confirmNames, "#confirmed": "confirmed" },
         ExpressionAttributeValues: {
           ":pending": { S: "pending" },
           ":active": { S: "active" },
           ":token": { S: token },
-          ":now": { S: now().toISOString() },
+          ":now": { S: at.toISOString() },
+          ":since": { S: new Date(at.getTime() - CONFIRM_FOR).toISOString() },
         },
       });
       return confirmed !== null;
     },
-    /** Takes `email` off the list when `token` is its token. Gives whether it was. */
+    /** Takes `email` off the list when `token` is its unsubscribe token. Gives whether it was. */
     async remove(email, token) {
       const removed = await unless({
         TableName: table,
@@ -767,8 +827,21 @@ export function createRelay({ token, repo, limiter, uploads, subscribers, mail, 
     }
     const method = event.requestContext?.http?.method ?? "";
     const path = event.rawPath ?? "/";
+    // AWS gives the headers' names in lower case.
+    const origin = event.headers?.origin;
+    const allowed = origin === undefined || ORIGINS.includes(origin);
+    const cors = corsFor(allowed ? origin : undefined);
+    const answer = (statusCode, body) => ({
+      statusCode,
+      headers: { ...cors, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!allowed) {
+      console.error(`A page that may not post here was turned away: ${plain(origin)}`);
+      return answer(403, { error: "forbidden" });
+    }
     if (method === "OPTIONS") {
-      return { statusCode: 204, headers: CORS, body: "" };
+      return { statusCode: 204, headers: cors, body: "" };
     }
     if (method === "GET" && path === "/health") {
       return answer(200, { ok: true });
@@ -796,8 +869,8 @@ export function createRelay({ token, repo, limiter, uploads, subscribers, mail, 
     };
 
     // The address and its token come in the link, so the site's unsubscribe page and email apps' unsubscribe button,
-    // which posts `List-Unsubscribe=One-Click`, send the same request. Without the token nobody can take an address off,
-    // or put one on: only its owner was emailed the link to confirm.
+    // which posts `List-Unsubscribe=One-Click`, send the same request. Without its token nobody can take an address
+    // off, or put one on: only its owner was emailed the link to confirm.
     if (path === "/confirm" || path === "/unsubscribe") {
       const confirm = path === "/confirm";
       const query = new URLSearchParams(event.rawQueryString ?? "");
@@ -806,8 +879,8 @@ export function createRelay({ token, repo, limiter, uploads, subscribers, mail, 
       if (error || !TOKEN.test(secret)) {
         return answer(400, { error: "invalid" });
       }
-      // Confirm links are counted by sender. Unsubscribing is not: email apps send it for many people from one address.
-      const refused = confirm ? await allow("confirm") : null;
+      // Both are counted by sender, unsubscribing far more loosely: email apps send it for many people from one address.
+      const refused = await allow(confirm ? "confirm" : "unsubscribe");
       if (refused) {
         return refused;
       }
@@ -903,6 +976,17 @@ export function createRelay({ token, repo, limiter, uploads, subscribers, mail, 
     const refused = await allow(wish ? "wish" : "report");
     if (refused) {
       return refused;
+    }
+    // A file is filed once, or a second report could put another file where the first issue links.
+    try {
+      for (const key of keys) {
+        if (!(await limiter.claim(`filed#${key}`, Date.now() + FILED_FOR))) {
+          return answer(400, { error: "invalid" });
+        }
+      }
+    } catch (err) {
+      console.error(`The files could not be claimed: ${err instanceof Error ? err.message : String(err)}`);
+      return answer(503, { error: "unavailable" });
     }
     // Each file must be in the bucket, as big as its kind may be at the most, and start as its kind does. It is then
     // copied where the bucket serves it, for the issue to link.

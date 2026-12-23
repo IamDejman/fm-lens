@@ -2353,6 +2353,13 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.3.3": [
+        "Undo a loan and the player's squad number comes back, unless a teammate has it now.",
+        "FM Lens no longer gets stuck when FM stops responding.",
+        "Recordings of this window now show names, clubs and file paths from your save as asterisks.",
+        "A graphics pack can only show pictures from inside its own folder.",
+        "Close Settings while FM Lens is busy and you are back on the Settings button.",
+      ],
       "1.3.2": [
         "Rejecting a transfer offer no longer crashes FM. Restart FM once after this update.",
         "Work permits, loans, transfers, injuries and free agent moves are back if they were missing from your copy.",
