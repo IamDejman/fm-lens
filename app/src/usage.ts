@@ -10,7 +10,7 @@ import type { ConnectionInfo } from "./types";
  * Anonymous usage counts, sent to PostHog: how many installs open the app, connect to FM and use each kind of edit.
  * Never a name, a value, a path or anything typed. Nothing is sent from a debug build, from the browser preview,
  * before the first screen is passed, or once sharing is off there or in Settings. The README and the site list every
- * event. The window itself is recorded by `replay.ts`, which masks what says who the user is: it starts here, so the
+ * event. The window itself is recorded by `replay.ts`, which masks every text but the app's own: it starts here, so the
  * same rules decide whether it runs.
  */
 

@@ -4953,10 +4953,17 @@ fn card_stem_ok(stem: &str) -> bool {
         && stem.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
 }
 
-/// `path`, when it is a file an export wrote: the only files the app opens or shows.
+/// The kinds of file an export writes: a list of players, a share card, or the edit log.
+const EXPORTED: [&str; 4] = ["csv", "json", "png", "log"];
+
+/// `path`, when it is a file an export wrote: the only files the app opens or shows. Anything else put in the
+/// exports folder, a program or a link to one, is not opened.
 fn exported_file(folder: &ExportsFolder, path: &Path) -> Result<PathBuf, Failure> {
     let inside = folder.0.as_deref().is_some_and(|folder| path.parent() == Some(folder));
-    if inside && path.is_file() {
+    let kind = path.extension().and_then(|ext| ext.to_str()).is_some_and(|ext| EXPORTED.contains(&ext));
+    // Not through a link: the system would open what it points at.
+    let file = path.symlink_metadata().is_ok_and(|file| file.is_file());
+    if inside && kind && file {
         Ok(path.to_owned())
     } else {
         Err(Failure::new("export.notExported", "That is not a file FM Lens exported."))
@@ -7489,6 +7496,36 @@ fn context() -> tauri::Context {
     context
 }
 
+/// The commands the scout card's window calls: it reads the one player, member of staff or club it shows.
+const CARD_COMMANDS: [&str; 7] = [
+    "scout_card_shown",
+    "scout_card_ready",
+    "scout_card_open",
+    "player_details",
+    "player_scout",
+    "staff_details",
+    "club_details",
+];
+
+/// Whether the window `label` may call `command`. Only the main window edits the game, sets up the bridge or
+/// writes files: any other window, the scout card's or one added later, gets the card's reads and nothing else.
+fn window_may_call(label: &str, command: &str) -> bool {
+    label == "main" || CARD_COMMANDS.contains(&command)
+}
+
+/// `handler`, refusing a command its window may not call.
+fn per_window<R: tauri::Runtime>(
+    handler: impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static,
+) -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static {
+    move |invoke| {
+        if !window_may_call(invoke.message.webview_ref().label(), invoke.message.command()) {
+            invoke.resolver.reject("This window cannot do that.");
+            return true;
+        }
+        handler(invoke)
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -7589,7 +7626,7 @@ pub fn run() {
                 responder.respond(response);
             });
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(per_window(tauri::generate_handler![
             detect_game,
             connect,
             current_connection,
@@ -7737,7 +7774,7 @@ pub fn run() {
             scout_card::scout_card_shown,
             scout_card::scout_card_ready,
             scout_card::scout_card_open
-        ])
+        ]))
         // The scout card's window would keep the app running once the main window has closed.
         .on_window_event(|window, event| {
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
@@ -7751,6 +7788,42 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_file_an_export_writes_is_opened() {
+        let folder = std::env::temp_dir().join(format!("fmlens-exported-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join("inner")).unwrap();
+        let written = ["players-2027-01-02.csv", "players.json", "card-post.png", "edit-log-0123456789ab.log"];
+        for name in written.into_iter().chain(["run.command", "run.csv.app", "plain"]) {
+            std::fs::write(folder.join(name), b"x").unwrap();
+        }
+        std::fs::write(folder.join("inner").join("players.csv"), b"x").unwrap();
+        let exports = ExportsFolder(Some(folder.clone()));
+        for name in written {
+            assert!(exported_file(&exports, &folder.join(name)).is_ok(), "{name}");
+        }
+        for name in ["run.command", "run.csv.app", "plain", "inner", "missing.csv", "inner/players.csv"] {
+            assert!(exported_file(&exports, &folder.join(name)).is_err(), "{name}");
+        }
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(folder.join("run.command"), folder.join("link.csv")).unwrap();
+            assert!(exported_file(&exports, &folder.join("link.csv")).is_err(), "a link to a program");
+        }
+        assert!(exported_file(&ExportsFolder(None), &folder.join("players.json")).is_err());
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn only_the_main_window_calls_every_command() {
+        assert!(window_may_call("main", "set_attributes"));
+        assert!(window_may_call(scout_card::LABEL, "player_details"));
+        assert!(window_may_call(scout_card::LABEL, "scout_card_ready"));
+        for command in ["set_attributes", "set_up_bridge", "connect", "save_card", "allow_editing", "restart_app"] {
+            assert!(!window_may_call(scout_card::LABEL, command), "{command}");
+            assert!(!window_may_call("another", command), "{command}");
+        }
+    }
 
     /// A player of 25, CA 150, rating `st` as a striker.
     fn summary(uid: u32, st: u8) -> PlayerSummary {

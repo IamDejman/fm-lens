@@ -16,7 +16,7 @@ use windows_sys::Win32::System::Threading::{
 
 use super::handle::{OwnedHandle, create_snapshot, from_wide};
 use super::region::region_at;
-use crate::error::{Error, Result, last_error};
+use crate::error::{Error, LONGEST_READ, Result, last_error};
 
 /// A process seen in a system snapshot; not opened.
 #[derive(Debug, Clone)]
@@ -195,6 +195,9 @@ impl Process {
     }
 
     pub fn read_bytes(&self, addr: u64, len: usize) -> Result<Vec<u8>> {
+        if len > LONGEST_READ {
+            return Err(Error::too_long(addr, len));
+        }
         let mut buf = vec![0u8; len];
         self.read_into(addr, &mut buf)?;
         Ok(buf)
@@ -265,6 +268,19 @@ impl Process {
 #[cfg(all(test, not(feature = "read-only")))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn refuses_a_read_no_list_of_the_game_is_as_long_as() {
+        let process = Process::open_read(std::process::id()).expect("open this process");
+        let here = [0u8; 8];
+        let addr = here.as_ptr() as u64;
+        assert_eq!(process.read_bytes(addr, 8).expect("read"), here);
+        assert!(matches!(
+            process.read_bytes(addr, LONGEST_READ + 1),
+            Err(Error::Read { len, .. }) if len == LONGEST_READ + 1
+        ));
+        assert!(matches!(process.read_bytes(addr, usize::MAX), Err(Error::Read { .. })));
+    }
 
     static IN_THE_IMAGE: [u8; 8] = [0; 8];
     // Writable, but part of the module's image all the same.

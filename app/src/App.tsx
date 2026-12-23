@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { call, inTauri, watchCommands } from "./api";
@@ -46,7 +46,6 @@ import { TopPlayersBrowser } from "./TopPlayersBrowser";
 import { useUpdate } from "./update";
 import { UpdateNotice } from "./UpdateNotice";
 import { useWhatsNew, WhatsNewNotice } from "./WhatsNew";
-import { hideManager } from "./replay";
 import { findings, track, trackOpened } from "./usage";
 import type { Reveal } from "./ListBrowser";
 import { claimOwnAbilities, keepOwnAbilities } from "./abilityMemory";
@@ -660,9 +659,6 @@ function App() {
     };
   }, [openPlayer, openStaff]);
   const career = connection?.career ?? null;
-  const manager = career?.manager ?? null;
-  // A layout effect, so the name is masked before the recorder is told of the header that shows it.
-  useLayoutEffect(() => hideManager(manager), [manager]);
   // Before the lists are built: what the last run of the app left of them is theirs only in the same career.
   if (connection) {
     heldFor(careerKey(career));

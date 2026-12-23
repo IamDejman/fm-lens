@@ -112,9 +112,6 @@ pub enum ArraySource {
 /// [`members_sum`]); none for a list that cannot be read.
 pub type Lists = [Option<(u64, u64, u64)>; 3];
 
-/// More than any list of the game holds: a count above it is one read while FM was changing the list.
-const MOST_LISTED: u64 = 1 << 22;
-
 /// Where each list begins; none for a list that cannot be found.
 fn list_begins(process: &Process, plugin: &Module, arrays: &EntityArrays) -> [Option<u64>; 3] {
     [&arrays.players, &arrays.staff, &arrays.clubs]
@@ -123,7 +120,7 @@ fn list_begins(process: &Process, plugin: &Module, arrays: &EntityArrays) -> [Op
 
 fn lists_now(process: &Process, plugin: &Module, arrays: &EntityArrays) -> Lists {
     [&arrays.players, &arrays.staff, &arrays.clubs].map(|array| {
-        let (begin, count) = array.as_ref()?.locate(process, plugin).ok().filter(|&(_, count)| count <= MOST_LISTED)?;
+        let (begin, count) = array.as_ref()?.locate(process, plugin).ok()?;
         let members = process.read_bytes(begin, (count * 8) as usize).ok()?;
         Some((begin, count, members_sum(&members)))
     })

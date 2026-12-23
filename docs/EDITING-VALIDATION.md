@@ -6865,6 +6865,80 @@ Windows. What ran: the 231 app tests, the app build, and Validate FM Lens
 on macOS and Windows with the Windows installer build. The three
 packaged-app runs owed for 1.3.0 are still owed and now cover 1.3.1.
 
+## App hardening from the security audit, run in the packaged app on the Mac and Windows (21 and 23 December 2026)
+
+What changed, none of it an edit to the game:
+
+- A graphics pack's `config.xml` can no longer name a picture outside the
+  pack (`..`, a root or a drive). A link inside a pack is still followed.
+- Any window but the main one can call only the seven reads the scout card
+  uses. There is still no backend editing switch: the write guards are the
+  known build, the current career and the memory layer, as before.
+- A recording keeps the app's own labels and text without letters, and
+  masks every other text character by character. The switch and its
+  default are unchanged.
+- One read of game memory is at most 1 GiB, and a list of more than 2^22
+  entries is an error. A session whose list reads that long is no longer
+  the current career until it reads sanely again.
+- A Steam config nested more than 64 blocks deep is refused.
+- Open and Show in folder take only a `.csv`, `.json`, `.png` or `.log` that is a
+  plain file in the exports folder, not a link.
+- The Ko-fi panel is sandboxed: scripts, forms, its own origin and popups.
+
+Checks: `cargo fmt --all --check`, Clippy on the workspace and on the app
+alone, `cargo test --locked --workspace` (core 234, app 39, memory 14),
+`cargo test --locked -p fmlens-mem --no-default-features` (16),
+`npm test --prefix app` (235 and 8), `npm run build --prefix app`. The pack
+test fails with the path check taken out.
+
+Run again on 23 December 2026 with `main` at #394 merged in: the same checks
+(core 236, app 39, memory 14 and 16, `npm test --prefix app` 258 and 12). In
+the browser preview the support dialog loaded the sandboxed Ko-fi panel and
+closed with Escape. No payment was tried.
+
+Packaged app on the Mac, 23 December 2026: a universal release build of
+`5294fd67` with FM27 27.2.1, once with both apps native ARM64 and once with
+both under Rosetta. Each run used its own test copy of a career dated
+2 September 2026. No edit and no save, and the SHA-256 of all 11 career files
+was the same before and after.
+
+- Scout card over the game: a player (Isak, and Tonali on ARM64), a member of
+  staff (Barry Hunter) and a club (Brighton) each showed, and a click opened
+  each in the main window. On ARM64 one early click on Isak reached the game
+  instead; the same steps worked in two repeats and in the Rosetta run.
+- Graphics pack with subfolders: a club logo, a flag and a portrait showed.
+  An entry naming `../../outside/secret` was refused and the game's own logo
+  stayed.
+- Players export with Show in folder and Open (ARM64 only): worked.
+- Ko-fi panel (Rosetta only): the sandboxed panel loaded, and Tip opened the
+  payment step with its card, PayPal and SEPA buttons. No payment was made.
+- Recordings of both runs, read back from PostHog as raw snapshots, about
+  123,000 strings: the app's own labels and numbers are readable, names and
+  typed text are asterisks. None of the player, staff, club, career or user
+  names seen in the runs appears. Picture addresses carry the game's ids.
+
+Packaged app on Windows, 23 December 2026: CI's installer for `ea808382`,
+which has 1.3.2 merged in (SHA-256 `205279081adef7f3…`), over an installed
+1.3.1, with the test career dated 19 July 2028 loaded in FM27. No edit and no
+save, and the SHA-256 of all 51 files in the games folder was the same before
+and after. 1.3.1 and its data were put back from copies afterwards.
+
+- Scout card over the game: a player (Bukayo Saka), a member of staff (Albert
+  Stuivenberg) and a club (Brighton) each showed, and a click opened each in
+  the main window. While the test script was being set up, two of its clicks
+  reached the game: one ticked a row on the squad list, one opened a message.
+- Graphics pack with subfolders: a club logo, a flag and a portrait showed. An
+  entry naming `../../outside/secret`, a picture that was there, was refused
+  and the game's own logo stayed.
+- Ko-fi panel: the sandboxed panel loaded, and Tip opened the payment step. No
+  payment was made.
+- Export full log in Changes: the copy was byte for byte the log, and its
+  folder opened with it selected. The log was a synthetic one of three valid
+  entries, put in place for the check, since nothing was edited.
+
+Not run: a real payment in the Ko-fi panel, Export full log on the Mac, and
+the players export on Windows.
+
 ## Section opening and the profile header on Apple Silicon (22 December 2026)
 
 A debug build of the packaged app, read-only throughout, against a running

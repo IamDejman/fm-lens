@@ -23,12 +23,41 @@ pub struct ArrayRef {
     pub confidence: f32,
 }
 
+/// More than any list of the game holds: a count above it is one read while FM was changing the list, or is not
+/// the game's.
+const MOST_LISTED: u64 = 1 << 22;
+
 impl ArrayRef {
-    /// Reads the current `(begin, end)` pair; returns `begin` and the element count.
+    /// Reads the current `(begin, end)` pair; returns `begin` and the element count. A count no list of the game
+    /// reaches is an error, so that nothing reads or sets memory aside by it.
     pub fn locate(&self, process: &Process, module: &Module) -> fmlens_mem::Result<(u64, u64)> {
         let begin = process.read_u64(module.base + self.pair_rva)?;
         let end = process.read_u64(module.base + self.pair_rva + 8)?;
-        Ok((begin, end.saturating_sub(begin) / 8))
+        listed(begin, end)
+    }
+}
+
+/// Where a list of the game that lies from `begin` to `end` begins, and how many elements it holds.
+fn listed(begin: u64, end: u64) -> fmlens_mem::Result<(u64, u64)> {
+    let count = end.saturating_sub(begin) / 8;
+    if count > MOST_LISTED {
+        return Err(fmlens_mem::Error::too_long(begin, usize::try_from(end - begin).unwrap_or(usize::MAX)));
+    }
+    Ok((begin, count))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_list_longer_than_the_games_is_refused() {
+        assert!(matches!(listed(0x1000, 0x1000 + 8 * 550_000), Ok((0x1000, 550_000))));
+        assert!(matches!(listed(0x1000, 0x1000 + 8 * MOST_LISTED), Ok((0x1000, MOST_LISTED))));
+        assert!(matches!(listed(0x1000, 0x1000), Ok((0x1000, 0))));
+        assert!(matches!(listed(0x2000, 0x1000), Ok((0x2000, 0))), "an end before the beginning is an empty list");
+        assert!(listed(0x1000, 0x1000 + 8 * (MOST_LISTED + 1)).is_err());
+        assert!(listed(0x1000, u64::MAX).is_err());
     }
 }
 
