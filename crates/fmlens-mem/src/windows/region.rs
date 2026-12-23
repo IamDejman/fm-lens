@@ -1,20 +1,15 @@
 use std::ffi::c_void;
 
-use windows_sys::Wdk::System::Threading::{NtQueryInformationThread, ThreadBasicInformation};
-use windows_sys::Win32::Foundation::{ERROR_INVALID_PARAMETER, ERROR_NO_MORE_FILES, STATUS_PENDING};
-use windows_sys::Win32::System::Diagnostics::ToolHelp::{
-    TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
-};
+use windows_sys::Wdk::System::SystemInformation::{NtQuerySystemInformation, SYSTEM_INFORMATION_CLASS};
+use windows_sys::Win32::Foundation::{ERROR_INVALID_DATA, STATUS_INFO_LENGTH_MISMATCH};
 use windows_sys::Win32::System::Memory::{
     MEM_COMMIT, MEM_IMAGE, MEM_PRIVATE, MEM_RESERVE, MEMORY_BASIC_INFORMATION, PAGE_EXECUTE, PAGE_EXECUTE_READ,
     PAGE_EXECUTE_READWRITE, PAGE_EXECUTE_WRITECOPY, PAGE_GUARD, PAGE_NOACCESS, PAGE_READWRITE, PAGE_WRITECOPY,
     VirtualQueryEx,
 };
-use windows_sys::Win32::System::Threading::{OpenThread, THREAD_QUERY_LIMITED_INFORMATION};
 
-use super::handle::{OwnedHandle, create_snapshot};
 use super::process::Process;
-use crate::error::{Error, Result, last_error};
+use crate::error::{Error, Result};
 
 /// A run of pages with identical state and protection, as reported by `VirtualQueryEx`.
 #[derive(Debug, Clone, Copy)]
@@ -99,61 +94,66 @@ pub(super) fn has_guard_page(process: &Process, region: &Region) -> bool {
 
 /// Whether a thread of `process` has its stack in the same allocation as `region`.
 fn is_a_threads_stack(process: &Process, region: &Region) -> Result<bool> {
-    let snapshot = create_snapshot(TH32CS_SNAPTHREAD, 0)?;
-    let mut entry: THREADENTRY32 = unsafe { std::mem::zeroed() };
-    entry.dwSize = size_of::<THREADENTRY32>() as u32;
-
-    // The snapshot holds every process's threads. It always has this one's own, so none at all is a failure.
-    if unsafe { Thread32First(snapshot.0, &mut entry) } == 0 {
-        return Err(Error::last("Thread32First"));
-    }
-    loop {
-        if entry.th32OwnerProcessID == process.pid()
-            && let Some(top) = stack_top(process, entry.th32ThreadID)?
-            && region_at(process, top - 1).is_some_and(|stack| stack.allocation_base == region.allocation_base)
-        {
-            return Ok(true);
+    let look = || {
+        for block in thread_blocks(process.pid())? {
+            // The block starts with an NT_TIB, whose second field is StackBase, the address just above the stack.
+            let top = process.read_u64(block + 8)?;
+            let stack = region_at(process, top.wrapping_sub(1));
+            if stack.is_some_and(|stack| stack.allocation_base == region.allocation_base) {
+                return Ok(true);
+            }
         }
-        if unsafe { Thread32Next(snapshot.0, &mut entry) } == 0 {
-            return match last_error() {
-                ERROR_NO_MORE_FILES => Ok(false),
-                code => Err(Error::Win32 { op: "Thread32Next", code }),
-            };
-        }
-    }
+        Ok(false)
+    };
+    // A thread that ends once it is listed takes its block with it, so a look that fails is taken once more.
+    look().or_else(|_: Error| look())
 }
 
-/// The address just above the stack of thread `id`, or `None` once it has ended.
-fn stack_top(process: &Process, id: u32) -> Result<Option<u64>> {
-    let thread = unsafe { OpenThread(THREAD_QUERY_LIMITED_INFORMATION, 0, id) };
-    if thread.is_null() {
-        return match last_error() {
-            // What Windows says of a thread that is gone.
-            ERROR_INVALID_PARAMETER => Ok(None),
-            code => Err(Error::Win32 { op: "OpenThread", code }),
-        };
+/// The address of the own block (the TEB) of each thread of process `pid`. Every write asks, so this is one call to the
+/// system, which opens no thread: a snapshot of the threads takes many times as long, and a thread that may not be
+/// opened is still in this list.
+pub(super) fn thread_blocks(pid: u32) -> Result<Vec<u64>> {
+    // SystemExtendedProcessInformation, which windows-sys does not name.
+    const PROCESSES_AND_THREADS: SYSTEM_INFORMATION_CLASS = 57;
+    let failed = |code| Error::Win32 { op: "NtQuerySystemInformation", code };
+
+    let mut list = vec![0u64; 64 * 1024];
+    loop {
+        let (len, mut needed) = (size_of_val(list.as_slice()) as u32, 0);
+        let status =
+            unsafe { NtQuerySystemInformation(PROCESSES_AND_THREADS, list.as_mut_ptr().cast(), len, &mut needed) };
+        if status == STATUS_INFO_LENGTH_MISMATCH {
+            // With room to spare, as more threads may start before it is asked again.
+            list.resize(list.len().max(needed as usize / 8) + 4096, 0);
+            continue;
+        }
+        if status < 0 {
+            return Err(failed(status as u32));
+        }
+        break;
     }
-    let thread = OwnedHandle(thread);
-    // A THREAD_BASIC_INFORMATION: the exit status, the address of the thread's own block (its TEB), and four more.
-    let mut basic = [0u64; 6];
-    let status = unsafe {
-        NtQueryInformationThread(
-            thread.0,
-            ThreadBasicInformation,
-            basic.as_mut_ptr().cast(),
-            size_of_val(&basic) as u32,
-            std::ptr::null_mut(),
-        )
-    };
-    if status < 0 {
-        return Err(Error::Win32 { op: "NtQueryInformationThread", code: status as u32 });
+
+    // A process: how far on the next one is and how many threads it has (4 bytes each), its id at 0x50, its threads
+    // from 0x100. A thread: 0x88 bytes, with its process's id at 0x28 and its block's address at 0x68.
+    let pid = u64::from(pid);
+    let word = |at: usize| list.get(at / 8).copied().ok_or(failed(ERROR_INVALID_DATA));
+    let mut at = 0;
+    while word(at + 0x50)? != pid {
+        match word(at)? as u32 {
+            0 => return Err(failed(ERROR_INVALID_DATA)),
+            next => at += next as usize,
+        }
     }
-    if basic[0] as i32 != STATUS_PENDING || basic[1] == 0 {
-        return Ok(None);
+    let threads = (word(at)? >> 32) as usize;
+    let mut blocks = Vec::new();
+    for thread in (0..threads).map(|i| at + 0x100 + i * 0x88) {
+        let block = word(thread + 0x68)?;
+        if word(thread + 0x28)? != pid || block == 0 {
+            return Err(failed(ERROR_INVALID_DATA));
+        }
+        blocks.push(block);
     }
-    // The block starts with an NT_TIB, whose second field is StackBase.
-    let top = process.read_u64(basic[1] + 8)?;
-    Ok((top != 0).then_some(top))
+    if blocks.is_empty() { Err(failed(ERROR_INVALID_DATA)) } else { Ok(blocks) }
 }
 
 /// Walks the address space of `process` between `start` and `end`.

@@ -272,7 +272,7 @@ impl Process {
 mod tests {
     use windows_sys::Win32::System::Memory::{PAGE_GUARD, VirtualProtect};
 
-    use super::super::region::{has_guard_page, regions};
+    use super::super::region::{has_guard_page, regions, thread_blocks};
     use super::*;
 
     #[test]
@@ -358,5 +358,12 @@ mod tests {
 
         assert!(!guarded);
         assert!(matches!(written, Err(Error::NotWritable { .. })));
+    }
+
+    #[test]
+    fn a_process_with_no_threads_to_look_at_is_an_error() {
+        assert!(!thread_blocks(std::process::id()).expect("this process's threads").is_empty());
+        // Windows gives out multiples of four only.
+        assert!(thread_blocks(u32::MAX).is_err());
     }
 }
