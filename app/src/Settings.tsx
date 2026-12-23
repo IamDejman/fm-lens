@@ -142,8 +142,9 @@ export function Settings({
         aria-keyshortcuts={shortcutAria(",")}
         aria-label={appText.settingsLabel}
         title={BUTTON_TITLE}
-        disabled={busy}
-        onClick={() => setOpen(true)}
+        // Only dimmed (aria-disabled) while the app is busy: a disabled gear could not take focus back from its window.
+        aria-disabled={busy || undefined}
+        onClick={() => !busy && setOpen(true)}
       >
         <svg className="settings-gear" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="3" />
