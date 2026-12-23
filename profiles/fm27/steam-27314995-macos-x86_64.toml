@@ -147,7 +147,7 @@ value_drop = 0x49A5CF0
 cancel_offer = 0x3086230
 drop_dated_transfer = 0x19B5150
 ref_copy = 0x7D7C80
-ref_drop = 0x51D2DA0
+ref_assign = 0x7D7CA0
 # ACTUAL_PERSON::add_relation, the twin of the arm64 0xCF9528. Static mapping.
 add_relation = 0xDD8A90
 # ACTUAL_PERSON::add_language, the twin of the arm64 0xCBDFF4. Static mapping.

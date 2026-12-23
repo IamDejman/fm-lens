@@ -2,9 +2,11 @@
 
 Build 27314995 (27.2.1), Apple Silicon. Read from the game's code first, then from a running game on a career copy on
 17 December 2026 and compared with FM's Transfer Status screen (docs/EDITING-VALIDATION.md, Offers and interested
-clubs). The Intel half and Windows were read from the binaries only, not from a running game: Intel is laid out as
-ARM64, and on Windows the two lists sit 0x30 further from the person block (`[P + 0x320]` offers, `[P + 0x340]`
-interest, with `person_block = 0x288`), while an offer and its clause data are the same on all three. Addresses are RVAs in the ARM64 half. "TM" is the transfer manager, "P" a player object.
+clubs). Windows and the Intel half were read from a running game on 22 December 2026. Intel is laid
+out as ARM64, and on Windows the two lists sit 0x30 further from the person block (`[P + 0x320]` offers,
+`[P + 0x340]` interest, with `person_block = 0x288`), while an offer is the same on all three and its clause data
+differs only in the size of an instalment. Addresses are RVAs in the ARM64 half. "TM" is the transfer manager, "P" a
+player object.
 
 ## Offers
 
@@ -17,7 +19,7 @@ empty slot, so a reader checks each: the offer's id at +0x5C is the id asked for
 
 | In an offer | Type | Holds | Evidence |
 | --- | --- | --- | --- |
-| +0x00 | pointer | the class: `FULL_TRANSFER_OFFER`, `LOAN_OFFER`, `TRIAL_OFFER`, `ENQUIRY_OFFER`, `B_CLUB_MOVE_OFFER` | read live |
+| +0x00 | pointer | the class: `FULL_TRANSFER_OFFER`, `LOAN_OFFER`, `TRIAL_OFFER`, `ENQUIRY_OFFER`, `B_CLUB_MOVE_OFFER`; named `.?AVLOAN_OFFER@@` on Windows and `10LOAN_OFFER` on macOS | read live |
 | +0x38 | pointer | the player's identity block, or a stand-in the game has not looked up | code |
 | +0x40 | pointer | the bidding team | matches FM |
 | +0x50 | pointer | the selling team, once the game has looked it up; null for a free agent | read live |
@@ -34,6 +36,8 @@ type byte.
 
 - +0x00: instalments. FM's Value column is the fee up front plus these: 473,164 + 201,348 shows as £675K, and
   2,701,125 + 438,220 as £3.1M.
+  On Windows an instalment takes 12 bytes: the amount, the count at +0x04, 0x7F at +0x05 and the months between two
+  at +0x08. The conditional fees below stay at 8 (read live on 22 December 2026).
 - +0x18 and +0x30: fees due on a condition, one entry seen live in each. FM marks an offer that has any with a plus
   after the value. +0x48 and +0x60 are lists of the same kind in the code (docs/recon/fm27-transfer-terms.md,
   section 3) and were empty in the offers read.
@@ -104,14 +108,25 @@ to name one offer in this call: it is all of a player's live offers or none.
 On Jakov Medić (UID 24055490) offers 698 and 699 went from status 8 to 16, and the offers of other players
 (700, 702) stayed at 8. The offer ids stay in the player's list as finished records.
 
-## The game's other routines, not called by the app yet
+## Ending one offer
 
 | Routine | ARM64 27.2.1 | Intel 27.2.1 | Windows 27.2.1 | Arguments as read |
 | --- | --- | --- | --- | --- |
 | withdraw one offer | 0x2D711D0 | 0x3085940 | 0xCD6CD0 | `(TM, &offer, 0, 1, 0, 1, 0)` as the user's own handler passes them |
 | reject an offer | 0x2DD1110 | 0x30EC9F0 | 0xD41120 | `(TM, &offer, 0, ...)`, not traced to a user call |
-| accept an offer | 0x2D7FDB8 | - | - | starts contract talks; not safe to call alone |
+| accept an offer | 0x2D7FDB8 | - | - | not called by the app: starts contract talks; not safe to call alone |
 
-The Intel and Windows addresses come from reading the binaries only; none was called.
+`&offer` is a slot, a pointer and a u32, that holds a reference to the offer. The count is the u32 at offer+0x08. The
+two routines treat the slot differently: withdraw leaves it as it was, reject gives its reference back and empties it.
+So what is left must be released through the slot, never by the offer's address. `ref_assign` (ARM64 0x79DB58, Intel
+0x7D7CA0) with an empty second slot does that, and does nothing for a slot that is empty already.
+
+The Mac profiles released it by address with `ref_drop` until 22 December. After a reject that was one release too
+many: the count reached 0, the offer was destroyed while the game's offer table still pointed at it, and FM crashed
+soon after. Withdraw was not affected.
+
+On ARM64 in a running game (22 December), a live offer at rest had a count of 2, and 1 after either call with
+`ref_assign`: status 2 after a reject, 3 after a withdraw. Windows and Intel (under Rosetta) gave the same the same
+day, each called at its own addresses.
 
 Writing either list directly would leave the club's records out of step, so edits go through these or stay off.
