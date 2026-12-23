@@ -7750,3 +7750,47 @@ not touch it.
 
 Not run: a save and reload after a mass edit with this change, the largest mass
 edit of staff or clubs, and an Intel Mac itself.
+
+## Editing while Changes checks the edit log (24 December 2026)
+
+An edit or undo made while Changes checked the edit log waited for the whole
+check, and so did the first edit after opening FM Lens. The check now reads a copy
+and leaves the log free, and the first edit finds the end of the log without
+checking it.
+
+Every run used the same edit log of 195,104 entries (76 MB). Changes was opened and
+Undo pressed about half a second later. The table gives the longest time the FM
+Lens window did not answer.
+
+| | Windows before | Windows | Apple Silicon | Intel under Rosetta |
+| --- | --- | --- | --- | --- |
+| First edit after opening FM Lens | 1,912 ms | 133 ms | Under 1 s | Under 1 s |
+| Undo during the check | 3,474 ms | 49 ms | Under 1 s | Under 1 s |
+
+On the Mac the window is asked every quarter of a second and counted as not
+answering after 1 s, and it never was. Before this change the undo waited 22 s on
+Apple Silicon with as many entries and 37 s under Rosetta with 390,000, in the run
+of the section above.
+
+| Check | Windows | Apple Silicon | Intel under Rosetta |
+| --- | --- | --- | --- |
+| The value in FM followed the edit and the undo | Pass | Pass | Pass |
+| Three undos in a row during one check | Pass. 51 ms at most | Not run | Not run |
+| Undo during Export full log | Pass. 43 ms | Pass. Under 1 s | Pass. Under 1 s |
+| Log and exported file: every hash, number and link checked by a separate script | Pass. 195,114 and 195,113 entries | Pass. 195,108 and 195,107 | Pass. 195,108 and 195,107 |
+| One digit changed in the log beforehand | Not run | Pass. Changes named entry 77,173, and an edit and an undo went on without a wait | Not run |
+
+Windows: the installer GitHub built from `615e86ef` in run 51461632583, SHA-256
+`26203c1e7c056b7f5f18e7530eb3ad0885b41f63e2e6463df94d9de7edd5f6ef`, FM 27.2.1
+(build 27314995), the disposable career FM-Lens-27314995-Windows. The runs before
+the change used the installer of the section above, from `7285e11d`.
+
+Mac: packaged debug apps built from `615e86ef` for each processor, with FM started
+on the helper built from the same source, and a copy of the Arsenal career (2
+September 2026). On the Intel run FM and FM Lens both ran as x86_64.
+
+Nothing was saved. All 54 career files on Windows and all 11 on the Mac had the
+same hash afterward, and 1.3.1 and its app data were put back on Windows.
+
+Not run: a save and reload, a check while a mass edit is being written, and an
+Intel Mac itself.
