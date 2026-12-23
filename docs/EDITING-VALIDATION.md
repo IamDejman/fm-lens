@@ -7216,3 +7216,143 @@ What ran:
 Not run: Withdraw offers for all of a player's offers, bonus amounts, an added
 release clause, ground moves and affiliations, a match under a changed rule,
 Continue after an ended offer, a bonus paying out, and a youth candidate.
+
+## Dialogs in the accessibility tree after Actions (22 December 2026)
+
+Once a player's Actions menu had been opened, every dialog opened next was
+missing from the macOS accessibility tree until the profile closed. The cause is
+in WebKit, and a page with no app code shows it: a `select` with a label, first
+mounted under `display: none` and then shown, empties the tree for every later
+modal dialog until the `select` is removed. In Actions it is the one under Set
+all attributes. The closed menu is now `visibility: hidden` instead.
+
+Two debug bundles, the shared UI library at `78714281` without and with the fix,
+on the built-in sample career instead of FM. Each was built for ARM64 and for
+x86_64, the second run under Rosetta, with the same results. Each control was
+pressed through the accessibility API, and the tree read after each press.
+
+| Check | Without the fix | With the fix |
+| --- | --- | --- |
+| Report a problem, Actions never opened | In the tree | In the tree |
+| Report a problem, after Actions was opened and closed | Missing | In the tree, with its title, text box and buttons |
+| Transfer and Release, from Actions | Missing | In the tree, with title and buttons. Cancel returned focus to Actions |
+| Columns, after Actions was opened and closed | Missing | In the tree, with title and buttons. Done returned focus to More |
+
+The same check with FM running, on 23 December: FM 27.2.1 (build 27314995), the
+disposable copy FM-Lens-Grounds-Dec15 (Arsenal, 2 June 2028), FM Lens connected,
+Bukayo Saka's profile. FM and FM Lens ran natively on Apple Silicon, then both as
+Intel under Rosetta with the bridge. The fixed bundles were built from
+`045a67b8`, the ones without the fix from `78714281`. Both platforms gave the
+same results. With the fix all four dialogs were in the tree with title and
+buttons after Actions, and focus returned to Actions and More. Without it Report
+a problem was in the tree before Actions was opened, and Transfer was missing
+after. That run ended there, because its Cancel could not be reached, so Release,
+Columns and Report a problem after Actions were not opened without the fix.
+
+On Windows the bug was never there. How it was checked: Windows test box
+(Windows Server 2022), FM 27.2.1 (build 27314995), the disposable copy
+FM-Lens-27314995-Windows (Arsenal, 19 July 2028), FM Lens connected, Raphinha's
+profile. First the Windows CI build of #392, without the fix, then the one of
+`045a67b8`, with it. Each control was focused through UI Automation and pressed
+with Enter.
+
+| Check | Without the fix | With the fix |
+| --- | --- | --- |
+| Report a problem, Actions never opened | In the tree | In the tree |
+| Transfer and Release, from Actions | In the tree, with title and buttons. Cancel returned focus to Actions | The same |
+| Columns, after Actions was opened and closed | In the tree, with title and buttons. Done returned focus to More | The same |
+| Report a problem, after Actions was opened and closed | In the tree, with its title, text box and buttons | The same |
+| Transfer, then Release, 40 times over | All 80 opened | All 160 opened, half of them with the More menu open |
+
+Before those runs the build with the fix missed twice: Enter on Release did
+nothing in one pass, and Enter on Actions did nothing in one round of an earlier
+loop. Neither happened again, and the cause was not found.
+
+Cancel in Report a problem does not return focus to its button, on macOS or
+Windows, with or without the fix.
+
+Nothing was edited or saved in FM. The 48 career files on Windows and the 11 on
+the Mac had the same hash before and after, and the installed bridge files on
+the Mac did not change.
+
+## The bridge back in the Windows installer (23 December 2026)
+
+The published Windows installers from 0.7.9 to 1.3.1 were built without the
+bridge library. Cargo 1.100 added a folder level to a build script's output
+path, so the app's build script looked for the library in the wrong folder and
+only warned. The script now finds it in both layouts, and a release build
+without it fails.
+
+This run used the installer the Windows CI job built from `e0aa280c` (SHA-256
+`9708bbbf11705f388c9245838fc43313dec7fff04e21c6f065c7693c1d3df529`, still
+numbered 1.3.1), installed over 1.3.1 on Windows Server 2022. FM 27.2.1 (build
+27314995), the disposable career FM-Lens-27314995-Windows (Arsenal, 19 July
+2028). Nothing was saved in FM and Continue was not pressed.
+
+| Check | Result |
+| --- | --- |
+| Windows CI job, Rust 1.100.1 | Pass. No missing-library line for the release build, and the job read the library back out of `FM Lens.exe` |
+| Release build with the library missing, Cargo 1.99.1 on the test machine | Failed, as it should: `fmlens_bridge.dll is missing` |
+| Khvicha Kvaratskhelia's Contract tab | England Active with Revoke. His Actions menu had Transfer and Release |
+| Revoke | Pass. The app showed None and Request permit, and the probe no longer listed a permit |
+| Undo from Changes | Pass. The app showed Active and Revoke, and the probe `England: active` |
+| Probe health afterward | Pass on every line |
+
+The probe is a separate program that reads the game itself. FM's own screens
+were not opened for this check.
+
+All 49 career files had the same hash before and after. The published 1.3.1 and
+its app data were put back.
+
+Not run: loans, transfers, injuries and free agent moves with this installer;
+save, quit and reload; and the packaged Mac apps, which this change does not
+touch.
+
+## Release 1.3.2 (23 December 2026)
+
+1.3.2 carries #388, #389 and #391 to #397. No packaged app was run from the
+release commit itself. The runs below, on FM 27.2.1 (build 27314995) with
+disposable careers, cover its parts.
+
+| Change | Apple Silicon | Intel under Rosetta | Windows |
+| --- | --- | --- | --- |
+| Lists on connecting and sections opening (#388, #389), in the runs of `cf7eb413` | Run | Run | Run |
+| The log of every change (#391) | Run | Run | Run |
+| The shared UI library (#392) | Run | Run | Run |
+| Offers, cup substitutions, bonus list (#394) | Run | Run | Run |
+| Dialogs after Actions (#395) | Run | Run | Run |
+| The bridge in the installer (#396) | Not affected | Not affected | Run, before `main` was merged in |
+| Focus after closing a dialog (#397) | Run without FM | Run without FM | Run, FM open but not connected |
+
+### Focus after closing a dialog (#397)
+
+Windows, 23 December: the CI installer from run 51215533156 (`3acd4461`,
+SHA-256 `26035fc3...`, without #395 and #396) against the published 1.3.1, with
+FM running and FM Lens not connected. Focus was read through UI Automation after
+each close. On 1.3.1 all 11 cases left focus on the page. With the change all
+11 returned it: Report a problem and Wishlist to their own buttons (keyboard
+then Cancel, keyboard then Escape, mouse then Cancel), Support FM Lens at the
+foot of the app to its button (Done, Escape, mouse then Done), and Support FM
+Lens opened from Settings to Settings (keyboard and mouse, Done). Keyboard
+means focus was set on the button through UI Automation and Enter pressed; it
+was not reached by Tab.
+
+Apple Silicon and Intel under Rosetta: debug bundles built from the same
+source, FM closed, buttons pressed through the accessibility API. Report a
+problem and Wishlist closed with Cancel, and Support FM Lens closed with Done
+from the foot, Settings and the Help menu, returned focus on both. On Intel,
+11 of 12 repeats of the first two passed; in the other macOS returned no
+window for the app, so focus could not be read. The cause is not known.
+
+Not checked: any of this while connected to FM, sending a report or a wish, or
+a real screen reader; on Mac, Escape and real clicks and key presses in the
+packaged app (Escape is covered by `app/tests/dialog-focus.test.tsx`); on
+Windows, Escape on Support FM Lens opened from Settings and Escape after
+opening with the mouse.
+
+### Not run for the release
+
+A packaged app with #395, #396 and #397 together; days passing after a loan,
+transfer or signing made with the installed Windows app; a full restart of FM
+after them; whether a freeze holds over a game day; and a match under a
+changed competition rule. No connection times were measured.

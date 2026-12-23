@@ -70,7 +70,8 @@ const BUTTON_TITLE = `${appText.settingsLabel} (${shortcutLabel(",")})`;
  * The gear and the window it opens. While the app is `busy` neither opens, and an open window keeps the language and
  * the currency, which reload, as they are. `details` is what About shows: the app's version and the game's build.
  * `onCheckForUpdates`, where given, adds Check for Updates to About (Windows, which has no app menu to put it in): it
- * closes the window, and the notice at the head of the page says what it found. `onSupport` opens Support FM Lens.
+ * closes the window, and the notice at the head of the page says what it found. `onSupport` opens Support FM Lens,
+ * which gives focus back to the gear.
  */
 export function Settings({
   busy,
@@ -81,7 +82,7 @@ export function Settings({
   busy: boolean;
   details: ReactNode;
   onCheckForUpdates?: () => void;
-  onSupport: () => void;
+  onSupport: (gear: HTMLButtonElement | null) => void;
 }) {
   const [open, setOpen] = useState(() => restored("settings", (value) => value === true));
   // Set once another language or currency is on its way in, so that the window opens again after the reload.
@@ -154,7 +155,7 @@ export function Settings({
           busy={busy}
           details={details}
           onCheckForUpdates={onCheckForUpdates}
-          onSupport={onSupport}
+          onSupport={() => onSupport(button.current)}
           onReload={reload}
           onClose={close}
         />

@@ -34,9 +34,10 @@ On Apple Silicon Steam 27154886, [career plan targets](EDITING-VALIDATION.md#car
 
 ## Platform evidence
 
-Windows ships from 0.6.2. The Windows reads, game actions and bounded app
-edit/undo checks are recorded in EDITING-VALIDATION.md and
-[the Windows handoff](internal/WINDOWS-PARITY-HANDOFF.md). Those checks used
+Windows ships from 0.6.2. Its installers from 0.7.9 to 1.3.1 left out the
+bridge, so the game's own actions are off in them. The Windows reads, game
+actions and bounded app edit/undo checks are recorded in EDITING-VALIDATION.md
+and [the Windows handoff](internal/WINDOWS-PARITY-HANDOFF.md). Those checks used
 Windows Server 2022. Three of them saved an edited copy, quit FM and loaded it
 again: on 8 November (build 26340721) a player's attributes and a contract wage
 held, on 10 November (27.0.1, build 26385295) a player attribute, a contract
