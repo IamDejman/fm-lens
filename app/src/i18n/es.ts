@@ -2234,6 +2234,13 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.3.3": [
+        "Deshaz una cesión y el jugador recupera su dorsal, salvo que ahora lo tenga un compañero.",
+        "FM Lens ya no se queda bloqueado cuando FM deja de responder.",
+        "Las grabaciones de esta ventana muestran ahora como asteriscos los nombres, los clubes y las rutas de archivos de tu partida.",
+        "Un paquete de gráficos solo puede mostrar imágenes de su propia carpeta.",
+        "Cierra Ajustes mientras FM Lens está ocupado y vuelves al botón de Ajustes.",
+      ],
       "1.3.2": [
         "Rechazar una oferta de traspaso ya no cierra FM. Reinicia FM una vez después de esta actualización.",
         "Vuelven los permisos de trabajo, las cesiones, los traspasos, las lesiones y los fichajes de agentes libres si faltaban en tu copia.",

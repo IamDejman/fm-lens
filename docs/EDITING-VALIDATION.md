@@ -7451,3 +7451,20 @@ Nothing was saved, and all 11 career files had the same hash afterward.
 
 Not run on the Mac: the other rows of the Windows table, including save and
 load, and an Intel Mac itself.
+
+## Release 1.3.3 (23 December 2026)
+
+1.3.3 carries #386, #387, #399, #402 and #403. The runs in the table, on FM
+27.2.1 (build 27314995) with disposable careers, cover its parts, each before
+the others were merged in.
+
+| Change | Apple Silicon | Intel under Rosetta | Windows |
+| --- | --- | --- | --- |
+| App hardening and masked recordings (#387) | Run | Run | Run |
+| Squad number after undoing a loan (#399) | Run | Run | Run |
+| Focus on Settings while the app is busy (#402) | Run | Run | Run |
+| The search for a hung game (#403) | Run with a stand-in game | Run with a stand-in game | Not affected |
+
+The relay changes (#386) are live on the relay and not part of the app.
+
+Not run: an action sent to a hung game, outside the tests.
