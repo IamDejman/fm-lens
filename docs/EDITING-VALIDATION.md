@@ -6865,7 +6865,7 @@ Windows. What ran: the 231 app tests, the app build, and Validate FM Lens
 on macOS and Windows with the Windows installer build. The three
 packaged-app runs owed for 1.3.0 are still owed and now cover 1.3.1.
 
-## App hardening from the security audit, run in the packaged app on the Mac (21 and 23 December 2026)
+## App hardening from the security audit, run in the packaged app on the Mac and Windows (21 and 23 December 2026)
 
 What changed, none of it an edit to the game:
 
@@ -6917,8 +6917,27 @@ was the same before and after.
   typed text are asterisks. None of the player, staff, club, career or user
   names seen in the runs appears. Picture addresses carry the game's ids.
 
-Not run: the packaged app on Windows, a real payment in the Ko-fi panel, and
-Export full log in Changes.
+Packaged app on Windows, 23 December 2026: CI's installer for `ea808382`,
+which has 1.3.2 merged in (SHA-256 `205279081adef7f3…`), over an installed
+1.3.1, with the test career dated 19 July 2028 loaded in FM27. No edit and no
+save, and the SHA-256 of all 51 files in the games folder was the same before
+and after. 1.3.1 and its data were put back from copies afterwards.
+
+- Scout card over the game: a player (Bukayo Saka), a member of staff (Albert
+  Stuivenberg) and a club (Brighton) each showed, and a click opened each in
+  the main window. While the test script was being set up, two of its clicks
+  reached the game: one ticked a row on the squad list, one opened a message.
+- Graphics pack with subfolders: a club logo, a flag and a portrait showed. An
+  entry naming `../../outside/secret`, a picture that was there, was refused
+  and the game's own logo stayed.
+- Ko-fi panel: the sandboxed panel loaded, and Tip opened the payment step. No
+  payment was made.
+- Export full log in Changes: the copy was byte for byte the log, and its
+  folder opened with it selected. The log was a synthetic one of three valid
+  entries, put in place for the check, since nothing was edited.
+
+Not run: a real payment in the Ko-fi panel, Export full log on the Mac, and
+the players export on Windows.
 
 ## Section opening and the profile header on Apple Silicon (22 December 2026)
 
