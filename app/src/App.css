@@ -384,6 +384,18 @@ dd,
   color: var(--on-strip);
 }
 
+/* While the app is busy the gear is dimmed, but still takes focus: only the drawing dims, not the focus ring. */
+.settings-toggle[aria-disabled="true"],
+.settings-toggle[aria-disabled="true"]:hover {
+  background: transparent;
+  color: color-mix(in srgb, var(--on-strip) 64%, transparent);
+  cursor: default;
+}
+
+.settings-toggle[aria-disabled="true"] .settings-gear {
+  opacity: 0.45;
+}
+
 .settings-gear {
   width: 20px;
   height: 20px;
