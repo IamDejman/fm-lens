@@ -3,6 +3,11 @@ mod bridge;
 mod scout_card;
 mod scouting;
 
+// The build script's, here for its tests.
+#[cfg(test)]
+#[path = "../profile_dir.rs"]
+mod profile_dir;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};

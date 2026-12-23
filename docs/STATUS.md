@@ -44,7 +44,10 @@ docs/EDITING-VALIDATION.md has the full record of every run.
   bounded app edit/undo checks on Server 2022. An edited copy was saved and
   held after a quit and reload there twice (8 and 10 November): a player's
   attributes, contract wages, a staff attribute, a club balance, Max tactics
-  and a free-agent signing, not the other fields. The field
+  and a free-agent signing, not the other fields. The published Windows
+  installers from 0.7.9 to 1.3.1 left out the bridge, so the game's own
+  actions (work permits, loans, transfers, injuries and the rest) are off in
+  them; the Windows evidence for those actions is from other builds. The field
   catalog lists 180 player, 45 staff and 14 club definitions. This does not mean
   every field has passed an in-game persistence test.
 - A copied-career test demonstrated Saka finishing 15 -> 16, memory readback,

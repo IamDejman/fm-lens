@@ -137,8 +137,11 @@ inside, without an installer. `npm run release:windows` builds the same app into
 `target\release\bundle\nsis\FM Lens_<version>_x64-setup.exe`, an installer for the
 current user that needs no administrator. Both need the WebView2 runtime, which Windows 10
 and 11 already have; the installer fetches it where it is missing. To embed a bridge built
-elsewhere, set `FMLENS_BRIDGE_DLL` to its path. `tauri.windows.conf.json` builds the bridge
-before `npm run tauri dev`, so the game's own actions work in development too.
+elsewhere, set `FMLENS_BRIDGE_DLL` to its path. A release build stops when it finds no
+bridge, and `npm run release:windows` checks that the app it built carries it
+(`scripts/check-windows-bridge.mjs`). A debug build only warns, and has the game's own
+actions off. `tauri.windows.conf.json` builds the bridge before `npm run tauri dev`, so they
+work in development too.
 
 The installer is not signed with a code-signing certificate, as the Mac app is not
 notarized. Windows SmartScreen stops the first run of a downloaded copy until the user
