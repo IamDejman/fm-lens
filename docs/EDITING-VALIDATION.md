@@ -7161,3 +7161,61 @@ What ran:
 Not run: Withdraw offers for all of a player's offers, bonus amounts, an added
 release clause, ground moves and affiliations, a match under a changed rule,
 Continue after an ended offer, a bonus paying out, and a youth candidate.
+
+## Dialogs in the accessibility tree after Actions (22 December 2026)
+
+Once a player's Actions menu had been opened, every dialog opened next was
+missing from the macOS accessibility tree until the profile closed. The cause is
+in WebKit, and a page with no app code shows it: a `select` with a label, first
+mounted under `display: none` and then shown, empties the tree for every later
+modal dialog until the `select` is removed. In Actions it is the one under Set
+all attributes. The closed menu is now `visibility: hidden` instead.
+
+Two debug bundles, the shared UI library at `78714281` without and with the fix,
+on the built-in sample career instead of FM. Each was built for ARM64 and for
+x86_64, the second run under Rosetta, with the same results. Each control was
+pressed through the accessibility API, and the tree read after each press.
+
+| Check | Without the fix | With the fix |
+| --- | --- | --- |
+| Report a problem, Actions never opened | In the tree | In the tree |
+| Report a problem, after Actions was opened and closed | Missing | In the tree, with its title, text box and buttons |
+| Transfer and Release, from Actions | Missing | In the tree, with title and buttons. Cancel returned focus to Actions |
+| Columns, after Actions was opened and closed | Missing | In the tree, with title and buttons. Done returned focus to More |
+
+The same check with FM running, on 23 December: FM 27.2.1 (build 27314995), the
+disposable copy FM-Lens-Grounds-Dec15 (Arsenal, 2 June 2028), FM Lens connected,
+Bukayo Saka's profile. FM and FM Lens ran natively on Apple Silicon, then both as
+Intel under Rosetta with the bridge. The fixed bundles were built from
+`045a67b8`, the ones without the fix from `78714281`. Both platforms gave the
+same results. With the fix all four dialogs were in the tree with title and
+buttons after Actions, and focus returned to Actions and More. Without it Report
+a problem was in the tree before Actions was opened, and Transfer was missing
+after. That run ended there, because its Cancel could not be reached, so Release,
+Columns and Report a problem after Actions were not opened without the fix.
+
+On Windows the bug was never there. How it was checked: Windows test box
+(Windows Server 2022), FM 27.2.1 (build 27314995), the disposable copy
+FM-Lens-27314995-Windows (Arsenal, 19 July 2028), FM Lens connected, Raphinha's
+profile. First the Windows CI build of #392, without the fix, then the one of
+`045a67b8`, with it. Each control was focused through UI Automation and pressed
+with Enter.
+
+| Check | Without the fix | With the fix |
+| --- | --- | --- |
+| Report a problem, Actions never opened | In the tree | In the tree |
+| Transfer and Release, from Actions | In the tree, with title and buttons. Cancel returned focus to Actions | The same |
+| Columns, after Actions was opened and closed | In the tree, with title and buttons. Done returned focus to More | The same |
+| Report a problem, after Actions was opened and closed | In the tree, with its title, text box and buttons | The same |
+| Transfer, then Release, 40 times over | All 80 opened | All 160 opened, half of them with the More menu open |
+
+Before those runs the build with the fix missed twice: Enter on Release did
+nothing in one pass, and Enter on Actions did nothing in one round of an earlier
+loop. Neither happened again, and the cause was not found.
+
+Cancel in Report a problem does not return focus to its button, on macOS or
+Windows, with or without the fix.
+
+Nothing was edited or saved in FM. The 48 career files on Windows and the 11 on
+the Mac had the same hash before and after, and the installed bridge files on
+the Mac did not change.

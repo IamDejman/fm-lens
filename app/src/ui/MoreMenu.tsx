@@ -95,7 +95,9 @@ export function MoreMenu({ label, children }: { label: ReactNode; children: Reac
       >
         {label}
       </Button>
-      <div id={panelId} className="more-panel" hidden={!open}>
+      {/* Closed, it is out of sight but not display: none (`hidden`): once a select with a label that was mounted that way
+          is shown, WebKit leaves every dialog out of the accessibility tree. */}
+      <div id={panelId} className="more-panel" style={{ visibility: open ? undefined : "hidden" }}>
         <MenuContext value={menu}>{children}</MenuContext>
       </div>
     </div>
