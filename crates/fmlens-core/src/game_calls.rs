@@ -112,6 +112,8 @@ pub struct StartedLoan {
     pub from_club: u32,
     pub to_club: u32,
     pub ends: FmDate,
+    /// His squad number at his own club, which the game empties when it starts the loan.
+    pub squad_number: Option<i64>,
 }
 
 /// A contract the game ended: the player left the club `from_club`, and is at the club `club_after` now, if any, with a
@@ -138,6 +140,8 @@ pub struct EndedLoan {
     /// Whether his own club had him on its loan list, which the game's end of a loan can change; none where it could
     /// not be read.
     pub loan_listed: Option<bool>,
+    /// The squad number he kept at his own club while on loan, which starting the loan again empties.
+    pub squad_number: Option<i64>,
 }
 
 /// A loan's future fee and the byte of its condition, as the loan contract holds them.
@@ -873,6 +877,7 @@ impl Session {
             });
         }
         let from_club = process.read_u32(own_club + layout.club.uid)?;
+        let squad_number = self.squad_number(player);
 
         // The object as the game's editor builds it, then the player, the club and the dates.
         let mut loan = vec![0u8; o.size as usize];
@@ -900,7 +905,7 @@ impl Session {
         if self.loan(player).is_none() {
             return Err(MoveError::CallDeclined);
         }
-        Ok(StartedLoan { player: player.uid, from_club, to_club: club.uid, ends })
+        Ok(StartedLoan { player: player.uid, from_club, to_club: club.uid, ends, squad_number })
     }
 
     /// Has the game sign the free agent `player` for the senior team of `club`, as its own editor does: it makes the
@@ -1699,6 +1704,7 @@ impl Session {
             .and_then(|field| self.read_field(&player.target(), &field))
             .ok()
             .map(|value| value != 0);
+        let squad_number = self.squad_number(player);
         let kind = if human_clubs.contains(&to_club) { LOAN_ENDED_HUMAN } else { LOAN_ENDED };
         let fee = self.take_future_fee(loan)?;
 
@@ -1747,6 +1753,7 @@ impl Session {
             ends: terms.ends,
             wage: terms.wage,
             loan_listed,
+            squad_number,
         })
     }
 

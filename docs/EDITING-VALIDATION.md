@@ -7400,3 +7400,54 @@ FM restarted on Windows with this installer; days passing after a loan,
 transfer or signing made with the installed Windows app; whether a freeze holds
 over a game day; and a match under a changed competition rule. No connection
 times were measured.
+
+## Squad number after undoing a loan (23 December 2026)
+
+FM empties the squad number in a player's own contract when a loan starts, and
+ending the loan does not bring it back, so undoing a loan left him without a
+number. Undo now writes the number he had, if it is still empty and nobody at
+his club took it meanwhile. Undoing End loan does the same with a number set
+while he was away.
+
+### Windows
+
+The installer was built on the test machine from `a5943f67` (SHA-256
+`3496112E76AFE31556EDE71D1F782E0EE2914156F4473B82D19E7D06A646A138`, still
+numbered 1.3.1) and installed on Windows Server 2022. FM 27.2.1 (build
+27314995), the disposable career FM-Lens-27314995-Windows (Arsenal, 19 July
+2028). Numbers were read with the probe, a separate program.
+
+| Check | Result |
+| --- | --- |
+| Eberechi Eze, number 10, loaned to Norwich | On loan, number empty |
+| Undo from Changes | Pass. At Arsenal with number 10, in the probe and on FM's profile |
+| Number 97 set while on loan, then End loan | At Arsenal with number 97 |
+| Undo of that End loan | Pass. On loan at Norwich again, number 97 kept |
+| Undo of the loan with 97 in place | Pass. At Arsenal, 97 left alone |
+| Loaned again from 97, Noni Madueke given 97, then Undo of the loan | Pass. Eze at Arsenal without a number, Madueke kept 97 |
+| Loan and Undo once more, saved as a new career file and loaded again | Pass. At Arsenal with number 10, in the probe and on FM's profile |
+| Probe health afterward | Pass on every line |
+
+All 50 career files from before had the same hash afterward. The one new file
+is the test copy. The published 1.3.1 and its app data were put back.
+
+Not run on Windows: quitting FM before the reload, and days passing after the
+Undo. The write has no unit test, because it needs a running game.
+
+### Apple Silicon and Intel under Rosetta
+
+The packaged debug apps were built for each processor from `a5943f67`. FM 27.2.1
+(build 27314995), the disposable career FM-Lens-Owed-Dec22 (Arsenal, 2 September
+2026). On the Intel run both FM and FM Lens ran as x86_64 under Rosetta. The
+helper in FM was the released one already installed on the Mac.
+
+| Check | Apple Silicon | Intel |
+| --- | --- | --- |
+| Eberechi Eze, number 10, loaned to Norwich | On loan, number empty | On loan, number empty |
+| Undo from Changes | Pass. At Arsenal with number 10, in the probe and on FM's profile | Pass, the same |
+| Probe health afterward | 14 of 14 | 14 of 14 |
+
+Nothing was saved, and all 11 career files had the same hash afterward.
+
+Not run on the Mac: the other rows of the Windows table, including save and
+load, and an Intel Mac itself.
