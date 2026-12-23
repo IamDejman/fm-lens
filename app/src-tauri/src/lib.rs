@@ -5508,6 +5508,18 @@ fn apply_edits(
     Ok(report)
 }
 
+/// Most players, staff, clubs and the like whose screens FM is asked to refresh one by one after an edit. Each is a call
+/// of its own on FM's main thread, some 80 ms on Windows, and the window waits for them all.
+const REFRESH_SINGLY_LIMIT: usize = 20;
+
+/// Which of the `pending` to refresh one by one, each once and in the order they were edited. None of more than
+/// [`REFRESH_SINGLY_LIMIT`]: the one refresh of every open view that follows covers them.
+fn refreshed_singly(mut pending: Vec<(Entity, u32)>) -> Vec<(Entity, u32)> {
+    let mut seen = HashSet::new();
+    pending.retain(|&one| seen.insert(one));
+    if pending.len() > REFRESH_SINGLY_LIMIT { Vec::new() } else { pending }
+}
+
 /// Flush successful Apply/Undo notifications once per entity and refresh active views, separately from the data write.
 /// A failed refresh must never turn a successful mutation into an invitation to apply it again.
 #[tauri::command]
@@ -5517,7 +5529,6 @@ fn refresh_game_ui(state: State<'_, AppState>) -> Result<(), Failure> {
     let pending = std::mem::take(&mut connection.pending_refresh);
     let contract = std::mem::take(&mut connection.pending_contract_refresh);
     let mut refresh_views = !pending.is_empty() || contract;
-    let mut seen = Vec::new();
     let mut errors: Vec<String> = Vec::new();
     let mut note = |error: Failure| {
         // Unsupported optional refresh functions are skipped in core. A transport/protocol
@@ -5528,11 +5539,7 @@ fn refresh_game_ui(state: State<'_, AppState>) -> Result<(), Failure> {
         }
         refused
     };
-    for (entity, uid) in pending {
-        if seen.contains(&(entity, uid)) {
-            continue;
-        }
-        seen.push((entity, uid));
+    for (entity, uid) in refreshed_singly(pending) {
         let result = connection
             .target(entity, uid)
             .and_then(|(target, _)| connection.session.refresh_entity(&target).map(|_| ()).map_err(Failure::from));
@@ -7803,6 +7810,19 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_small_edit_refreshes_each_once_and_a_large_one_only_the_open_views() {
+        let twice = vec![(Entity::Player, 7), (Entity::Club, 7), (Entity::Player, 7), (Entity::Player, 3)];
+        assert_eq!(refreshed_singly(twice), [(Entity::Player, 7), (Entity::Club, 7), (Entity::Player, 3)]);
+
+        // Every field changed adds its player again: only different ones count towards the limit.
+        let edits = |players: usize| (0..players as u32 * 5).map(|n| (Entity::Player, n / 5)).collect::<Vec<_>>();
+        assert_eq!(refreshed_singly(edits(REFRESH_SINGLY_LIMIT)).len(), REFRESH_SINGLY_LIMIT);
+        assert!(refreshed_singly(edits(REFRESH_SINGLY_LIMIT + 1)).is_empty());
+        assert!(refreshed_singly(edits(MASS_LIMIT)).is_empty());
+        assert!(refreshed_singly(Vec::new()).is_empty());
+    }
 
     #[test]
     fn only_a_file_an_export_writes_is_opened() {
