@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 
+mod profile_dir;
+
 fn main() {
     carry_bridge();
     tauri_build::build()
@@ -7,7 +9,7 @@ fn main() {
 
 /// Windows: the app carries the bridge library of `fmlens-bridge`, which it hooks into the game for each of the game's
 /// own actions. Build that first (`cargo build --release -p fmlens-bridge`), or name the library in
-/// `FMLENS_BRIDGE_DLL`. Without it the app builds with those actions off.
+/// `FMLENS_BRIDGE_DLL`. Without it a debug build has those actions off, and a release build fails.
 fn carry_bridge() {
     println!("cargo:rustc-check-cfg=cfg(fmlens_bridge)");
     println!("cargo:rerun-if-env-changed=FMLENS_BRIDGE_DLL");
@@ -15,17 +17,14 @@ fn carry_bridge() {
         return;
     }
     let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
-    // OUT_DIR is <target>/<profile>/build/<package>/out, beside the library the same build of fmlens-bridge writes.
-    let built = out.ancestors().nth(3).map(|dir| dir.join("fmlens_bridge.dll"));
-    let Some(library) = std::env::var_os("FMLENS_BRIDGE_DLL").map(PathBuf::from).or(built) else {
-        return;
-    };
+    let library = std::env::var_os("FMLENS_BRIDGE_DLL").map(PathBuf::from).unwrap_or_else(|| {
+        profile_dir::profile_dir(&out).expect("OUT_DIR in Cargo's build folder").join("fmlens_bridge.dll")
+    });
     println!("cargo:rerun-if-changed={}", library.display());
     if !library.is_file() {
-        println!(
-            "cargo:warning={} is missing: build fmlens-bridge first, or the game's own actions stay off",
-            library.display()
-        );
+        let missing = format!("{} is missing: build fmlens-bridge first", library.display());
+        assert!(std::env::var("PROFILE").as_deref() != Ok("release"), "{missing}");
+        println!("cargo:warning={missing}, or the game's own actions stay off");
         return;
     }
     // The app brings its own C++ runtime, so it starts on a PC without Microsoft's Visual C++ Redistributable. A

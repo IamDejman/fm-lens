@@ -7219,3 +7219,36 @@ Windows, with or without the fix.
 Nothing was edited or saved in FM. The 48 career files on Windows and the 11 on
 the Mac had the same hash before and after, and the installed bridge files on
 the Mac did not change.
+
+## The bridge back in the Windows installer (23 December 2026)
+
+The published Windows installers from 0.7.9 to 1.3.1 were built without the
+bridge library. Cargo 1.100 added a folder level to a build script's output
+path, so the app's build script looked for the library in the wrong folder and
+only warned. The script now finds it in both layouts, and a release build
+without it fails.
+
+This run used the installer the Windows CI job built from `e0aa280c` (SHA-256
+`9708bbbf11705f388c9245838fc43313dec7fff04e21c6f065c7693c1d3df529`, still
+numbered 1.3.1), installed over 1.3.1 on Windows Server 2022. FM 27.2.1 (build
+27314995), the disposable career FM-Lens-27314995-Windows (Arsenal, 19 July
+2028). Nothing was saved in FM and Continue was not pressed.
+
+| Check | Result |
+| --- | --- |
+| Windows CI job, Rust 1.100.1 | Pass. No missing-library line for the release build, and the job read the library back out of `FM Lens.exe` |
+| Release build with the library missing, Cargo 1.99.1 on the test machine | Failed, as it should: `fmlens_bridge.dll is missing` |
+| Khvicha Kvaratskhelia's Contract tab | England Active with Revoke. His Actions menu had Transfer and Release |
+| Revoke | Pass. The app showed None and Request permit, and the probe no longer listed a permit |
+| Undo from Changes | Pass. The app showed Active and Revoke, and the probe `England: active` |
+| Probe health afterward | Pass on every line |
+
+The probe is a separate program that reads the game itself. FM's own screens
+were not opened for this check.
+
+All 49 career files had the same hash before and after. The published 1.3.1 and
+its app data were put back.
+
+Not run: loans, transfers, injuries and free agent moves with this installer;
+save, quit and reload; and the packaged Mac apps, which this change does not
+touch.
