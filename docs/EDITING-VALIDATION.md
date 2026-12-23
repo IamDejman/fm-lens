@@ -7334,3 +7334,21 @@ is the test copy. The published 1.3.1 and its app data were put back.
 
 Not run on Windows: quitting FM before the reload, and days passing after the
 Undo. The write has no unit test, because it needs a running game.
+
+### Apple Silicon and Intel under Rosetta
+
+The packaged debug apps were built for each processor from `a5943f67`. FM 27.2.1
+(build 27314995), the disposable career FM-Lens-Owed-Dec22 (Arsenal, 2 September
+2026). On the Intel run both FM and FM Lens ran as x86_64 under Rosetta. The
+helper in FM was the released one already installed on the Mac.
+
+| Check | Apple Silicon | Intel |
+| --- | --- | --- |
+| Eberechi Eze, number 10, loaned to Norwich | On loan, number empty | On loan, number empty |
+| Undo from Changes | Pass. At Arsenal with number 10, in the probe and on FM's profile | Pass, the same |
+| Probe health afterward | 14 of 14 | 14 of 14 |
+
+Nothing was saved, and all 11 career files had the same hash afterward.
+
+Not run on the Mac: the other rows of the Windows table, including save and
+load, and an Intel Mac itself.
