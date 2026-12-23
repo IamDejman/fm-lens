@@ -7090,9 +7090,25 @@ back. This is not a full save, quit and reload check, because FM was not quit in
 between. Replacing the library while the app runs, beyond opening it for writing,
 was not tried either.
 
-The guard has since been changed to look at the stacks of the game's own threads
-too, so that a stack without a guard page is refused. That has a test of its own
-and has not been run against FM.
+The guard has since been changed to look up the stacks of the game's own threads
+too, so that a stack without a guard page is refused. What ran on Windows against
+the same build and career (23 December 2026):
+
+18. The write guard as of a596ee57, with two addresses in each of the game's 67
+    thread stacks. It recognised all 134, against 132 with the guard page rule
+    alone, and refused a real write to each. None of 994 ordinary writable areas
+    was wrongly refused. A write took 2.2 ms on average over 200 calls, against
+    1.3 ms with the guard page rule alone. The first version of this lookup, at
+    673ed146, opened every thread in turn and took 14 to 15 ms.
+19. CI's installer built from a596ee57 (Validate run 51428673583), installed over
+    1.3.1. A mass edit added 1 to Corners for 428 players. FM Lens worked for 0.6 s
+    to apply it and 0.6 s to undo it, against 6.3 s each at 673ed146. The probe
+    read the new value for 12 sampled players, and after Undo their records were
+    the same as at the start. The other 416 were not read one by one.
+
+Nothing was saved, the hash of all 51 saves was unchanged, and 1.3.1 and its data
+were put back. Not tried in steps 18 and 19: the largest mass edit, freezes, the
+health checks in Settings, and a save and reload.
 
 CI's Windows installers have had no bridge library since 0.7.9, when CI moved to
 Rust 1.100. Cargo's build folder is one level deeper there, so
