@@ -325,33 +325,49 @@ of 10 MB and one MP4 or MOV video of 50 MB) never pass through it: the app asks 
 (`POST /uploads`, counted like reports), puts each file under the private `uploads/` of the S3 bucket named by the
 function's `UPLOAD_BUCKET`, and sends the report with the files' keys; the relay checks each is there and starts as
 a file of its kind does (a page or a program sent as a picture is turned away), copies it to `reports/` and links it
-in the issue. The bucket serves `reports/` publicly, as the issues are public, and drops
-`uploads/` after a day, so a file no report names is never public. Mentions in a report are broken, so it notifies no
-one. `relay/setup-attachments.sh` sets the bucket, its CORS and lifecycle, the role's permission to put, read and copy
-files and `UPLOAD_BUCKET` up; run it again before deploying a relay that needs a change there. Without it, reports
-without files work as before. `node --test` in `relay/` runs its
-tests, and CI runs them too.
+in the issue. A file is filed once: a second report that names it is turned away, so nothing is put where an issue
+already links. The bucket serves `reports/` publicly, as the issues are public, only over TLS and for 90 days
+(`REPORT_DAYS`), after which an issue's pictures are gone, and drops `uploads/` after a day, so a file no report
+names is never public. What the sender wrote goes in the issue as code blocks, where GitHub reads no mention, no
+reference to another issue, no heading and no link, and the title's mentions and references are broken, so a report
+notifies no one and writes nowhere else. `relay/setup-attachments.sh` sets the bucket, its policy, CORS and
+lifecycle, the role's permission to put, read and copy files and `UPLOAD_BUCKET` up; run it again before deploying a
+relay that needs a change there. Without it, reports without files work as before. `node --test` in `relay/` runs
+its tests, and CI runs them too.
+
+A web page may post to the relay only from the app's window (`tauri://localhost`, `http://tauri.localhost`, and
+`http://localhost:1420` in development) or from the site (`ORIGINS` in `relay/index.js`); any other page gets 403,
+which the log notes. A request that names no page, as an email app's unsubscribe button or a script sends, is
+answered as before, so this stops other sites sending through their visitors' browsers and nothing else. A change to
+the app's or the site's address needs its origin added there, and the relay deployed, first.
 
 ### The email list
 
 The app's email screen posts `{ email }` to the same function (`POST /subscribe`). The
-relay checks it looks like an address, counts it apart from reports (5 an hour and 10 a day from one sender, 500 an
-hour and 3,000 a day in all) and keeps it, in lower case, in the DynamoDB table `fm-lens-subscribers`
-(`SUBSCRIBERS_TABLE`), one row for each address with its `status` (`pending`, `active`, `unsubscribed`, `bounced` or
-`complained`), a random `token` for its links, and when it was `subscribed`, last `asked` to confirm, `confirmed` and
-`unsubscribed`. An address starts `pending`, and the relay emails it a link to `site/confirm/`, so nobody is put on
-the list by someone else. An address already on the list is not emailed, and a pending one at most once a day. The
-relay answers `{ "subscribed": true }` once the address is kept, even when the email could not be sent, so the app
-opens; 400 `invalid` for an address it turns down, and 502 when the table can't take it now. It logs no address.
+relay checks it looks like an address, counts it apart from reports (5 an hour and 10 a day from one sender, 100 an
+hour and 500 a day in all, as each is emailed) and keeps it, in lower case, in the DynamoDB table
+`fm-lens-subscribers` (`SUBSCRIBERS_TABLE`), one row for each address with its `status` (`pending`, `active`,
+`unsubscribed`, `bounced` or `complained`), a random `token` for its unsubscribe links, another, `confirmToken`, for
+its newest link to confirm, and when it was `subscribed`, last `asked` to confirm, `confirmed` and `unsubscribed`.
+Neither token does the other's work, so an email passed on lets its reader take the address off and never put it back.
+An address starts `pending`, and the relay emails it a link to `site/confirm/`, so nobody is put on the list by
+someone else. An address already on the list is not emailed, a pending one at most once a day, and one that
+unsubscribed, bounced or complained never again: to put one back, set its row's `status` to `pending` and remove
+`asked` by hand, then have it subscribe. The relay answers `{ "subscribed": true }` in each of these cases, and once
+the address is kept even when the email could not be sent, so the app opens; 400 `invalid` for an address it turns
+down, and 502 when the table can't take it now. It logs no address.
 
-`POST /confirm?email=…&token=…` makes a pending address `active` when the token is its own, and answers
-`{ "confirmed": true }`, or 400 `invalid`. Confirm links are counted by sender (20 an hour and 40 a day, 1,000 an
-hour and 6,000 a day in all); unsubscribing is not, since email apps send it for many people from one address. The
+`POST /confirm?email=…&token=…` makes a pending address `active` when the token is the one in the last link it was
+sent, within a week of that email, and answers `{ "confirmed": true }`, or 400 `invalid`. Confirm links are counted
+by sender (20 an hour and 40 a day, 1,000 an hour and 6,000 a day in all), and unsubscribe links apart from them and
+far more loosely (200 an hour and 1,000 a day, 2,000 and 10,000 in all), since email apps send them for many people
+from one address. The
 confirm page posts it when its button is pressed, so a program that opens the links in an email confirms nothing. Only `active` addresses are emailed and counted. Addresses given before
 the relay asked for confirmation stay `active`. The relay's role needs `ses:SendEmail`, which `relay/setup-email.sh`
 grants: run it again before deploying a relay that confirms.
 
-`POST /unsubscribe?email=…&token=…` takes an address off the list when the token is its own, and answers
+`POST /unsubscribe?email=…&token=…` takes an address off the list when the token is its `token`, which does not
+expire, as a dead unsubscribe link earns a spam complaint, and answers
 `{ "unsubscribed": true }`, or 400 `invalid` for any other token. The unsubscribe page posts it, and so do email apps'
 own unsubscribe buttons, from the `List-Unsubscribe` headers of every email.
 

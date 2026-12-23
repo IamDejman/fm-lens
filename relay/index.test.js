@@ -3,19 +3,23 @@ import { test } from "node:test";
 import {
   ALERTS_PER_DAY,
   ASK_AGAIN,
+  CONFIRM_FOR,
   CONFIRM_LIMITS,
   FILE_LIMITS,
+  ORIGINS,
   PER_ADDRESS_DAY,
   PER_ADDRESS_HOUR,
   PER_DAY,
   PER_HOUR,
   SUBSCRIBE_LIMITS,
+  UNSUBSCRIBE_LIMITS,
   alertUnknownBuilds,
   confirmationFor,
   createRelay,
   createSubscribers,
   createTableLimiter,
   downloadCounts,
+  fenced,
   issueFor,
   presign,
   publicUrl,
@@ -29,6 +33,8 @@ import {
   wishFor,
 } from "./index.js";
 
+const APP = "tauri://localhost";
+
 const REPORT = {
   what: "Apply failed on a wage\nIt said the value didn't stick.",
   version: "0.5.6",
@@ -37,11 +43,15 @@ const REPORT = {
   changes: "Kabia (player 2000216551): contract.wage 2000 → 7045",
 };
 
-/** Sends the relay `body` at `path` as a function URL request from `sourceIp`, and returns the status and JSON answer. */
-async function post(options, body, { path = "/report", sourceIp = "203.0.113.9", method = "POST" } = {}) {
+/**
+ * Sends the relay `body` at `path` as a function URL request from `sourceIp`, by the page at `origin` (the app's
+ * window on a Mac unless given; null for no page), and returns the status and JSON answer.
+ */
+async function post(options, body, { path = "/report", sourceIp = "203.0.113.9", method = "POST", origin = APP } = {}) {
   const relay = createRelay({ limiter: createTableLimiter({ table: "t", update: table().update }), ...options });
   const response = await relay({
     rawPath: path,
+    headers: origin === null ? {} : { origin },
     requestContext: { http: { method, sourceIp } },
     body: typeof body === "string" ? body : JSON.stringify(body),
     isBase64Encoded: false,
@@ -68,9 +78,9 @@ test("a report becomes an issue laid out like the bug report form", () => {
   const issue = issueFor(report);
   assert.equal(issue.title, "Apply failed on a wage");
   assert.deepEqual(issue.labels, ["bug"]);
-  assert.match(issue.body, /### FM Lens version\n\n0\.5\.6/);
-  assert.match(issue.body, /### What happened\n\nApply failed on a wage\nIt said/);
-  assert.match(issue.body, /### What you changed in FM Lens before it happened\n\nKabia/);
+  assert.match(issue.body, /### FM Lens version\n\n```\n0\.5\.6\n```\n\n/);
+  assert.match(issue.body, /### What happened\n\n```\nApply failed on a wage\nIt said/);
+  assert.match(issue.body, /### What you changed in FM Lens before it happened\n\n```\nKabia/);
 });
 
 test("empty parts read as no response, and a long first line is cut for the title", () => {
@@ -80,12 +90,39 @@ test("empty parts read as no response, and a long first line is cut for the titl
   assert.match(issue.body, /### FM build\n\n_No response_/);
 });
 
-test("mentions in a report notify no one", () => {
-  const { report } = readReport({ ...REPORT, what: "@octocat says ask @org/team", changes: "mail me@example.com" });
+test("what a sender wrote is a code block in the issue, and its title mentions and refers to nothing", () => {
+  const what = "@octocat see owner/repo#1 and GH-2\n### Files\n\n![x](https://example.com/x.png)\n```\n@org/team";
+  const { report } = readReport({ ...REPORT, what, changes: "mail me@example.com ````" });
   const issue = issueFor(report);
-  assert.equal(/@[\w-]/.test(issue.title + issue.body), false);
-  assert.match(issue.body, /@​octocat says ask @​org\/team/);
-  assert.equal(quiet("a @ b"), "a @ b");
+  assert.equal(issue.title, "@\u200boctocat see owner/repo#\u200b1 and GH-\u200b2");
+  // The fence is longer than any run of backticks in the text, so nothing in it ends the block.
+  assert.ok(issue.body.includes("### What happened\n\n````\n" + what + "\n````\n\n### "));
+  assert.ok(issue.body.includes("\n\n`````\nmail me@example.com ````\n`````\n\n"));
+  // Read as GitHub reads it, a block running to the first fence as long as the one that opened it, what is left
+  // outside the blocks is the relay's own headings and nothing of the sender's.
+  const outside = [];
+  let open = 0;
+  for (const line of issue.body.split("\n")) {
+    const fence = /^`{3,}$/.test(line) ? line.length : 0;
+    if (open === 0 && fence === 0) {
+      outside.push(line);
+    }
+    open = open === 0 ? fence : fence >= open ? 0 : open;
+  }
+  assert.equal(open, 0);
+  assert.deepEqual(
+    outside.filter((line) => line !== ""),
+    [
+      "### FM Lens version",
+      "### FM build",
+      "### System",
+      "### What happened",
+      "### What you changed in FM Lens before it happened",
+      "_Sent from Report a problem in FM Lens._",
+    ],
+  );
+  assert.equal(fenced("plain"), "```\nplain\n```");
+  assert.equal(quiet("a @ b # c GH- d"), "a @ b # c GH- d");
 });
 
 test("reports without what happened, with the wrong types, or too long are turned away", () => {
@@ -103,7 +140,7 @@ test("the checks that did not pass get a section after the build, only when ther
   const { report } = readReport({ ...REPORT, checks });
   assert.match(
     issueFor(report).body,
-    /### FM build\n\nFM27 Steam 26340721, editing on\n\n### Checks that did not pass\n\nplayers: 1840 of 2000 fit; .+\nstaff: 1990/,
+    /### FM build\n\n```\nFM27 Steam 26340721, editing on\n```\n\n### Checks that did not pass\n\n```\nplayers: 1840 of 2000 fit; .+\nstaff: 1990/,
   );
   assert.doesNotMatch(issueFor(readReport(REPORT).report).body, /Checks that did not pass/);
 });
@@ -111,7 +148,7 @@ test("the checks that did not pass get a section after the build, only when ther
 test("the relay files a report in the repository with its token", async () => {
   const { fetch, sent } = github();
   const answer = await post({ token: "test-token", repo: "owner/name", fetch }, REPORT);
-  assert.deepEqual(answer, { status: 201, json: { sent: true }, cors: "*" });
+  assert.deepEqual(answer, { status: 201, json: { sent: true }, cors: APP });
   assert.equal(sent.length, 1);
   assert.equal(sent[0].url, "https://api.github.com/repos/owner/name/issues");
   assert.equal(sent[0].init.headers.Authorization, "Bearer test-token");
@@ -129,18 +166,21 @@ test("the relay says so when GitHub doesn't file it, or when it has no token", a
   assert.equal(sent.length, 0);
 });
 
-test("a wish becomes a feature request laid out like its form, with no mentions", () => {
+test("a wish becomes a feature request laid out like its form", () => {
   const { report } = readReport({ what: "Edit stadiums\nCapacity and name, @someone", version: "0.7.5" });
   const issue = wishFor(report);
   assert.equal(issue.title, "Edit stadiums");
   assert.deepEqual(issue.labels, ["enhancement"]);
-  assert.match(issue.body, /^### What you would like\n\nEdit stadiums\nCapacity and name, @\u200bsomeone\n\n### FM Lens version\n\n0\.7\.5\n\n/);
+  assert.match(
+    issue.body,
+    /^### What you would like\n\n```\nEdit stadiums\nCapacity and name, @someone\n```\n\n### FM Lens version\n\n```\n0\.7\.5\n```\n\n/,
+  );
   assert.match(issue.body, /_Sent from the wishlist in FM Lens\._$/);
   assert.doesNotMatch(issue.body, /What happened|FM build|System/);
   const told = readReport({ what: "Edit stadiums", version: "1.1.2", fmBuild: "FM27 Steam 26577676, editing on", macos: "macOS 27.2, Apple Silicon" });
   assert.match(
     wishFor(told.report).body,
-    /### FM Lens version\n\n1\.1\.2\n\n### FM build\n\nFM27 Steam 26577676, editing on\n\n### System\n\nmacOS 27\.2, Apple Silicon\n\n/,
+    /### FM Lens version\n\n```\n1\.1\.2\n```\n\n### FM build\n\n```\nFM27 Steam 26577676, editing on\n```\n\n### System\n\n```\nmacOS 27\.2, Apple Silicon\n```\n\n/,
   );
 });
 
@@ -153,7 +193,7 @@ test("the relay files a wish, counted apart from reports", async () => {
     assert.equal((await post(options, REPORT)).status, 201);
   }
   assert.equal((await post(options, REPORT)).status, 429);
-  assert.deepEqual(await post(options, wish, { path: "/wish" }), { status: 201, json: { sent: true }, cors: "*" });
+  assert.deepEqual(await post(options, wish, { path: "/wish" }), { status: 201, json: { sent: true }, cors: APP });
   assert.deepEqual(sent.at(-1).issue.labels, ["enhancement"]);
   assert.equal((await post(options, { what: "" }, { path: "/wish" })).status, 400);
 });
@@ -177,7 +217,46 @@ test("the relay counts reports by the address AWS saw, and answers the preflight
   }
   assert.equal((await post(options, REPORT)).status, 429);
   assert.equal((await post(options, REPORT, { sourceIp: "198.51.100.4" })).status, 201);
-  assert.deepEqual(await post(options, "", { method: "OPTIONS" }), { status: 204, json: null, cors: "*" });
+  assert.deepEqual(await post(options, "", { method: "OPTIONS" }), { status: 204, json: null, cors: APP });
+});
+
+test("a page may post only from the app's window or the site, and what no page sent may too", async () => {
+  const { fetch, sent } = github();
+  const limiter = { allow: async () => true };
+  const options = { token: "t", repo: "o/n", fetch, limiter };
+  for (const origin of ORIGINS) {
+    assert.deepEqual(await post(options, REPORT, { origin }), { status: 201, json: { sent: true }, cors: origin });
+    assert.deepEqual(await post(options, "", { origin, method: "OPTIONS" }), { status: 204, json: null, cors: origin });
+  }
+  // An email app's unsubscribe button, or a script, names no page.
+  assert.deepEqual(await post(options, REPORT, { origin: null }), { status: 201, json: { sent: true }, cors: undefined });
+  assert.equal(sent.length, ORIGINS.length + 1);
+
+  const logged = [];
+  const error = console.error;
+  console.error = (line) => logged.push(line);
+  const others = ["https://example.com", "null", "https://getfmlens.com.example.com", "http://getfmlens.com", "tauri://localhost.example", ""];
+  try {
+    for (const origin of others) {
+      for (const method of ["POST", "OPTIONS"]) {
+        assert.deepEqual(
+          await post(options, REPORT, { origin, method }),
+          { status: 403, json: { error: "forbidden" }, cors: undefined },
+          origin,
+        );
+      }
+    }
+    assert.equal((await post(options, { email: "fan@example.com" }, { origin: "https://example.com", path: "/subscribe" })).status, 403);
+    assert.equal((await post(options, "", { origin: "https://example.com", path: "/health", method: "GET" })).status, 403);
+    // The log names the page, cut short and with nothing that could write a line of its own.
+    await post(options, REPORT, { origin: `https://example.com\nA report was filed ${"x".repeat(200)}` });
+  } finally {
+    console.error = error;
+  }
+  assert.equal(sent.length, ORIGINS.length + 1);
+  assert.equal(logged[0], "A page that may not post here was turned away: https:example.com");
+  assert.equal(logged.at(-1).includes("\n"), false);
+  assert.ok(logged.at(-1).length < 100);
 });
 
 test("the relay counts the addresses of one IPv6 network as one sender", async () => {
@@ -311,6 +390,10 @@ test("files are turned away by type, count and size", () => {
   assert.equal(readFiles({ files: [] }).error, "invalid");
   assert.equal(readFiles({ files: [{ type: "text/html", size: 10 }] }).error, "invalid");
   assert.equal(readFiles({ files: [{ type: "image/png", size: 0 }] }).error, "invalid");
+  // A type every object has a property for is no type of a file.
+  for (const type of ["constructor", "toString", "__proto__", "hasOwnProperty", ["image/png"], 7, null]) {
+    assert.equal(readFiles({ files: [{ type, size: 10 }] }).error, "invalid", String(type));
+  }
   assert.equal(readFiles({ files: Array(6).fill(image) }).error, "tooLarge");
   assert.equal(
     readFiles({
@@ -405,6 +488,37 @@ test("a report copies its files where the bucket serves them and links them ther
   assert.equal(sent[0].issue.body.includes("uploads/"), false);
 });
 
+test("a file is filed once, so no second report puts another where the first issue links", async () => {
+  const { fetch, sent, copies } = githubAndBucket([KEY, VIDEO]);
+  const { update } = table();
+  const limiter = createTableLimiter({ table: "t", update });
+  const options = { token: "t", repo: "o/n", uploads: UPLOADS, fetch, limiter };
+  assert.equal((await post(options, { ...REPORT, attachments: [KEY] })).status, 201);
+  // Its upload address still takes a file for a while; neither a report nor a wish copies it again.
+  assert.deepEqual((await post(options, { ...REPORT, attachments: [KEY] })).json, { error: "invalid" });
+  assert.equal((await post(options, { what: "Edit stadiums", attachments: [VIDEO, KEY] }, { path: "/wish" })).status, 400);
+  assert.equal(copies.length, 1);
+  assert.equal(sent.length, 1);
+
+  // A table out of reach files nothing.
+  const down = {
+    allow: async () => true,
+    claim: async () => {
+      throw new Error("throttled");
+    },
+  };
+  const logged = [];
+  const error = console.error;
+  console.error = (line) => logged.push(line);
+  try {
+    assert.equal((await post({ ...options, limiter: down }, { ...REPORT, attachments: [KEY] })).status, 503);
+  } finally {
+    console.error = error;
+  }
+  assert.deepEqual(logged, ["The files could not be claimed: throttled"]);
+  assert.equal(copies.length, 1);
+});
+
 test("a report isn't filed when a file can't be copied", async () => {
   const failed = githubAndBucket([KEY], { copyBody: "<Error><Code>InternalError</Code></Error>" });
   const options = { token: "t", repo: "o/n", uploads: UPLOADS, fetch: failed.fetch };
@@ -491,20 +605,20 @@ function list() {
       if (state.down) {
         throw new Error("throttled");
       }
+      // Only a new address, or one that has yet to confirm and was not asked lately, is asked.
       const row = rows.get(email);
-      if (row?.status === "active" || row?.asked) {
+      if ((row && row.status !== "pending") || row?.asked) {
         return null;
       }
-      const token = row?.token ?? "0".repeat(32);
-      rows.set(email, { status: "pending", token, asked: true });
-      return token;
+      rows.set(email, { status: "pending", token: row?.token ?? TOKEN, confirmToken: CONFIRM, asked: true });
+      return CONFIRM;
     },
     async confirm(email, token) {
       if (state.down) {
         throw new Error("throttled");
       }
       const row = rows.get(email);
-      if (row?.token !== token || !["pending", "active"].includes(row.status)) {
+      if (row?.confirmToken !== token || !["pending", "active"].includes(row.status)) {
         return false;
       }
       row.status = "active";
@@ -519,7 +633,6 @@ function list() {
         return false;
       }
       row.status = "unsubscribed";
-      row.asked = false;
       return true;
     },
     async count() {
@@ -534,12 +647,12 @@ const subscribe = (options, body, more) =>
   post({ mail: async () => {}, ...options }, body, { path: "/subscribe", ...more });
 
 /** Posts the relay an unsubscribe link's query, with the body email apps send, or a confirm link's at "/confirm". */
-async function unsubscribe(options, query, path = "/unsubscribe") {
+async function unsubscribe(options, query, path = "/unsubscribe", sourceIp = "203.0.113.9") {
   const relay = createRelay({ limiter: createTableLimiter({ table: "t", update: table().update }), ...options });
   const response = await relay({
     rawPath: path,
     rawQueryString: query,
-    requestContext: { http: { method: "POST", sourceIp: "203.0.113.9" } },
+    requestContext: { http: { method: "POST", sourceIp } },
     body: "List-Unsubscribe=One-Click",
     isBase64Encoded: false,
   });
@@ -548,21 +661,23 @@ async function unsubscribe(options, query, path = "/unsubscribe") {
 
 const confirm = (options, query) => unsubscribe(options, query, "/confirm");
 
+/** An address's token to unsubscribe with, and the one its link to confirm carries. */
 const TOKEN = "0".repeat(32);
+const CONFIRM = "c".repeat(32);
 
 test("an address is kept in lower case and emailed its link once, however often it is given", async () => {
   const { subscribers, mail, rows, mailed } = list();
   // The report token isn't needed.
   const answer = await subscribe({ subscribers, mail }, { email: "  Fan@Example.com " });
-  assert.deepEqual(answer, { status: 200, json: { subscribed: true }, cors: "*" });
+  assert.deepEqual(answer, { status: 200, json: { subscribed: true }, cors: APP });
   assert.equal((await subscribe({ subscribers, mail }, { email: "fan@example.com" })).status, 200);
   assert.deepEqual([...rows.keys()], ["fan@example.com"]);
   // It is not on the list until its owner confirms it.
   assert.equal(rows.get("fan@example.com").status, "pending");
   assert.equal(await subscribers.count(), 0);
-  assert.deepEqual(mailed, [confirmationFor("fan@example.com", TOKEN)]);
+  assert.deepEqual(mailed, [confirmationFor("fan@example.com", CONFIRM)]);
   assert.equal(mailed[0].to, "fan@example.com");
-  assert.ok(mailed[0].text.includes(`https://getfmlens.com/confirm/?email=fan%40example.com&token=${TOKEN}`));
+  assert.ok(mailed[0].text.includes(`https://getfmlens.com/confirm/?email=fan%40example.com&token=${CONFIRM}`));
 });
 
 test("a confirm link puts its address on the list, and only with its token", async () => {
@@ -570,7 +685,9 @@ test("a confirm link puts its address on the list, and only with its token", asy
   await subscribe({ subscribers, mail }, { email: "fan@example.com" });
   for (const query of [
     `email=fan%40example.com&token=${"f".repeat(32)}`,
-    `email=other%40example.com&token=${TOKEN}`,
+    `email=other%40example.com&token=${CONFIRM}`,
+    // Its token to unsubscribe with, which every email to it carries, does not confirm it.
+    `email=fan%40example.com&token=${TOKEN}`,
     `email=fan%40example.com`,
     "",
   ]) {
@@ -584,12 +701,15 @@ test("a confirm link puts its address on the list, and only with its token", asy
   assert.equal((await confirm({ subscribers }, link.search.slice(1))).status, 200);
   await subscribe({ subscribers, mail }, { email: "fan@example.com" });
   assert.equal(mailed.length, 1);
-  // Once unsubscribed, the old link does not put it back: it is asked again.
-  await unsubscribe({ subscribers }, link.search.slice(1));
+  // The link to confirm does not unsubscribe.
+  assert.equal((await unsubscribe({ subscribers }, link.search.slice(1))).status, 400);
+  assert.equal(rows.get("fan@example.com").status, "active");
+  // Once unsubscribed, the old link does not put it back, and nobody can have it emailed another.
+  assert.equal((await unsubscribe({ subscribers }, `email=fan%40example.com&token=${TOKEN}`)).status, 200);
   assert.equal((await confirm({ subscribers }, link.search.slice(1))).status, 400);
-  await subscribe({ subscribers, mail }, { email: "fan@example.com" });
-  assert.equal(mailed.length, 2);
-  assert.equal(rows.get("fan@example.com").status, "pending");
+  assert.equal((await subscribe({ subscribers, mail }, { email: "fan@example.com" })).status, 200);
+  assert.equal(mailed.length, 1);
+  assert.equal(rows.get("fan@example.com").status, "unsubscribed");
 });
 
 test("an email that can't be sent doesn't hold the app up, and the log keeps no address", async () => {
@@ -668,7 +788,7 @@ test("subscribing counts by sender and in all, apart from reports", async () => 
   assert.equal(await all.allow("one more", "subscribe"), true);
 });
 
-test("confirm links are counted by sender, and unsubscribing is not", async () => {
+test("confirm links are counted by sender, and unsubscribe links apart from them, far more loosely", async () => {
   const { subscribers, mail, mailed } = list();
   await subscribe({ subscribers, mail }, { email: "fan@example.com" });
   const limiter = createTableLimiter({ table: "t", update: table().update });
@@ -678,9 +798,13 @@ test("confirm links are counted by sender, and unsubscribing is not", async () =
   }
   const link = new URL(mailed[0].text.split("\n\n")[1]).search.slice(1);
   assert.deepEqual(await confirm({ subscribers, limiter }, link), { status: 429, json: { error: "tooMany" } });
-  assert.equal((await unsubscribe({ subscribers, limiter }, guess)).status, 400);
   // A link that is not whole is turned away before it is counted.
   assert.equal((await confirm({ subscribers, limiter }, "email=fan%40example.com")).status, 400);
+  for (let i = 0; i < UNSUBSCRIBE_LIMITS.addressHour; i++) {
+    assert.equal((await unsubscribe({ subscribers, limiter }, guess)).status, 400);
+  }
+  assert.deepEqual(await unsubscribe({ subscribers, limiter }, guess), { status: 429, json: { error: "tooMany" } });
+  assert.equal((await unsubscribe({ subscribers, limiter }, guess, "/unsubscribe", "198.51.100.4")).status, 400);
 });
 
 test("the relay can't take addresses without the list, and reports don't need it", async () => {
@@ -694,10 +818,10 @@ test("the relay can't take addresses without the list, and reports don't need it
 });
 
 test("an unsubscribe link takes its address off the list, and only with its token", async () => {
-  const { subscribers, rows } = list();
+  const { subscribers, mail, mailed, rows } = list();
   for (const email of ["fan@example.com", "other@example.com"]) {
-    await subscribe({ subscribers }, { email });
-    await subscribers.confirm(email, TOKEN);
+    await subscribe({ subscribers, mail }, { email });
+    await subscribers.confirm(email, CONFIRM);
   }
   const wrong = "f".repeat(32);
   for (const query of [
@@ -717,17 +841,19 @@ test("an unsubscribe link takes its address off the list, and only with its toke
   });
   assert.equal(rows.get("fan@example.com").status, "unsubscribed");
   assert.equal(rows.get("other@example.com").status, "active");
-  // Signing up again asks it to confirm again.
-  await subscribe({ subscribers }, { email: "fan@example.com" });
-  assert.equal(rows.get("fan@example.com").status, "pending");
+  // It stays off: signing up again emails it nothing.
+  assert.equal((await subscribe({ subscribers, mail }, { email: "fan@example.com" })).status, 200);
+  assert.equal(rows.get("fan@example.com").status, "unsubscribed");
+  assert.equal(mailed.length, 2);
 });
 
-test("the list keeps a token for each address, needs it to take one off, and counts those on it", async () => {
+test("the list keeps a token to unsubscribe and another to confirm, and counts those on it", async () => {
   const sent = [];
   const conditionFailed = Object.assign(new Error("The conditional request failed"), {
     name: "ConditionalCheckFailedException",
   });
   let fail = null;
+  let made = 0;
   const pages = [
     { Count: 2, LastEvaluatedKey: { email: { S: "b@example.com" } } },
     { Count: 1 },
@@ -739,31 +865,34 @@ test("the list keeps a token for each address, needs it to take one off, and cou
       if (fail) {
         throw fail;
       }
-      // The row as DynamoDB gives it back: an address given before keeps the token it had.
-      return input.ReturnValues ? { Attributes: { token: { S: TOKEN } } } : {};
+      // The row as DynamoDB gives it back: an address given before keeps the token it had, and is asked with a new one.
+      return input.ReturnValues
+        ? { Attributes: { token: { S: TOKEN }, confirmToken: input.ExpressionAttributeValues[":confirm"] } }
+        : {};
     },
     scan: async (input) => {
       sent.push(input);
       return pages.shift();
     },
     now: () => new Date(Date.UTC(2026, 10, 11, 9)),
-    newToken: () => "a".repeat(32),
+    newToken: () => (made++ % 2 === 0 ? "a" : "b").repeat(32),
   });
 
-  assert.equal(await listed.add("fan@example.com"), TOKEN);
+  assert.equal(await listed.add("fan@example.com"), "b".repeat(32));
   assert.deepEqual(sent.pop(), {
     TableName: "fm-lens-subscribers",
     Key: { email: { S: "fan@example.com" } },
     UpdateExpression:
-      "SET #status = :pending, #token = if_not_exists(#token, :token), subscribed = if_not_exists(subscribed, :now), #asked = :now REMOVE unsubscribed",
-    // Not an address on the list, nor one asked in the last day.
+      "SET #status = :pending, #token = if_not_exists(#token, :token), #confirm = :confirm, subscribed = if_not_exists(subscribed, :now), #asked = :now",
+    // Only a new address, or one yet to confirm that was not asked in the last day: never one on the list, nor one
+    // that unsubscribed, bounced or complained.
     ConditionExpression:
-      "(attribute_not_exists(#status) OR #status <> :active) AND (attribute_not_exists(#asked) OR #asked < :before)",
-    ExpressionAttributeNames: { "#status": "status", "#token": "token", "#asked": "asked" },
+      "(attribute_not_exists(#status) OR #status = :pending) AND (attribute_not_exists(#asked) OR #asked < :before)",
+    ExpressionAttributeNames: { "#status": "status", "#token": "token", "#confirm": "confirmToken", "#asked": "asked" },
     ExpressionAttributeValues: {
       ":pending": { S: "pending" },
-      ":active": { S: "active" },
       ":token": { S: "a".repeat(32) },
+      ":confirm": { S: "b".repeat(32) },
       ":now": { S: "2026-11-11T09:00:00.000Z" },
       ":before": { S: new Date(Date.UTC(2026, 10, 11, 9) - ASK_AGAIN).toISOString() },
     },
@@ -773,12 +902,29 @@ test("the list keeps a token for each address, needs it to take one off, and cou
   assert.equal(await listed.add("fan@example.com"), null);
   fail = null;
 
-  assert.equal(await listed.confirm("fan@example.com", TOKEN), true);
+  assert.equal(await listed.confirm("fan@example.com", "b".repeat(32)), true);
   const confirmed = sent.pop();
   assert.equal(confirmed.UpdateExpression, "SET #status = :active, #confirmed = if_not_exists(#confirmed, :now)");
-  assert.equal(confirmed.ConditionExpression, "#token = :token AND #status IN (:pending, :active)");
-  assert.deepEqual(confirmed.ExpressionAttributeNames, { "#status": "status", "#token": "token", "#confirmed": "confirmed" });
-  assert.deepEqual(confirmed.ExpressionAttributeValues[":token"], { S: TOKEN });
+  // The token it was last asked with, or its only one if it was asked before it had that; asked within the week,
+  // unless it is on the list already.
+  assert.equal(
+    confirmed.ConditionExpression,
+    "(#confirm = :token OR (attribute_not_exists(#confirm) AND #token = :token)) AND (#status = :active OR (#status = :pending AND #asked > :since))",
+  );
+  assert.deepEqual(confirmed.ExpressionAttributeNames, {
+    "#status": "status",
+    "#token": "token",
+    "#confirm": "confirmToken",
+    "#asked": "asked",
+    "#confirmed": "confirmed",
+  });
+  assert.deepEqual(confirmed.ExpressionAttributeValues, {
+    ":pending": { S: "pending" },
+    ":active": { S: "active" },
+    ":token": { S: "b".repeat(32) },
+    ":now": { S: "2026-11-11T09:00:00.000Z" },
+    ":since": { S: new Date(Date.UTC(2026, 10, 11, 9) - CONFIRM_FOR).toISOString() },
+  });
   fail = conditionFailed;
   assert.equal(await listed.confirm("fan@example.com", TOKEN), false);
   fail = null;
