@@ -7057,15 +7057,66 @@ FM was quit without saving, the hash of all 11 careers and of `config.xml` was
 unchanged, and the 1.3.1 launcher and bridge were put back.
 
 Not tried in steps 12 to 14: FM's own screens, a save and reload, and the refusal
-to undo a value the game has changed since. Steps 10 and 11 on Windows ran before
-that merge and have not been repeated.
+to undo a value the game has changed since.
+
+What ran on Windows again (23 December 2026), with the same merge in, against FM
+27.2.1 (build 27314995), already running with a disposable career loaded:
+
+15. CI's installer built from f9c2b12a (Validate run 51282830644), installed over
+    1.3.1. FM Lens connected, named the save and offered the game's own actions.
+    Corners of player UID 59130638 went from 9 to 10, then Revoke took the England
+    work permit away, and the probe read both changes. After undoing each in
+    Changes the record was the same as at the start, and the 14 checks passed.
+    While FM Lens was open its bridge library could be read, but not opened for
+    writing or with sharing off. After it closed, both worked.
+16. The same installer and career, in a second run. Two addresses in each of the
+    game's 68 thread stacks were given to the write guard. It recognised 134 of
+    the 136 and refused to put the same byte back at each. The two it missed are
+    in one Unity thread, whose 1 MB stack is committed whole and has no guard
+    page. Nothing was written there. None of the game's 957 other writable areas
+    was wrongly refused.
+17. In the same run, a loan of player UID 29156522 from Arsenal to Norwich City
+    went through, and Undo put the record back exactly. A 20m transfer of player
+    UID 37076092 from Arsenal to Brighton moved the player and changed both clubs'
+    balances as it did on #396's build. With the loan made again, that transfer
+    and Corners at 10 for UID 59130638 in place, the career was saved under a new
+    name and loaded in the same FM process. The three players and three clubs read
+    the same, and FM's own screens showed the transfer and the loan. FM Lens
+    followed the new career and marked the edits Earlier game, with no Undo.
+
+The 14 checks passed after steps 16 and 17. The only new save is the one step 17
+made: the hash of all 51 others was unchanged, and 1.3.1 and its data were put
+back. This is not a full save, quit and reload check, because FM was not quit in
+between. Replacing the library while the app runs, beyond opening it for writing,
+was not tried either.
+
+The guard has since been changed to look up the stacks of the game's own threads
+too, so that a stack without a guard page is refused. What ran on Windows against
+the same build and career (23 December 2026):
+
+18. The write guard as of a596ee57, with two addresses in each of the game's 67
+    thread stacks. It recognised all 134, against 132 with the guard page rule
+    alone, and refused a real write to each. None of 994 ordinary writable areas
+    was wrongly refused. A write took 2.2 ms on average over 200 calls, against
+    1.3 ms with the guard page rule alone. The first version of this lookup, at
+    673ed146, opened every thread in turn and took 14 to 15 ms.
+19. CI's installer built from a596ee57 (Validate run 51428673583), installed over
+    1.3.1. A mass edit added 1 to Corners for 428 players. FM Lens worked for 0.6 s
+    to apply it and 0.6 s to undo it, against 6.3 s each at 673ed146. The probe
+    read the new value for 12 sampled players, and after Undo their records were
+    the same as at the start. The other 416 were not read one by one.
+
+Nothing was saved, the hash of all 51 saves was unchanged, and 1.3.1 and its data
+were put back. Not tried in steps 18 and 19: the largest mass edit, freezes, the
+health checks in Settings, and a save and reload.
 
 CI's Windows installers have had no bridge library since 0.7.9, when CI moved to
 Rust 1.100. Cargo's build folder is one level deeper there, so
 `app/src-tauri/build.rs` looks for the library in the wrong place, prints a
 warning and builds without it. The CI logs of all 27 releases from 0.7.9 to
 1.3.1 have that warning for the release build; 0.7.6 to 0.7.8 do not. This
-change did not cause that and does not fix it.
+change did not cause that. #396 fixed it, and step 15 ran on an installer with
+the library in it.
 
 ## The log of every change (22 December 2026)
 
