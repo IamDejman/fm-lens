@@ -20,9 +20,9 @@ use mach2::kern_return::{KERN_SUCCESS, kern_return_t};
 use mach2::mach_port::{mach_port_allocate, mach_port_deallocate, mach_port_mod_refs};
 use mach2::message::{
     MACH_MSG_PORT_DESCRIPTOR, MACH_MSG_TYPE_COPY_SEND, MACH_MSG_TYPE_MAKE_SEND_ONCE, MACH_MSGH_BITS,
-    MACH_MSGH_BITS_COMPLEX, MACH_RCV_MSG, MACH_RCV_TIMEOUT, MACH_RCV_TRAILER_AUDIT, MACH_SEND_MSG, mach_msg,
-    mach_msg_audit_trailer_t, mach_msg_body_t, mach_msg_destroy, mach_msg_header_t, mach_msg_option_t,
-    mach_msg_port_descriptor_t, mach_msg_size_t,
+    MACH_MSGH_BITS_COMPLEX, MACH_RCV_MSG, MACH_RCV_TIMEOUT, MACH_RCV_TRAILER_AUDIT, MACH_SEND_MSG, MACH_SEND_TIMED_OUT,
+    MACH_SEND_TIMEOUT, mach_msg, mach_msg_audit_trailer_t, mach_msg_body_t, mach_msg_destroy, mach_msg_header_t,
+    mach_msg_option_t, mach_msg_port_descriptor_t, mach_msg_size_t,
 };
 use mach2::port::{MACH_PORT_NULL, MACH_PORT_RIGHT_RECEIVE, mach_port_name_t, mach_port_t};
 use mach2::traps::mach_task_self;
@@ -113,7 +113,7 @@ const SEND_ONCE_NOTICE: i32 = 0x47;
 /// Receive options that have the kernel append the sender's audit token to a message.
 pub const RECEIVE_WITH_AUDIT: mach_msg_option_t = MACH_RCV_MSG | ((MACH_RCV_TRAILER_AUDIT as mach_msg_option_t) << 24);
 
-/// How long the editor waits for the bridge to answer, in milliseconds.
+/// How long the editor waits for the bridge to take a message, and then to answer a request, in milliseconds.
 const TIMEOUT_MS: u32 = 3000;
 
 /// How long the bridge waits for the game's main thread to take a call up, in milliseconds.
@@ -122,6 +122,9 @@ pub const CALL_START_MS: u32 = 10_000;
 /// How long the editor waits for the answer to a call, in milliseconds: long enough for the
 /// main thread to take it up and run it.
 const CALL_TIMEOUT_MS: u32 = CALL_START_MS + 20_000;
+
+/// Why a call the game did not take up failed.
+const GAME_BUSY: &str = "the game was busy and nothing ran; try again when the game is idle";
 
 /// The Mach service of the bridge in the game with `pid`.
 pub fn service_name(pid: u32) -> String {
@@ -337,6 +340,39 @@ fn request_header(server: &SendRight, reply_port: &ReceiveRight, size: usize, id
     }
 }
 
+/// Sends the request of `size` bytes at `message` and receives the answer in its place. The send has a limit of its
+/// own: a game that hangs reads nothing, and once its queue is full a send without one never returns.
+///
+/// # Safety
+/// `message` points to a request of `size` bytes, in memory of `room` bytes.
+unsafe fn exchange(
+    message: *mut mach_msg_header_t,
+    size: usize,
+    room: usize,
+    reply_port: &ReceiveRight,
+    answer_ms: u32,
+) -> kern_return_t {
+    let size = size as mach_msg_size_t;
+    let code = unsafe {
+        mach_msg(message, MACH_SEND_MSG | MACH_SEND_TIMEOUT, size, 0, MACH_PORT_NULL, TIMEOUT_MS, MACH_PORT_NULL)
+    };
+    if code == MACH_SEND_TIMED_OUT {
+        // The kernel hands the message back with the rights it carried. `mach_msg_destroy` releases the one to the
+        // server and leaves the one to answer on.
+        unsafe {
+            mach_port_deallocate(mach_task_self(), (*message).msgh_local_port);
+            mach_msg_destroy(message);
+        }
+    }
+    if code != KERN_SUCCESS {
+        return code;
+    }
+    let room = room as mach_msg_size_t;
+    unsafe {
+        mach_msg(message, RECEIVE_WITH_AUDIT | MACH_RCV_TIMEOUT, 0, room, reply_port.0, answer_ms, MACH_PORT_NULL)
+    }
+}
+
 /// None means a helper from before capability discovery; its original calls still work.
 pub(crate) fn capabilities(pid: u32) -> Result<Option<Capabilities>> {
     let Some((server, reply_port)) = connect(pid)? else {
@@ -353,17 +389,8 @@ fn capabilities_on(pid: u32, server: &SendRight, reply_port: &ReceiveRight) -> R
     }
     let mut buffer: Box<Buffer> = Box::new(unsafe { std::mem::zeroed() });
     buffer.reply.header = request_header(server, reply_port, size_of::<Request>(), CAPABILITIES);
-    let code = unsafe {
-        mach_msg(
-            &mut buffer.reply.header,
-            MACH_SEND_MSG | RECEIVE_WITH_AUDIT | MACH_RCV_TIMEOUT,
-            size_of::<Request>() as mach_msg_size_t,
-            size_of::<Buffer>() as mach_msg_size_t,
-            reply_port.0,
-            TIMEOUT_MS,
-            MACH_PORT_NULL,
-        )
-    };
+    let message = (&raw mut *buffer).cast();
+    let code = unsafe { exchange(message, size_of::<Request>(), size_of::<Buffer>(), reply_port, TIMEOUT_MS) };
     if code != KERN_SUCCESS {
         return Err(Error::Bridge { pid, reason: "capability discovery did not answer" });
     }
@@ -413,17 +440,8 @@ pub(crate) fn request_task(pid: u32) -> Result<Option<mach_port_t>> {
     }
     let mut buffer: Buffer = unsafe { std::mem::zeroed() };
     buffer.reply.header = request_header(&server, &reply_port, size_of::<Request>(), REQUEST);
-    let code = unsafe {
-        mach_msg(
-            &mut buffer.reply.header,
-            MACH_SEND_MSG | RECEIVE_WITH_AUDIT | MACH_RCV_TIMEOUT,
-            size_of::<Request>() as mach_msg_size_t,
-            size_of::<Buffer>() as mach_msg_size_t,
-            reply_port.0,
-            TIMEOUT_MS,
-            MACH_PORT_NULL,
-        )
-    };
+    let message = (&raw mut buffer).cast();
+    let code = unsafe { exchange(message, size_of::<Request>(), size_of::<Buffer>(), &reply_port, TIMEOUT_MS) };
     if code != KERN_SUCCESS {
         return Err(Error::Bridge { pid, reason: "it did not answer" });
     }
@@ -508,17 +526,11 @@ fn call_on(
     };
     request.steps[..steps.len()].copy_from_slice(steps);
     buffer.message.request = request;
-    let code = unsafe {
-        mach_msg(
-            &mut buffer.message.request.header,
-            MACH_SEND_MSG | RECEIVE_WITH_AUDIT | MACH_RCV_TIMEOUT,
-            size_of::<CallRequest>() as mach_msg_size_t,
-            size_of::<Buffer>() as mach_msg_size_t,
-            reply_port.0,
-            CALL_TIMEOUT_MS,
-            MACH_PORT_NULL,
-        )
-    };
+    let message = (&raw mut *buffer).cast();
+    let code = unsafe { exchange(message, size_of::<CallRequest>(), size_of::<Buffer>(), reply_port, CALL_TIMEOUT_MS) };
+    if code == MACH_SEND_TIMED_OUT {
+        return Err(Error::Bridge { pid, reason: GAME_BUSY });
+    }
     if code != KERN_SUCCESS {
         return Err(Error::Bridge {
             pid,
@@ -552,7 +564,7 @@ fn decode_call(pid: u32, count: usize, reply: &mut CallReply) -> Result<Outcome>
             return Err(Error::BridgeUnsupported { pid });
         }
         Some(Status::NotAllowed | Status::Unsupported) => Some("a refused call reported executed steps"),
-        Some(Status::Busy) => Some("the game was busy and nothing ran; try again when the game is idle"),
+        Some(Status::Busy) => Some(GAME_BUSY),
         None => Some("its answer was not one the editor understands"),
     };
     if let Some(reason) = reason {
@@ -569,8 +581,9 @@ fn decode_call(pid: u32, count: usize, reply: &mut CallReply) -> Result<Outcome>
 
 #[cfg(test)]
 mod tests {
-    use mach2::mach_port::mach_port_insert_right;
+    use mach2::mach_port::{mach_port_get_attributes, mach_port_insert_right};
     use mach2::message::MACH_MSG_TYPE_MAKE_SEND;
+    use mach2::port::{MACH_PORT_RECEIVE_STATUS, MACH_PORT_RIGHT_SEND, mach_port_right_t};
 
     use super::*;
 
@@ -622,6 +635,93 @@ mod tests {
             KERN_SUCCESS
         );
         SendRight(port.0)
+    }
+
+    unsafe extern "C" {
+        fn mach_port_get_refs(
+            task: mach_port_t,
+            name: mach_port_name_t,
+            right: mach_port_right_t,
+            refs: *mut u32,
+        ) -> kern_return_t;
+    }
+
+    fn send_rights(port: mach_port_name_t) -> u32 {
+        let mut refs = 0;
+        let code = unsafe { mach_port_get_refs(mach_task_self(), port, MACH_PORT_RIGHT_SEND, &mut refs) };
+        assert_eq!(code, KERN_SUCCESS);
+        refs
+    }
+
+    /// How many rights to answer on `port` are still held: `mps_sorights` of the kernel's `mach_port_status_t` less
+    /// `mps_msgcount`, as a right released unused leaves its notice in the queue.
+    fn reply_rights(port: &ReceiveRight) -> u32 {
+        let mut status = [0u32; 10];
+        let mut count = status.len() as u32;
+        let code = unsafe {
+            mach_port_get_attributes(
+                mach_task_self(),
+                port.0,
+                MACH_PORT_RECEIVE_STATUS,
+                status.as_mut_ptr().cast(),
+                &mut count,
+            )
+        };
+        assert_eq!(code, KERN_SUCCESS);
+        status[5] - status[4]
+    }
+
+    /// What `ask` says of a game that hangs: it reads none of its messages, so the queue of its service is full.
+    fn ask_a_hung_game(ask: fn(&SendRight, &ReceiveRight) -> Error) -> Error {
+        let game = receive_right();
+        let server = server_right(&game);
+        let mut request = Request { header: mach_msg_header_t::default() };
+        let size = size_of::<Request>() as mach_msg_size_t;
+        let mut queued = 0;
+        loop {
+            request.header.msgh_bits = MACH_MSGH_BITS(MACH_MSG_TYPE_COPY_SEND, 0);
+            request.header.msgh_remote_port = server.0;
+            let code = unsafe {
+                mach_msg(&mut request.header, MACH_SEND_MSG | MACH_SEND_TIMEOUT, size, 0, 0, 0, MACH_PORT_NULL)
+            };
+            if code == MACH_SEND_TIMED_OUT {
+                unsafe { mach_msg_destroy(&mut request.header) };
+                break;
+            }
+            assert_eq!(code, KERN_SUCCESS);
+            queued += 1;
+        }
+        assert!(queued > 0);
+
+        // On a thread of its own, so that a wait without end fails the test.
+        let (done, result) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let reply_port = receive_right();
+            let before = send_rights(server.0);
+            let error = ask(&server, &reply_port);
+            let _ = done.send((error, before, send_rights(server.0), reply_rights(&reply_port)));
+        });
+        let (error, before, after, reply_rights) =
+            result.recv_timeout(std::time::Duration::from_secs(10)).expect("it gives up on the game");
+        assert_eq!((after, reply_rights), (before, 0), "the unsent message's rights are released once");
+        error
+    }
+
+    #[test]
+    fn discovery_gives_up_on_a_game_that_hangs() {
+        let error =
+            ask_a_hung_game(|server, reply_port| capabilities_on(std::process::id(), server, reply_port).unwrap_err());
+        assert!(matches!(error, Error::Bridge { reason: "capability discovery did not answer", .. }), "{error}");
+    }
+
+    #[test]
+    fn a_call_a_hung_game_never_got_did_not_run() {
+        let error = ask_a_hung_game(|server, reply_port| {
+            let mut program = Program::new();
+            program.push(Step::new(0x100, &[]));
+            call_on(std::process::id(), [7; 16], &program, server, reply_port).unwrap_err()
+        });
+        assert!(matches!(error, Error::Bridge { reason, .. } if reason.contains("nothing ran")), "{error}");
     }
 
     #[test]
