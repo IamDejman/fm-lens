@@ -7252,3 +7252,52 @@ its app data were put back.
 Not run: loans, transfers, injuries and free agent moves with this installer;
 save, quit and reload; and the packaged Mac apps, which this change does not
 touch.
+
+## Release 1.3.2 (23 December 2026)
+
+1.3.2 carries #388, #389 and #391 to #397. No packaged app was run from the
+release commit itself. The runs below, on FM 27.2.1 (build 27314995) with
+disposable careers, cover its parts.
+
+| Change | Apple Silicon | Intel under Rosetta | Windows |
+| --- | --- | --- | --- |
+| Lists on connecting and sections opening (#388, #389), in the runs of `cf7eb413` | Run | Run | Run |
+| The log of every change (#391) | Run | Run | Run |
+| The shared UI library (#392) | Run | Run | Run |
+| Offers, cup substitutions, bonus list (#394) | Run | Run | Run |
+| Dialogs after Actions (#395) | Run | Run | Run |
+| The bridge in the installer (#396) | Not affected | Not affected | Run, before `main` was merged in |
+| Focus after closing a dialog (#397) | Run without FM | Run without FM | Run, FM open but not connected |
+
+### Focus after closing a dialog (#397)
+
+Windows, 23 December: the CI installer from run 51215533156 (`3acd4461`,
+SHA-256 `26035fc3...`, without #395 and #396) against the published 1.3.1, with
+FM running and FM Lens not connected. Focus was read through UI Automation after
+each close. On 1.3.1 all 11 cases left focus on the page. With the change all
+11 returned it: Report a problem and Wishlist to their own buttons (keyboard
+then Cancel, keyboard then Escape, mouse then Cancel), Support FM Lens at the
+foot of the app to its button (Done, Escape, mouse then Done), and Support FM
+Lens opened from Settings to Settings (keyboard and mouse, Done). Keyboard
+means focus was set on the button through UI Automation and Enter pressed; it
+was not reached by Tab.
+
+Apple Silicon and Intel under Rosetta: debug bundles built from the same
+source, FM closed, buttons pressed through the accessibility API. Report a
+problem and Wishlist closed with Cancel, and Support FM Lens closed with Done
+from the foot, Settings and the Help menu, returned focus on both. On Intel,
+11 of 12 repeats of the first two passed; in the other macOS returned no
+window for the app, so focus could not be read. The cause is not known.
+
+Not checked: any of this while connected to FM, sending a report or a wish, or
+a real screen reader; on Mac, Escape and real clicks and key presses in the
+packaged app (Escape is covered by `app/tests/dialog-focus.test.tsx`); on
+Windows, Escape on Support FM Lens opened from Settings and Escape after
+opening with the mouse.
+
+### Not run for the release
+
+A packaged app with #395, #396 and #397 together; days passing after a loan,
+transfer or signing made with the installed Windows app; a full restart of FM
+after them; whether a freeze holds over a game day; and a match under a
+changed competition rule. No connection times were measured.
