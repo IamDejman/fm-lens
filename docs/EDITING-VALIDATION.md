@@ -7034,6 +7034,32 @@ Nothing was saved. The hash of all 49 saves was unchanged, and the installed
 against FM, and replacing the library while the app runs, beyond opening it for
 writing.
 
+What ran on the Mac again (23 December 2026), with `main` at #403 merged in,
+which changed how requests are sent to the bridge. The packaged debug app and the
+universal release launcher and bridge were built from f9c2b12a, whose `--check`
+passed natively and under Rosetta. Both runs used a disposable copy of a career
+and player UID 59130638:
+
+12. Natively, with FM started from Steam through the launcher. `codesign`
+    accepted the running game for team 3JJX9QL35J, and FM Lens connected and named
+    the save. Corners went from 8 to 9, the only difference the probe found, then
+    Revoke took the England work permit away and nothing else. After undoing each
+    in Changes the record was the same as at the start, and the 14 checks passed
+    before and after.
+13. Step 12 with FM, FM Lens and the probe all as Intel builds under Rosetta, and
+    FM started directly with the bridge loaded. The results were the same.
+14. The launcher under Rosetta, with a stand-in program. It started an Intel-only
+    program as Intel with the bridge loaded, and a universal one as Apple silicon,
+    since it asks for that first. So on an Apple silicon Mac it cannot start FM as
+    Intel, and that needs an Intel Mac.
+
+FM was quit without saving, the hash of all 11 careers and of `config.xml` was
+unchanged, and the 1.3.1 launcher and bridge were put back.
+
+Not tried in steps 12 to 14: FM's own screens, a save and reload, and the refusal
+to undo a value the game has changed since. Steps 10 and 11 on Windows ran before
+that merge and have not been repeated.
+
 CI's Windows installers have had no bridge library since 0.7.9, when CI moved to
 Rust 1.100. Cargo's build folder is one level deeper there, so
 `app/src-tauri/build.rs` looks for the library in the wrong place, prints a
