@@ -47,9 +47,10 @@ docs/EDITING-VALIDATION.md has the full record of every run.
   and a free-agent signing, not the other fields. The published Windows
   installers from 0.7.9 to 1.3.1 left out the bridge, so the game's own
   actions (work permits, loans, transfers, injuries and the rest) are off in
-  them; the Windows evidence for those actions is from other builds. The field
-  catalog lists 180 player, 45 staff and 14 club definitions. This does not mean
-  every field has passed an in-game persistence test.
+  them. The 1.3.2 installer has it: a loan with Undo and an injury worked with
+  it in game, unsaved. The Windows evidence for the other actions is from other
+  builds. The field catalog lists 180 player, 45 staff and 14 club definitions.
+  This does not mean every field has passed an in-game persistence test.
 - A copied-career test demonstrated Saka finishing 15 -> 16, memory readback,
   conditional undo, saving, a full FM quit/relaunch, and FM displaying 16 after
   reloading the edited copy. See the validation document for the exact sequence.
