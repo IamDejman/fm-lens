@@ -16,6 +16,7 @@ import { intlLocale } from "./i18n";
 import { playerListText, POSITION_LABELS, profileText, scoutText, type PositionKey } from "./labels";
 import { RoleFilters, roleChips, toRoleBounds, type RoleRow } from "./RoleFilters";
 import type { FmDate, PlayerFilter, TopPlaces } from "./types";
+import { Button, Input, Select } from "./ui";
 
 const text = playerListText.filters;
 const columns = playerListText.columns;
@@ -374,9 +375,9 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
     <FilterBar chips={playerChips(leagueName, fields, onChange)} onClear={() => onChange(NO_PLAYER_FILTERS)} actions={actions}>
       <div className="player-filter-sections" role="group" aria-label={text.sectionLabel}>
         {(["player", "contract", "ability", "development"] as const).map((key) => (
-          <button key={key} type="button" aria-pressed={section === key} onClick={() => setSection(key)}>
+          <Button key={key} aria-pressed={section === key} onClick={() => setSection(key)}>
             {text.sections[key]}
-          </button>
+          </Button>
         ))}
       </div>
       {section === "player" && (
@@ -384,21 +385,20 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
           <div className="filter-field filter-positions" role="group" aria-labelledby={positionLabel}>
             <span id={positionLabel}>{text.position}</span>
             {POSITION_ORDER.map((key) => (
-              <button
+              <Button
                 key={key}
-                type="button"
                 className="position-toggle"
                 aria-pressed={fields.positions.includes(key)}
                 onClick={() => togglePosition(key)}
               >
                 {POSITION_LABELS[key]}
-              </button>
+              </Button>
             ))}
           </div>
 
           <div className="filter-field" role="group" aria-labelledby={ageLabel}>
             <span id={ageLabel}>{text.age}</span>
-            <input
+            <Input
               type="number"
               min={AGE_RANGE.min}
               max={AGE_RANGE.max}
@@ -409,7 +409,7 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
               onChange={(e) => set("minAge", e.currentTarget.value)}
             />
             <span aria-hidden="true">–</span>
-            <input
+            <Input
               type="number"
               min={AGE_RANGE.min}
               max={AGE_RANGE.max}
@@ -433,7 +433,7 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
 
           <label className="filter-field">
             <span>{text.nation}</span>
-            <input
+            <Input
               type="text"
               autoComplete="off"
               spellCheck={false}
@@ -444,7 +444,7 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
 
           <label className="filter-field">
             <span>{text.club}</span>
-            <input
+            <Input
               type="text"
               autoComplete="off"
               spellCheck={false}
@@ -454,7 +454,7 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
           </label>
           <label className="filter-field">
             <span>{text.basedIn}</span>
-            <input
+            <Input
               type="text"
               autoComplete="off"
               spellCheck={false}
@@ -466,11 +466,11 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
           {(leagues.length > 0 || fields.division) && (
             <label className="filter-field top-division">
               <span>{text.league}</span>
-              <select value={fields.division} onChange={(e) => set("division", e.currentTarget.value)}>
+              <Select value={fields.division} onChange={(e) => set("division", e.currentTarget.value)}>
                 <option value="">{scoutText.top.allDivisions}</option>
                 {fields.division && !selected && <option value={fields.division} disabled>{leagueName}</option>}
                 {leagues.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-              </select>
+              </Select>
             </label>
           )}
         </>
@@ -510,7 +510,7 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
             />
           </label>
           <label className="filter-field">
-            <input
+            <Input
               type="checkbox"
               checked={fields.freeAgents}
               onChange={(e) => set("freeAgents", e.currentTarget.checked)}
@@ -518,7 +518,7 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
             <span>{text.freeAgentsOnly}</span>
           </label>
           <label className="filter-field">
-            <input
+            <Input
               type="checkbox"
               checked={fields.transferListed}
               onChange={(e) => set("transferListed", e.currentTarget.checked)}
@@ -527,7 +527,7 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
           </label>
 
           <label className="filter-field">
-            <input
+            <Input
               type="checkbox"
               checked={fields.loanListed}
               onChange={(e) => set("loanListed", e.currentTarget.checked)}
@@ -572,14 +572,14 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
 
           <label className="filter-field">
             <span>{text.trait}</span>
-            <select value={fields.trait} onChange={(e) => set("trait", e.currentTarget.value)}>
+            <Select value={fields.trait} onChange={(e) => set("trait", e.currentTarget.value)}>
               <option value="">{text.any}</option>
               {TRAIT_OPTIONS.map(({ bit, name }) => (
                 <option key={bit} value={bit}>
                   {name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <AttributeFilters
             rows={fields.attributes}
@@ -593,7 +593,7 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
         <>
           <label className="filter-field wide">
             <span>{text.minDevelopment}</span>
-            <input
+            <Input
               type="number"
               min={PERCENT_RANGE.min}
               max={PERCENT_RANGE.max}
@@ -607,14 +607,14 @@ export function PlayerFilterBar({ fields, onChange, actions, places }: PlayerFil
 
           <label className="filter-field">
             <span>{text.minProgress}</span>
-            <select value={fields.minProgress} onChange={(e) => set("minProgress", e.currentTarget.value)}>
+            <Select value={fields.minProgress} onChange={(e) => set("minProgress", e.currentTarget.value)}>
               <option value="">{text.any}</option>
               {HALF_STARS.map((half) => (
                 <option key={half} value={String(half)}>
                   {text.stars(half)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <AttributeFilters
             rows={fields.potentialAttributes}

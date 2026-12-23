@@ -3,6 +3,7 @@
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { playerListText } from "./labels";
+import { Button, Input, Select } from "./ui";
 
 const text = playerListText.filters;
 
@@ -79,11 +80,11 @@ export function KindField({
   return (
     <label className="filter-field">
       <span>{labels.kind}</span>
-      <select aria-label={labels.kind} value={value} onChange={(e) => onChange(readKind(e.currentTarget.value))}>
+      <Select aria-label={labels.kind} value={value} onChange={(e) => onChange(readKind(e.currentTarget.value))}>
         <option value="all">{labels.all}</option>
         <option value="men">{labels.men}</option>
         <option value="women">{labels.women}</option>
-      </select>
+      </Select>
     </label>
   );
 }
@@ -107,7 +108,7 @@ export function RangeField({ label, minLabel, maxLabel, range, min, max, onMin, 
   return (
     <div className={wide ? "filter-field wide" : "filter-field"} role="group" aria-labelledby={id}>
       <span id={id}>{label}</span>
-      <input
+      <Input
         type="number"
         min={range.min}
         max={range.max}
@@ -118,7 +119,7 @@ export function RangeField({ label, minLabel, maxLabel, range, min, max, onMin, 
         onChange={(e) => onMin(e.currentTarget.value)}
       />
       <span aria-hidden="true">–</span>
-      <input
+      <Input
         type="number"
         min={range.min}
         max={range.max}
@@ -166,9 +167,8 @@ export function FilterBar({ chips, onClear, actions, children }: FilterBarProps)
   return (
     <div className="filter-bar">
       <div className="filter-head">
-        <button
+        <Button
           ref={toggle}
-          type="button"
           className="filter-toggle"
           aria-expanded={open}
           aria-label={active > 0 ? text.toggleActive(active) : undefined}
@@ -179,13 +179,12 @@ export function FilterBar({ chips, onClear, actions, children }: FilterBarProps)
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="m5 8 5 5 5-5" />
           </svg>
-        </button>
+        </Button>
         {active > 0 && (
           <ul ref={list} className="filter-chips" aria-label={text.chips}>
             {chips.map((chip, index) => (
               <li key={chip.key}>
-                <button
-                  type="button"
+                <Button
                   className="filter-chip"
                   aria-label={text.removeChip(chip.label)}
                   title={text.removeChip(chip.label)}
@@ -198,14 +197,13 @@ export function FilterBar({ chips, onClear, actions, children }: FilterBarProps)
                   <svg viewBox="0 0 10 10" aria-hidden="true">
                     <path d="m2.5 2.5 5 5m0-5-5 5" />
                   </svg>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
         )}
         {active > 1 && (
-          <button
-            type="button"
+          <Button
             className="filter-clear"
             onClick={() => {
               onClear();
@@ -214,7 +212,7 @@ export function FilterBar({ chips, onClear, actions, children }: FilterBarProps)
             }}
           >
             {text.clear}
-          </button>
+          </Button>
         )}
         {actions}
       </div>

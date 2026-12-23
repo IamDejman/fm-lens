@@ -18,7 +18,11 @@ docs/EDITING-VALIDATION.md has the full record of every run.
   0C3C149C-84F0-3E0D-92F7-773921574D79). They passed a shorter run that day on
   Apple Silicon, under Rosetta and on the Windows test box: field edits, undo,
   work permit, loan, save and reload, plus an injury and Max tactics on
-  Windows, not the other actions (docs/recon/fm27-steam-27314995.md). Build 26797085 (27.1.1) passed the same run on 24 November; every
+  Windows, not the other actions (docs/recon/fm27-steam-27314995.md). On
+  Windows a transfer, a release and a heal also showed in FM and were undone
+  on 22 December, without a save and reload. The same day a transfer, a
+  release and an added injury showed in FM on Apple Silicon and under Rosetta,
+  also without a save and reload. Build 26797085 (27.1.1) passed the same run on 24 November; every
   function moved a little (docs/recon/fm27-steam-26797085.md). Its profiles
   remain. Build 26620374 (27.1.0)
   passed the same run on 17 November; every function and static moved in it and
@@ -40,9 +44,13 @@ docs/EDITING-VALIDATION.md has the full record of every run.
   bounded app edit/undo checks on Server 2022. An edited copy was saved and
   held after a quit and reload there twice (8 and 10 November): a player's
   attributes, contract wages, a staff attribute, a club balance, Max tactics
-  and a free-agent signing, not the other fields. The field
-  catalog lists 180 player, 45 staff and 14 club definitions. This does not mean
-  every field has passed an in-game persistence test.
+  and a free-agent signing, not the other fields. The published Windows
+  installers from 0.7.9 to 1.3.1 left out the bridge, so the game's own
+  actions (work permits, loans, transfers, injuries and the rest) are off in
+  them. The 1.3.2 installer has it: a loan with Undo and an injury worked with
+  it in game, unsaved. The Windows evidence for the other actions is from other
+  builds. The field catalog lists 180 player, 45 staff and 14 club definitions.
+  This does not mean every field has passed an in-game persistence test.
 - A copied-career test demonstrated Saka finishing 15 -> 16, memory readback,
   conditional undo, saving, a full FM quit/relaunch, and FM displaying 16 after
   reloading the edited copy. See the validation document for the exact sequence.
@@ -68,8 +76,9 @@ docs/EDITING-VALIDATION.md has the full record of every run.
 - The stadium browser lists senior stadiums, one row per ground with every club
   that plays there, then the other stadiums of the game's stadium table where
   the build profile places it, on the same terms as the nation table. It is
-  read-only. Competitions and awards are read-only;
-  their browsing/rules data do not establish editing support.
+  read-only. Competitions and awards have a few mapped edits, listed with their
+  evidence in docs/ROADMAP.md; the rest of their rules data is read-only and
+  does not establish editing support.
 - Officials have mapped CA/PA, reputation and birth-date edits. Readback after
   Continue is recorded, but FM screen comparison and persistence are not fully
   established; referee attribute names remain research.

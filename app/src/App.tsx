@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { call, inTauri, watchCommands } from "./api";
@@ -10,7 +10,7 @@ import { ChangesView, useChangeLog } from "./ChangesView";
 import { ClubBrowser } from "./ClubBrowser";
 import { CompatibilityNotice } from "./CompatibilityNotice";
 import { CompetitionBrowser } from "./CompetitionBrowser";
-import { DropMenu } from "./DropMenu";
+import { Banner, Button, DropMenu, Hint, MenuItem, Tag, useDialogReturn } from "./ui";
 import { forgetFieldTables } from "./fieldTables";
 import { describeBuild, describeError, formatDate, formatNumber, isFailure } from "./format";
 import { FrozenNotice } from "./FrozenNotice";
@@ -46,7 +46,6 @@ import { TopPlayersBrowser } from "./TopPlayersBrowser";
 import { useUpdate } from "./update";
 import { UpdateNotice } from "./UpdateNotice";
 import { useWhatsNew, WhatsNewNotice } from "./WhatsNew";
-import { hideManager } from "./replay";
 import { findings, track, trackOpened } from "./usage";
 import type { Reveal } from "./ListBrowser";
 import { claimOwnAbilities, keepOwnAbilities } from "./abilityMemory";
@@ -226,9 +225,19 @@ function App() {
   const [version, setVersion] = useState<string | null>(null);
   const [debugBuild, setDebugBuild] = useState(false);
   const [reporting, setReporting] = useState<ReportKind | null>(null);
+  const reportButton = useRef<HTMLButtonElement>(null);
+  const wishButton = useRef<HTMLButtonElement>(null);
+  useDialogReturn(reporting === "problem", reportButton);
+  useDialogReturn(reporting === "wish", wishButton);
   const [supporting, setSupporting] = useState(false);
-  const support = useCallback((from: SupportSource) => {
+  const supportOpener = useRef<HTMLElement>(null);
+  useDialogReturn(supporting, supportOpener);
+  const support = useCallback((from: SupportSource, opener: Element | null) => {
     track("support_opened", { from });
+    // The app menu can ask for the window while it is up: what opened it first still gets focus back.
+    if (opener instanceof HTMLElement && !opener.closest(".support-dialog")) {
+      supportOpener.current = opener;
+    }
     setSupporting(true);
   }, []);
   const { whatsNew, dismiss: dismissWhatsNew } = useWhatsNew(version);
@@ -249,7 +258,7 @@ function App() {
         check: updateText.checkForUpdates,
         onCheck: () => void checkNow(),
         support: supportText.button,
-        onSupport: () => support("menu"),
+        onSupport: () => support("menu", document.activeElement),
       }).catch(() => {});
     }
   }, [checkNow, support]);
@@ -650,9 +659,6 @@ function App() {
     };
   }, [openPlayer, openStaff]);
   const career = connection?.career ?? null;
-  const manager = career?.manager ?? null;
-  // A layout effect, so the name is masked before the recorder is told of the header that shows it.
-  useLayoutEffect(() => hideManager(manager), [manager]);
   // Before the lists are built: what the last run of the app left of them is theirs only in the same career.
   if (connection) {
     heldFor(careerKey(career));
@@ -700,13 +706,10 @@ function App() {
                       VIEWS.map(
                         (list, at) =>
                           LISTS.has(list.id) && (
-                            <button
+                            <MenuItem
                               key={list.id}
-                              type="button"
-                              role="menuitemradio"
-                              aria-checked={list.id === view}
+                              checked={list.id === view}
                               aria-keyshortcuts={at < SECTION_SHORTCUTS.length ? shortcutAria(String(at + 1)) : undefined}
-                              tabIndex={-1}
                               onClick={() => {
                                 close();
                                 show(list.id);
@@ -714,16 +717,15 @@ function App() {
                             >
                               {list.label}
                               {at < SECTION_SHORTCUTS.length && <kbd>{shortcutLabel(String(at + 1))}</kbd>}
-                            </button>
+                            </MenuItem>
                           ),
                       )
                     }
                   </DropMenu>
                 )
               ) : (
-                <button
+                <Button
                   key={id}
-                  type="button"
                   className={id === view ? "tab active" : "tab"}
                   aria-current={id === view ? "page" : undefined}
                   title={shortcutLabel(String(index + 1))}
@@ -734,7 +736,7 @@ function App() {
                   <SectionIcon name={id} />
                   <span className="tab-label">{label}</span>
                   {id === "changes" && standing > 0 && <span className="tab-count">{formatNumber(standing)}</span>}
-                </button>
+                </Button>
               ),
             )}
           </nav>
@@ -743,7 +745,7 @@ function App() {
           <Settings
             busy={busy !== null}
             onCheckForUpdates={inTauri && !MAC ? () => void checkNow() : undefined}
-            onSupport={() => support("settings")}
+            onSupport={(gear) => support("settings", gear)}
             details={[
               `FM Lens${version ? ` ${version}` : ""}`,
               connection
@@ -767,17 +769,17 @@ function App() {
           {/* Which career is connected: the manager, his club and the save FM has loaded. */}
           {career && (
             <span className="career">
-              <button type="button" className="career-manager" onClick={() => openManager(career)}>
+              <Button className="career-manager" onClick={() => openManager(career)}>
                 {career.manager}
-              </button>
+              </Button>
               {career.club !== null && career.clubUid !== null && (
                 <>
                   <span className="career-comma" aria-hidden="true">
                     ,
                   </span>
-                  <button type="button" className="career-club" onClick={() => openClub(career)}>
+                  <Button className="career-club" onClick={() => openClub(career)}>
                     {career.club}
-                  </button>
+                  </Button>
                 </>
               )}
               {career.saveName !== null && (
@@ -801,9 +803,9 @@ function App() {
               </span>
             ))}
           {connection && (
-            <button onClick={reload} disabled={busy !== null}>
+            <Button onClick={reload} disabled={busy !== null}>
               {appText.reload}
-            </button>
+            </Button>
           )}
         </div>
       </header>
@@ -824,7 +826,7 @@ function App() {
           )}
           {connection && refrozen && <FrozenNotice refrozen={refrozen} onDismiss={() => setRefrozen(null)} />}
         </div>
-        {error && <div className="banner" role="alert">{error}</div>}
+        {error && <Banner role="alert">{error}</Banner>}
 
         {connection ? (
           // Visited lists stay mounted, so each keeps its search and selection while another is shown.
@@ -885,23 +887,23 @@ function App() {
           <span className="colophon-name">
             FM Lens{version && <span className="colophon-version"> {version}</span>}
           </span>
-          {debugBuild && <span className="tag">{appText.debugTag}</span>}
+          {debugBuild && <Tag>{appText.debugTag}</Tag>}
           <span className={`status ${connection ? "on" : ""}`} data-tour="status">
             <span className="dot" />
             <span className="status-text">
               {connection ? appText.connected : appText.notConnected}
             </span>
           </span>
-          {!inTauri && <span className="tag">{appText.previewTag}</span>}
-          <button type="button" className="colophon-report" onClick={() => setReporting("problem")}>
+          {!inTauri && <Tag>{appText.previewTag}</Tag>}
+          <Button ref={reportButton} className="colophon-report" onClick={() => setReporting("problem")}>
             {appText.reportProblem}
-          </button>
-          <button type="button" className="colophon-wishlist" onClick={() => setReporting("wish")}>
+          </Button>
+          <Button ref={wishButton} className="colophon-wishlist" onClick={() => setReporting("wish")}>
             {appText.wishlist}
-          </button>
-          <button type="button" className="colophon-support" onClick={() => support("footer")}>
+          </Button>
+          <Button className="colophon-support" onClick={(event) => support("footer", event.currentTarget)}>
             {supportText.button}
-          </button>
+          </Button>
           {supporting && <SupportDialog onClose={() => setSupporting(false)} />}
           {reporting && (
             <ReportDialog
@@ -911,18 +913,17 @@ function App() {
             />
           )}
           {update?.phase === "ready" ? (
-            <button type="button" className="relaunch" onClick={() => relaunch(update.version)}>
+            <Button className="relaunch" onClick={() => relaunch(update.version)}>
               {updateText.relaunch}
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
+            <Button
               className="colophon-update"
               disabled={update?.phase === "checking"}
               onClick={() => void checkNow()}
             >
               {updateText.check}
-            </button>
+            </Button>
           )}
         </div>
         {connection && !editable && (
@@ -959,15 +960,15 @@ function ConnectPanel(props: {
         <p className="muted">{text.intro}</p>
         {bridge && !bridge.ready && bridgeSetup}
 
-        {detection && detection.games.length === 0 && <p className="hint">{text.notRunning}</p>}
-        {game && !game.info && <p className="hint error">{text.openFailed(describeError(game.error))}</p>}
+        {detection && detection.games.length === 0 && <Hint>{text.notRunning}</Hint>}
+        {game && !game.info && <Hint tone="error">{text.openFailed(describeError(game.error))}</Hint>}
         {/* Once the game is ready, the enabled Connect button says so; its version is under App details in Settings. */}
-        {game?.info && !game.pluginLoaded && <p className="hint">{text.stillLoading}</p>}
-        {detection && detection.games.length > 1 && <p className="hint">{text.several}</p>}
+        {game?.info && !game.pluginLoaded && <Hint>{text.stillLoading}</Hint>}
+        {detection && detection.games.length > 1 && <Hint>{text.several}</Hint>}
 
-        <button className="primary" onClick={onConnect} disabled={busy || !ready}>
+        <Button variant="primary" onClick={onConnect} disabled={busy || !ready}>
           {text.button}
-        </button>
+        </Button>
         {bridge?.ready && bridgeSetup}
       </div>
     </section>

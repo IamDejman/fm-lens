@@ -541,6 +541,7 @@ fee = 0x58                 # in an offer: the fee up front, s32
 made = 0x74                # in an offer: the day it was made
 shared = 0xA8              # in an offer: pointer to its clause data, null when it has none
 instalments = 0x00         # in the clause data: the instalments
+instalment_size = 12       # amount s32, how many, then the months between two at +0x08 (macOS packs it into 8)
 add_ons = [0x18, 0x30, 0x48, 0x60] # in the clause data: the fees due on a condition
 finished = [2, 3, 4, 15, 16, 20, 25]
 

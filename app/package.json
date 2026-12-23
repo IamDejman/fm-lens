@@ -1,7 +1,7 @@
 {
   "name": "fmlens-app",
   "private": true,
-  "version": "1.3.1",
+  "version": "1.3.2",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
@@ -13,7 +13,7 @@
     "release": "cargo build --release -p fmlens-bridge && tauri build --no-bundle",
     "bridge": "../scripts/build-bridge.sh",
     "release:mac": "npm run bridge && tauri build --target universal-apple-darwin --bundles app --config src-tauri/tauri.bridge.conf.json",
-    "release:windows": "cargo build --release -p fmlens-bridge && tauri build --bundles nsis"
+    "release:windows": "cargo build --release -p fmlens-bridge && tauri build --bundles nsis && node ../scripts/check-windows-bridge.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geologica": "^5.3.1",

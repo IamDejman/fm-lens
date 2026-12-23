@@ -2,15 +2,13 @@
 // players the list shows, in its order, to a CSV or JSON file in the exports folder. It only reads the game.
 
 import { useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { call } from "./api";
 import { describeError } from "./format";
 import { locale } from "./i18n";
 import { exportText as text } from "./labels";
 import type { ListState } from "./ListBrowser";
-import { useDialogReturn } from "./MoreMenu";
 import type { BestFor, ExportFormat, ExportReport, PlayerFilter, PlayerOrder, SimilarTo } from "./types";
-import { useModal } from "./useModal";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, Input, useDialogReturn } from "./ui";
 
 const FORMATS: readonly ExportFormat[] = ["csv", "csvSemicolon", "json"];
 
@@ -67,9 +65,8 @@ export function ExportButton({ list, filter, order, best, similar }: ExportButto
   const { total } = list;
   return (
     <>
-      <button
+      <Button
         ref={button}
-        type="button"
         className="export-toggle"
         aria-haspopup="dialog"
         disabled={total === null}
@@ -77,7 +74,7 @@ export function ExportButton({ list, filter, order, best, similar }: ExportButto
         onClick={() => total !== null && setScope({ query: list.query, filter, order, best, similar, total })}
       >
         {text.button}
-      </button>
+      </Button>
       {scope && <ExportDialog scope={scope} onClose={() => setScope(null)} />}
     </>
   );
@@ -97,8 +94,6 @@ function ExportDialog({ scope, onClose }: { scope: ExportScope; onClose: () => v
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<ExportReport | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  useModal(dialog, !busy, onClose);
 
   useEffect(() => {
     alive.current = true;
@@ -161,94 +156,82 @@ function ExportDialog({ scope, onClose }: { scope: ExportScope; onClose: () => v
     }
   };
 
-  return createPortal(
-    // A click beside the dialog does nothing, and keeps focus where it is.
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          event.preventDefault();
-        }
-      }}
+  // A click beside the dialog does nothing, and keeps focus where it is.
+  return (
+    <Dialog
+      labelledBy={titleId}
+      describedBy={scopeId}
+      onClose={onClose}
+      canClose={!busy}
+      busy={busy}
+      className="export-dialog"
+      boxRef={dialog}
     >
-      <div
-        ref={dialog}
-        className="modal export-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={scopeId}
-        aria-busy={busy || undefined}
-        tabIndex={-1}
-      >
-        <header className="modal-head">
-          <h2 id={titleId}>{text.title}</h2>
-          <p id={scopeId} className="mass-scope">
-            {text.scope(scope.total)}
-          </p>
-        </header>
+      <DialogHead>
+        <h2 id={titleId}>{text.title}</h2>
+        <p id={scopeId} className="mass-scope">
+          {text.scope(scope.total)}
+        </p>
+      </DialogHead>
 
-        <div className="modal-body">
-          <fieldset className="export-formats" disabled={busy}>
-            <legend>{text.formatLabel}</legend>
-            {FORMATS.map((option) => (
-              <label key={option} className="export-format">
-                <input
-                  type="radio"
-                  name="export-format"
-                  value={option}
-                  checked={format === option}
-                  onChange={() => choose(option)}
-                />
-                <span className="export-format-name">{text.formats[option]}</span>
-              </label>
-            ))}
-          </fieldset>
-          <p className="export-contents">{text.contents}</p>
-        </div>
+      <DialogBody>
+        <fieldset className="export-formats" disabled={busy}>
+          <legend>{text.formatLabel}</legend>
+          {FORMATS.map((option) => (
+            <label key={option} className="export-format">
+              <Input
+                type="radio"
+                name="export-format"
+                value={option}
+                checked={format === option}
+                onChange={() => choose(option)}
+              />
+              <span className="export-format-name">{text.formats[option]}</span>
+            </label>
+          ))}
+        </fieldset>
+        <p className="export-contents">{text.contents}</p>
+      </DialogBody>
 
-        {/* What the export wrote: a live region that is always there, and a Tab stop once it has something to say. */}
-        <div ref={result} className="mass-result" role="status" aria-live="polite" tabIndex={report ? 0 : -1}>
-          {report !== null && (
-            <>
-              <p>{text.done(report.players, report.file)}</p>
-              <p className="export-folder">{text.folder(report.folder)}</p>
-              {report.skipped > 0 && <p>{text.skipped(report.skipped)}</p>}
-            </>
-          )}
-        </div>
-        {error !== null && (
-          <div className="banner mass-error" role="alert">
-            {error}
-          </div>
+      {/* What the export wrote: a live region that is always there, and a Tab stop once it has something to say. */}
+      <div ref={result} className="mass-result" role="status" aria-live="polite" tabIndex={report ? 0 : -1}>
+        {report !== null && (
+          <>
+            <p>{text.done(report.players, report.file)}</p>
+            <p className="export-folder">{text.folder(report.folder)}</p>
+            {report.skipped > 0 && <p>{text.skipped(report.skipped)}</p>}
+          </>
         )}
-
-        <footer className="modal-foot">
-          {report !== null && (
-            <>
-              <button type="button" className="primary" title={text.openTitle} onClick={() => void reveal("open_export")}>
-                {text.open}
-              </button>
-              <button type="button" title={text.showTitle} onClick={() => void reveal("show_export")}>
-                {text.show}
-              </button>
-            </>
-          )}
-          <span className="export-foot-gap" />
-          <button
-            type="button"
-            className={report === null ? "primary" : undefined}
-            disabled={busy || scope.total === 0}
-            onClick={() => void run()}
-          >
-            {busy ? text.exporting : text.export}
-          </button>
-          <button type="button" disabled={busy} onClick={onClose}>
-            {text.close}
-          </button>
-        </footer>
       </div>
-    </div>,
-    document.body,
+      {error !== null && (
+        <Banner className="mass-error" role="alert">
+          {error}
+        </Banner>
+      )}
+
+      <DialogFoot>
+        {report !== null && (
+          <>
+            <Button variant="primary" title={text.openTitle} onClick={() => void reveal("open_export")}>
+              {text.open}
+            </Button>
+            <Button title={text.showTitle} onClick={() => void reveal("show_export")}>
+              {text.show}
+            </Button>
+          </>
+        )}
+        <span className="export-foot-gap" />
+        <Button
+          variant={report === null ? "primary" : "default"}
+          disabled={busy || scope.total === 0}
+          onClick={() => void run()}
+        >
+          {busy ? text.exporting : text.export}
+        </Button>
+        <Button disabled={busy} onClick={onClose}>
+          {text.close}
+        </Button>
+      </DialogFoot>
+    </Dialog>
   );
 }

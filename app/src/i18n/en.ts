@@ -2353,6 +2353,14 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.3.2": [
+        "Rejecting a transfer offer no longer crashes FM. Restart FM once after this update.",
+        "Work permits, loans, transfers, injuries and free agent moves are back if they were missing from your copy.",
+        "Every offer for a player is listed, instalments included, with Withdraw and Reject on each one you can end.",
+        "FM Lens keeps a log of every change and undo. Save a copy with Export full log in Changes.",
+        "Lists load side by side when you connect, and sections open without a loading step.",
+        "Set how many substitutions a cup allows.",
+      ],
       "1.3.1": [
         "A new look: a side rail for the sections, clean cards and a bright green for the one thing that matters on each screen.",
         "A ring beside every player and staff member shows current and potential ability at a glance.",

@@ -2236,6 +2236,14 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.3.2": [
+        "Rechazar una oferta de traspaso ya no cierra FM. Reinicia FM una vez después de esta actualización.",
+        "Vuelven los permisos de trabajo, las cesiones, los traspasos, las lesiones y los fichajes de agentes libres si faltaban en tu copia.",
+        "Se muestran todas las ofertas por un jugador, también las que tienen plazos, con Retirar y Rechazar en cada una que puedas cerrar.",
+        "FM Lens guarda un registro de cada cambio y de cada acción deshecha. Guarda una copia con Exportar registro completo en Cambios.",
+        "Las listas se cargan a la vez al conectar y las secciones se abren sin pantalla de carga.",
+        "Elige cuántos cambios permite una copa.",
+      ],
       "1.3.1": [
         "Un nuevo aspecto: una barra lateral para las secciones, tarjetas limpias y un verde vivo para lo que importa en cada pantalla.",
         "Un anillo junto a cada jugador y miembro del cuerpo técnico muestra la capacidad actual y el potencial de un vistazo.",

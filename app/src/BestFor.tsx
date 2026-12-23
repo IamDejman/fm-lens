@@ -1,7 +1,7 @@
 // Best for: the select that ranks a list for a recipe (see `recipes.ts`), and the column of how well each row fits.
 
 import { useState } from "react";
-import { useHoverNote } from "./HoverNote";
+import { Button, Select, useHoverNote } from "./ui";
 import { fitParts, type Recipe, type RecipeFit } from "./recipes";
 import { bestForText, playerListText, profileText } from "./labels";
 import { restored, useSnapshot } from "./restore";
@@ -28,14 +28,14 @@ export function BestForSelect({ recipes, value, onChange }: BestForSelectProps) 
   return (
     <label className="best-for">
       <span>{bestForText.label}</span>
-      <select value={value} onChange={(e) => onChange(e.currentTarget.value)}>
+      <Select value={value} onChange={(e) => onChange(e.currentTarget.value)}>
         <option value="">{playerListText.filters.any}</option>
         {recipes.map((recipe) => (
           <option key={recipe.key} value={recipe.key}>
             {recipe.label}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }
@@ -44,8 +44,7 @@ export function BestForSelect({ recipes, value, onChange }: BestForSelectProps) 
 export function FitHeader<Sort extends string>({ sort }: { sort: ListSort<Sort> }) {
   return (
     <th className="num col-fit" aria-sort={sort.order === null ? "descending" : undefined}>
-      <button
-        type="button"
+      <Button
         className="sort"
         title={playerListText.sortBy(bestForText.fitName)}
         onClick={() => sort.set(null)}
@@ -54,7 +53,7 @@ export function FitHeader<Sort extends string>({ sort }: { sort: ListSort<Sort> 
         <svg className="sort-arrow" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M5 8.5v-7M2 4.5l3-3 3 3" />
         </svg>
-      </button>
+      </Button>
     </th>
   );
 }
@@ -71,17 +70,17 @@ export function YourBest({ yours }: { yours: Yours | null }) {
  * best at your club, is marked.
  */
 export function FitCell({ recipe, fit, yours }: { recipe: Recipe; fit: Fit | undefined; yours?: Yours | null }) {
-  const note = useHoverNote(fit && fitParts(recipe, fit));
+  const hover = useHoverNote(fit && fitParts(recipe, fit));
   const better = fit !== undefined && yours != null && fit.score > yours.score;
   return (
-    <td className={better ? "num col-fit better" : "num col-fit"} {...note.target}>
+    <td className={better ? "num col-fit better" : "num col-fit"} {...hover.target}>
       {better && (
         <svg className="better-mark" viewBox="0 0 10 10" role="img" aria-label={bestForText.better}>
           <path d="M5 1.5 9 8H1z" />
         </svg>
       )}
       {fit ? Math.round(fit.score) : profileText.none}
-      {note.box}
+      {hover.box}
     </td>
   );
 }

@@ -468,15 +468,24 @@ enum Node {
 
 const APPS_PATH: [&str; 5] = ["UserLocalConfigStore", "Software", "Valve", "Steam", "apps"];
 
+/// The most blocks one inside the other that a config is read to: Steam's own go a handful deep, and a file made to
+/// go deeper would use up the stack.
+const DEEPEST: usize = 64;
+
 impl<'a> Vdf<'a> {
     /// `None` when `text` is not plain KeyValues: quoted keys and values, and braces.
     fn parse(text: &'a str) -> Option<Self> {
         let mut tokens = Tokens { text, at: 0 };
-        let root = Self::nodes(&mut tokens, true)?;
+        let root = Self::nodes(&mut tokens, 0)?;
         Some(Self { text, root })
     }
 
-    fn nodes(tokens: &mut Tokens, top: bool) -> Option<Vec<Node>> {
+    /// The entries of a block that lies `depth` blocks down; the whole text at 0.
+    fn nodes(tokens: &mut Tokens, depth: usize) -> Option<Vec<Node>> {
+        if depth > DEEPEST {
+            return None;
+        }
+        let top = depth == 0;
         let mut nodes = Vec::new();
         loop {
             match tokens.next()? {
@@ -487,7 +496,7 @@ impl<'a> Vdf<'a> {
                         nodes.push(Node::Value { key, value, start, value_end: end });
                     }
                     Token::Open { at } => {
-                        let children = Self::nodes(tokens, false)?;
+                        let children = Self::nodes(tokens, depth + 1)?;
                         nodes.push(Node::Block { key, open: at, children });
                     }
                     _ => return None,
@@ -748,6 +757,10 @@ mod tests {
     fn unknown_shapes_are_left_alone() {
         assert!(Vdf::parse("\"a\" { \"b\" unquoted }").is_none());
         assert!(Vdf::parse("\"a\" { \"b\" \"c\"").is_none());
+        let nested = |depth: usize| format!("{}{}", "\"a\" { ".repeat(depth), "} ".repeat(depth));
+        assert!(Vdf::parse(&nested(DEEPEST)).is_some());
+        assert!(Vdf::parse(&nested(DEEPEST + 1)).is_none());
+        assert!(Vdf::parse(&nested(200_000)).is_none(), "a file nested without end is refused, not followed");
         let text = "\"UserLocalConfigStore\" { \"Other\" { } }";
         assert!(Vdf::parse(text).expect("parse").set_launch_options(STEAM_APP_ID, Some("x")).is_none());
     }

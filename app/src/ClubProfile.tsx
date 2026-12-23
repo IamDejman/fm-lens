@@ -43,7 +43,6 @@ import { clubKits, type KitKind } from "./pictures";
 import {
   Fact,
   ProfileFrame,
-  ProfileTabs,
   RatingGroup,
   RatingList,
   ReputationMeter,
@@ -72,6 +71,7 @@ import type {
   StaffSummary,
 } from "./types";
 import { EditorContext, useEditSession, useProfileEditing } from "./useProfileEditing";
+import { Button, Input, Note, Select, Tabs, Tag } from "./ui";
 
 const text = clubProfileText;
 
@@ -123,7 +123,7 @@ export function ClubProfile({ club, version, tab, onTab, onClose }: ClubProfileP
       picture={<ClubLogo uid={info.uid} name={info.name} size={PICTURE_SIZE.clubLogo} />}
       name={info.name}
       fullName={info.shortName}
-      badge={info.women ? <span className="tag women">{text.womensClub}</span> : undefined}
+      badge={info.women ? <Tag tone="women">{text.womensClub}</Tag> : undefined}
       vitals={vitals}
       side={
         // Laid out like the abilities of a person: a label and a bar with the number on it. While the club is
@@ -137,7 +137,7 @@ export function ClubProfile({ club, version, tab, onTab, onClose }: ClubProfileP
       }
       tabs={
         details && (
-          <ProfileTabs
+          <Tabs
             tabs={TABS}
             tab={shown}
             base={base}
@@ -236,7 +236,7 @@ function Kits({ club, colours }: { club: number; colours: KitPart[] }) {
         .catch((e: unknown) => setError(describeError(e)));
     };
     return (
-      <input
+      <Input
         key={colour}
         type="color"
         defaultValue={colour}
@@ -278,9 +278,9 @@ function Kits({ club, colours }: { club: number; colours: KitPart[] }) {
         ))}
       </ul>
       {error !== null && (
-        <p className="note error" role="alert">
+        <Note tone="error" role="alert">
           {error}
-        </p>
+        </Note>
       )}
     </section>
   );
@@ -468,7 +468,7 @@ function ClubVision({ club, targets, board, addable }: { club: number; targets: 
     !!status && <span className="objective-outcome">{status === 1 ? labels.achieved : labels.failed}</span>;
   const actions = (id: string | undefined, name: string, label: string, status?: number) =>
     acts && id && (
-      <select
+      <Select
         className="edit-input objective-action"
         aria-label={`${labels.change}: ${label}`}
         title={labels.change}
@@ -479,7 +479,7 @@ function ClubVision({ club, targets, board, addable }: { club: number; targets: 
         {!status && <option value="achieved">{labels.achieved}</option>}
         {!status && <option value="failed">{labels.failed}</option>}
         <option value="remove">{labels.remove}</option>
-      </select>
+      </Select>
     );
   const missing = acts ? rows.filter(([kind]) => addable?.includes(kind)) : [];
   return (
@@ -500,7 +500,7 @@ function ClubVision({ club, targets, board, addable }: { club: number; targets: 
         })}
       </dl>
       {missing.length > 0 && (
-        <select
+        <Select
           className="edit-input objective-add"
           aria-label={labels.add}
           value=""
@@ -513,7 +513,7 @@ function ClubVision({ club, targets, board, addable }: { club: number; targets: 
           {missing.map(([kind, name]) => (
             <option key={kind} value={kind}>{labels[name]}</option>
           ))}
-        </select>
+        </Select>
       )}
       {!!competitions?.length && (
         <>
@@ -533,10 +533,9 @@ function ClubVision({ club, targets, board, addable }: { club: number; targets: 
         </>
       )}
       {step && (
-        <p className="note objective-confirm" role="alert">
+        <Note className="objective-confirm" role="alert">
           {labels.confirm(step.what === "remove" ? labels.remove : labels[step.what], step.label)}{" "}
-          <button
-            type="button"
+          <Button
             onClick={() =>
               change(
                 step.what === "remove"
@@ -546,14 +545,14 @@ function ClubVision({ club, targets, board, addable }: { club: number; targets: 
             }
           >
             {labels.go}
-          </button>{" "}
-          <button type="button" onClick={() => setStep(null)}>{labels.cancel}</button>
-        </p>
+          </Button>{" "}
+          <Button onClick={() => setStep(null)}>{labels.cancel}</Button>
+        </Note>
       )}
       {error !== null && (
-        <p className="note error" role="alert">
+        <Note tone="error" role="alert">
           {error}
-        </p>
+        </Note>
       )}
     </section>
   );
@@ -639,20 +638,19 @@ function Sponsorships({ club, deals }: { club: number; deals: ClubDetails["spons
               )}
             </dl>
             {acts && edited && (
-              <button
-                type="button"
+              <Button
                 className="agreement-remove"
                 disabled={busy}
                 onClick={() => change(removeSponsorship(club, index, annual, total))}
               >
                 {labels.remove}
-              </button>
+              </Button>
             )}
           </details>
         );
       })}
       {acts && (
-        <select
+        <Select
           className="edit-input objective-add"
           aria-label={labels.add}
           value=""
@@ -663,12 +661,12 @@ function Sponsorships({ club, deals }: { club: number; deals: ClubDetails["spons
           {ADDABLE_SPONSORSHIPS.map((kind) => (
             <option key={kind} value={kind}>{kinds[kind]}</option>
           ))}
-        </select>
+        </Select>
       )}
       {error && (
-        <p className="note error" role="alert">
+        <Note tone="error" role="alert">
           {error}
-        </p>
+        </Note>
       )}
     </section>
   );
@@ -677,7 +675,7 @@ function Sponsorships({ club, deals }: { club: number; deals: ClubDetails["spons
 /** An affiliation's end date: empty for none, and clearing it takes the end away. */
 function EndDate({ date, label, onSave }: { date: FmDate | null; label: string; onSave: Save }) {
   return (
-    <input
+    <Input
       key={date ? numberFromDate(date) : 0}
       type="date"
       className="edit-input agreement-input"
@@ -739,7 +737,7 @@ function Affiliations({ club, links }: { club: number; links: Affiliation[] }) {
               writeAgreement(input, from, value, () => setClubLink(club, link.uid, field, from, value), onEdited, setError);
           const flag = (field: "loans" | "firstOption") => (
             <label className="freeze-toggle">
-              <input
+              <Input
                 type="checkbox"
                 checked={link[field]}
                 disabled={busy}
@@ -769,14 +767,13 @@ function Affiliations({ club, links }: { club: number; links: Affiliation[] }) {
                   {flag("loans")}
                   {flag("firstOption")}
                   {acts && (
-                    <button
-                      type="button"
+                    <Button
                       aria-label={`${labels.remove}, ${name}`}
                       disabled={busy}
                       onClick={() => void change(removeClubLink(club, link.uid))}
                     >
                       {labels.remove}
-                    </button>
+                    </Button>
                   )}
                 </>
               ) : (
@@ -795,7 +792,7 @@ function Affiliations({ club, links }: { club: number; links: Affiliation[] }) {
       {acts &&
         (adding ? (
           <div className="link-add">
-            <select
+            <Select
               className="edit-input"
               aria-label={labels.role}
               value={senior ? "senior" : "feeder"}
@@ -804,7 +801,7 @@ function Affiliations({ club, links }: { club: number; links: Affiliation[] }) {
             >
               <option value="senior">{labels.senior}</option>
               <option value="feeder">{labels.feeder}</option>
-            </select>
+            </Select>
             <ReplaceSearch
               replacement={search}
               busy={busy}
@@ -812,14 +809,14 @@ function Affiliations({ club, links }: { club: number; links: Affiliation[] }) {
             />
           </div>
         ) : (
-          <button type="button" className="objective-add" onClick={() => setAdding(true)}>
+          <Button className="objective-add" onClick={() => setAdding(true)}>
             {labels.add}
-          </button>
+          </Button>
         ))}
       {error && (
-        <p className="note error" role="alert">
+        <Note tone="error" role="alert">
           {error}
-        </p>
+        </Note>
       )}
     </section>
   );
@@ -890,7 +887,7 @@ function FinancesGroup({ club, finances }: { club: number; finances: Finances | 
           <Hold club={club} read={protectedClubs} set={protectSquad} label={text.protect} note={text.protectNote} />
         </>
       ) : (
-        <p className="note">{text.noFinances}</p>
+        <Note>{text.noFinances}</Note>
       )}
     </section>
   );
@@ -938,7 +935,7 @@ function MoneyInput({ pounds, min, label, onSave }: { pounds: number; min: numbe
       <span className="edit-unit" aria-hidden="true">
         {currencySymbol}
       </span>
-      <input
+      <Input
         key={pounds}
         type="text"
         inputMode="numeric"
@@ -971,7 +968,7 @@ function MoneyInput({ pounds, min, label, onSave }: { pounds: number; min: numbe
 /** The date a debt or a sponsorship ends, written when the input is left. */
 function DateEdit({ date, label, onSave }: { date: FmDate; label: string; onSave: Save }) {
   return (
-    <input
+    <Input
       key={numberFromDate(date)}
       type="date"
       className="edit-input agreement-input"
@@ -1045,9 +1042,9 @@ function DebtsGroup({ club, debts }: { club: number; debts: Debt[] | null }) {
         </div>
       ))}
       {error !== null && (
-        <p className="note error" role="alert">
+        <Note tone="error" role="alert">
           {error}
-        </p>
+        </Note>
       )}
     </section>
   );
@@ -1092,7 +1089,7 @@ function StadiumGroup({ club, stadium, version }: { club: number; stadium: Stadi
         <dl className="stats">
           {renames && (
             <Fact label={text.stadiumName}>
-              <input
+              <Input
                 key={stadium.name}
                 type="text"
                 className="edit-input stadium-name"
@@ -1128,7 +1125,7 @@ function StadiumGroup({ club, stadium, version }: { club: number; stadium: Stadi
           )}
         </dl>
       ) : (
-        <p className="note">{text.noStadium}</p>
+        <Note>{text.noStadium}</Note>
       )}
       {stadium && (
         <details className="ground-clubs" onToggle={(event) => setShowClubs(event.currentTarget.open)}>
@@ -1155,14 +1152,14 @@ function StadiumGroup({ club, stadium, version }: { club: number; stadium: Stadi
             }}
           />
         ) : (
-          <button type="button" className="objective-add" onClick={() => setMoving(true)}>
+          <Button className="objective-add" onClick={() => setMoving(true)}>
             {text.moveGround}
-          </button>
+          </Button>
         ))}
       {error !== null && (
-        <p className="note error" role="alert">
+        <Note tone="error" role="alert">
           {error}
-        </p>
+        </Note>
       )}
     </section>
   );
@@ -1219,14 +1216,14 @@ function Hold({
   return (
     <>
       <label className="freeze-toggle" title={note}>
-        <input type="checkbox" checked={frozen} onChange={(e) => void toggle(e.currentTarget.checked)} />
+        <Input type="checkbox" checked={frozen} onChange={(e) => void toggle(e.currentTarget.checked)} />
         <span>{label}</span>
       </label>
-      {frozen && <p className="note">{note}</p>}
+      {frozen && <Note>{note}</Note>}
       {error && (
-        <p className="note error" role="alert">
+        <Note tone="error" role="alert">
           {error}
-        </p>
+        </Note>
       )}
     </>
   );
@@ -1281,7 +1278,7 @@ function GroundClubs({ club }: { club: number }) {
   return (
     <ul className="club-ties">
       {loaded.details.map((tenant) => {
-        const name = <>{tenant.name} {tenant.women && <span className="tag women">{clubListText.women}</span>}</>;
+        const name = <>{tenant.name} {tenant.women && <Tag tone="women">{clubListText.women}</Tag>}</>;
         return (
           <li key={tenant.uid}>
             {tenant.uid === club ? name : <ClubLink uid={tenant.uid}>{name}</ClubLink>}

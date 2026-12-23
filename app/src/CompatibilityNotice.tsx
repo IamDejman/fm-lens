@@ -5,6 +5,7 @@ import { emailGiven } from "./EmailGate";
 import { describeGame } from "./format";
 import { CHECK_NAMES, compatibilityText, updateText } from "./labels";
 import type { ConnectionInfo } from "./types";
+import { Button } from "./ui";
 import type { UpdateState } from "./update";
 
 const text = compatibilityText;
@@ -44,15 +45,15 @@ export function CompatibilityNotice(props: {
       </div>
       {blocked && update?.phase === "ready" ? (
         <span className="update-actions">
-          <button type="button" className="primary" onClick={() => props.onRelaunch(update.version)}>
+          <Button variant="primary" onClick={() => props.onRelaunch(update.version)}>
             {updateText.relaunch}
-          </button>
+          </Button>
         </span>
       ) : blocked && update?.phase !== "available" && update?.phase !== "failed" ? (
         <span className="update-actions">
-          <button type="button" disabled={update?.phase === "checking"} onClick={props.onCheck}>
+          <Button disabled={update?.phase === "checking"} onClick={props.onCheck}>
             {updateText.check}
-          </button>
+          </Button>
         </span>
       ) : null}
     </div>

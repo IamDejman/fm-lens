@@ -2206,6 +2206,14 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.3.2": [
+        "Bir transfer teklifini reddetmek artık FM'i çökertmiyor. Bu güncellemeden sonra FM'i bir kez yeniden başlat.",
+        "Çalışma izinleri, kiralamalar, transferler, sakatlıklar ve serbest oyuncu hamleleri sende eksikse geri geldi.",
+        "Bir oyuncu için yapılan tüm teklifler, taksitli olanlar dahil, listeleniyor. Sonlandırabileceğin her teklifte Geri çek ve Reddet var.",
+        "FM Lens her değişikliğin ve geri almanın kaydını tutuyor. Değişiklikler bölümündeki Tüm kaydı dışa aktar ile bir kopyasını kaydet.",
+        "Bağlandığında listeler aynı anda yükleniyor ve bölümler yükleme ekranı olmadan açılıyor.",
+        "Bir kupada kaç oyuncu değişikliğine izin verileceğini belirle.",
+      ],
       "1.3.1": [
         "Yeni bir görünüm: bölümler için yan çubuk, sade kartlar ve her ekranda önemli olan tek şey için parlak yeşil.",
         "Her oyuncunun ve personelin yanındaki halka, mevcut ve potansiyel yeteneği bir bakışta gösterir.",
