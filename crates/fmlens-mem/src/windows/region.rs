@@ -1,12 +1,20 @@
 use std::ffi::c_void;
 
+use windows_sys::Wdk::System::Threading::{NtQueryInformationThread, ThreadBasicInformation};
+use windows_sys::Win32::Foundation::{ERROR_INVALID_PARAMETER, STATUS_PENDING};
+use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+    TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
+};
 use windows_sys::Win32::System::Memory::{
     MEM_COMMIT, MEM_IMAGE, MEM_PRIVATE, MEM_RESERVE, MEMORY_BASIC_INFORMATION, PAGE_EXECUTE, PAGE_EXECUTE_READ,
     PAGE_EXECUTE_READWRITE, PAGE_EXECUTE_WRITECOPY, PAGE_GUARD, PAGE_NOACCESS, PAGE_READWRITE, PAGE_WRITECOPY,
     VirtualQueryEx,
 };
+use windows_sys::Win32::System::Threading::{OpenThread, THREAD_QUERY_LIMITED_INFORMATION};
 
+use super::handle::{OwnedHandle, create_snapshot};
 use super::process::Process;
+use crate::error::{Error, Result, last_error};
 
 /// A run of pages with identical state and protection, as reported by `VirtualQueryEx`.
 #[derive(Debug, Clone, Copy)]
@@ -67,10 +75,16 @@ impl Region {
     }
 }
 
-/// Whether `region` is in a thread's stack. Windows reserves a stack whole and uses it from the top down, with a guard
-/// page under the used part to grow it: from the bottom of its allocation, what is still reserved (if any), then the
-/// guard page. `region.base` cannot be walked down from instead, since it is the page asked about, not the first one.
-pub(super) fn is_stack(process: &Process, region: &Region) -> bool {
+/// Whether `region` is in a thread's stack. Most have a guard page; a stack committed whole when its thread started has
+/// none, and the game has one, so the stacks of its threads are looked at too. An error when they cannot be.
+pub(super) fn is_stack(process: &Process, region: &Region) -> Result<bool> {
+    Ok(has_guard_page(process, region) || is_a_threads_stack(process, region)?)
+}
+
+/// Windows reserves a stack whole and uses it from the top down, with a guard page under the used part to grow it: from
+/// the bottom of its allocation, what is still reserved (if any), then the guard page. `region.base` cannot be walked
+/// down from instead, since it is the page asked about, not the first one.
+pub(super) fn has_guard_page(process: &Process, region: &Region) -> bool {
     let Some(mut lowest) = region_at(process, region.allocation_base) else {
         return false;
     };
@@ -81,6 +95,62 @@ pub(super) fn is_stack(process: &Process, region: &Region) -> bool {
         }
     }
     lowest.allocation_base == region.allocation_base && lowest.is_committed() && lowest.protect & PAGE_GUARD != 0
+}
+
+/// Whether a thread of `process` has its stack in the same allocation as `region`.
+fn is_a_threads_stack(process: &Process, region: &Region) -> Result<bool> {
+    let snapshot = create_snapshot(TH32CS_SNAPTHREAD, 0)?;
+    let mut entry: THREADENTRY32 = unsafe { std::mem::zeroed() };
+    entry.dwSize = size_of::<THREADENTRY32>() as u32;
+
+    // The snapshot holds every process's threads. It always has this one's own, so none at all is a failure.
+    if unsafe { Thread32First(snapshot.0, &mut entry) } == 0 {
+        return Err(Error::last("Thread32First"));
+    }
+    loop {
+        if entry.th32OwnerProcessID == process.pid()
+            && let Some(top) = stack_top(process, entry.th32ThreadID)?
+            && region_at(process, top - 1).is_some_and(|stack| stack.allocation_base == region.allocation_base)
+        {
+            return Ok(true);
+        }
+        if unsafe { Thread32Next(snapshot.0, &mut entry) } == 0 {
+            return Ok(false);
+        }
+    }
+}
+
+/// The address just above the stack of thread `id`, or `None` once it has ended.
+fn stack_top(process: &Process, id: u32) -> Result<Option<u64>> {
+    let thread = unsafe { OpenThread(THREAD_QUERY_LIMITED_INFORMATION, 0, id) };
+    if thread.is_null() {
+        return match last_error() {
+            // What Windows says of a thread that is gone.
+            ERROR_INVALID_PARAMETER => Ok(None),
+            code => Err(Error::Win32 { op: "OpenThread", code }),
+        };
+    }
+    let thread = OwnedHandle(thread);
+    // A THREAD_BASIC_INFORMATION: the exit status, the address of the thread's own block (its TEB), and four more.
+    let mut basic = [0u64; 6];
+    let status = unsafe {
+        NtQueryInformationThread(
+            thread.0,
+            ThreadBasicInformation,
+            basic.as_mut_ptr().cast(),
+            size_of_val(&basic) as u32,
+            std::ptr::null_mut(),
+        )
+    };
+    if status < 0 {
+        return Err(Error::Win32 { op: "NtQueryInformationThread", code: status as u32 });
+    }
+    if basic[0] as i32 != STATUS_PENDING || basic[1] == 0 {
+        return Ok(None);
+    }
+    // The block starts with an NT_TIB, whose second field is StackBase.
+    let top = process.read_u64(basic[1] + 8)?;
+    Ok((top != 0).then_some(top))
 }
 
 /// Walks the address space of `process` between `start` and `end`.
