@@ -15,7 +15,7 @@ use windows_sys::Win32::System::Threading::{
 };
 
 use super::handle::{OwnedHandle, create_snapshot, from_wide};
-use super::region::region_at;
+use super::region::{is_stack, region_at};
 use crate::error::{Error, LONGEST_READ, Result, last_error};
 
 /// A process seen in a system snapshot; not opened.
@@ -219,7 +219,7 @@ impl Process {
     ///
     /// Only heap data can be written: the whole range must lie in one region of
     /// committed, private, writable and non-executable memory. Anything else, such as
-    /// a module's code or data, is refused before Windows is asked, because
+    /// a module's code or data or a thread's stack, is refused before Windows is asked, because
     /// `WriteProcessMemory` would otherwise lift a page's protection to write it.
     pub fn write_bytes(&self, addr: u64, data: &[u8]) -> Result<()> {
         if cfg!(feature = "read-only") || !self.writable {
@@ -233,7 +233,7 @@ impl Process {
         let len = data.len();
         let end = addr.checked_add(len as u64).ok_or(Error::NotWritable { addr, len })?;
         match region_at(self, addr) {
-            Some(region) if region.holds_data() && end <= region.end() => {}
+            Some(region) if region.holds_data() && end <= region.end() && !is_stack(self, &region) => {}
             _ => return Err(Error::NotWritable { addr, len }),
         }
         let mut written = 0usize;
@@ -303,6 +303,16 @@ mod tests {
         let code = writes_heap_data_only as *const () as u64;
         assert!(matches!(process.write_bytes(code, &[0xCC]), Err(Error::NotWritable { .. })));
         assert!(matches!(process.write_bytes(0x10, &[1]), Err(Error::NotWritable { .. })));
+
+        // Nor is a thread's stack, this one's or another's.
+        let here = [0u8; 8];
+        assert!(matches!(process.write_bytes(here.as_ptr() as u64, &[1]), Err(Error::NotWritable { .. })));
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let there = [0u8; 8];
+                assert!(matches!(process.write_bytes(there.as_ptr() as u64, &[1]), Err(Error::NotWritable { .. })));
+            });
+        });
 
         let read_only = Process::open_read(std::process::id()).expect("open this process");
         assert!(matches!(read_only.write_bytes(addr, &[1]), Err(Error::ReadOnly)));

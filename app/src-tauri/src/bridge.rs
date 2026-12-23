@@ -140,7 +140,7 @@ mod imp {
             const LIBRARY: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/fmlens_bridge.dll"));
             let placed = app.path().app_local_data_dir().ok().and_then(|folder| place(&folder.join("bridge"), LIBRARY));
             if let Some(path) = placed {
-                fmlens_mem::bridge::set_library(path);
+                fmlens_mem::bridge::set_library(path, LIBRARY);
             }
         }
         #[cfg(not(fmlens_bridge))]
