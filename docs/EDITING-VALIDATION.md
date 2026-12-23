@@ -7255,9 +7255,9 @@ touch.
 
 ## Release 1.3.2 (23 December 2026)
 
-1.3.2 carries #388, #389 and #391 to #397. No packaged app was run from the
-release commit itself. The runs below, on FM 27.2.1 (build 27314995) with
-disposable careers, cover its parts.
+1.3.2 carries #388, #389 and #391 to #397. The runs in the first table, on FM
+27.2.1 (build 27314995) with disposable careers, cover its parts. The packaged
+app of the release as a whole is under The packaged app below.
 
 | Change | Apple Silicon | Intel under Rosetta | Windows |
 | --- | --- | --- | --- |
@@ -7295,12 +7295,37 @@ packaged app (Escape is covered by `app/tests/dialog-focus.test.tsx`); on
 Windows, Escape on Support FM Lens opened from Settings and Escape after
 opening with the mouse.
 
+### The packaged app
+
+Mac: the universal release bundle built from the version commit before it was
+squashed into `1af0da2b`, which has the same source. The published Mac files
+were built again from `1af0da2b` and not run. FM was started with the helper
+that bundle installs, first as Apple silicon and then as Intel under Rosetta, on
+the career FM-Lens-Owed-Dec22 (Arsenal, 2 September 2026).
+
+Windows: `FM Lens_1.3.2_x64-setup.exe` from Validate run 51225110962 on
+`1af0da2b`, SHA-256
+`26f7da5c8922c333593815221b479d13b8b839ba8fd89274b2c383f619819183`, installed
+over 1.3.1 on Windows Server 2022, on the career FM-Lens-27314995-Windows.
+
+| Check | Apple Silicon | Intel under Rosetta | Windows |
+| --- | --- | --- | --- |
+| Connects, version 1.3.2 | Pass | Pass | Pass |
+| Injury added through the game's own action | Pass, undone | Pass, undone | Pass, healed |
+| FA Cup substitutions, Default to 5 from 5 | Pass, undone | Pass, undone | Not run |
+| Reject a transfer offer, withdraw a loan offer | Pass, FM stayed up | Pass, FM stayed up | Not run |
+| Loan to another club, then Undo | Not run | Not run | Pass, except that the squad number stayed empty |
+| Report a problem after Actions, focus back on Cancel | Pass | Not run | Not run |
+
+Nothing was saved. On the Mac all 11 career files had the same SHA-256 before
+and after. The empty squad number after undoing a loan is in 1.3.2.
+
 ### Not run for the release
 
-A packaged app with #395, #396 and #397 together; days passing after a loan,
-transfer or signing made with the installed Windows app; a full restart of FM
-after them; whether a freeze holds over a game day; and a match under a
-changed competition rule. No connection times were measured.
+FM restarted on Windows with this installer; days passing after a loan,
+transfer or signing made with the installed Windows app; whether a freeze holds
+over a game day; and a match under a changed competition rule. No connection
+times were measured.
 
 ## Squad number after undoing a loan (23 December 2026)
 
