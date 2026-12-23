@@ -13,9 +13,9 @@
 //! keeps the hash its last line had, against which a later log can be checked.
 
 use std::fs::{File, OpenOptions};
-use std::io::{BufRead, Write};
+use std::io::{BufRead, Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -100,6 +100,8 @@ struct EditLog {
     /// Whether the file is locked once it is open (see the module's notes); off in tests, which rewrite their files.
     lock: bool,
     state: Mutex<LogState>,
+    /// Held while the log is checked: one check at a time, each with its own copy of the file.
+    checking: Mutex<()>,
 }
 
 struct LogState {
@@ -118,9 +120,17 @@ struct Tail {
     torn: bool,
 }
 
+/// Where this run had left the log when it was copied to be checked.
+struct Left {
+    /// The next line's place and the last one's hash; none when nothing was open.
+    end: Option<(u64, String)>,
+    failed_writes: u32,
+}
+
 impl EditLog {
     fn new(path: PathBuf, lock: bool) -> Self {
-        EditLog { path, lock, state: Mutex::new(LogState { tail: None, failed_writes: 0 }) }
+        let state = Mutex::new(LogState { tail: None, failed_writes: 0 });
+        EditLog { path, lock, state, checking: Mutex::new(()) }
     }
 
     /// The state, also after a panic elsewhere: a tail left by one is dropped, and the end read again.
@@ -174,8 +184,9 @@ impl EditLog {
         if let Some(folder) = self.path.parent() {
             create_private_folder(folder)?;
         }
+        // Not checked here: the edit being logged would wait for it.
         let bytes = self.read()?.unwrap_or_default();
-        let found = verify(&bytes[..]);
+        let (next_seq, head) = end_of(&bytes);
         // A file marked read-only does not open for writing; what is open already goes on being written to.
         #[cfg(windows)]
         if self.lock {
@@ -188,7 +199,7 @@ impl EditLog {
         }
         let file = file?;
         let torn = bytes.last().is_some_and(|last| *last != b'\n');
-        Ok(Tail { file, next_seq: found.entries, head: found.head, torn })
+        Ok(Tail { file, next_seq, head, torn })
     }
 
     /// The file's bytes; none when there is no file.
@@ -200,14 +211,35 @@ impl EditLog {
         }
     }
 
-    fn status(&self) -> Status {
+    /// The file's bytes as they are now, none when there is no file, and where this run left it. An edit waits only
+    /// while the file is opened: what it adds comes after the bytes read here.
+    fn copy(&self) -> (Left, std::io::Result<Option<Vec<u8>>>) {
         let state = self.state();
+        let end = state.tail.as_ref().map(|tail| (tail.next_seq, tail.head.clone()));
+        let left = Left { end, failed_writes: state.failed_writes };
+        let opened = File::open(&self.path).and_then(|file| Ok((file.metadata()?.len(), file)));
+        drop(state);
+        let read = |(len, file): (u64, File)| {
+            let mut bytes = Vec::with_capacity(usize::try_from(len).unwrap_or_default());
+            file.take(len).read_to_end(&mut bytes)?;
+            Ok(Some(bytes))
+        };
+        let bytes = match opened {
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            opened => opened.and_then(read),
+        };
+        (left, bytes)
+    }
+
+    fn status(&self) -> Status {
+        let _checking = self.checking.lock().unwrap_or_else(PoisonError::into_inner);
+        let (left, bytes) = self.copy();
         // A file that is there but cannot be read has no line that checks.
-        let (bytes, unreadable) = match self.read() {
+        let (bytes, unreadable) = match bytes {
             Ok(bytes) => (bytes.unwrap_or_default(), false),
             Err(_) => (Vec::new(), true),
         };
-        let mut found = state.check(&bytes);
+        let mut found = left.check(&bytes);
         if unreadable {
             found.broken_at = Some(0);
         }
@@ -215,24 +247,25 @@ impl EditLog {
     }
 
     fn snapshot(&self) -> std::io::Result<Option<(Vec<u8>, Status)>> {
-        let state = self.state();
-        Ok(self.read()?.filter(|bytes| !bytes.is_empty()).map(|bytes| {
-            let status = state.check(&bytes);
+        let _checking = self.checking.lock().unwrap_or_else(PoisonError::into_inner);
+        let (left, bytes) = self.copy();
+        Ok(bytes?.filter(|bytes| !bytes.is_empty()).map(|bytes| {
+            let status = left.check(&bytes);
             (bytes, status)
         }))
     }
 }
 
-impl LogState {
+impl Left {
     /// What `bytes`, the whole file, hold. Lines this run wrote that are no longer at its end are a break too, which
     /// the chain alone would not show.
     fn check(&self, bytes: &[u8]) -> Status {
         let mut status = verify(bytes);
         status.failed_writes = self.failed_writes;
-        if let Some(tail) = &self.tail
-            && (tail.next_seq, &tail.head) != (status.entries, &status.head)
+        if let Some((next_seq, head)) = &self.end
+            && (*next_seq, head) != (status.entries, &status.head)
         {
-            status.broken_at.get_or_insert(status.entries.min(tail.next_seq));
+            status.broken_at.get_or_insert(status.entries.min(*next_seq));
         }
         status
     }
@@ -272,11 +305,23 @@ pub(crate) fn verify(reader: impl BufRead) -> Status {
             status.broken_at.get_or_insert(status.entries);
         }
         // Past a break, the line's own hash, whatever its entry, is where the next one links on.
-        let own = line.split(|byte| *byte == b' ').next().unwrap_or_default();
-        status.head = checked.unwrap_or_else(|| String::from_utf8_lossy(own).into_owned());
+        status.head = checked.unwrap_or_else(|| own_hash(&line));
         status.entries += 1;
     }
     status
+}
+
+/// How many lines a log of `bytes` has and the hash of the last, as [`verify`] finds them, without checking any.
+fn end_of(bytes: &[u8]) -> (u64, String) {
+    let lines = bytes.split(|byte| *byte == b'\n').filter(|line| !line.is_empty());
+    let (count, last) = lines.fold((0, None), |(count, _), line| (count + 1, Some(line)));
+    (count, last.map_or_else(|| GENESIS.to_owned(), own_hash))
+}
+
+/// The hash `line` gives itself, right or wrong.
+fn own_hash(line: &[u8]) -> String {
+    let own = line.split(|byte| *byte == b' ').next().unwrap_or_default();
+    String::from_utf8_lossy(own).into_owned()
 }
 
 /// The hash of `line` when it is the `seq`th line and follows `prev`; none when anything about it is wrong.
@@ -451,6 +496,40 @@ mod tests {
         let (bytes, status) = log.snapshot().unwrap().unwrap();
         assert_eq!(bytes, std::fs::read(&path).unwrap());
         assert_eq!(status, log.status());
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn an_edit_goes_on_while_the_log_is_checked() {
+        let path = scratch("during");
+        let log = EditLog::new(path.clone(), false);
+        log.append(Event::Write, None, &json!({"new": 0}));
+        log.append(Event::Write, None, &json!({"new": 1}));
+        let (left, bytes) = log.copy();
+        // This would never return if the copy still held the log.
+        log.append(Event::Undo, None, &json!({"new": 1}));
+        let during = left.check(&bytes.unwrap().unwrap());
+        assert_eq!((during.entries, during.broken_at), (2, None));
+        let after = log.status();
+        assert_eq!((after.entries, after.broken_at), (3, None));
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn the_end_is_found_as_checking_finds_it() {
+        let path = scratch("end");
+        let log = EditLog::new(path.clone(), false);
+        for n in 0..3 {
+            log.append(Event::Write, None, &json!({"new": n}));
+        }
+        let whole = std::fs::read(&path).unwrap();
+        let mut spaced = whole.clone();
+        spaced.extend_from_slice(b"\n\nno hash\n\xff\xfe");
+        for bytes in [&b""[..], &b"\n"[..], &whole[..], &whole[..whole.len() - 1], &whole[..whole.len() - 90], &spaced]
+        {
+            let found = verify(bytes);
+            assert_eq!(end_of(bytes), (found.entries, found.head));
+        }
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 
