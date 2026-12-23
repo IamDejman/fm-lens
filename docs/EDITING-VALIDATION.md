@@ -6578,6 +6578,9 @@ only, since the profile hides Edit.
 
 ## Competition match rules and single offers, not yet run in a game (18 December 2026)
 
+Run on Apple Silicon on 22 December: see Competition rules, single offers and
+bonus conditions on Apple Silicon.
+
 Branch Iamdejman/loan-terms, build 27314995 profiles. This is code and local
 checks only. No part of it has run against a game, on any platform, so none
 of it may merge or ship until the run below is done.
@@ -6621,6 +6624,9 @@ kinds 58 and 59 and the youth candidate mark were built the same day, also
 without a game: see the next section.
 
 ## Bonus conditions, youth candidates and dated clauses, not yet run in a game (18 December 2026)
+
+Run on Apple Silicon on 22 December: see Competition rules, single offers and
+bonus conditions on Apple Silicon.
 
 Same branch and profiles, built on request before any game run. Code and
 local checks only: nothing here has run against a game on any platform, so
@@ -6885,6 +6891,11 @@ alone, `cargo test --locked --workspace` (core 234, app 39, memory 14),
 `npm test --prefix app` (235 and 8), `npm run build --prefix app`. The pack
 test fails with the path check taken out.
 
+Run again on 23 December 2026 with `main` at #394 merged in: the same checks
+(core 236, app 39, memory 14 and 16, `npm test --prefix app` 258 and 12). In
+the browser preview the support dialog loaded the sandboxed Ko-fi panel and
+closed with Escape. No payment was tried.
+
 Not run: the packaged app on Apple Silicon, Intel under Rosetta or Windows.
 Owed there: the scout card over the game still shows a player, a member of
 staff and a club and opens them in the main window; a recording viewed in
@@ -6909,8 +6920,8 @@ Not run: Intel under Rosetta, Windows, and the header while editing.
 
 Every change the app writes, and every undo, is also added to
 `audit/edits.log` in the data folder (docs/DEVELOPING.md says how it is kept
-and what it cannot show). No field, call or guard changed. Nothing below ran
-against FM.
+and what it cannot show). No field, call or guard changed. Items 1 to 4 ran
+without FM; the run in FM follows them.
 
 1. Twelve tests of the log's own code: a chain that continues after a
    restart, a line altered, removed, moved or cut short, a write that fails,
@@ -6928,5 +6939,262 @@ against FM.
    settled by AWS's documentation: check `LatestDeliveryError` after the first
    run, as docs/DEVELOPING.md shows.
 
-Not run: the packaged app on Apple Silicon, Intel under Rosetta or Windows,
-so no edit made in FM has been seen in the log there.
+### In the packaged app against FM (22 December 2026)
+
+FM 27.2.1 (build 27314995) with a separate career copy on each platform, and
+the app built from ae5e7125 with its data and exports in scratch folders. The
+chain was checked by a script of its own, not by the app.
+
+| Check | Apple Silicon | Intel (FM and the app under Rosetta) | Windows |
+| --- | --- | --- | --- |
+| App | Debug bundle, arm64 | Debug bundle, x86_64 | Release build |
+| Copy | `FM-Lens-Grounds-Dec15` | `FM-Lens-Grounds-Dec15` | `FM-Lens-27314995-Windows` |
+| Before the first change | No Export full log | No Export full log | No Export full log |
+| One edit | Saka's Corners 16 to 17 (stored 81 to 85): one `write` line | The same | Haaland's Passing 13 to 14 (stored 65 to 70): one `write` line |
+| Lock on the file | Append-only flag set | Append-only flag set | Read-only attribute set |
+| Export full log, after the edit and after the undo | Both files equal the log byte for byte | The same | The same |
+| Undo | One `undo` line, the chain checks, Corners reads 16 again after an app restart | The same | One `undo` line, the chain checks, Passing reads 13 again after an app restart |
+| Changing the file from outside | Overwriting, deleting and renaming refused | Overwriting and deleting refused | Writing refused |
+| A line altered with the lock taken off | "The full log was altered outside FM Lens, from entry 2." | The same | The same |
+| A log that cannot be written | The edit went through; "1 change couldn't be saved to the full log." | The same | The same |
+| Writable again | The next undo was logged, the chain went on and the flag came back | The same | The same, with the attribute back |
+
+On the Mac the unwritable log was the altered copy with the `uchg` flag; on
+Windows another process held the file open.
+
+Found on Windows and fixed: `EditLog::open` took the read-only attribute off
+before it opened the file, and left it off when that open failed, so the file
+was unprotected until the next change that was logged. It now puts the
+attribute back before it returns the error. On Windows the new test
+`a_log_that_does_not_open_stays_read_only` fails without the fix and passes
+with it. A release build with the fix was then checked against the same copy
+while another process held the log open. Rice's Corners went from 17 to 18, the
+warning showed, and the log kept its size and its read-only attribute. After
+the file was let go the undo was logged, the chain checked, the attribute was
+still set and Corners read 17 again. The Mac bundles were not rerun with the
+fix.
+
+FM was never saved. The nine saves on the Mac and the 47 on Windows match their
+hashes from before the runs.
+
+Not run: the edited values were read back in FM Lens only, not on FM's own
+screens, and there was no save, quit and reload check. The log does not change
+how a value is written.
+
+## The shared UI library in the packaged app on Windows (22 December 2026)
+
+Every screen now draws its controls from `app/src/ui`
+(docs/internal/DESIGN-SYSTEM.md). No field, call, guard or profile changed, so
+this run asks whether each control still does its job against a running game.
+
+How it was checked: Windows test box (Windows Server 2022), FM 27.2.1 (build
+27314995), the disposable copy FM-Lens-27314995-Windows (Arsenal, 19 July
+2028). First the release build of `cf7eb413`, then FM Lens as installed by the
+installer the Windows CI job built from the same commit. Nothing was saved in
+FM.
+
+| Check | Result |
+| --- | --- |
+| Installer | Pass. It ran over an installed 1.0.0, kept the app data, and FM Lens opened from its Finish page and from the Start menu |
+| Sections, profile tabs, menus, search, Settings, dialogs | Pass. Each opened, drew and closed |
+| Player edit, template, mass edit on one player | Pass. Previewed, applied, read back and undone. FM's profile showed Bukayo Saka's Heading change both ways |
+| Undo of an older change under a newer one | Refused, as it should be |
+| Staff edit | Pass. Albert Stuivenberg's Goalkeeping 1 to 18: FM's Coaching tab said Outstanding. Undone |
+| Club edit | Pass. Arsenal's Training facilities 20 to 5: FM's Facilities page said Basic training facilities. Undone |
+| Freeze | Pass for the switch: ticking it stored Nico Paz's attributes and unticking removed them |
+| Heal | Pass. Florian Wirtz lost his injury badge in FM and showed Peak condition. Undone as one group |
+| Transfer | Pass. Nico Paz to Barcelona, the club picked with the keyboard: FM showed him there. Undone |
+| Release | Pass. Khvicha Kvaratskhelia, confirmed with the keyboard: FM showed him as a free agent. Undone |
+| After both undos | Arsenal's Squad Numbers page, first opened after them, listed Paz as 16 and Kvaratskhelia as 18 |
+
+All 47 career files had the same hash before and after.
+
+FM keeps a page it has already drawn, so after an undo an open profile still
+showed the changed value. Each check in FM used a page not opened before.
+
+Not run: save, quit and reload; and whether a freeze holds over a game day.
+The macOS runs are in the next section.
+
+## The shared UI library in the packaged app on macOS (22 December 2026)
+
+The same question as the Windows run above, on one Mac: first an ARM64 debug
+bundle of `cf7eb413` with FM running natively, then an x86_64 debug bundle with
+FM running as Intel under Rosetta with the bridge. FM 27.2.1 (build 27314995),
+the disposable copy FM-Lens-Grounds-Dec15 (Arsenal, 2 June 2028), 31,785
+players. Nothing was saved in FM.
+
+| Check | Apple Silicon | Intel under Rosetta |
+| --- | --- | --- |
+| Sections, lists and the six player tabs | Pass | Pass |
+| Comparison, Settings (theme and language), saved filter, Columns, Export, Share card, Report a problem | Pass | Not run |
+| Bukayo Saka's Long Throws 6 to 18 | Pass. FM's profile showed 18. Undone | Pass, the same |
+| Aaron Briggs's Goalkeeping 5 to 19 | Pass. FM said Outstanding. Undone | Pass, the same |
+| Arsenal's Training facilities 20 to 4 | Pass. FM's Club page said Basic training facilities, and State of the art again after the undo | Pass, the same |
+| Injury added to Declan Rice | Pass. FM showed him injured. Undone | Pass, the same |
+| Mass edit on one player | Pass. Previewed, applied and undone | Not run |
+| Transfer, by keyboard: Nico Paz to Barcelona | Pass. FM showed him there | Pass, the same |
+| Release, by keyboard: Khvicha Kvaratskhelia | Pass. FM showed him as a free agent | Pass, the same |
+| Undo of an older change under a newer one | Refused, as it should be | Refused, the same |
+| Freeze money | Pass for the switch: on stored the club, off removed it | Pass, the same |
+| Export full log | Pass. The file was the same size as the log | Pass, the same |
+
+The transfer and the release have no Undo here, because the game makes them
+itself, and the dialogs say so first. FM was closed without saving instead.
+
+All ten career files had the same hash before and after each run, and the
+installed bridge files did not change.
+
+Not run: save, quit and reload; and whether a freeze holds over a game day.
+
+## Competition rules, single offers and bonus conditions on Apple Silicon (22 December 2026)
+
+The runs owed by the two 18 December sections above, on build 27314995 with a
+copy of a career (Arsenal, 2 September 2026), saved as a new copy. The hashes
+of the nine other careers were unchanged afterwards. Two builds ran: main at
+ae5e7125, which found the faults below, then a debug build of the packaged app
+with the fixes and its own helper loaded by FM.
+
+Faults found and fixed:
+
+- Reject on one offer crashed FM. The game's reject routine releases the
+  reference in the slot it is given and empties the slot; the app then
+  released the offer a second time by its address. Only the two 27314995 Mac
+  profiles did this, and it is in v1.2.6 to v1.3.1. The app now releases what
+  the slot holds, which is nothing after a reject. A save made between the
+  reject and the crash was not tested.
+- Reading a player's interested clubs could wait on itself forever when the
+  club list had not been read yet. It came in after v1.3.1 and was seen in the
+  probe.
+- A cup's substitutions could not be edited: the row was hidden because a cup
+  reads no season.
+- The Qualify targets listed youth and extinct competitions. The list now
+  holds only competitions that a qualification bonus somewhere in the career
+  is for: three for the Bundesliga.
+
+What ran:
+
+1. Match rules. Carabao Cup and Premier League substitutions to 3 from 7, La
+   Liga (Spanish First Division) VAR and goal-line technology to No. FM's
+   Rules pages showed the Premier League and La Liga changes before the save.
+   After save, quit and reload, memory and FM Lens gave the same values.
+   FM's Rules pages were not opened again after the reload, and the Carabao
+   Cup's was not opened at all.
+2. Bonus conditions. Marcel Sabitzer's Win Bundesliga to Avoid relegation and
+   Emre Can's to Qualify for the UEFA Champions League; Undo put a changed
+   condition back. After the reload FM Lens read both changed bonuses.
+   Neither player's contract page was opened in FM here; the Intel section
+   has FM's wording for both.
+3. One offer. Withdraw on a loan offer and Reject on a transfer and a loan
+   offer for one player: statuses 3, 2 and 2, each left with the one reference
+   the offers table holds. FM stayed up and its Transfer page showed only the
+   two offers left.
+4. Cancel transfer, which shares the changed release: an agreed January move
+   went to status 16 with one reference, left the future transfers, and FM
+   stayed up. Not saved.
+5. Change club, Arsenal to Borussia Dortmund, to read contracts FM hides from
+   other clubs. Not saved.
+
+A build of FM Lens with this fix hides Withdraw, Reject and Cancel transfer
+until FM restarts with the new helper.
+
+Checks: app build and tests (237), `cargo fmt --all --check`, workspace and
+app Clippy, workspace tests, and the `fmlens-mem` tests without default
+features.
+
+Not run: a match under a changed rule, Continue after an ended offer, an offer
+made by your own club, a bonus paying out, a youth candidate (no save on an
+intake day), and clause kind 59 (in no contract of this save). Windows and Intel
+under Rosetta are in the next two sections.
+
+## Competition rules, single offers and bonus conditions on Windows (22 December 2026)
+
+The same checks as the section above on Windows build 27314995, with a copy of
+another career (Arsenal, 19 July 2028) saved as a new copy. Of the 47 other
+saves, 46 hashed the same afterwards; the 47th is FM's own `last save
+overwrite backup.fm`, which it rewrites on each save.
+
+Two more faults, both only on Windows, found and fixed:
+
+- Offers with instalments could not be read. An instalment takes 12 bytes on
+  Windows and 8 on macOS; the app read 8 on both, so 25 players in this career
+  showed no offers. The size is now part of each layout.
+- Every offer's type read as Other, which hid Withdraw and Reject. Windows
+  names a class `.?AVLOAN_OFFER@@` and the app only knew the macOS form. It now
+  reads both.
+
+What ran:
+
+1. Interested clubs for the whole career: 1,057 players and 1,669 clubs, none
+   unread, and no wait on itself.
+2. Offer values against FM's Transfer Status: Joachim Andersen's Mallorca offer
+   ($8.5M with its instalment) and Anton Gaaei's Barcelona offer ($24.5M).
+3. Match rules. Premier League and FA Cup substitutions to 3 from 7, La Liga
+   (Spanish First Division) VAR and goal-line technology to No. FM's Rules
+   pages showed all of them before the save, and Undo put the Premier League
+   back once. After save, quit and reload, memory and FM's Rules pages gave the
+   same values; the Spanish page has no technology section.
+4. Bonus conditions. Dani Olmo's Win Spanish First Division to Avoid
+   relegation, with Undo once, and Raphinha's to Qualify for the UEFA Champions
+   League. After the reload memory and FM Lens gave both changed bonuses.
+   Neither player's contract page was opened in FM.
+5. One offer. Withdraw on a loan offer for Yeremaiah Ramos, and Reject on
+   another for him and on Gaaei's Barcelona offer: statuses 3, 2 and 2, each
+   left with one reference. FM stayed up, and before and after the reload its
+   Transfer Status showed only the offers left: two for Ramos, one for Gaaei.
+6. Cancel transfer. Bruno Duarte's agreed move to Angers went to status 16 with
+   one reference and left the agreed moves (7 to 6). FM stayed up, and it held
+   through the reload.
+7. One player's interested clubs. For Gaaei, Everton removed and Fulham added.
+   Both held through the reload, in memory and on FM's Transfer Status, where
+   the added club is under Rumored Interest.
+
+Checks, on macOS with `main` at 836b7ee6 merged in: app build and tests (258,
+and 12 node tests), `cargo fmt --all --check`, workspace and app Clippy,
+workspace tests (342), and the `fmlens-mem` tests without default features (15).
+The run in FM was on the branch before that merge.
+
+Not run: Withdraw offers for all of a player's offers, bonus amounts, an added
+release clause, ground moves and affiliations, a match under a changed rule,
+Continue after an ended offer, a bonus paying out, and a youth candidate. Intel
+under Rosetta is in the next section.
+
+## Competition rules, single offers and bonus conditions on Intel under Rosetta (22 December 2026)
+
+The same checks on the Intel half of build 27314995, with FM and an Intel build
+of FM Lens both running under Rosetta (`vmmap` gives X86-64 for each). The
+career was another copy of the one used on Apple Silicon (Arsenal, 2 September
+2026), saved as a new copy. The build had the fixes from both sections above,
+with `main` at 836b7ee6 merged in. FM was started directly with the new helper,
+so the installed one was not touched. The ten other careers hashed the same
+afterwards, and FM left no crash report. No new fault was found.
+
+What ran:
+
+1. Match rules. Carabao Cup and Premier League substitutions to 3 from 7, La
+   Liga (Spanish First Division) VAR and goal-line technology to No. FM's Rules
+   pages showed all of them before the save, and Undo put goal-line technology
+   back once. After save, quit and reload, FM's pages gave 3 from 7 for both
+   English competitions and no technology section for La Liga, where FM Lens
+   read No for both.
+2. Bonus conditions. Marcel Sabitzer's Win Bundesliga to Avoid relegation, with
+   Undo once, and Emre Can's to Qualify for the UEFA Champions League. After
+   the reload FM Lens read both, and FM's contract pages said "Avoiding
+   relegation from the Bundesliga" and "Qualifying for the UEFA Champions
+   League". Clause kind 63 is on Sabitzer's contract and FM's page has no line
+   for it, so it stays unnamed.
+3. One offer. For Arkadiusz Milik, Reject on a transfer and a loan offer and
+   Withdraw on another loan: statuses 2, 2 and 3, each left with one reference.
+   FM stayed up. All three held through the reload, and FM's Transfer Status
+   showed only the two offers left.
+4. Cancel transfer. Jonathan Calleri's agreed January move to Boca Juniors went
+   to status 16 with one reference. FM stayed up, and it held through the
+   reload.
+5. One player's interested clubs. Milik's opened without a wait on itself.
+   Liverpool was added, removed and added again. It held through the reload, in
+   memory and in FM under Rumoured Interest.
+6. Change club, Arsenal to Borussia Dortmund, to read the two contracts. Not
+   saved.
+
+Not run: Withdraw offers for all of a player's offers, bonus amounts, an added
+release clause, ground moves and affiliations, a match under a changed rule,
+Continue after an ended offer, a bonus paying out, and a youth candidate.

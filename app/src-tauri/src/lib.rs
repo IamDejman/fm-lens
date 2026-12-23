@@ -3,7 +3,7 @@ mod bridge;
 mod scout_card;
 mod scouting;
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -6864,6 +6864,7 @@ fn change_bonus_condition(
     if !connection.session.profile.as_ref().is_some_and(|p| p.bonus_conditions) {
         return Err(MoveError::CallUnavailable.into());
     }
+    let places = connection.session.qualification_places(connection.players.iter()).clone();
     let competitions = connection.competition_index()?;
     let competition = competitions.iter().find(|c| c.index == key).ok_or(MoveError::CallUnavailable)?;
     if !BonusCondition::offered(competition.uid, competition.nation_uid.is_some()).contains(&to) {
@@ -6871,7 +6872,10 @@ fn change_bonus_condition(
     }
     let target = match target {
         Some(target) => Some(
-            qualification_targets(competitions, key).find(|c| c.uid == target).ok_or(MoveError::WrongTarget)?.index,
+            qualification_targets(competitions, &places, key)
+                .find(|c| c.uid == target)
+                .ok_or(MoveError::WrongTarget)?
+                .index,
         ),
         None => None,
     };
@@ -6893,22 +6897,25 @@ struct BonusTarget {
 fn bonus_targets(state: State<'_, AppState>, key: u32) -> Result<Vec<BonusTarget>, Failure> {
     let mut guard = state.0.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let places = connection.session.qualification_places(connection.players.iter()).clone();
     let competitions = connection.competition_index()?;
-    let mut targets: Vec<&CompetitionSummary> = qualification_targets(competitions, key).collect();
+    let mut targets: Vec<&CompetitionSummary> = qualification_targets(competitions, &places, key).collect();
     targets.sort_by(|a, b| b.reputation.cmp(&a.reputation).then_with(|| a.name.cmp(&b.name)));
     Ok(targets.into_iter().map(|c| BonusTarget { uid: c.uid, name: c.name.clone() }).collect())
 }
 
 /// The international competitions of the continent of the competition at `key` of the game's table, for the same
-/// sex: where a place in that competition can lead.
-fn qualification_targets(
-    competitions: &SearchIndex<CompetitionSummary>,
+/// sex, that the career's own qualification bonuses are for (`places`): where a place in that competition can lead.
+fn qualification_targets<'a>(
+    competitions: &'a SearchIndex<CompetitionSummary>,
+    places: &'a HashSet<u32>,
     key: u32,
-) -> impl Iterator<Item = &CompetitionSummary> {
+) -> impl Iterator<Item = &'a CompetitionSummary> {
     let of = competitions.iter().find(|c| c.index == key);
     competitions.iter().filter(move |c| {
         of.is_some_and(|of| {
             of.nation_uid.is_some()
+                && places.contains(&c.index)
                 && c.nation_uid.is_none()
                 && c.continent.is_some()
                 && c.continent == of.continent

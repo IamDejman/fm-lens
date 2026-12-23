@@ -1,12 +1,10 @@
 // The columns of the player list: which there are, which the user chose to show, and the dialog that chooses them.
 
 import { useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { PERSONALITY_PREFIX, PLAYER_ATTRIBUTES } from "./AttributeFilters";
 import { ATTRIBUTE_LABELS, playerListText, type AttributeKey } from "./labels";
-import { useDialogReturn } from "./MoreMenu";
 import { isRecord } from "./restore";
-import { useModal } from "./useModal";
+import { Button, Dialog, DialogBody, DialogFoot, DialogHead, Input, Note, useDialogReturn } from "./ui";
 
 const text = playerListText.columnChooser;
 
@@ -115,9 +113,9 @@ export function ColumnsButton({ choice, onChoose }: ColumnsButtonProps) {
   useDialogReturn(open, button);
   return (
     <>
-      <button ref={button} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Button ref={button} aria-haspopup="dialog" onClick={() => setOpen(true)}>
         {text.button}
-      </button>
+      </Button>
       {open && <ColumnsDialog choice={choice} onChoose={onChoose} onClose={() => setOpen(false)} />}
     </>
   );
@@ -127,7 +125,6 @@ export function ColumnsButton({ choice, onChoose }: ColumnsButtonProps) {
 function ColumnsDialog({ choice, onChoose, onClose }: ColumnsButtonProps & { onClose: () => void }) {
   const titleId = useId();
   const dialog = useRef<HTMLDivElement>(null);
-  useModal(dialog, true, onClose);
   useEffect(() => {
     dialog.current?.querySelector<HTMLInputElement>("input")?.focus();
   }, []);
@@ -144,70 +141,60 @@ function ColumnsDialog({ choice, onChoose, onClose }: ColumnsButtonProps & { onC
       attributes: ATTRIBUTE_KEYS.filter((other) => (other === key ? on : choice.attributes.includes(other))),
     });
 
-  return createPortal(
-    // A click beside the dialog does nothing, and keeps focus where it is.
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          event.preventDefault();
-        }
-      }}
-    >
-      <div ref={dialog} className="modal columns-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
-        <header className="modal-head">
-          <h2 id={titleId}>{text.title}</h2>
-        </header>
-        <div className="modal-body">
-          <div className="column-choices">
-            {PLAYER_COLUMNS.map((column) => (
-              <label key={column} className="column-choice">
-                <input
-                  type="checkbox"
-                  checked={choice.columns.includes(column)}
-                  onChange={(event) => toggleColumn(column, event.currentTarget.checked)}
-                />
-                <span>{playerListText.columns[column]}</span>
-              </label>
-            ))}
-          </div>
-          <h3>{text.attributes}</h3>
-          {ATTRIBUTE_GROUPS.map((group) => (
-            <fieldset key={group.label} className="column-group">
-              <legend>{group.label}</legend>
-              <div className="column-choices">
-                {group.keys.map((key) => {
-                  const on = choice.attributes.includes(key);
-                  return (
-                    <label key={key} className="column-choice">
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        disabled={full && !on}
-                        onChange={(event) => toggleAttribute(key, event.currentTarget.checked)}
-                      />
-                      <span>{attributeName(key)}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
+  // A click beside the dialog does nothing, and keeps focus where it is.
+  return (
+    <Dialog labelledBy={titleId} onClose={onClose} className="columns-dialog" boxRef={dialog}>
+      <DialogHead>
+        <h2 id={titleId}>{text.title}</h2>
+      </DialogHead>
+      <DialogBody>
+        <div className="column-choices">
+          {PLAYER_COLUMNS.map((column) => (
+            <label key={column} className="column-choice">
+              <Input
+                type="checkbox"
+                checked={choice.columns.includes(column)}
+                onChange={(event) => toggleColumn(column, event.currentTarget.checked)}
+              />
+              <span>{playerListText.columns[column]}</span>
+            </label>
           ))}
-          <p className="note" role="status">
-            {full ? text.full(MAX_ATTRIBUTE_COLUMNS) : ""}
-          </p>
         </div>
-        <footer className="modal-foot">
-          <button type="button" onClick={() => onChoose(DEFAULT_COLUMNS)}>
-            {text.reset}
-          </button>
-          <span className="export-foot-gap" />
-          <button type="button" className="primary" onClick={onClose}>
-            {text.done}
-          </button>
-        </footer>
-      </div>
-    </div>,
-    document.body,
+        <h3>{text.attributes}</h3>
+        {ATTRIBUTE_GROUPS.map((group) => (
+          <fieldset key={group.label} className="column-group">
+            <legend>{group.label}</legend>
+            <div className="column-choices">
+              {group.keys.map((key) => {
+                const on = choice.attributes.includes(key);
+                return (
+                  <label key={key} className="column-choice">
+                    <Input
+                      type="checkbox"
+                      checked={on}
+                      disabled={full && !on}
+                      onChange={(event) => toggleAttribute(key, event.currentTarget.checked)}
+                    />
+                    <span>{attributeName(key)}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        ))}
+        <Note role="status">
+          {full ? text.full(MAX_ATTRIBUTE_COLUMNS) : ""}
+        </Note>
+      </DialogBody>
+      <DialogFoot>
+        <Button onClick={() => onChoose(DEFAULT_COLUMNS)}>
+          {text.reset}
+        </Button>
+        <span className="export-foot-gap" />
+        <Button variant="primary" onClick={onClose}>
+          {text.done}
+        </Button>
+      </DialogFoot>
+    </Dialog>
   );
 }

@@ -7,6 +7,7 @@ import { layoutPixels } from "./appearance";
 import { numberFromIso } from "./editing";
 import { intlLocale } from "./i18n";
 import { editText } from "./labels";
+import { Button } from "./ui";
 
 /** The room the calendar keeps between itself and its field, and between itself and the edge of the window. */
 const GAP = 4;
@@ -190,8 +191,7 @@ export function DateCalendar({ value, today, min, max, anchor, toggle, onPick, o
   const days = new Date(time(addMonths(first, 1)) - DAY).getUTCDate();
   const offset = (new Date(time(first)).getUTCDay() - START + 7) % 7;
   const step = (label: string, months: number, path: string) => (
-    <button
-      type="button"
+    <Button
       className="date-step"
       tabIndex={-1}
       aria-label={label}
@@ -200,7 +200,7 @@ export function DateCalendar({ value, today, min, max, anchor, toggle, onPick, o
       <svg viewBox="0 0 10 10" aria-hidden="true">
         <path d={path} />
       </svg>
-    </button>
+    </Button>
   );
 
   return (
@@ -235,9 +235,8 @@ export function DateCalendar({ value, today, min, max, anchor, toggle, onPick, o
           // A day out of range stays a button that can be pressed: a disabled one would take focus from the calendar.
           const out = (!!min && iso < min) || (!!max && iso > max);
           return (
-            <button
+            <Button
               key={iso}
-              type="button"
               className="date-day"
               data-day={iso}
               tabIndex={-1}
@@ -253,7 +252,7 @@ export function DateCalendar({ value, today, min, max, anchor, toggle, onPick, o
               }}
             >
               {i + 1}
-            </button>
+            </Button>
           );
         })}
       </span>

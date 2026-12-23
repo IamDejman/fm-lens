@@ -67,7 +67,7 @@ Where: contract+0x68 list. Kind names come from the game's mask-to-name function
 | 40 | Bonus after landmark assists | money | assist count | |
 | 41 | Bonus after landmark goals and assists | money | 10 to 50 | Wirtz has two |
 
-Unidentified: 35, 36, 42, 43 (no contracts use them). 54 and 63 are flags (63 appears on Swansea and Cardiff players beside kinds 4 and 5). 55 has an amount of about 25 percent of the release clause (Spanish clubs, for example Blanco, Sivera). 58 has a large condition (1,262 and 1,433) and no amount.
+Unidentified: 35, 36, 42, 43 (no contracts use them). 54 and 63 are flags (63 appears on Swansea and Cardiff players beside kinds 4 and 5, and on Marcel Sabitzer's contract, where FM's contract page has no line for it). 55 has an amount of about 25 percent of the release clause (Spanish clubs, for example Blanco, Sivera). 58 has a large condition (1,262 and 1,433) and no amount.
 
 The u16 condition on kinds 0, 16, 17, 18, 27 and 31 (values 700 to 2,400) is not a club id, not a club UID, and has no clear link to dates. Meaning unknown. FM Lens must preserve it on any rewrite.
 

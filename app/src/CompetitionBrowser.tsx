@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { EditableValue } from "./EditControls";
 import {
   chipLabel,
@@ -23,7 +23,8 @@ import { SavedFilterControls } from "./SavedFilterControls";
 import { readPlain, savedKind } from "./savedFilters";
 import { SortHeader, useListSort, type SortStart } from "./SortHeader";
 import type { CompetitionFilter, CompetitionRule, CompetitionSort, CompetitionSummary, ListOrder } from "./types";
-import { useProfileEditing } from "./useProfileEditing";
+import { Input, Tag } from "./ui";
+import { EditActivationContext, useEditableField, useProfileEditing } from "./useProfileEditing";
 
 const text = competitionListText;
 const columns = text.columns;
@@ -144,7 +145,7 @@ export function CompetitionBrowser({ version, active }: { version: number; activ
           <KindField labels={filters} value={kind} onChange={setKind} />
           <label className="filter-field">
             <span>{filters.nation}</span>
-            <input
+            <Input
               value={nation}
               onChange={(e) => setNation(e.currentTarget.value)}
               autoComplete="off"
@@ -153,7 +154,7 @@ export function CompetitionBrowser({ version, active }: { version: number; activ
           </label>
           <label className="filter-field">
             <span>{filters.continent}</span>
-            <input
+            <Input
               value={continent}
               onChange={(e) => setContinent(e.currentTarget.value)}
               autoComplete="off"
@@ -207,7 +208,7 @@ function CompetitionCells({ competition }: { competition: CompetitionSummary }) 
         >
           <span className="name">
             <span className="name-text">{competition.name}</span>
-            {competition.women && <span className="tag women">{text.women}</span>}
+            {competition.women && <Tag tone="women">{text.women}</Tag>}
           </span>
         </WithPicture>
       </td>
@@ -234,6 +235,21 @@ const RULE_FIELDS: Record<string, string> = {
   uses_goal_line: "goal_line",
 };
 
+/** The substitutions of a competition whose season gives none to show, such as a cup's, where a rule can be set. */
+function UnreadSubstitutions() {
+  const field = RULE_FIELDS.subs_allowed;
+  const activation = useContext(EditActivationContext);
+  const editing = useEditableField(field);
+  if (!editing && !activation?.canActivate(field)) {
+    return null;
+  }
+  return (
+    <Fact label={ruleNames.subs_allowed}>
+      <EditableValue field={field}>{profileText.none}</EditableValue>
+    </Fact>
+  );
+}
+
 /**
  * A competition's profile: the rules FM keeps as plain numbers and yes-or-no values, or a hyphen where it has none
  * to show. The substitutions can be edited, and the video referee and goal-line technology where the database
@@ -258,7 +274,7 @@ function CompetitionProfile({
       picture={<CompetitionLogo uid={competition.uid} name={competition.name} size={PICTURE_SIZE.clubLogo} />}
       name={competition.name}
       fullName={competition.shortName !== competition.name ? competition.shortName : null}
-      badge={competition.women ? <span className="tag women">{text.women}</span> : undefined}
+      badge={competition.women ? <Tag tone="women">{text.women}</Tag> : undefined}
       meta={[competition.nation, competition.continent].filter(Boolean).join(", ") || undefined}
       vitals={[`${profileText.uid} ${competition.uid}`]}
       loaded={loaded}
@@ -277,6 +293,7 @@ function CompetitionProfile({
             )}
           </Fact>
         ))}
+        {loaded?.details !== undefined && !rules.some((rule) => rule.key === "subs_allowed") && <UnreadSubstitutions />}
       </dl>
     </ProfileFrame>
   );

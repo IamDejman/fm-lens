@@ -153,6 +153,8 @@ pub struct Session {
     pub(crate) refresh_support: crate::refresh::OptionalRefresh,
     /// Where the club of each club index is, kept from the first read of the clubs.
     pub(crate) club_indexes: OnceLock<std::collections::HashMap<u32, u64>>,
+    /// The competitions the career's qualification bonuses are for, by their place in the game's table.
+    pub(crate) qualification_places: OnceLock<std::collections::HashSet<u32>>,
     /// The class of stadiums, found the first time it is needed.
     stadium_class: OnceLock<Option<u64>>,
     /// The vtable of the retirement manager, once its class name has been checked.
@@ -195,6 +197,7 @@ impl Session {
             refresh_support: crate::refresh::OptionalRefresh::default(),
             stadium_class: OnceLock::new(),
             club_indexes: OnceLock::new(),
+            qualification_places: OnceLock::new(),
             retirement_class: OnceLock::new(),
             health: Mutex::new(None),
         })

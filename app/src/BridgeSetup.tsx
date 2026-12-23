@@ -3,6 +3,7 @@ import { call } from "./api";
 import { describeError } from "./format";
 import { appText } from "./labels";
 import type { BridgeInfo } from "./types";
+import { Button, Hint } from "./ui";
 
 type Command = "set_up_bridge" | "remove_bridge";
 
@@ -45,16 +46,16 @@ export function BridgeSetup(props: { bridge: BridgeInfo; busy: boolean; onChange
   };
 
   const remove = (
-    <button onClick={() => void change("remove_bridge")} disabled={busy || working}>
+    <Button onClick={() => void change("remove_bridge")} disabled={busy || working}>
       {text.remove}
-    </button>
+    </Button>
   );
 
   if (bridge.ready) {
     return (
       <div className="bridge-undo">
         {remove}
-        {error && <p className="hint error">{error}</p>}
+        {error && <Hint tone="error">{error}</Hint>}
       </div>
     );
   }
@@ -70,13 +71,13 @@ export function BridgeSetup(props: { bridge: BridgeInfo; busy: boolean; onChange
         <dd>{launchOptionSet ? text.set : text.notSet}</dd>
       </dl>
 
-      {bridge.steamRunning && !error && <p className="hint">{text.steamRunning}</p>}
-      {error && <p className="hint error">{error}</p>}
+      {bridge.steamRunning && !error && <Hint>{text.steamRunning}</Hint>}
+      {error && <Hint tone="error">{error}</Hint>}
 
       <div className="bridge-actions">
-        <button className="primary" onClick={() => void change("set_up_bridge")} disabled={busy || working}>
+        <Button variant="primary" onClick={() => void change("set_up_bridge")} disabled={busy || working}>
           {text.setUp}
-        </button>
+        </Button>
         {(bridge.installed || launchOptionSet) && remove}
       </div>
 
@@ -84,7 +85,7 @@ export function BridgeSetup(props: { bridge: BridgeInfo; busy: boolean; onChange
         <p className="muted">{text.manual}</p>
         <div className="launch-option">
           <code>{bridge.launchOption}</code>
-          <button onClick={() => void copy()}>{copied ? text.copied : text.copy}</button>
+          <Button onClick={() => void copy()}>{copied ? text.copied : text.copy}</Button>
         </div>
       </div>
     </div>

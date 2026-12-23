@@ -8,6 +8,7 @@ import { fieldIndex, fieldTable } from "./fieldTables";
 import { describeError } from "./format";
 import { fieldLabel, massEditText, profileText } from "./labels";
 import { undoFailureLines } from "./massDraft";
+import { Button, Input, Note, Select } from "./ui";
 import { EditorContext, useEditSession } from "./useProfileEditing";
 
 /** What the last Set all attributes, or the undo of it, came to. */
@@ -161,7 +162,7 @@ export function AttributeActions({ uid }: { uid: number }) {
         >
           <label>
             <span>{profileText.setAttributes}</span>
-            <select
+            <Select
               value={level}
               disabled={!editable}
               onChange={(e) => setLevel(Number(e.currentTarget.value))}
@@ -171,9 +172,9 @@ export function AttributeActions({ uid }: { uid: number }) {
                   {value}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
-          <button
+          <Button
             type="submit"
             className="max-toggle"
             disabled={!editable}
@@ -181,11 +182,11 @@ export function AttributeActions({ uid }: { uid: number }) {
             aria-busy={busy || undefined}
           >
             {profileText.setAttributesButton}
-          </button>
+          </Button>
         </form>
         {frozen !== null && (
           <label className="freeze-toggle" title={editable ? profileText.freezeAttributesNote : readOnlyNote}>
-            <input
+            <Input
               type="checkbox"
               checked={frozen}
               disabled={!editable}
@@ -202,15 +203,14 @@ export function AttributeActions({ uid }: { uid: number }) {
             <div className="squad-result-line">
               <p className={outcome.failed ? "error" : undefined}>{outcome.message}</p>
               {outcome.batch !== null && (
-                <button
-                  type="button"
+                <Button
                   className="max-toggle"
                   aria-disabled={busy || undefined}
                   title={profileText.undoSetAttributesTitle}
                   onClick={() => outcome.batch !== null && void undo(outcome.batch)}
                 >
                   {profileText.undoSetAttributes}
-                </button>
+                </Button>
               )}
             </div>
             {outcome.problems.length > 0 && (
@@ -223,11 +223,11 @@ export function AttributeActions({ uid }: { uid: number }) {
           </>
         )}
       </div>
-      {frozen && <p className="note">{profileText.freezeAttributesNote}</p>}
+      {frozen && <Note>{profileText.freezeAttributesNote}</Note>}
       {freezeError && (
-        <p className="note error" role="alert">
+        <Note tone="error" role="alert">
           {freezeError}
-        </p>
+        </Note>
       )}
     </div>
   );

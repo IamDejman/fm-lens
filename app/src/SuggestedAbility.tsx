@@ -3,6 +3,7 @@ import { profileText } from "./labels";
 import { ABILITY_ATTRIBUTES, ABILITY_POSITIONS, fittedAbility, ownAbility } from "./abilityEstimate";
 import { keepOwnAbility, keptOwnAbility } from "./abilityMemory";
 import type { PlayerDetails } from "./types";
+import { Button } from "./ui";
 import { profileKey } from "./editing";
 import { EditHistoryContext, useEditSession, type EditSession } from "./useProfileEditing";
 
@@ -117,9 +118,9 @@ export function SuggestedAbility({ details }: { details: Pick<PlayerDetails, "ui
         </span>
       )}
       {offered && (
-        <button type="button" disabled={session.busy} onClick={() => session.type("current_ability", String(suggestion))}>
+        <Button disabled={session.busy} onClick={() => session.type("current_ability", String(suggestion))}>
           {profileText.suggestedAbility(suggestion ?? MOST)}
-        </button>
+        </Button>
       )}
     </div>
   );
