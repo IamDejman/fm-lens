@@ -7581,4 +7581,36 @@ the others were merged in.
 
 The relay changes (#386) are live on the relay and not part of the app.
 
-Not run: an action sent to a hung game, outside the tests.
+### The packaged app
+
+Windows: `FM Lens_1.3.3_x64-setup.exe` from Validate run 51287738345 on
+`2ae87cf9`, the version commit before it was squashed into `cd8ca89d`, which has
+the same source. SHA-256
+`5a01f2673b5e9acf55777d48c05c0818e52c82fda1f39941b16a4216b0c176cf`, installed
+over 1.3.1 on Windows Server 2022, on the career FM-Lens-27314995-Windows
+(Arsenal, 19 July 2028). The published installer comes from Validate run
+51318727619 on `cd8ca89d`, SHA-256
+`2408123911e099a9234560681e9afe4a5248a2964e1ce3833b63968f3ebe8a70`, and was
+not run.
+
+Mac: the universal release bundle built from `2ae87cf9`, opened as Apple
+silicon. FM was started with the helper that bundle installs and reached its
+start menu. No career was loaded, because FM could not be kept in front while
+the Mac was in use, and the release was published without the rest. The
+published Mac files were built again from `cd8ca89d` and not run.
+
+| Check | Apple Silicon | Intel under Rosetta | Windows |
+| --- | --- | --- | --- |
+| Opens, shows 1.3.3 and all five lines of What's new | Pass | Not run | Pass |
+| Connects to a career | Not run | Not run | Pass |
+| Eze, number 10, loaned to Norwich City, then Undo | Not run | Not run | Pass. At Arsenal with number 10 |
+| Injury added through the game's own action, then healed | Not run | Not run | Pass |
+| Probe health afterward | Not run | Not run | 14 of 14 |
+
+Nothing was saved. All 51 career files on Windows and all 11 on the Mac had the
+same hash afterward, and 1.3.1 and its app data were put back on Windows.
+
+### Not run for the release
+
+Every check in the table marked Not run, and an action sent to a hung game,
+outside the tests.
