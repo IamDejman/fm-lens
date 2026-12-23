@@ -147,12 +147,13 @@ value_drop = 0x4495700
 # (manager, &slot holding the offer with a reference taken, its team, 2 for the team it joins or 0 for the one it
 # leaves, 0, 0, 0, 1, then two zeros on the stack); then the manager's dated transfers drop its record ((manager +
 # 0x18, offer, the player's identity block), at 0x239BC94). The offer's reference count is the u32 at +0x08:
-# ref_copy copies a {pointer, u32} slot taking a reference, ref_drop gives one back and destroys the object with the
-# last. See section 5.
+# ref_copy copies a {pointer, u32} slot taking a reference, ref_assign makes a slot hold what a second one does and
+# gives back what it held: with an empty second slot it only gives back. reject_offer empties the slot it is handed, so
+# the offer must not be released by its address afterwards. See section 5.
 cancel_offer = 0x2D71BE0
 drop_dated_transfer = 0x18664C4
 ref_copy = 0x79DB34
-ref_drop = 0x4BF0A70
+ref_assign = 0x79DB58
 # ACTUAL_PERSON::add_relation: (person, a 16-byte entry, 1). It takes a record from the "PERSON_PREFERENCES" pool for a
 # person without one; the person setter's favoured and disliked lists call it. Returns the entry it added.
 add_relation = 0xD2CA60

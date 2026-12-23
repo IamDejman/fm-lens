@@ -181,7 +181,7 @@ TRANSFER_INFO (db class N2db13TRANSFER_INFO, many subclasses, factory 0x17fb938 
 
 ## 5. What FM Lens needs for club-to-club (no new RVAs)
 
-`cancel_offer`, `drop_dated_transfer`, `ref_copy`, `ref_drop` stay as in the build profile. Reader changes in `game_calls.rs` and `[future_transfer]`:
+`cancel_offer`, `drop_dated_transfer`, `ref_copy`, `ref_drop` stay as in the build profile (`ref_assign` in place of `ref_drop` on build 27314995). Reader changes in `game_calls.rs` and `[future_transfer]`:
 1. Listing: walk TM+0x50..+0x58, for each record read the offer id at +0xC, find the offer at TM+0x20[id], keep status 0x13. Offer class by vptr (section 1.3/1.4); offer fields from the section 1.3 list (already in `[future_transfer]` except `+0x58` fee, `+0x38` stub rule and vptr).
 2. Person match: `[offer+0x38]` may be a stub. Accept `ptr == identity` OR (`[ptr+0xC] == 0xFFFFFFFF` and `[ptr+8] == [identity+8]`). The existing equality test in `cancel_signing` and `names_him` would otherwise fail for deals whose reference the game has not resolved yet (it resolves them lazily at 0x2d91354..0x2d913d0, 0x2e19640..0x2e196b8 and in the cancel path).
 3. Team choice for the cancel call, as the editor: `to = [offer+0x40]`; if non-null use (to, 2). Else `from = [offer+0x50]` (fallback `[P+0x128]` if 0 and `[offer+0x8E]` is 0); use (from, 0); if both are 0, do not call.

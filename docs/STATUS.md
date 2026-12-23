@@ -75,8 +75,9 @@ docs/EDITING-VALIDATION.md has the full record of every run.
 - The stadium browser lists senior stadiums, one row per ground with every club
   that plays there, then the other stadiums of the game's stadium table where
   the build profile places it, on the same terms as the nation table. It is
-  read-only. Competitions and awards are read-only;
-  their browsing/rules data do not establish editing support.
+  read-only. Competitions and awards have a few mapped edits, listed with their
+  evidence in docs/ROADMAP.md; the rest of their rules data is read-only and
+  does not establish editing support.
 - Officials have mapped CA/PA, reputation and birth-date edits. Readback after
   Continue is recorded, but FM screen comparison and persistence are not fully
   established; referee attribute names remain research.

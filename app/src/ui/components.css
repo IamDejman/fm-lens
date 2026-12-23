@@ -522,7 +522,7 @@ button.danger:hover:not(:disabled) {
   margin-left: auto;
 }
 
-.more-panel:not([hidden]) {
+.more-panel {
   position: absolute;
   top: calc(100% + 4px);
   right: 0;
