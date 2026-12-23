@@ -16,7 +16,7 @@ use windows_sys::Win32::System::Threading::{
 
 use super::handle::{OwnedHandle, create_snapshot, from_wide};
 use super::region::region_at;
-use crate::error::{Error, Result, last_error};
+use crate::error::{Error, LONGEST_READ, Result, last_error};
 
 /// A process seen in a system snapshot; not opened.
 #[derive(Debug, Clone)]
@@ -70,6 +70,8 @@ pub struct Process {
     handle: OwnedHandle,
     pid: u32,
     writable: bool,
+    /// What was read, while a list is (see [`Process::keep_reads`]).
+    pages: crate::pages::Pages,
 }
 
 // Process handles may be used from any thread; ReadProcessMemory and WriteProcessMemory are thread-safe.
@@ -95,7 +97,7 @@ impl Process {
         if handle.is_null() {
             return Err(Error::last("OpenProcess"));
         }
-        Ok(Self { handle: OwnedHandle(handle), pid, writable })
+        Ok(Self { handle: OwnedHandle(handle), pid, writable, pages: Default::default() })
     }
 
     pub fn pid(&self) -> u32 {
@@ -123,6 +125,8 @@ impl Process {
         if cfg!(feature = "read-only") || !self.writable {
             return Err(Error::ReadOnly);
         }
+        // Before anything else is read for it: what was kept may not be what the process holds.
+        self.pages.forget();
         if let Some(reason) = crate::call::refusal(&program.steps, &allowed) {
             return Err(Error::Bridge { pid: self.pid, reason });
         }
@@ -164,6 +168,14 @@ impl Process {
         if buf.is_empty() {
             return Ok(());
         }
+        if self.pages.fill(addr, buf, |at, piece| self.read_now(at, piece).is_ok()) {
+            return Ok(());
+        }
+        self.read_now(addr, buf)
+    }
+
+    /// Fills `buf` from the process itself.
+    fn read_now(&self, addr: u64, buf: &mut [u8]) -> Result<()> {
         let mut read = 0usize;
         let ok = unsafe {
             ReadProcessMemory(self.handle.0, addr as *const c_void, buf.as_mut_ptr().cast(), buf.len(), &mut read)
@@ -174,7 +186,18 @@ impl Process {
         Ok(())
     }
 
+    /// Keeps the memory read from now on, until the answer is dropped, so that a long list is read a piece at a time
+    /// and not a field at a time. Only for reading lists: what is kept is not read again, so nothing read meanwhile
+    /// says what the process holds now. A write, a call or an allocation ends it early.
+    pub fn keep_reads(&self) -> crate::KeptReads<'_> {
+        self.pages.keep();
+        crate::KeptReads(&self.pages)
+    }
+
     pub fn read_bytes(&self, addr: u64, len: usize) -> Result<Vec<u8>> {
+        if len > LONGEST_READ {
+            return Err(Error::too_long(addr, len));
+        }
         let mut buf = vec![0u8; len];
         self.read_into(addr, &mut buf)?;
         Ok(buf)
@@ -202,6 +225,8 @@ impl Process {
         if cfg!(feature = "read-only") || !self.writable {
             return Err(Error::ReadOnly);
         }
+        // Before anything else is read for it: what was kept may not be what the process holds.
+        self.pages.forget();
         if data.is_empty() {
             return Ok(());
         }
@@ -228,6 +253,8 @@ impl Process {
         if cfg!(feature = "read-only") || !self.writable {
             return Err(Error::ReadOnly);
         }
+        // Before anything else is read for it: what was kept may not be what the process holds.
+        self.pages.forget();
         let addr =
             unsafe { VirtualAllocEx(self.handle.0, std::ptr::null(), len, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE) };
         if addr.is_null() {
@@ -241,6 +268,19 @@ impl Process {
 #[cfg(all(test, not(feature = "read-only")))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn refuses_a_read_no_list_of_the_game_is_as_long_as() {
+        let process = Process::open_read(std::process::id()).expect("open this process");
+        let here = [0u8; 8];
+        let addr = here.as_ptr() as u64;
+        assert_eq!(process.read_bytes(addr, 8).expect("read"), here);
+        assert!(matches!(
+            process.read_bytes(addr, LONGEST_READ + 1),
+            Err(Error::Read { len, .. }) if len == LONGEST_READ + 1
+        ));
+        assert!(matches!(process.read_bytes(addr, usize::MAX), Err(Error::Read { .. })));
+    }
 
     static IN_THE_IMAGE: [u8; 8] = [0; 8];
     // Writable, but part of the module's image all the same.

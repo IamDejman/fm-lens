@@ -2212,7 +2212,6 @@ export const en = {
     reload: "Reload",
     detecting: "Looking for Football Manager…",
     connecting: "Loading save…",
-    loadingView: "Loading…",
     reloading: "Loading save…",
 
     /** The notice after connecting to a save in which something was frozen before (`FrozenNotice`). */
@@ -2354,6 +2353,14 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.3.2": [
+        "Rejecting a transfer offer no longer crashes FM. Restart FM once after this update.",
+        "Work permits, loans, transfers, injuries and free agent moves are back if they were missing from your copy.",
+        "Every offer for a player is listed, instalments included, with Withdraw and Reject on each one you can end.",
+        "FM Lens keeps a log of every change and undo. Save a copy with Export full log in Changes.",
+        "Lists load side by side when you connect, and sections open without a loading step.",
+        "Set how many substitutions a cup allows.",
+      ],
       "1.3.1": [
         "A new look: a side rail for the sections, clean cards and a bright green for the one thing that matters on each screen.",
         "A ring beside every player and staff member shows current and potential ability at a glance.",
@@ -2756,6 +2763,12 @@ export const en = {
     undone: (time: string) => `Undone at ${time}`,
     /** A change made before FM was closed or loaded a save: it can no longer be undone. */
     earlierGame: "Earlier game",
+    /** Saves a copy of the log of every session's changes, not only the ones listed. */
+    exportLog: "Export full log",
+    /** That log was altered or cut outside FM Lens; `entry` is the first entry that no longer checks, from 1. */
+    logBroken: (entry: number) => `The full log was altered outside FM Lens, from entry ${format(entry)}.`,
+    /** Changes made in the game that could not be added to that log. */
+    logMissing: (count: number) => `${changeCount(count)} couldn't be saved to the full log.`,
     undo: "Undo",
     /** Hover text of Undo; `label` is the field's name. */
     undoTitle: (label: string) => `Put ${label} back to its old value`,

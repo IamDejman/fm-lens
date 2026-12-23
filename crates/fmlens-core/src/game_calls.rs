@@ -112,6 +112,8 @@ pub struct StartedLoan {
     pub from_club: u32,
     pub to_club: u32,
     pub ends: FmDate,
+    /// His squad number at his own club, which the game empties when it starts the loan.
+    pub squad_number: Option<i64>,
 }
 
 /// A contract the game ended: the player left the club `from_club`, and is at the club `club_after` now, if any, with a
@@ -138,6 +140,8 @@ pub struct EndedLoan {
     /// Whether his own club had him on its loan list, which the game's end of a loan can change; none where it could
     /// not be read.
     pub loan_listed: Option<bool>,
+    /// The squad number he kept at his own club while on loan, which starting the loan again empties.
+    pub squad_number: Option<i64>,
 }
 
 /// A loan's future fee and the byte of its condition, as the loan contract holds them.
@@ -279,7 +283,7 @@ const FEE_VALUE: usize = 0x60;
 const PLAYER_JOB_VALUE: usize = 0x70;
 
 /// Where cancelling puts the offer in the scratch memory: as read, and the copy that holds a reference through the call.
-/// Each slot is a pointer and a u32. An empty slot follows, for giving the reference back where a build has no ref_drop.
+/// Each slot is a pointer and a u32. An empty slot follows, for giving the reference back.
 const OFFER_READ: usize = 0;
 const OFFER_HELD: usize = 0x10;
 const NO_OFFER: usize = 0x20;
@@ -394,7 +398,7 @@ impl Session {
             end_offer: available(calls.withdraw_offer)
                 && available(calls.reject_offer)
                 && available(calls.ref_copy)
-                && (available(calls.ref_drop) || available(calls.ref_assign))
+                && available(calls.ref_assign)
                 && profile.transfer_manager.is_some()
                 && self.layout.bid.is_some()
                 && self.layout.future_transfer.is_some(),
@@ -873,6 +877,7 @@ impl Session {
             });
         }
         let from_club = process.read_u32(own_club + layout.club.uid)?;
+        let squad_number = self.squad_number(player);
 
         // The object as the game's editor builds it, then the player, the club and the dates.
         let mut loan = vec![0u8; o.size as usize];
@@ -900,7 +905,7 @@ impl Session {
         if self.loan(player).is_none() {
             return Err(MoveError::CallDeclined);
         }
-        Ok(StartedLoan { player: player.uid, from_club, to_club: club.uid, ends })
+        Ok(StartedLoan { player: player.uid, from_club, to_club: club.uid, ends, squad_number })
     }
 
     /// Has the game sign the free agent `player` for the senior team of `club`, as its own editor does: it makes the
@@ -1232,12 +1237,12 @@ impl Session {
     /// callers hold one while they end an offer, and the step that gives it back, to run last.
     fn hold_offer(&self, offer: u64) -> Result<(Program, Step), MoveError> {
         let ref_copy = self.game_function(|calls| calls.ref_copy)?;
-        // Builds without ref_drop give the reference back by emptying the slot that holds it.
-        let release = match self.game_function(|calls| calls.ref_drop) {
-            Ok(ref_drop) => Step::new(ref_drop, &[Arg::value(offer)]),
+        // Rejecting gives the reference back itself and empties the slot, so release what the slot still holds and
+        // never the offer by its address. Builds with only ref_drop have no reject routine.
+        let release = match self.game_function(|calls| calls.ref_assign) {
+            Ok(ref_assign) => Step::new(ref_assign, &[Arg::scratch(OFFER_HELD), Arg::scratch(NO_OFFER)]),
             Err(MoveError::CallUnavailable) => {
-                let ref_assign = self.game_function(|calls| calls.ref_assign)?;
-                Step::new(ref_assign, &[Arg::scratch(OFFER_HELD), Arg::scratch(NO_OFFER)])
+                Step::new(self.game_function(|calls| calls.ref_drop)?, &[Arg::value(offer)])
             }
             Err(error) => return Err(error),
         };
@@ -1699,6 +1704,7 @@ impl Session {
             .and_then(|field| self.read_field(&player.target(), &field))
             .ok()
             .map(|value| value != 0);
+        let squad_number = self.squad_number(player);
         let kind = if human_clubs.contains(&to_club) { LOAN_ENDED_HUMAN } else { LOAN_ENDED };
         let fee = self.take_future_fee(loan)?;
 
@@ -1747,6 +1753,7 @@ impl Session {
             ends: terms.ends,
             wage: terms.wage,
             loan_listed,
+            squad_number,
         })
     }
 

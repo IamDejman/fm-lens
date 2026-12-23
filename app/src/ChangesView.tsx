@@ -5,7 +5,16 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bonusConditionName, clauseLine } from "./ClauseList";
 import { valueText } from "./editDraft";
-import { changeLog, dateFromNumber, isStoredFiner, shownValue, undoBatch, undoChange } from "./editing";
+import {
+  changeLog,
+  dateFromNumber,
+  editLogStatus,
+  exportEditLog,
+  isStoredFiner,
+  shownValue,
+  undoBatch,
+  undoChange,
+} from "./editing";
 import { fieldIndex, fieldIndexKey } from "./fieldTables";
 import { describeError, formatDate, formatDateTime, formatMoney, formatNumber, formatTime } from "./format";
 import {
@@ -22,7 +31,8 @@ import {
 } from "./labels";
 import { undoFailureLines, undoFailureText } from "./massDraft";
 import { ruleLabel } from "./TiesGroup";
-import type { Clause, EditField, Entity, LoggedChange, TeamAction, TieEnd } from "./types";
+import type { Clause, EditField, EditLogStatus, Entity, LoggedChange, TeamAction, TieEnd } from "./types";
+import { Banner, Button, Tag } from "./ui";
 
 /**
  * This session's change log. `reload` reads it again; when several reads overlap, the answer to the last one asked
@@ -192,9 +202,38 @@ export function ChangesView({ log, error, reload, onUndone }: ChangesViewProps) 
   const entries = useMemo(() => entriesOf(log), [log]);
   const tableWrap = useRef<HTMLDivElement>(null);
 
+  // The log on disk, of every session's changes: null until read, or when there is none.
+  const [saved, setSaved] = useState<EditLogStatus | null>(null);
+  const [savedError, setSavedError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+
   useEffect(() => {
     reload();
   }, [reload]);
+
+  // Read again with every change of the list: an undo here adds to it.
+  useEffect(() => {
+    let current = true;
+    editLogStatus().then(
+      (status) => current && setSaved(status),
+      (e) => current && setSavedError(describeError(e)),
+    );
+    return () => {
+      current = false;
+    };
+  }, [log]);
+
+  const exportLog = async () => {
+    setExporting(true);
+    setSavedError(null);
+    try {
+      await exportEditLog();
+    } catch (e) {
+      setSavedError(describeError(e));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const undo = async (change: LoggedChange) => {
     setUndoing(true);
@@ -264,7 +303,12 @@ export function ChangesView({ log, error, reload, onUndone }: ChangesViewProps) 
   // Stored values are turned into shown ones with the field tables, so the rows wait for them.
   const ready = fields !== null || fieldsError !== null;
   const undone = log.filter((change) => change.undoneAt !== null).length;
-  const problem = error ?? fieldsError;
+  const problems = [
+    error ?? fieldsError,
+    savedError,
+    saved !== null && saved.brokenAt !== null ? text.logBroken(saved.brokenAt + 1) : null,
+    saved !== null && saved.failedWrites > 0 ? text.logMissing(saved.failedWrites) : null,
+  ].filter((problem) => problem !== null);
   const shownPage = withinPages(page, entries.length);
 
   const changeRow = (change: LoggedChange, inBatch: boolean) => (
@@ -289,12 +333,17 @@ export function ChangesView({ log, error, reload, onUndone }: ChangesViewProps) 
           ) : (
             ready && <span className="count">{text.empty}</span>
           )}
+          {saved !== null && saved.entries > 0 && (
+            <Button className="log-export" disabled={exporting} onClick={() => void exportLog()}>
+              {text.exportLog}
+            </Button>
+          )}
         </div>
-        {problem && (
-          <div className="banner" role="alert">
+        {problems.map((problem) => (
+          <Banner role="alert" key={problem}>
             {problem}
-          </div>
-        )}
+          </Banner>
+        ))}
 
         {/* No table until the rows are ready, and none for an empty log: the line beside the title says so. */}
         {ready && log.length > 0 && (
@@ -393,16 +442,16 @@ function Pager({ label, page, total, onPage }: PagerProps) {
 
   return (
     <div ref={box} className="pager" role="group" aria-label={label}>
-      <button type="button" disabled={page === 0} onClick={() => onPage(page - 1)}>
+      <Button disabled={page === 0} onClick={() => onPage(page - 1)}>
         {text.previous}
-      </button>
+      </Button>
       {/* A live region, so that the new range is read out when a page changes. */}
       <span className="pager-range" role="status">
         {text.range(first, last, total)}
       </span>
-      <button type="button" disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>
+      <Button disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>
         {text.next}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -452,15 +501,15 @@ function BatchRow({ batch, open, undoing, outcome, onToggle, onUndo }: BatchRowP
         {team === undefined ? (
           <div className="name">
             {batch.fields.join(", ")}
-            <span className="tag kind">{text.kinds[batch.entity]}</span>
-            <span className="tag batch">{text.batch}</span>
+            <Tag className="kind">{text.kinds[batch.entity]}</Tag>
+            <Tag className="batch">{text.batch}</Tag>
           </div>
         ) : (
           <div className="name">
             {teamActionNames[team.action]}
-            <span className="tag kind">{team.club}</span>
+            <Tag className="kind">{team.club}</Tag>
             {team.team !== 0 && (
-              <span className="tag kind">{teamLabel({ index: team.team, kind: team.kind, ageLimit: team.ageLimit })}</span>
+              <Tag className="kind">{teamLabel({ index: team.team, kind: team.kind, ageLimit: team.ageLimit })}</Tag>
             )}
           </div>
         )}
@@ -472,19 +521,18 @@ function BatchRow({ batch, open, undoing, outcome, onToggle, onUndo }: BatchRowP
             (batch.earlierGame ? (
               text.earlierGame
             ) : (
-              <button
-                type="button"
+              <Button
                 className="batch-undo"
                 disabled={undoing}
                 title={text.undoBatchTitle(batch.remaining)}
                 onClick={() => onUndo(batch.id)}
               >
                 {team === undefined ? text.undoBatch : text.undoAll}
-              </button>
+              </Button>
             ))}
-          <button type="button" className="batch-toggle" aria-expanded={open} onClick={() => onToggle(batch.id)}>
+          <Button className="batch-toggle" aria-expanded={open} onClick={() => onToggle(batch.id)}>
             {open ? text.hideChanges : text.showChanges}
-          </button>
+          </Button>
         </div>
         <BatchOutcomeNote outcome={outcome} />
       </td>
@@ -637,7 +685,7 @@ function ChangeRow({ change, field, failure, undoing, onUndo, inBatch }: ChangeR
       <td className="col-person">
         <div className="name">
           {named(change.name)}
-          <span className="tag kind">{text.kinds[change.entity]}</span>
+          <Tag className="kind">{text.kinds[change.entity]}</Tag>
         </div>
         <div className="sub uid">
           {change.entity === "staff" ? profileText.id : profileText.uid} {change.uid}
@@ -669,9 +717,9 @@ function ChangeRow({ change, field, failure, undoing, onUndo, inBatch }: ChangeR
           ) : change.permanent ? (
             profileText.none
           ) : (
-            <button type="button" disabled={undoing} title={text.undoTitle(label)} onClick={() => onUndo(change)}>
+            <Button disabled={undoing} title={text.undoTitle(label)} onClick={() => onUndo(change)}>
               {text.undo}
-            </button>
+            </Button>
           )}
         </div>
         {change.undoneAt === null && failure !== undefined && (

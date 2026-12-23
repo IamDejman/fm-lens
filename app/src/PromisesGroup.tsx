@@ -6,6 +6,7 @@ import { closePromise } from "./editing";
 import { describeError, formatDate } from "./format";
 import { profileText } from "./labels";
 import type { Promise as PlayerPromise } from "./types";
+import { Button } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 /** When a promise was made and when it is due, or ended; nothing for dates FM left unset. */
@@ -88,8 +89,7 @@ export function PromisesGroup({ uid, promises }: { uid: number; promises: Player
                 <span className="injury-dates">{promiseDates(promise)}</span>
               </div>
               {!promise.closed && (
-                <button
-                  type="button"
+                <Button
                   className="heal-toggle"
                   disabled={!editable}
                   aria-disabled={closing === index || undefined}
@@ -98,7 +98,7 @@ export function PromisesGroup({ uid, promises }: { uid: number; promises: Player
                   onClick={() => void close(index, promise)}
                 >
                   {profileText.closePromise}
-                </button>
+                </Button>
               )}
             </li>
           ))}

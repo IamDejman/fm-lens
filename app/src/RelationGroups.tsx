@@ -33,6 +33,7 @@ import type {
 } from "./types";
 import { EditorContext } from "./useProfileEditing";
 import { ValueListDialog, type Replacement, type ReplacementOption, type ValueSection } from "./ValueListDialog";
+import { Button, Note } from "./ui";
 
 /** The order the kinds of preference are listed in: clubs first, as FM's profile does. */
 const PREFERENCE_KINDS: readonly PreferenceKind[] = [
@@ -193,9 +194,8 @@ export function ListChange({
 
   return (
     <>
-      <button
+      <Button
         ref={button}
-        type="button"
         className="heal-toggle"
         aria-haspopup="dialog"
         disabled={!editable}
@@ -203,7 +203,7 @@ export function ListChange({
         onClick={() => setOpen(true)}
       >
         {tieText.change}
-      </button>
+      </Button>
       {open && dialog(() => setOpen(false))}
     </>
   );
@@ -281,7 +281,7 @@ export function PreferencesGroup({
           )}
         />
       </GroupHead>
-      {preferences.length === 0 && <p className="note">{profileText.none}</p>}
+      {preferences.length === 0 && <Note>{profileText.none}</Note>}
       <dl className="stats">
         {PREFERENCE_LISTS.map(([kind, tie]) => {
           const listed = preferences.filter(
@@ -393,7 +393,7 @@ export function LanguagesGroup({
           )}
         />
       </GroupHead>
-      {languages.length === 0 && <p className="note">{profileText.none}</p>}
+      {languages.length === 0 && <Note>{profileText.none}</Note>}
       <dl className="stats">
         {languages.map((language, index) => (
           <Fact key={index} label={language.name ?? profileText.none}>

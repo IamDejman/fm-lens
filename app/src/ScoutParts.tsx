@@ -8,6 +8,7 @@ import { MENTAL, PHYSICAL, TECHNICAL, GOALKEEPING, isGoalkeeper } from "./player
 import { Fact, tierClass, useProfileDetails } from "./ProfileParts";
 import { roleLabel } from "./scoutRoles";
 import type { PlayerDetails, ScoutReport } from "./types";
+import { Button, Note } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 const text = scoutText.report;
@@ -28,10 +29,10 @@ export function ScoutTab({ details, version }: { details: PlayerDetails; version
   const loaded = useProfileDetails<ScoutReport>("player_scout", details.uid, version);
   const { findSimilar } = useContext(EditorContext);
   if (loaded === null) {
-    return <p className="note">{profileText.loading}</p>;
+    return <Note>{profileText.loading}</Note>;
   }
   if (loaded.error !== undefined) {
-    return <p className="note error">{text.failed(loaded.error)}</p>;
+    return <Note tone="error">{text.failed(loaded.error)}</Note>;
   }
   const report = loaded.details;
   const player = { uid: details.uid, name: details.name };
@@ -52,12 +53,12 @@ export function ScoutTab({ details, version }: { details: PlayerDetails; version
         </dl>
         <div className="scout-actions" role="group" aria-label={text.findSimilar}>
           <span>{text.findSimilar}</span>
-          <button type="button" onClick={() => findSimilar?.(player, false)}>
+          <Button onClick={() => findSimilar?.(player, false)}>
             {text.similarToday}
-          </button>
-          <button type="button" onClick={() => findSimilar?.(player, true)}>
+          </Button>
+          <Button onClick={() => findSimilar?.(player, true)}>
             {text.similarPeak}
-          </button>
+          </Button>
         </div>
       </section>
 
@@ -88,9 +89,9 @@ export function ScoutTab({ details, version }: { details: PlayerDetails; version
       <section className="profile-group">
         <h3>{text.careers}</h3>
         {report.careers === null ? (
-          <p className="note">{text.careersReading}</p>
+          <Note>{text.careersReading}</Note>
         ) : report.careers.length === 0 ? (
-          <p className="note">{text.noCareers}</p>
+          <Note>{text.noCareers}</Note>
         ) : (
           report.careers.map((career, index) => (
             <div key={index} className="scout-career">

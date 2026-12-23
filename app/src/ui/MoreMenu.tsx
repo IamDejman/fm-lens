@@ -1,4 +1,4 @@
-// A toolbar's less common actions, behind More.
+// A toolbar's or a profile's less common actions, behind a button: More, or Actions.
 
 import {
   createContext,
@@ -12,7 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { appText } from "./labels";
+import { Button } from "./Button";
 
 /** The menu an action is in: `hide` takes its panel off the screen, `focus` gives focus to its More button. */
 interface Menu {
@@ -29,7 +29,7 @@ const MenuContext = createContext<Menu | null>(null);
  * outside a menu, to the action's own button. Doing that earlier, with the dialog still up, would only make the dialog
  * take focus back.
  */
-export function useDialogReturn(open: boolean, button: RefObject<HTMLButtonElement | null>) {
+export function useDialogReturn(open: boolean, button: RefObject<HTMLElement | null>) {
   const menu = useContext(MenuContext);
   const wasOpen = useRef(false);
   useEffect(() => {
@@ -43,11 +43,12 @@ export function useDialogReturn(open: boolean, button: RefObject<HTMLButtonEleme
 }
 
 /**
- * A More button (or another `label`) that opens `children` in a small panel. The actions stay mounted while it is closed, so a dialog one of
- * them opened survives the panel closing, which it does as the dialog opens (see `useDialogReturn`). Escape or a click
- * elsewhere closes it too.
+ * A button named `label` that opens `children`, buttons and MenuSeparators, in a small panel. The actions stay mounted
+ * while it is closed, so a dialog one of them opened survives the panel closing, which it does as the dialog opens (see
+ * `useDialogReturn`). Escape or a click elsewhere closes it too. Where no action opens a dialog of its own, a DropMenu
+ * will do.
  */
-export function MoreMenu({ label = appText.more, children }: { label?: ReactNode; children: ReactNode }) {
+export function MoreMenu({ label, children }: { label: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -85,17 +86,18 @@ export function MoreMenu({ label = appText.more, children }: { label?: ReactNode
         }
       }}
     >
-      <button
+      <Button
         ref={toggle}
-        type="button"
         className="more-toggle"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
         {label}
-      </button>
-      <div id={panelId} className="more-panel" hidden={!open}>
+      </Button>
+      {/* Closed, it is out of sight but not display: none (`hidden`): once a select with a label that was mounted that way
+          is shown, WebKit leaves every dialog out of the accessibility tree. */}
+      <div id={panelId} className="more-panel" style={{ visibility: open ? undefined : "hidden" }}>
         <MenuContext value={menu}>{children}</MenuContext>
       </div>
     </div>

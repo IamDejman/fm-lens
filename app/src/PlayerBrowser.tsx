@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useCallback, useContext, useMemo, useState } from "react";
 import { useTopPlaces } from "./useTopPlaces";
 import { Ability } from "./Ability";
 import { BestForSelect, FitCell, FitHeader, useBestFor, YourBest } from "./BestFor";
@@ -6,10 +6,9 @@ import { PLAYER_RECIPES } from "./recipes";
 import { ComparisonTray } from "./Comparison";
 import { ExportButton } from "./ExportDialog";
 import { formatDate, formatMoney, formatNumber } from "./format";
-import { playerListText, positionLabel, profileText, scoutText } from "./labels";
+import { appText, playerListText, positionLabel, profileText, scoutText } from "./labels";
 import { ListBrowser, type Reveal } from "./ListBrowser";
 import { MassEditButton } from "./MassEditDialog";
-import { MoreMenu } from "./MoreMenu";
 import { ClubLogo, NationFlag, PICTURE_SIZE, WithPicture } from "./Picture";
 import { attributeHeading, attributeName, ColumnsButton, usePlayerColumns, type PlayerColumn } from "./PlayerColumns";
 import {
@@ -28,7 +27,8 @@ import { ATTRIBUTE_SORT, PLAYER_SAVED, PLAYER_SORTS, readFields, ROLE_SORT } fro
 import { Stars } from "./ScoutParts";
 import { roleLabel, roleShort } from "./scoutRoles";
 import { SortHeader, useListSort, type ListSort } from "./SortHeader";
-import type { PlayerColumnSort, PlayerOrder, PlayerRow, PlayerSort } from "./types";
+import type { PlayerColumnSort, PlayerOrder, PlayerRow, PlayerSort, Yours } from "./types";
+import { Button, MoreMenu, Segmented } from "./ui";
 import { useComparison } from "./useComparison";
 import { EditorContext } from "./useProfileEditing";
 import { useTicks } from "./useTicks";
@@ -116,7 +116,7 @@ export function PlayerBrowser({ version, game, active, reveal, similar: similarR
   const filter = toPlayerFilter(fields);
   const filterCount = countFilters(filter);
   // Every role picked in the filters is a column; a sort by one whose column was taken away is no sort.
-  const roles = toRoleBounds(fields.roles).map((bound) => bound.role);
+  const roles = useMemo(() => toRoleBounds(fields.roles).map((bound) => bound.role), [fields.roles]);
   if (order?.by.startsWith(ROLE_SORT) && !roles.includes(order.by.slice(ROLE_SORT.length))) {
     sort.set(null);
   }
@@ -138,6 +138,72 @@ export function PlayerBrowser({ version, game, active, reveal, similar: similarR
   const stopComparing = () => setSimilar(null);
   // A mass edit or a template changes the players the list shows.
   const listed = { playerFilter: filter, best: best.recipe?.best, leftOut: similar?.uid };
+
+  // The same function from one draw to the next, so that a row whose player and columns are as they were is not drawn again.
+  const cells = useCallback(
+    (p: PlayerRow, yours: Yours | null) => (
+      <>
+        {/* The hover text has what a long name, nation or club is cut to. */}
+        <td className="col-name" title={p.fullName && p.fullName !== p.name ? `${p.name}\n${p.fullName}` : p.name}>
+          <div className="name">{p.name}</div>
+          {p.fullName && p.fullName !== p.name && <div className="sub">{p.fullName}</div>}
+          {/* Shown instead of the Club column beside an open profile. */}
+          <div className="sub row-club">{p.club ?? profileText.freeAgent}</div>
+        </td>
+        {similar && <td className="num col-like">{p.similarity ?? profileText.none}</td>}
+        {shows("age") && <td className="num col-age">{p.age ?? profileText.none}</td>}
+        {shows("positions") && <PositionsCell positions={p.positions} />}
+        {shows("nation") && (
+          <td className="col-nation" title={p.nation ?? undefined}>
+            <WithPicture picture={<NationFlag uid={p.nationUid} />}>{p.nation ?? profileText.none}</WithPicture>
+          </td>
+    )}
+        {shows("club") && (
+          <td className="col-club" title={p.club ?? undefined}>
+            <WithPicture picture={<ClubLogo uid={p.clubUid} name={p.club} size={PICTURE_SIZE.rowLogo} />}>
+              {p.club ?? <span className="muted">{profileText.freeAgent}</span>}
+            </WithPicture>
+          </td>
+        )}
+        {shows("contractExpires") && (
+          <td className="date col-contract">{formatDate(p.contractExpires) || profileText.none}</td>
+        )}
+        {shows("born") && <td className="date col-born">{formatDate(p.dateOfBirth)}</td>}
+        {shows("value") && <td className="num col-value">{p.value === null ? profileText.none : formatMoney(p.value)}</td>}
+        {shows("wage") && <td className="num col-wage">{p.wage === null ? profileText.none : formatMoney(p.wage)}</td>}
+        {shows("reputation") && <td className="num col-rep">{formatNumber(p.currentReputation)}</td>}
+        {shows("development") && (
+          <td className="num col-dev">{p.development === null ? profileText.none : `${p.development}%`}</td>
+        )}
+        {shows("progress") && (
+          <td className="col-progress">{p.progress === null ? profileText.none : <Stars halfStars={p.progress} />}</td>
+        )}
+        {columns.attributes.map((key) => (
+          <td key={key} className="num col-attribute">
+            {p.attributeValues?.[key] ?? profileText.none}
+          </td>
+        ))}
+        {roles.map((role) => (
+          <td key={role} className="num col-role">
+            {p.roles[role] ?? profileText.none}
+          </td>
+        ))}
+        {best.recipe && <FitCell recipe={best.recipe} fit={p.fit} yours={yours} />}
+        {shows("currentAbility") && (
+          <td className="num col-ca">
+            <Ability value={p.currentAbility} />
+          </td>
+        )}
+        {shows("potentialAbility") && (
+          <td className="num col-pa">
+            <Ability value={p.potentialAbility} />
+          </td>
+        )}
+        {shows("uid") && <td className="num uid col-uid">{p.uid}</td>}
+      </>
+    ),
+    [similar, columns, roles, best.recipe],
+  );
 
   return (
     <ListBrowser<PlayerRow>
@@ -211,7 +277,7 @@ export function PlayerBrowser({ version, game, active, reveal, similar: similarR
             }}
           />
           <YourBest yours={list.yours} />
-          <MoreMenu>
+          <MoreMenu label={appText.more}>
             <ColumnsButton choice={columns} onChoose={setColumns} />
             <ExportButton
               list={list}
@@ -269,67 +335,7 @@ export function PlayerBrowser({ version, game, active, reveal, similar: similarR
           {shows("uid") && <th className="num col-uid">{text.columns.uid}</th>}
         </>
       }
-      cells={(p, list) => (
-        <>
-          {/* The hover text has what a long name, nation or club is cut to. */}
-          <td className="col-name" title={p.fullName && p.fullName !== p.name ? `${p.name}\n${p.fullName}` : p.name}>
-            <div className="name">{p.name}</div>
-            {p.fullName && p.fullName !== p.name && <div className="sub">{p.fullName}</div>}
-            {/* Shown instead of the Club column beside an open profile. */}
-            <div className="sub row-club">{p.club ?? profileText.freeAgent}</div>
-          </td>
-          {similar && <td className="num col-like">{p.similarity ?? profileText.none}</td>}
-          {shows("age") && <td className="num col-age">{p.age ?? profileText.none}</td>}
-          {shows("positions") && <PositionsCell positions={p.positions} />}
-          {shows("nation") && (
-            <td className="col-nation" title={p.nation ?? undefined}>
-              <WithPicture picture={<NationFlag uid={p.nationUid} />}>{p.nation ?? profileText.none}</WithPicture>
-            </td>
-          )}
-          {shows("club") && (
-            <td className="col-club" title={p.club ?? undefined}>
-              <WithPicture picture={<ClubLogo uid={p.clubUid} name={p.club} size={PICTURE_SIZE.rowLogo} />}>
-                {p.club ?? <span className="muted">{profileText.freeAgent}</span>}
-              </WithPicture>
-            </td>
-          )}
-          {shows("contractExpires") && (
-            <td className="date col-contract">{formatDate(p.contractExpires) || profileText.none}</td>
-          )}
-          {shows("born") && <td className="date col-born">{formatDate(p.dateOfBirth)}</td>}
-          {shows("value") && <td className="num col-value">{p.value === null ? profileText.none : formatMoney(p.value)}</td>}
-          {shows("wage") && <td className="num col-wage">{p.wage === null ? profileText.none : formatMoney(p.wage)}</td>}
-          {shows("reputation") && <td className="num col-rep">{formatNumber(p.currentReputation)}</td>}
-          {shows("development") && (
-            <td className="num col-dev">{p.development === null ? profileText.none : `${p.development}%`}</td>
-          )}
-          {shows("progress") && (
-            <td className="col-progress">{p.progress === null ? profileText.none : <Stars halfStars={p.progress} />}</td>
-          )}
-          {columns.attributes.map((key) => (
-            <td key={key} className="num col-attribute">
-              {p.attributeValues?.[key] ?? profileText.none}
-            </td>
-          ))}
-          {roles.map((role) => (
-            <td key={role} className="num col-role">
-              {p.roles[role] ?? profileText.none}
-            </td>
-          ))}
-          {best.recipe && <FitCell recipe={best.recipe} fit={p.fit} yours={list.yours} />}
-          {shows("currentAbility") && (
-            <td className="num col-ca">
-              <Ability value={p.currentAbility} />
-            </td>
-          )}
-          {shows("potentialAbility") && (
-            <td className="num col-pa">
-              <Ability value={p.potentialAbility} />
-            </td>
-          )}
-          {shows("uid") && <td className="num uid col-uid">{p.uid}</td>}
-        </>
-      )}
+      cells={cells}
       profile={(p, panel) => (
         <PlayerProfile
           player={p}
@@ -348,12 +354,12 @@ export function PlayerBrowser({ version, game, active, reveal, similar: similarR
 function LikeHeader<Sort extends string>({ sort }: { sort: ListSort<Sort> }) {
   return (
     <th className="num col-like" aria-sort={sort.order === null ? "descending" : undefined}>
-      <button type="button" className="sort" title={scoutText.columnTitles.similarity} onClick={() => sort.set(null)}>
+      <Button className="sort" title={scoutText.columnTitles.similarity} onClick={() => sort.set(null)}>
         {text.columns.similarity}
         <svg className="sort-arrow" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M5 8.5v-7M2 4.5l3-3 3 3" />
         </svg>
-      </button>
+      </Button>
     </th>
   );
 }
@@ -372,17 +378,18 @@ function SimilarBar({
   return (
     <div className="similar-bar">
       <span className="similar-name">{words.like(similar.name)}</span>
-      <div className="segmented" role="group" aria-label={words.when}>
-        <button type="button" aria-pressed={!similar.peak} onClick={() => onPeak(false)}>
-          {words.today}
-        </button>
-        <button type="button" aria-pressed={similar.peak} onClick={() => onPeak(true)}>
-          {words.peak}
-        </button>
-      </div>
-      <button type="button" className="bound-remove" aria-label={words.stop} title={words.stop} onClick={onStop}>
+      <Segmented
+        aria-label={words.when}
+        segments={[
+          { value: false, label: words.today },
+          { value: true, label: words.peak },
+        ]}
+        value={similar.peak}
+        onPick={onPeak}
+      />
+      <Button className="bound-remove" aria-label={words.stop} title={words.stop} onClick={onStop}>
         ×
-      </button>
+      </Button>
     </div>
   );
 }

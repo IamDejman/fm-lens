@@ -1,9 +1,20 @@
 use std::fmt;
 
 #[cfg(windows)]
-use windows_sys::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_PARTIAL_COPY, GetLastError};
+use windows_sys::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_INVALID_PARAMETER, ERROR_PARTIAL_COPY, GetLastError};
 
 pub type Result<T> = std::result::Result<T, Error>;
+
+/// The most bytes one read sets memory aside for. A longer read was sized by a count or a pair of addresses the game
+/// was changing as they were read, or by a process that is not the game: it is refused, as asking for memory that
+/// cannot be had ends the app.
+pub(crate) const LONGEST_READ: usize = 1 << 30;
+
+/// The system's code for a call given a value it cannot take.
+#[cfg(windows)]
+const INVALID: u32 = ERROR_INVALID_PARAMETER;
+#[cfg(target_os = "macos")]
+const INVALID: u32 = mach2::kern_return::KERN_INVALID_ARGUMENT as u32;
 
 #[derive(Debug, Clone)]
 pub enum Error {
@@ -44,6 +55,11 @@ pub enum Error {
 }
 
 impl Error {
+    /// A read of `len` bytes at `addr` that is refused for its length: no list or record of the game is that long.
+    pub fn too_long(addr: u64, len: usize) -> Self {
+        Error::Read { addr, len, code: INVALID }
+    }
+
     #[cfg(windows)]
     pub(crate) fn last(op: &'static str) -> Self {
         Error::Win32 { op, code: last_error() }

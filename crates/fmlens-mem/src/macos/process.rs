@@ -16,7 +16,7 @@ use mach2::vm_types::mach_vm_size_t;
 use super::bridge::request_task;
 use super::module::list_modules;
 use super::region::region_at;
-use crate::error::{Error, Result};
+use crate::error::{Error, LONGEST_READ, Result};
 
 /// A process seen in the process list; not opened.
 #[derive(Debug, Clone)]
@@ -88,6 +88,8 @@ pub struct Process {
     modules: Mutex<Option<(Instant, Vec<Range<u64>>)>>,
     /// Cached only for this opened process, never across FM restarts.
     capabilities: OnceLock<Option<super::bridge::Capabilities>>,
+    /// What was read, while a list is (see [`Process::keep_reads`]).
+    pages: crate::pages::Pages,
 }
 
 // A task port is a number in this process's port space; Mach calls on it are thread-safe.
@@ -114,7 +116,14 @@ impl Process {
     }
 
     fn open(pid: u32, writable: bool) -> Result<Self> {
-        Ok(Self { task: task_port(pid)?, pid, writable, modules: Mutex::new(None), capabilities: OnceLock::new() })
+        Ok(Self {
+            task: task_port(pid)?,
+            pid,
+            writable,
+            modules: Mutex::new(None),
+            capabilities: OnceLock::new(),
+            pages: Default::default(),
+        })
     }
 
     pub fn pid(&self) -> u32 {
@@ -157,6 +166,8 @@ impl Process {
         if cfg!(feature = "read-only") || !self.writable {
             return Err(Error::ReadOnly);
         }
+        // Before anything else is read for it: what was kept may not be what the process holds.
+        self.pages.forget();
         // The app's profile and the helper each retain their own allowlist. Discovery only
         // narrows availability; it never grants a call that either side would refuse.
         if let Some(reason) = crate::call::refusal(&program.steps, &allowed) {
@@ -195,6 +206,14 @@ impl Process {
         if buf.is_empty() {
             return Ok(());
         }
+        if self.pages.fill(addr, buf, |at, piece| self.read_now(at, piece).is_ok()) {
+            return Ok(());
+        }
+        self.read_now(addr, buf)
+    }
+
+    /// Fills `buf` from the process itself.
+    fn read_now(&self, addr: u64, buf: &mut [u8]) -> Result<()> {
         let mut read: mach_vm_size_t = 0;
         let code = unsafe {
             mach_vm_read_overwrite(self.task, addr, buf.len() as mach_vm_size_t, buf.as_mut_ptr() as u64, &mut read)
@@ -205,7 +224,18 @@ impl Process {
         Ok(())
     }
 
+    /// Keeps the memory read from now on, until the answer is dropped, so that a long list is read a piece at a time
+    /// and not a field at a time. Only for reading lists: what is kept is not read again, so nothing read meanwhile
+    /// says what the process holds now. A write, a call or an allocation ends it early.
+    pub fn keep_reads(&self) -> crate::KeptReads<'_> {
+        self.pages.keep();
+        crate::KeptReads(&self.pages)
+    }
+
     pub fn read_bytes(&self, addr: u64, len: usize) -> Result<Vec<u8>> {
+        if len > LONGEST_READ {
+            return Err(Error::too_long(addr, len));
+        }
         let mut buf = vec![0u8; len];
         self.read_into(addr, &mut buf)?;
         Ok(buf)
@@ -233,6 +263,8 @@ impl Process {
         if cfg!(feature = "read-only") || !self.writable {
             return Err(Error::ReadOnly);
         }
+        // Before anything else is read for it: what was kept may not be what the process holds.
+        self.pages.forget();
         if data.is_empty() {
             return Ok(());
         }
@@ -262,6 +294,8 @@ impl Process {
         if cfg!(feature = "read-only") || !self.writable {
             return Err(Error::ReadOnly);
         }
+        // Before anything else is read for it: what was kept may not be what the process holds.
+        self.pages.forget();
         let mut addr = 0u64;
         let code = unsafe { mach_vm_allocate(self.task, &mut addr, len as u64, VM_FLAGS_ANYWHERE) };
         if code != KERN_SUCCESS || addr == 0 {
@@ -308,6 +342,19 @@ fn task_port(pid: u32) -> Result<mach_port_t> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn refuses_a_read_no_list_of_the_game_is_as_long_as() {
+        let process = Process::open_read(std::process::id()).expect("open this process");
+        let here = [0u8; 8];
+        let addr = here.as_ptr() as u64;
+        assert_eq!(process.read_bytes(addr, 8).expect("read"), here);
+        assert!(matches!(
+            process.read_bytes(addr, LONGEST_READ + 1),
+            Err(Error::Read { len, .. }) if len == LONGEST_READ + 1
+        ));
+        assert!(matches!(process.read_bytes(addr, usize::MAX), Err(Error::Read { .. })));
+    }
 
     #[cfg(not(feature = "read-only"))]
     static IN_THE_IMAGE: [u8; 8] = [0; 8];

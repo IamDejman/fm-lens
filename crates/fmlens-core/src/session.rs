@@ -112,9 +112,6 @@ pub enum ArraySource {
 /// [`members_sum`]); none for a list that cannot be read.
 pub type Lists = [Option<(u64, u64, u64)>; 3];
 
-/// More than any list of the game holds: a count above it is one read while FM was changing the list.
-const MOST_LISTED: u64 = 1 << 22;
-
 /// Where each list begins; none for a list that cannot be found.
 fn list_begins(process: &Process, plugin: &Module, arrays: &EntityArrays) -> [Option<u64>; 3] {
     [&arrays.players, &arrays.staff, &arrays.clubs]
@@ -123,7 +120,7 @@ fn list_begins(process: &Process, plugin: &Module, arrays: &EntityArrays) -> [Op
 
 fn lists_now(process: &Process, plugin: &Module, arrays: &EntityArrays) -> Lists {
     [&arrays.players, &arrays.staff, &arrays.clubs].map(|array| {
-        let (begin, count) = array.as_ref()?.locate(process, plugin).ok().filter(|&(_, count)| count <= MOST_LISTED)?;
+        let (begin, count) = array.as_ref()?.locate(process, plugin).ok()?;
         let members = process.read_bytes(begin, (count * 8) as usize).ok()?;
         Some((begin, count, members_sum(&members)))
     })
@@ -154,8 +151,10 @@ pub struct Session {
     /// The class of the full club finance record, found the first time it is needed.
     finance_class: OnceLock<Option<u64>>,
     pub(crate) refresh_support: crate::refresh::OptionalRefresh,
-    /// Where the club of each club index is, read the first time interest in a player is.
+    /// Where the club of each club index is, kept from the first read of the clubs.
     pub(crate) club_indexes: OnceLock<std::collections::HashMap<u32, u64>>,
+    /// The competitions the career's qualification bonuses are for, by their place in the game's table.
+    pub(crate) qualification_places: OnceLock<std::collections::HashSet<u32>>,
     /// The class of stadiums, found the first time it is needed.
     stadium_class: OnceLock<Option<u64>>,
     /// The vtable of the retirement manager, once its class name has been checked.
@@ -198,6 +197,7 @@ impl Session {
             refresh_support: crate::refresh::OptionalRefresh::default(),
             stadium_class: OnceLock::new(),
             club_indexes: OnceLock::new(),
+            qualification_places: OnceLock::new(),
             retirement_class: OnceLock::new(),
             health: Mutex::new(None),
         })
@@ -329,7 +329,10 @@ impl Session {
         let Some(array) = self.arrays.clubs.as_ref() else {
             return Ok(Vec::new());
         };
-        Ok(read_clubs(&self.process, &self.plugin, array, &self.layout)?)
+        let clubs = read_clubs(&self.process, &self.plugin, array, &self.layout)?;
+        // Kept from the first read, so that no profile reads every club again to find the interested ones.
+        self.club_indexes.get_or_init(|| clubs.iter().map(|club| (club.index, club.address)).collect());
+        Ok(clubs)
     }
 
     /// Reads the full profile of `club`; `None` when its object has changed. Only reads memory.

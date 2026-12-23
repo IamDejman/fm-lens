@@ -12,6 +12,7 @@ import { SavedFilterControls } from "./SavedFilterControls";
 import { readPlain, savedKind } from "./savedFilters";
 import { SortHeader, useListSort, type SortStart } from "./SortHeader";
 import type { ClubFilter, ClubSort, ClubSummary, ListOrder } from "./types";
+import { Input, Select, Tag } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 import { useTicks } from "./useTicks";
 
@@ -201,15 +202,15 @@ export function ClubBrowser({ version, game, active, reveal }: ClubBrowserProps)
         >
           <label className="filter-field">
             <span>{filters.kind}</span>
-            <select aria-label={filters.kind} value={kind} onChange={(e) => setKind(e.currentTarget.value as ClubKind)}>
+            <Select aria-label={filters.kind} value={kind} onChange={(e) => setKind(e.currentTarget.value as ClubKind)}>
               <option value="all">{filters.all}</option>
               <option value="men">{filters.men}</option>
               <option value="women">{filters.women}</option>
-            </select>
+            </Select>
           </label>
           <div className="filter-field" role="group" aria-labelledby={reputationLabel}>
             <span id={reputationLabel}>{filters.reputation}</span>
-            <input
+            <Input
               type="number"
               min={REPUTATION_RANGE.min}
               max={REPUTATION_RANGE.max}
@@ -220,7 +221,7 @@ export function ClubBrowser({ version, game, active, reveal }: ClubBrowserProps)
               onChange={(e) => setMinReputation(e.currentTarget.value)}
             />
             <span aria-hidden="true">–</span>
-            <input
+            <Input
               type="number"
               min={REPUTATION_RANGE.min}
               max={REPUTATION_RANGE.max}
@@ -233,7 +234,7 @@ export function ClubBrowser({ version, game, active, reveal }: ClubBrowserProps)
           </div>
           <div className="filter-field" role="group" aria-labelledby={foundedLabel}>
             <span id={foundedLabel}>{filters.founded}</span>
-            <input
+            <Input
               type="number"
               min={YEAR_RANGE.min}
               max={YEAR_RANGE.max}
@@ -244,7 +245,7 @@ export function ClubBrowser({ version, game, active, reveal }: ClubBrowserProps)
               onChange={(e) => setFoundedFrom(e.currentTarget.value)}
             />
             <span aria-hidden="true">–</span>
-            <input
+            <Input
               type="number"
               min={YEAR_RANGE.min}
               max={YEAR_RANGE.max}
@@ -257,7 +258,7 @@ export function ClubBrowser({ version, game, active, reveal }: ClubBrowserProps)
           </div>
           <label className="filter-field">
             <span>{nationLabel}</span>
-            <input
+            <Input
               value={nation}
               onChange={(e) => setNation(e.currentTarget.value)}
               autoComplete="off"
@@ -285,13 +286,16 @@ export function ClubBrowser({ version, game, active, reveal }: ClubBrowserProps)
           <th className="num col-uid">{columns.uid}</th>
         </>
       }
-      cells={(c) => <ClubCells club={c} />}
+      cells={clubCells}
       profile={(c, panel) => (
         <ClubProfile club={c} version={panel.version} tab={tab} onTab={setTab} onClose={panel.onClose} />
       )}
     />
   );
 }
+
+/** One function for every draw, so a row whose data is as it was is not drawn again. */
+const clubCells = (club: ClubSummary) => <ClubCells club={club} />;
 
 function ClubCells({ club: c }: { club: ClubSummary }) {
   return (
@@ -300,7 +304,7 @@ function ClubCells({ club: c }: { club: ClubSummary }) {
         <WithPicture picture={<ClubLogo uid={c.uid} name={c.name} size={PICTURE_SIZE.clubRowLogo} />}>
           <div className="name">
             <span className="name-text">{c.name}</span>
-            {c.women && <span className="tag women">{clubListText.women}</span>}
+            {c.women && <Tag tone="women">{clubListText.women}</Tag>}
           </div>
           {c.shortName && c.shortName !== c.name && <div className="sub">{c.shortName}</div>}
         </WithPicture>

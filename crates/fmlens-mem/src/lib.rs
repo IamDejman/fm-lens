@@ -17,6 +17,7 @@
 pub mod call;
 mod error;
 mod module;
+mod pages;
 
 #[cfg(target_os = "macos")]
 mod macos;
@@ -30,6 +31,7 @@ pub use macos::{
     is_current_process_elevated, list_modules, region_at, regions,
 };
 pub use module::Module;
+pub use pages::KeptReads;
 #[cfg(windows)]
 pub use windows::{
     Export, PeImage, Process, ProcessEntry, Region, Section, bridge, find_processes, is_current_process_elevated,

@@ -6,6 +6,7 @@ import { type FormEvent, useState } from "react";
 import { emailGiven, rememberEmail } from "./emailGiven";
 import { appText } from "./labels";
 import { RELAY } from "./report";
+import { Button, Hint, Input } from "./ui";
 import { setUsageOn } from "./usage";
 
 export { emailGiven };
@@ -59,7 +60,7 @@ export function EmailGate({ onGiven }: { onGiven: () => void }) {
         <h2 id="email-title">{text.title}</h2>
         <p className="muted">{text.intro}</p>
         <form className="email-form" onSubmit={submit}>
-          <input
+          <Input
             type="email"
             name="email_address"
             autoComplete="email"
@@ -71,17 +72,17 @@ export function EmailGate({ onGiven }: { onGiven: () => void }) {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
           />
-          <button type="submit" className="primary" disabled={sending}>
+          <Button variant="primary" type="submit" disabled={sending}>
             {sending ? text.sending : text.button}
-          </button>
+          </Button>
         </form>
         <label className="email-usage">
-          <input type="checkbox" checked={sharing} onChange={(event) => setSharing(event.target.checked)} />
+          <Input type="checkbox" checked={sharing} onChange={(event) => setSharing(event.target.checked)} />
           {appText.usageLabel}
         </label>
-        <p className="hint error" role="status">
+        <Hint tone="error" role="status">
           {problem}
-        </p>
+        </Hint>
       </div>
     </section>
   );

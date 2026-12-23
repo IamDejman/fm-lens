@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { changesText as pagingText, listFeedbackText as feedback } from "./labels";
 import { call } from "./api";
 import { layoutPixels, watchZoom } from "./appearance";
@@ -7,11 +7,15 @@ import { isShortcut, shortcutAria } from "./keys";
 import { ProfilePlaceContext, type ProfilePlace } from "./profilePlace";
 import { isRecord, noteChange, restored, useSnapshot } from "./restore";
 import type { Yours } from "./types";
+import { Banner, Button, Input, SearchBox } from "./ui";
 import { askToLeave } from "./useProfileEditing";
 import type { Ticks } from "./useTicks";
 
 /** Rows shown at once; the best come first. */
 const ROW_LIMIT = 200;
+
+/** Under this width the profile takes the list's place: the list's minimum beside the profile's (see PanelResizer.tsx). */
+const PROFILE_ALONE_BELOW = 800;
 
 /** Saved search, page, place and selection; older or invalid snapshots fall back to the top of the first page. */
 function readList(value: unknown): { query: string; selected: number | null; offset: number; argsKey: string | null; scroll: number } {
@@ -29,6 +33,26 @@ interface Page<Row> {
   total: number;
   rows: Row[];
   yours?: Yours;
+}
+
+/**
+ * The page as read, with the rows that came back as they were kept as the objects they were: a list read again on
+ * coming back to it, or after an edit, then draws only the rows that changed.
+ */
+function keepUnchanged<Row extends { uid: number }>(shown: Page<Row> | null, read: Page<Row>): Page<Row> {
+  if (shown === null) {
+    return read;
+  }
+  const same = (before: unknown, after: unknown) => JSON.stringify(before) === JSON.stringify(after);
+  const kept = new Map(shown.rows.map((row) => [row.uid, row]));
+  return {
+    total: read.total,
+    rows: read.rows.map((row) => {
+      const before = kept.get(row.uid);
+      return before !== undefined && same(before, row) ? before : row;
+    }),
+    yours: same(shown.yours, read.yours) ? shown.yours : read.yours,
+  };
 }
 
 /** A row to show from elsewhere in the app: the list searches for `query` and opens the row with this UID. */
@@ -90,8 +114,8 @@ interface ListBrowserProps<Row extends { uid: number }> {
   tableClass?: string;
   /** The header cells. */
   header: ReactNode;
-  /** The cells of one row. */
-  cells: (row: Row, list: ListState) => ReactNode;
+  /** The cells of one row, with the best fit at your club while the list has one. */
+  cells: (row: Row, yours: Yours | null) => ReactNode;
   /** The profile panel of the selected row, beside the table. */
   profile?: (row: Row, panel: { version: number; onClose: () => void }) => ReactNode;
   /**
@@ -110,6 +134,112 @@ interface ListBrowserProps<Row extends { uid: number }> {
    */
   ticking?: { ticks: Ticks; name: (row: Row) => string };
 }
+
+interface ListRowProps<Row extends { uid: number }> {
+  row: Row;
+  index: number;
+  isSelected: boolean;
+  /** One row is a Tab stop, the selected one or else the first; the arrow keys reach the others. */
+  isTabStop: boolean;
+  /** What picking a row opens, if anything: the profile beside the table, or the row's detail under it. */
+  opens: "profile" | "detail" | null;
+  rowRef: RefObject<HTMLTableRowElement | null> | undefined;
+  ticks: Ticks | undefined;
+  tickName: ((row: Row) => string) | undefined;
+  cells: (row: Row, yours: Yours | null) => ReactNode;
+  yours: Yours | null;
+  /** The list is not on show. */
+  hidden: boolean;
+  onPick: (row: Row) => void;
+  onFold: () => void;
+}
+
+function ListRowCells<Row extends { uid: number }>(props: ListRowProps<Row>) {
+  const { row, index, isSelected, isTabStop, opens, rowRef, ticks, tickName, cells, yours, onPick, onFold } = props;
+  return (
+    <tr
+      ref={rowRef}
+      className={isSelected ? "selected" : undefined}
+      aria-selected={opens ? isSelected : undefined}
+      aria-expanded={opens === "detail" ? isSelected : undefined}
+      tabIndex={isTabStop ? 0 : -1}
+      onClick={() => onPick(row)}
+      onKeyDown={(e) => {
+        // Shift+Space ticks the row the keyboard is on, as its box does.
+        if (ticks && e.key === " " && e.shiftKey) {
+          e.preventDefault();
+          ticks.toggle(row.uid);
+          return;
+        }
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onPick(row);
+          return;
+        }
+        if (e.key === "Escape" && opens === "detail" && isSelected) {
+          e.preventDefault();
+          onFold();
+          return;
+        }
+        // The rows of the list, not the detail under one.
+        const rows = e.currentTarget.parentElement?.querySelectorAll(":scope > tr:not(.row-detail)");
+        const to =
+          e.key === "ArrowDown" ? index + 1
+          : e.key === "ArrowUp" ? index - 1
+          : e.key === "Home" ? 0
+          : e.key === "End" ? (rows?.length ?? 0) - 1
+          : null;
+        const target = to === null ? null : rows?.item(to);
+        if (target instanceof HTMLElement) {
+          e.preventDefault();
+          target.focus();
+        }
+      }}
+    >
+      {ticks && tickName && (
+        // The whole cell ticks, and none of it opens the row.
+        <td
+          className="col-tick"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (e.target === e.currentTarget) {
+              ticks.toggle(row.uid);
+            }
+          }}
+        >
+          <Input
+            type="checkbox"
+            aria-label={feedback.tickRow(tickName(row))}
+            aria-keyshortcuts="Shift+Space"
+            // The table is one Tab stop: Shift+Space on a row is how the keyboard ticks it.
+            tabIndex={-1}
+            checked={ticks.has(row.uid)}
+            onChange={() => ticks.toggle(row.uid)}
+            // Space is the box's own key here, not the row's; Enter and the arrow keys stay the row's.
+            onKeyDown={(e) => {
+              if (e.key === " ") {
+                e.stopPropagation();
+              }
+            }}
+          />
+        </td>
+      )}
+      {cells(row, yours)}
+    </tr>
+  );
+}
+
+/** A row is drawn again when what it shows changed, and not while its list is behind another: it is when it comes back. */
+function sameRow<Row extends { uid: number }>(before: ListRowProps<Row>, after: ListRowProps<Row>) {
+  if (after.hidden) {
+    return true;
+  }
+  const keys = Object.keys(after) as (keyof ListRowProps<Row>)[];
+  return keys.every((key) => key === "hidden" || Object.is(before[key], after[key]));
+}
+
+/** One row of the table. Picking a row draws only the rows it changes, not all of them. */
+const ListRow = memo(ListRowCells, sameRow) as typeof ListRowCells;
 
 /** A searchable table with the profile of the selected row beside it, or its detail under it. */
 export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps<Row>) {
@@ -133,6 +263,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
   const [attempt, setAttempt] = useState(0);
   const wanted = useRef(start.selected);
   const [page, setPage] = useState<Page<Row> | null>(null);
+  const shownPage = useRef<Page<Row> | null>(null);
   // The search text and arguments the rows on show were asked for: their total is the list's only while those are
   // the ones in the search box and the filters now.
   const [shownFor, setShownFor] = useState<{ query: string; argsKey: string; offset: number; requestKey: string } | null>(null);
@@ -144,14 +275,26 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
   const selectedRow = useRef<HTMLTableRowElement>(null);
   const headRow = useRef<HTMLTableRowElement>(null);
   const [availableWidth, setAvailableWidth] = useState<number | null>(null);
+  const workspace = useRef<HTMLDivElement>(null);
+  // Too narrow for the list beside the profile. Measured: a container query on the workspace has WebKit style the
+  // whole list again each time the profile beside it changes.
+  const [narrow, setNarrow] = useState(false);
   useLayoutEffect(() => {
     const box = tableWrap.current;
-    if (!box) return;
+    const space = workspace.current;
+    if (!box || !space) return;
     // WebKit container queries can retain the unscaled width under root CSS zoom.
-    const measure = () => setAvailableWidth(Math.floor(layoutPixels(box.getBoundingClientRect().width)));
+    const measure = () => {
+      setAvailableWidth(Math.floor(layoutPixels(box.getBoundingClientRect().width)));
+      const style = getComputedStyle(space);
+      const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      const width = layoutPixels(space.getBoundingClientRect().width);
+      setNarrow(width > 0 && width - padding < PROFILE_ALONE_BELOW);
+    };
     measure();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observer?.observe(box);
+    observer?.observe(space);
     const unwatch = watchZoom(measure);
     return () => { observer?.disconnect(); unwatch(); };
   }, []);
@@ -243,6 +386,14 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     }
   };
 
+  // The rows keep one handler each while the list is drawn again, so only the rows that changed are (see `ListRow`).
+  const latestPick = useRef(pick);
+  useLayoutEffect(() => {
+    latestPick.current = pick;
+  });
+  const onPick = useCallback((row: Row) => latestPick.current(row), []);
+  const onFold = useCallback(() => setSelected(null), []);
+
   useEffect(() => {
     // Keep hidden lists mounted for navigation state, but defer their reads until opened.
     // In particular, building the stadium index must not delay the first player search.
@@ -256,12 +407,14 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     const timer = setTimeout(
       async () => {
         try {
-          const result = await call<Page<Row>>(command, { ...args, query, limit: ROW_LIMIT, offset });
+          const read = await call<Page<Row>>(command, { ...args, query, limit: ROW_LIMIT, offset });
           if (!cancelled) {
-            if (offset > 0 && offset >= result.total) {
-              setPosition({ key: pageKey, offset: Math.max(0, Math.floor((result.total - 1) / ROW_LIMIT) * ROW_LIMIT) });
+            if (offset > 0 && offset >= read.total) {
+              setPosition({ key: pageKey, offset: Math.max(0, Math.floor((read.total - 1) / ROW_LIMIT) * ROW_LIMIT) });
               return;
             }
+            const result = keepUnchanged(shownPage.current, read);
+            shownPage.current = result;
             setLoading(false);
             setPage(result);
             setShownFor({ query, argsKey, offset, requestKey });
@@ -365,35 +518,27 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
 
   // A hidden list has no profile open: its window-wide Escape handler must not fire.
   const showProfile = active && selected !== null && profile !== undefined;
-  const className = ["workspace", showProfile && "with-profile", !active && "inactive"].filter(Boolean).join(" ");
+  const className = ["workspace", showProfile && "with-profile", narrow && "narrow", !active && "inactive"].filter(Boolean).join(" ");
 
   return (
-    <div className={className}>
+    <div className={className} ref={workspace}>
       <section className="players">
         <div className="toolbar" data-tour={active ? "search" : undefined}>
-          <label className="search">
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <circle cx="8.5" cy="8.5" r="5.5" />
-              <path d="m13 13 4.5 4.5" />
-            </svg>
-            <input
-              ref={searchInput}
-              value={query}
-              onChange={(e) => setQuery(e.currentTarget.value)}
-              placeholder={placeholder}
-              aria-label={placeholder}
-              aria-keyshortcuts={shortcutAria("f")}
-              spellCheck={false}
-            />
-          </label>
+          <SearchBox
+            ref={searchInput}
+            value={query}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+            placeholder={placeholder}
+            aria-label={placeholder}
+            aria-keyshortcuts={shortcutAria("f")}
+          />
           <span className="count" id={countId} role="status">{shownRows ? summary(page.total, page.total) : ""}</span>
           {ticks && (
             <span className="ticked">
               {/* A live region that is always there, so that the count is read out as rows are ticked. */}
               <span role="status">{ticked > 0 ? feedback.ticked(ticked) : ""}</span>
               {ticked > 0 && (
-                <button
-                  type="button"
+                <Button
                   onClick={() => {
                     ticks.clear();
                     // The button goes with the count: focus stays with the ticking, or goes to the search box where
@@ -403,14 +548,14 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
                   }}
                 >
                   {feedback.clearTicks}
-                </button>
+                </Button>
               )}
             </span>
           )}
           {toolbarActions?.(list)}
         </div>
         {filterBar}
-        {error && <div className="banner" role="alert">{error} <button type="button" onClick={() => setAttempt((value) => value + 1)}>{feedback.retry}</button></div>}
+        {error && <Banner role="alert">{error} <Button onClick={() => setAttempt((value) => value + 1)}>{feedback.retry}</Button></Banner>}
 
         <div
           className="table-wrap"
@@ -431,7 +576,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
               <tr ref={headRow}>
                 {ticks && (
                   <th className="col-tick">
-                    <input
+                    <Input
                       ref={tickShown}
                       type="checkbox"
                       aria-label={feedback.tickShown}
@@ -450,76 +595,21 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
                 const isSelected = row.uid === selected?.uid;
                 return (
                   <Fragment key={row.uid}>
-                    <tr
-                      ref={isSelected ? selectedRow : undefined}
-                      className={isSelected ? "selected" : undefined}
-                      aria-selected={profile || detail ? isSelected : undefined}
-                      aria-expanded={detail ? isSelected : undefined}
-                      // One row is a Tab stop, the selected one or else the first; the arrow keys reach the others.
-                      tabIndex={row.uid === tabStop ? 0 : -1}
-                      onClick={() => pick(row)}
-                      onKeyDown={(e) => {
-                        // Shift+Space ticks the row the keyboard is on, as its box does.
-                        if (ticks && e.key === " " && e.shiftKey) {
-                          e.preventDefault();
-                          ticks.toggle(row.uid);
-                          return;
-                        }
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          pick(row);
-                          return;
-                        }
-                        if (e.key === "Escape" && detail && isSelected) {
-                          e.preventDefault();
-                          setSelected(null);
-                          return;
-                        }
-                        // The rows of the list, not the detail under one.
-                        const rows = e.currentTarget.parentElement?.querySelectorAll(":scope > tr:not(.row-detail)");
-                        const to =
-                          e.key === "ArrowDown" ? index + 1
-                          : e.key === "ArrowUp" ? index - 1
-                          : e.key === "Home" ? 0
-                          : e.key === "End" ? (rows?.length ?? 0) - 1
-                          : null;
-                        const target = to === null ? null : rows?.item(to);
-                        if (target instanceof HTMLElement) {
-                          e.preventDefault();
-                          target.focus();
-                        }
-                      }}
-                    >
-                      {ticking && ticks && (
-                        // The whole cell ticks, and none of it opens the row.
-                        <td
-                          className="col-tick"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (e.target === e.currentTarget) {
-                              ticks.toggle(row.uid);
-                            }
-                          }}
-                        >
-                          <input
-                            type="checkbox"
-                            aria-label={feedback.tickRow(ticking.name(row))}
-                            aria-keyshortcuts="Shift+Space"
-                            // The table is one Tab stop: Shift+Space on a row is how the keyboard ticks it.
-                            tabIndex={-1}
-                            checked={ticks.has(row.uid)}
-                            onChange={() => ticks.toggle(row.uid)}
-                            // Space is the box's own key here, not the row's; Enter and the arrow keys stay the row's.
-                            onKeyDown={(e) => {
-                              if (e.key === " ") {
-                                e.stopPropagation();
-                              }
-                            }}
-                          />
-                        </td>
-                      )}
-                      {cells(row, list)}
-                    </tr>
+                    <ListRow
+                      row={row}
+                      index={index}
+                      isSelected={isSelected}
+                      isTabStop={row.uid === tabStop}
+                      opens={detail ? "detail" : profile ? "profile" : null}
+                      rowRef={isSelected ? selectedRow : undefined}
+                      ticks={ticks}
+                      tickName={ticking?.name}
+                      cells={cells}
+                      yours={list.yours}
+                      hidden={!active}
+                      onPick={onPick}
+                      onFold={onFold}
+                    />
                     {detail && isSelected && (
                       <tr className="row-detail">
                         {/* Only a picked row has one, so the head is there to count the columns of. */}
@@ -537,17 +627,17 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
         {page && page.total > ROW_LIMIT && (
           <div className="pager-bar">
             <div className="pager" role="group" aria-label={pagingText.pages}>
-              <button type="button" disabled={!settled || (shownFor?.offset ?? 0) === 0}
+              <Button disabled={!settled || (shownFor?.offset ?? 0) === 0}
                 onClick={() => goToPage(Math.max(0, (shownFor?.offset ?? 0) - ROW_LIMIT))}>
                 {pagingText.previous}
-              </button>
+              </Button>
               <span className="pager-range" role="status">
                 {settled ? pagingText.range((shownFor?.offset ?? 0) + 1, (shownFor?.offset ?? 0) + page.rows.length, page.total) : ""}
               </span>
-              <button type="button" disabled={!settled || (shownFor?.offset ?? 0) + page.rows.length >= page.total}
+              <Button disabled={!settled || (shownFor?.offset ?? 0) + page.rows.length >= page.total}
                 onClick={() => goToPage((shownFor?.offset ?? 0) + ROW_LIMIT)}>
                 {pagingText.next}
-              </button>
+              </Button>
             </div>
           </div>
         )}

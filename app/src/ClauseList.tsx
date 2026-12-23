@@ -4,7 +4,6 @@
 // any change and undone from the Changes view.
 
 import { useContext, useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import {
   ADDABLE_CLAUSES,
   clauseExpiry,
@@ -21,7 +20,7 @@ import { describeError, formatAmount, formatDate, formatMoney, formatNumber } fr
 import { clauseText as text, profileText } from "./labels";
 import { Fact, GroupHead } from "./ProfileParts";
 import type { BonusCondition, BonusTarget, Clause, CompetitionBonus, FmDate } from "./types";
-import { useModal } from "./useModal";
+import { Banner, Button, Dialog, DialogBody, DialogFoot, DialogHead, Input, Note, Select } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 /**
@@ -136,9 +135,8 @@ export function ClauseList({ uid, name, clauses, room, start, end, bonuses }: Cl
   return (
     <section className="profile-group">
       <GroupHead title={profileText.clauses}>
-        <button
+        <Button
           ref={button}
-          type="button"
           className="heal-toggle"
           aria-haspopup="dialog"
           disabled={!editable}
@@ -146,10 +144,10 @@ export function ClauseList({ uid, name, clauses, room, start, end, bonuses }: Cl
           onClick={() => setOpen(true)}
         >
           {text.change}
-        </button>
+        </Button>
       </GroupHead>
       {clauses.length === 0 && bonuses.length === 0 ? (
-        <p className="note">{profileText.noClauses}</p>
+        <Note>{profileText.noClauses}</Note>
       ) : (
         <dl className="stats">
           {clauses.map((clause) => (
@@ -211,8 +209,6 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
   const [targets, setTargets] = useState<Record<number, BonusTarget[]>>({});
   const [newAmount, setNewAmount] = useState("");
   const [newKind, setNewKind] = useState<number | null>(null);
-
-  useModal(dialog, !busy, onClose);
 
   useEffect(() => {
     alive.current = true;
@@ -326,7 +322,7 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
           {shownCondition !== null && !conditionChanges && <span className="tie-rule">{`, ${shownCondition}`}</span>}
         </span>
         {clause.amount !== null && (
-          <input
+          <Input
             type="text"
             inputMode="numeric"
             className="clause-amount"
@@ -341,7 +337,7 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
           />
         )}
         {conditionChanges && (
-          <input
+          <Input
             type="text"
             inputMode="numeric"
             className="clause-condition"
@@ -356,7 +352,7 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
           />
         )}
         {expires && (
-          <input
+          <Input
             type="date"
             className="clause-expiry"
             aria-label={text.expiryOf(label)}
@@ -372,8 +368,7 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
           />
         )}
         {(clause.amount !== null || conditionChanges || expires) && (
-          <button
-            type="button"
+          <Button
             disabled={busy || invalid || !changed}
             title={
               invalid && !badExpiry
@@ -385,16 +380,15 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
             onClick={() => void write(() => changeClause(uid, clause, change))}
           >
             {text.save}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
+        <Button
           disabled={busy}
           title={text.removeTitle(label)}
           onClick={() => void write(() => removeClause(uid, clause))}
         >
           {text.remove}
-        </button>
+        </Button>
       </li>
     );
   };
@@ -431,7 +425,7 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
       <li key={bonus.index} className="tie-row clause-row">
         <span className="tie-target">{options.length > 0 ? bonus.competition : label}</span>
         {options.length > 0 && (
-          <select
+          <Select
             className="clause-kind"
             aria-label={text.conditionOf(label)}
             value={condition}
@@ -446,10 +440,10 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
                 {profileText.bonusConditions[option]}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         {options.length > 0 && condition === "qualify" && (
-          <select
+          <Select
             className="clause-kind"
             aria-label={text.targetOf(label)}
             aria-invalid={noTarget || undefined}
@@ -466,9 +460,9 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
                 {place.name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
-        <input
+        <Input
           type="text"
           inputMode="numeric"
           className="clause-amount"
@@ -481,8 +475,7 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
             setBonusAmounts((all) => ({ ...all, [bonus.index]: value }));
           }}
         />
-        <button
-          type="button"
+        <Button
           disabled={busy || amount === null || noTarget || (!amountChanged && !conditionChanged)}
           title={amount === null ? text.outOfRange(formatAmount(MOST_AMOUNT_SHOWN), 1) : undefined}
           onClick={() =>
@@ -498,7 +491,7 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
           }
         >
           {text.save}
-        </button>
+        </Button>
       </li>
     );
   };
@@ -509,97 +502,85 @@ function ClauseDialog({ uid, name, clauses, room, start, end, bonuses, onClose }
   const addKind = newKind !== null && kinds.includes(newKind) ? newKind : (kinds[0] ?? null);
   const addAmount = wholeNumber(newAmount, MOST_AMOUNT_SHOWN);
 
-  return createPortal(
+  return (
     // A click beside the dialog does nothing, and keeps focus where it is.
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          event.preventDefault();
-        }
-      }}
+    <Dialog
+      boxRef={dialog}
+      className="move-dialog ties-dialog"
+      labelledBy={id("title")}
+      describedBy={id("player")}
+      busy={busy}
+      canClose={!busy}
+      onClose={onClose}
     >
-      <div
-        ref={dialog}
-        className="modal move-dialog ties-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={id("title")}
-        aria-describedby={id("player")}
-        aria-busy={busy || undefined}
-        tabIndex={-1}
-      >
-        <header className="modal-head">
-          <h2 id={id("title")}>{text.title}</h2>
-          <p id={id("player")} className="move-player">
-            {name}
-          </p>
-        </header>
+      <DialogHead>
+        <h2 id={id("title")}>{text.title}</h2>
+        <p id={id("player")} className="move-player">
+          {name}
+        </p>
+      </DialogHead>
 
-        <div className="modal-body">
-          <p className="move-note">{room > 0 ? text.hint : `${text.hint} ${text.full}`}</p>
-          <section className="move-section">
-            {clauses.length === 0 && bonuses.length === 0 && <p className="muted tie-none">{profileText.noClauses}</p>}
-            <ul className="tie-rows">
-              {clauses.map(row)}
-              {bonuses.map(bonusRow)}
-            </ul>
-            {canAdd && (
-              <div className="tie-row clause-row">
-                <select
-                  className="tie-target clause-kind"
-                  aria-label={text.addKind}
-                  value={addKind ?? ""}
-                  disabled={busy}
-                  onChange={(e) => setNewKind(Number(e.currentTarget.value))}
-                >
-                  {kinds.map((kind) => (
-                    <option key={kind} value={kind}>
-                      {profileText.clauseName(kind)}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  className="clause-amount"
-                  aria-label={text.newAmount}
-                  aria-invalid={(newAmount !== "" && addAmount === null) || undefined}
-                  value={newAmount}
-                  disabled={busy}
-                  onChange={(e) => setNewAmount(e.currentTarget.value)}
-                />
-                <button
-                  type="button"
-                  disabled={busy || addAmount === null || addKind === null}
-                  title={newAmount !== "" && addAmount === null ? text.outOfRange(formatAmount(MOST_AMOUNT_SHOWN)) : undefined}
-                  onClick={() =>
-                    addAmount !== null && addKind !== null && void write(() => addClause(uid, addKind, toPounds(addAmount)))
-                  }
-                >
-                  {text.add}
-                </button>
-              </div>
-            )}
-          </section>
-        </div>
+      <DialogBody>
+        <p className="move-note">{room > 0 ? text.hint : `${text.hint} ${text.full}`}</p>
+        <section className="move-section">
+          {clauses.length === 0 && bonuses.length === 0 && <p className="muted tie-none">{profileText.noClauses}</p>}
+          <ul className="tie-rows">
+            {clauses.map(row)}
+            {bonuses.map(bonusRow)}
+          </ul>
+          {canAdd && (
+            <div className="tie-row clause-row">
+              <Select
+                className="tie-target clause-kind"
+                aria-label={text.addKind}
+                value={addKind ?? ""}
+                disabled={busy}
+                onChange={(e) => setNewKind(Number(e.currentTarget.value))}
+              >
+                {kinds.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {profileText.clauseName(kind)}
+                  </option>
+                ))}
+              </Select>
+              <Input
+                type="text"
+                inputMode="numeric"
+                className="clause-amount"
+                aria-label={text.newAmount}
+                aria-invalid={(newAmount !== "" && addAmount === null) || undefined}
+                value={newAmount}
+                disabled={busy}
+                onChange={(e) => setNewAmount(e.currentTarget.value)}
+              />
+              <Button
+                disabled={busy || addAmount === null || addKind === null}
+                title={newAmount !== "" && addAmount === null ? text.outOfRange(formatAmount(MOST_AMOUNT_SHOWN)) : undefined}
+                onClick={() =>
+                  addAmount !== null && addKind !== null && void write(() => addClause(uid, addKind, toPounds(addAmount)))
+                }
+              >
+                {text.add}
+              </Button>
+            </div>
+          )}
+        </section>
+      </DialogBody>
 
-        <div className="ties-status" role="status">
-          {busy ? text.working : ""}
-        </div>
-        {error !== null && (
-          <div className="banner move-error" role="alert">
-            {error}
-          </div>
-        )}
-
-        <footer className="modal-foot">
-          <button ref={closeButton} type="button" disabled={busy} onClick={onClose}>
-            {text.close}
-          </button>
-        </footer>
+      <div className="ties-status" role="status">
+        {busy ? text.working : ""}
       </div>
-    </div>,
-    document.body,
+      {error !== null && (
+        <Banner className="move-error" role="alert">
+          {error}
+        </Banner>
+      )}
+
+      <DialogFoot>
+        <Button ref={closeButton} disabled={busy} onClick={onClose}>
+          {text.close}
+        </Button>
+      </DialogFoot>
+    </Dialog>
   );
 }

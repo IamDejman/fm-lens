@@ -1759,6 +1759,29 @@ impl Session {
         Ok(self.process.read_u64(a as u64)? == self.process.read_u64(b as u64)?)
     }
 
+    /// The squad number of `player` at his own club; none where he has none or it could not be read. Only reads memory.
+    pub(crate) fn squad_number(&self, player: &PlayerSummary) -> Option<i64> {
+        let field = self.field(Entity::Player, "contract.squad_number").ok()?;
+        self.read_field(&player.target(), &field).ok().filter(|&number| number != NO_SQUAD_NUMBER)
+    }
+
+    /// Gives `player` back the squad number `number` at his own club, which the game empties when it starts a loan.
+    /// None where nothing was written: he has a number again, or another player of the team took his meanwhile.
+    pub fn restore_squad_number(&self, player: &PlayerSummary, number: i64) -> Result<Option<Change>, EditError> {
+        let field = self.field(Entity::Player, "contract.squad_number")?;
+        let target = player.target();
+        if self.read_field(&target, &field)? != NO_SQUAD_NUMBER {
+            return Ok(None);
+        }
+        // Out on loan he keeps his number whoever else has it, and the team he plays for is not the one it is with.
+        let on_loan = self.loan(player).is_some();
+        match self.write(&target, &field, number, Some(NO_SQUAD_NUMBER), on_loan) {
+            Ok(change) => Ok(Some(change)),
+            Err(EditError::Taken { .. }) => Ok(None),
+            Err(err) => Err(err),
+        }
+    }
+
     /// The UID of another player of the team the player `target` plays for who wears the
     /// squad number `number`, among the players who play for that team now.
     fn squad_number_holder(&self, target: &Target, number: i64) -> Result<Option<u32>, EditError> {

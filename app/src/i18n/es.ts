@@ -452,6 +452,7 @@ const errors: ErrorTexts = {
     "contra ransomware › Permitir una aplicación a través del acceso controlado a carpetas y vuelve a exportar.",
   "export.noFolder": () => "No hay ninguna carpeta a la que exportar.",
   "export.notExported": () => "Ese no es un archivo que haya exportado FM Lens.",
+  "editLog.empty": () => "Todavía no se ha registrado ningún cambio.",
   "export.openFailed": (p) => `No se ha podido abrir: ${p.reason}`,
   "mass.noOperations": () => "Elige al menos un campo que cambiar.",
   "mass.tooMany": (p) =>
@@ -2131,7 +2132,6 @@ export const es: Strings = {
     reload: "Recargar datos",
     detecting: "Buscando Football Manager…",
     connecting: "Cargando partida…",
-    loadingView: "Cargando…",
     reloading: "Cargando partida…",
 
     refrozen: {
@@ -2234,6 +2234,14 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.3.2": [
+        "Rechazar una oferta de traspaso ya no cierra FM. Reinicia FM una vez después de esta actualización.",
+        "Vuelven los permisos de trabajo, las cesiones, los traspasos, las lesiones y los fichajes de agentes libres si faltaban en tu copia.",
+        "Se muestran todas las ofertas por un jugador, también las que tienen plazos, con Retirar y Rechazar en cada una que puedas cerrar.",
+        "FM Lens guarda un registro de cada cambio y de cada acción deshecha. Guarda una copia con Exportar registro completo en Cambios.",
+        "Las listas se cargan a la vez al conectar y las secciones se abren sin pantalla de carga.",
+        "Elige cuántos cambios permite una copa.",
+      ],
       "1.3.1": [
         "Un nuevo aspecto: una barra lateral para las secciones, tarjetas limpias y un verde vivo para lo que importa en cada pantalla.",
         "Un anillo junto a cada jugador y miembro del cuerpo técnico muestra la capacidad actual y el potencial de un vistazo.",
@@ -2586,6 +2594,12 @@ export const es: Strings = {
     stored: (change) => `valor interno ${change}`,
     undone: (time) => `Deshecho a las ${time}`,
     earlierGame: "Partida anterior",
+    exportLog: "Exportar registro completo",
+    logBroken: (entry) => `El registro completo se ha alterado fuera de FM Lens, desde la entrada ${format(entry)}.`,
+    logMissing: (count) =>
+      count === 1
+        ? "1 cambio no se ha podido guardar en el registro completo."
+        : `${format(count)} cambios no se han podido guardar en el registro completo.`,
     undo: "Deshacer",
     undoTitle: (label) => `Volver a escribir en el juego el valor anterior de ${label}`,
     undoLaterFirst: (label) => `${label} se volvió a cambiar después. Deshaz primero el cambio posterior.`,

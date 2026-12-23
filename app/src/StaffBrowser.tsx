@@ -1,4 +1,4 @@
-import { useContext, useId, useState } from "react";
+import { useCallback, useContext, useId, useState } from "react";
 import { Ability } from "./Ability";
 import {
   attributeChips,
@@ -22,6 +22,7 @@ import { readPlain, savedKind } from "./savedFilters";
 import { SortHeader, useListSort, type SortStart } from "./SortHeader";
 import { EmployerPicture, employerOf, HumanBadge, jobOf, readStaffTab, StaffProfile } from "./StaffProfile";
 import type { ListOrder, StaffFilter, StaffSort, StaffSummary, Yours } from "./types";
+import { Input, Select } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 import { useTicks } from "./useTicks";
 
@@ -261,6 +262,12 @@ export function StaffBrowser({ version, game, active, reveal }: StaffBrowserProp
     }
   }
 
+  // The same function from one draw to the next, so a row whose data is as it was is not drawn again.
+  const cells = useCallback(
+    (s: StaffSummary, yours: Yours | null) => <StaffCells staff={s} recipe={best.recipe} yours={yours} />,
+    [best.recipe],
+  );
+
   return (
     <ListBrowser<StaffSummary>
       name="staff"
@@ -288,26 +295,26 @@ export function StaffBrowser({ version, game, active, reveal }: StaffBrowserProp
         >
           <label className="filter-field">
             <span>{filters.job}</span>
-            <select value={job} onChange={(e) => setJob(e.currentTarget.value)}>
+            <Select value={job} onChange={(e) => setJob(e.currentTarget.value)}>
               <option value="">{filters.anyJob}</option>
               {JOB_FILTER_OPTIONS.map(({ code, label }) => (
                 <option key={code} value={code}>
                   {label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="filter-field">
-            <input type="checkbox" checked={unemployed} onChange={(e) => setUnemployed(e.currentTarget.checked)} />
+            <Input type="checkbox" checked={unemployed} onChange={(e) => setUnemployed(e.currentTarget.checked)} />
             <span>{filters.unemployedOnly}</span>
           </label>
           <label className="filter-field">
-            <input type="checkbox" checked={humanOnly} onChange={(e) => setHumanOnly(e.currentTarget.checked)} />
+            <Input type="checkbox" checked={humanOnly} onChange={(e) => setHumanOnly(e.currentTarget.checked)} />
             <span>{filters.humanOnly}</span>
           </label>
           <div className="filter-field" role="group" aria-labelledby={ageLabel}>
             <span id={ageLabel}>{filters.age}</span>
-            <input
+            <Input
               type="number"
               min={AGE_RANGE.min}
               max={AGE_RANGE.max}
@@ -318,7 +325,7 @@ export function StaffBrowser({ version, game, active, reveal }: StaffBrowserProp
               onChange={(e) => setMinAge(e.currentTarget.value)}
             />
             <span aria-hidden="true">–</span>
-            <input
+            <Input
               type="number"
               min={AGE_RANGE.min}
               max={AGE_RANGE.max}
@@ -351,11 +358,11 @@ export function StaffBrowser({ version, game, active, reveal }: StaffBrowserProp
           />
           <label className="filter-field">
             <span>{filters.nation}</span>
-            <input value={nation} onChange={(e) => setNation(e.currentTarget.value)} spellCheck={false} />
+            <Input value={nation} onChange={(e) => setNation(e.currentTarget.value)} spellCheck={false} />
           </label>
           <label className="filter-field">
             <span>{filters.club}</span>
-            <input value={club} onChange={(e) => setClub(e.currentTarget.value)} spellCheck={false} />
+            <Input value={club} onChange={(e) => setClub(e.currentTarget.value)} spellCheck={false} />
           </label>
           <AttributeFilters rows={attributes} choices={STAFF_ATTRIBUTES} onChange={setAttributes} />
         </FilterBar>
@@ -407,7 +414,7 @@ export function StaffBrowser({ version, game, active, reveal }: StaffBrowserProp
           <th className="num col-uid">{columns.id}</th>
         </>
       }
-      cells={(s, list) => <StaffCells staff={s} recipe={best.recipe} yours={list.yours} />}
+      cells={cells}
       profile={(s, panel) => (
         <StaffProfile member={s} version={panel.version} tab={tab} onTab={setTab} onClose={panel.onClose} />
       )}

@@ -13,6 +13,8 @@
 //!
 //! [`ContractLayout`]: crate::profile::ContractLayout
 
+use std::collections::HashSet;
+
 use fmlens_mem::is_user_pointer;
 
 use crate::date::FmDate;
@@ -390,6 +392,20 @@ impl Session {
             target: of,
             entry: address,
             patches: patches.0,
+        })
+    }
+
+    /// The competitions the qualification bonuses of `players` are for, by their place in the game's table: the ones
+    /// the game makes such a bonus for. Read once for the session.
+    pub fn qualification_places<'a>(&self, players: impl Iterator<Item = &'a PlayerSummary>) -> &HashSet<u32> {
+        self.qualification_places.get_or_init(|| {
+            let p = &self.layout.player;
+            players
+                .filter_map(|player| self.process.read_u64(player.address + p.at(p.contract, player.shift)).ok())
+                .filter(|&contract| is_user_pointer(contract))
+                .flat_map(|contract| read_competition_bonuses(&self.process, &self.layout, contract))
+                .filter_map(|bonus| bonus.qualification_place())
+                .collect()
         })
     }
 

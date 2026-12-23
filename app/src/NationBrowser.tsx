@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { call } from "./api";
 import { EditableValue } from "./EditControls";
 import { chipLabel, FilterBar, readText } from "./FilterBar";
@@ -28,6 +28,7 @@ import type {
   NationalTeam,
   WomenFootball,
 } from "./types";
+import { Input } from "./ui";
 
 const text = nationListText;
 const columns = text.columns;
@@ -86,6 +87,9 @@ export function NationBrowser({
             remove: () => setContinent(""),
           },
         ];
+  // The same function from one draw to the next, so a row whose data is as it was is not drawn again.
+  const cells = useCallback((nation: NationSummary) => <NationCells nation={nation} continent={detailed} />, [detailed]);
+
   return (
     <ListBrowser<NationSummary>
       name="nations"
@@ -113,7 +117,7 @@ export function NationBrowser({
           >
             <label className="filter-field">
               <span>{filters.continent}</span>
-              <input
+              <Input
                 value={continent}
                 onChange={(e) => setContinent(e.currentTarget.value)}
                 autoComplete="off"
@@ -131,7 +135,7 @@ export function NationBrowser({
           <th className="num col-uid">{columns.uid}</th>
         </>
       }
-      cells={(nation) => <NationCells nation={nation} continent={detailed} />}
+      cells={cells}
       profile={
         detailed
           ? (nation, panel) => (

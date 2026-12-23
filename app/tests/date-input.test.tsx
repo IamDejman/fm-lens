@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { DateInput } from '../src/DateInput';
 import { EditorContext, NO_GAME_ACTIONS } from '../src/useProfileEditing';
-import { useModal } from '../src/useModal';
+import { useModal } from '../src/ui';
 import { dateLayout, dateText, isoFromDateText, typedDateText, type DateLayout } from '../src/dateEntry';
 
 const dayFirst: DateLayout = { order: ['day', 'month', 'year'], separator: '/' };

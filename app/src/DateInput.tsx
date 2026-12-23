@@ -4,6 +4,7 @@ import { dateLayout, dateText, isoFromDateText, typedDateText } from "./dateEntr
 import { isoFromNumber, numberFromDate } from "./editing";
 import { intlLocale } from "./i18n";
 import { editText } from "./labels";
+import { Button, Input } from "./ui";
 import { EditorContext } from "./useProfileEditing";
 
 const layout = dateLayout(intlLocale);
@@ -66,7 +67,7 @@ export function DateInput(props: DateInputProps) {
 
   return (
     <span ref={box} className="date-field">
-      <input
+      <Input
         {...rest}
         ref={field}
         type="text"
@@ -97,9 +98,8 @@ export function DateInput(props: DateInputProps) {
           onBlur?.(e);
         }}
       />
-      <button
+      <Button
         ref={toggle}
-        type="button"
         className="date-pick"
         aria-label={editText.pickDate}
         aria-haspopup="dialog"
@@ -110,7 +110,7 @@ export function DateInput(props: DateInputProps) {
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <path d="M4 5.5h12v10.5H4zM4 9h12M7 3.5v3M13 3.5v3" />
         </svg>
-      </button>
+      </Button>
       {open && canPick && (
         <DateCalendar
           value={value}

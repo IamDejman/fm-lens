@@ -1,6 +1,7 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { layoutPixels } from "./appearance";
 import { profileText } from "./labels";
+import { IconButton } from "./ui";
 
 // The left edge of the profile panel can be dragged to make the panel wider or narrower. The width is kept, one for
 // profiles and one for the wide panels (a club's squad), so the next profile opens as wide as the last one was left.
@@ -84,6 +85,14 @@ const clamp = (width: number, max: number) => Math.round(Math.min(Math.max(width
  */
 export function PanelResizer({ panelWidth }: { panelWidth: ReturnType<typeof usePanelWidth> }) {
   const [dragging, setDragging] = useState(false);
+  // The whole window keeps the pointer's shape during the drag: a class on the root, which costs nothing until then.
+  useEffect(() => {
+    if (!dragging) {
+      return;
+    }
+    document.documentElement.classList.add("resizing-panel");
+    return () => document.documentElement.classList.remove("resizing-panel");
+  }, [dragging]);
   // For assistive technology: the width now, which the style sheet decides while the user has set none.
   const [shown, setShown] = useState<{ now: number; max: number } | null>(null);
 
@@ -193,10 +202,10 @@ export function PanelWidthButton({ panelWidth }: { panelWidth: ReturnType<typeof
     panelWidth.set(widened || panel === null ? undefined : widest(panel));
   };
   return (
-    <button type="button" className="icon-button" onClick={toggle} aria-label={label} title={label}>
+    <IconButton onClick={toggle} label={label} title={label}>
       <svg viewBox="0 0 20 20" aria-hidden="true">
         <path d={widened ? "M2 10h5m6 0h5M4 7l3 3-3 3m12-6-3 3 3 3" : "M2 10h16M5 7l-3 3 3 3m10-6 3 3-3 3"} />
       </svg>
-    </button>
+    </IconButton>
   );
 }

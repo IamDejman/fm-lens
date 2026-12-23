@@ -12,6 +12,7 @@ import { SavedFilterControls } from "./SavedFilterControls";
 import { readPlain, savedKind } from "./savedFilters";
 import { SortHeader, useListSort, type SortStart } from "./SortHeader";
 import { OFFICIAL_ATTRIBUTES, type ListOrder, type OfficialFilter, type OfficialSort, type OfficialSummary } from "./types";
+import { Input } from "./ui";
 import { useProfileEditing } from "./useProfileEditing";
 
 const text = officialListText;
@@ -225,7 +226,7 @@ export function OfficialBrowser({
           />
           <label className="filter-field">
             <span>{filters.nation}</span>
-            <input
+            <Input
               value={nation}
               onChange={(e) => setNation(e.currentTarget.value)}
               autoComplete="off"
@@ -258,13 +259,16 @@ export function OfficialBrowser({
           <th className="num col-uid">{columns.uid}</th>
         </>
       }
-      cells={(official) => <OfficialCells official={official} />}
+      cells={officialCells}
       profile={(official, panel) => (
         <OfficialProfile official={official} onClose={panel.onClose} />
       )}
     />
   );
 }
+
+/** One function for every draw, so a row whose data is as it was is not drawn again. */
+const officialCells = (official: OfficialSummary) => <OfficialCells official={official} />;
 
 function OfficialCells({ official }: { official: OfficialSummary }) {
   return (

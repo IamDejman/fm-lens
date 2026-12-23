@@ -1,36 +1,52 @@
 ## What's new
 
-FM Lens 1.3.1 is a small upkeep release. The tools that build the app are up to date, and nothing else changes in how FM Lens looks or works. If you are already on 1.3.0, that is all there is to it.
+FM Lens 1.3.2 fixes a crash, brings back actions that had gone missing, and keeps a full record of everything you change. There is less waiting too: your lists load side by side when you connect, and sections open without a loading step. If you handle transfer offers, loans or injuries in FM Lens, this is the update to get.
 
-Coming from 1.2.9 or earlier? This update brings you the whole new look of 1.3.0 as well. Every screen has been redrawn: the sections sit in a rail down the side, your lists and profiles live on clean cards, and one bright green points at the thing that matters. Everything works the way it did, so there is nothing to relearn. Here is what is waiting for you.
+### Offers you can trust
 
-### A new look
+- **Rejecting an offer no longer crashes FM:** in versions 1.2.6 to 1.3.1, turning down a single offer could bring the whole game down. Now you can reject one bid, keep another, and carry on with your save.
+- **Every offer shows up:** a player whose offers included instalments could look as if nobody wanted him. Those offers are now listed with the rest, so you see every club at the table.
+- **Withdraw and Reject are where you need them:** some offers were labelled Other, which hid both buttons. Offers now show what they are, transfer or loan, and you can act on each one.
 
-- **A side rail for the sections:** Players, Staff, Clubs, Lists and Changes now sit down the left edge, each with its own drawing, and Settings waits at the foot. The page beside it is all yours, with the name of the section at the top next to your career and the game's date.
-- **Cards, not lines:** the list and the profile each sit on their own card on a calm grey page. There is less ruling and more room, so a long list of players is easier to read and a profile is easier to scan.
-- **One green that means something:** the green marks the section you are in, the row you opened and the button that acts, such as Edit and Apply. When you see it, that is where to look.
-- **The open row stands out:** the player, staff member or club you opened is a dark band in the list with a green edge. You never lose your place while you read the profile.
-- **Tabs as pills:** Attributes, Mood, Contract, Medical, Career and Scout are rounded tabs now, and the one you are on is filled in.
+### Actions that are back
 
-### Ability at a glance
+- **Work permits, loans, transfers, injuries and free agent moves:** if these were missing from your copy of FM Lens, update and they return. Request or revoke a permit, send a player on loan, complete a transfer, sign a free agent or heal an injury, with FM itself doing the work.
+- **The rest of the game's own moves:** adding board objectives and sponsorships, moving your club to another ground, signing staff, lifting your squad's tactic familiarity, and adding likes and languages come with them.
 
-- **The ability ring:** beside current and potential ability on every player and staff profile, a ring draws both out of 200. The outer arc is potential and the inner arc is current, so the gap between them, the room left to grow, shows before you read a number.
+### More to edit
 
-### Dark theme, redrawn
+- **Cup substitutions:** you can now set how many substitutions a cup allows, just as you can for a league. Give your squad a deeper bench for the final.
+- **A cleaner list for qualification bonuses:** when you edit a bonus for qualifying, the list holds the competitions such a bonus is for. Youth tournaments and competitions that no longer exist are gone, so the right one is quick to find.
 
-- **A deeper dark:** the dark theme is a navy night with raised cards, not a grey wash. Attribute colours and the amber of a change waiting to be applied keep their meaning and stay easy to read.
+### A record of everything you change
 
-### New typefaces and a new icon
+- **The full log:** FM Lens now writes down every change and every undo with its date and time, and keeps them after you close the app. Weeks into a save, the record of what you changed is still there.
+- **Take a copy:** open Changes and choose Export full log to save the whole record as a file. It stays on your computer, and FM Lens never sends it anywhere.
+- **It tells you if something is off:** if the log is altered outside FM Lens, or a change could not be written to it, Changes says so.
 
-- **Two new typefaces:** Geologica draws the names, headings and figures, and Instrument Sans the text around them. The app reads the same on every computer.
-- **A new app icon:** the football lens now sits on a dark tile with a single green blade, so FM Lens is easy to find among your apps.
+### Less waiting
 
-### The website too
+- **Lists load side by side:** when you connect, FM Lens reads your lists together instead of one after another, so you can get to scouting.
+- **No more loading between sections:** stadiums, officials, competitions and awards are read when you connect, so their sections open straight away.
+- **Smoother editing:** after a change, only the rows that changed are drawn again, so long lists stay steady.
 
-- **[getfmlens.com](https://getfmlens.com) matches the app:** the same colours and typefaces, and every picture in the guides retaken in the new look, so what you read is what you see.
+### Tidier screens
+
+- **One set of buttons, menus and dialogs:** every screen is now built from the same parts, so what you learn in one place works in the next.
+- **Share card, side by side:** the picture of the card and its options now sit next to each other, so you see each choice as you make it.
+- **A profile that fits:** the ability ring no longer runs into the contract label when you make the window narrow.
+
+### Easier with a keyboard or screen reader
+
+- **Dialogs read properly:** Transfer, Release, Columns and the other dialogs you open from a menu can be read by screen readers again.
+- **You keep your place:** close Report a problem, Wishlist or Support FM Lens and you are back on the button you came from.
+
+### Good to know
+
+- **Restart FM once after you update:** the buttons for offers appear after FM has been closed and opened again. Save your game first.
 
 ### Updating
 
-Open FM Lens and press Relaunch when the update is ready, or [download 1.3.1](https://getfmlens.com/download/). As always, edit a copy of your save.
+Open FM Lens and press Relaunch when the update is ready, or [download 1.3.2](https://getfmlens.com/download/). As always, edit a copy of your save.
 
 FM Lens is free and open source. A [star on GitHub](https://github.com/IamDejman/fm-lens) encourages me.

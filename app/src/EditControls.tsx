@@ -8,6 +8,7 @@ import { draggedText, dragPace, valueText, type Pending } from "./editDraft";
 import { isoFromNumber, isStoredFiner } from "./editing";
 import { currencySymbol } from "./format";
 import { blankLabel, changesText, choiceLabel, editText, fieldLabel, valueChange } from "./labels";
+import { Button, IconButton, Input, Select } from "./ui";
 import {
   AppliedFieldsContext,
   EditActivationContext,
@@ -57,7 +58,7 @@ export function EditInput({ field, inFact = false }: { field: string; inFact?: b
   if (spec.kind === "flag") {
     return (
       <label className={`edit-flag${outline}`} title={title || undefined}>
-        <input
+        <Input
           type="checkbox"
           checked={text === "1"}
           disabled={session.busy}
@@ -75,7 +76,7 @@ export function EditInput({ field, inFact = false }: { field: string; inFact?: b
     // instead can be put back.
     const codes = spec.choices.includes(was) ? spec.choices : [was, ...spec.choices];
     return (
-      <select
+      <Select
         className={`edit-input${outline}`}
         value={text}
         disabled={session.busy}
@@ -89,7 +90,7 @@ export function EditInput({ field, inFact = false }: { field: string; inFact?: b
             {choiceLabel(spec.key, code)}
           </option>
         ))}
-      </select>
+      </Select>
     );
   }
 
@@ -119,7 +120,7 @@ export function EditInput({ field, inFact = false }: { field: string; inFact?: b
       onChange={(value) => session.type(field, value)}
     />
   ) : (
-    <input
+    <Input
       type={clearable ? "text" : "number"}
       inputMode={clearable ? "numeric" : undefined}
       className={`edit-input draggable${outline}${drag.dragging ? " dragging" : ""}`}
@@ -225,8 +226,7 @@ export function ActivatableValue({ field, children }: { field: string; children:
   }
   const label = `${editText.edit} ${fieldLabel(activation.entity, field)}`;
   return (
-    <button
-      type="button"
+    <Button
       className="editable-value"
       data-edit-field={field}
       aria-label={label}
@@ -235,7 +235,7 @@ export function ActivatableValue({ field, children }: { field: string; children:
       onClick={() => activation.activate(field)}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -249,9 +249,8 @@ export function EditButton({ editing, ready }: { editing: ProfileEditing; ready:
   }
   const active = editing.stage === "edit";
   return (
-    <button
+    <Button
       ref={editing.editButton}
-      type="button"
       className={active ? "edit-toggle editing" : "edit-toggle"}
       data-tour="edit"
       aria-busy={editing.stage === "loading" || undefined}
@@ -261,7 +260,7 @@ export function EditButton({ editing, ready }: { editing: ProfileEditing; ready:
     >
       <span aria-hidden={active || undefined}>{editText.edit}</span>
       <span aria-hidden={!active || undefined}>{editText.done}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -298,17 +297,16 @@ export function EditBar({ editing }: { editing: ProfileEditing }) {
         {report && <ReportText report={report} />}
       </div>
       {report && (
-        <button
-          type="button"
-          className="icon-button edit-dismiss"
-          aria-label={editText.dismiss}
+        <IconButton
+          className="edit-dismiss"
+          label={editText.dismiss}
           title={editText.dismiss}
           onClick={editing.dismissReport}
         >
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="m5 5 10 10M15 5 5 15" />
           </svg>
-        </button>
+        </IconButton>
       )}
       {showReview && <ReviewList id={reviewId} changes={changes} />}
 
@@ -317,12 +315,12 @@ export function EditBar({ editing }: { editing: ProfileEditing }) {
           {confirming ? (
             <>
               <span className="edit-count">{editText.confirmDiscard(changes.length + invalid)}</span>
-              <button type="button" ref={keepButton} onClick={editing.keepEditing}>
+              <Button ref={keepButton} onClick={editing.keepEditing}>
                 {editText.keepEditing}
-              </button>
-              <button type="button" className="danger" onClick={editing.confirmDiscard}>
+              </Button>
+              <Button variant="danger" onClick={editing.confirmDiscard}>
                 {editText.discard}
-              </button>
+              </Button>
             </>
           ) : (
             <>
@@ -330,31 +328,29 @@ export function EditBar({ editing }: { editing: ProfileEditing }) {
                 {editText.changes(changes.length)}
                 {invalid > 0 && <span className="edit-invalid">, {editText.invalidCount(invalid)}</span>}
               </span>
-              <button
-                type="button"
+              <Button
                 aria-expanded={showReview}
                 aria-controls={reviewId}
                 disabled={changes.length === 0}
                 onClick={editing.toggleReview}
               >
                 {editText.review}
-              </button>
-              <button type="button" disabled={changes.length + invalid === 0 || applying} onClick={editing.discard}>
+              </Button>
+              <Button disabled={changes.length + invalid === 0 || applying} onClick={editing.discard}>
                 {editText.discard}
-              </button>
-              <button
-                type="button"
-                className="primary"
+              </Button>
+              <Button
+                variant="primary"
                 data-tour="apply"
                 disabled={!canApply}
                 title={invalid > 0 ? editText.applyBlocked : undefined}
                 onClick={editing.apply}
               >
                 {applying ? editText.applying : editText.apply}
-              </button>
-              <button type="button" ref={doneButton} disabled={applying} onClick={editing.done}>
+              </Button>
+              <Button ref={doneButton} disabled={applying} onClick={editing.done}>
                 {editText.done}
-              </button>
+              </Button>
             </>
           )}
         </div>

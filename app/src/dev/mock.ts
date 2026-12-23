@@ -5467,6 +5467,12 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return applyEdits(args?.entity as Entity, Number(args?.uid), (args?.edits ?? []) as FieldEdit[]) as T;
     case "change_log":
       return changes.map((c) => ({ ...c })).reverse() as T;
+    case "edit_log_status": {
+      const undone = changes.filter((c) => c.undoneAt !== null).length;
+      return { entries: changes.length + undone, brokenAt: null, failedWrites: 0 } as T;
+    }
+    case "export_edit_log":
+      return "/Users/you/Documents/FM Lens/edit-log-0a1b2c3d4e5f.log" as T;
     case "system_version":
       return "macOS 27.2, Apple Silicon" as T;
     case "undo_change":
