@@ -1,14 +1,14 @@
 // Keeping FM Lens up to date. When the window opens, and every four hours while it stays open until a newer version
 // turns up, the app reads `latest.json` from the latest release in the public releases repository (the updater's
 // endpoint in tauri.conf.json). When that names a newer version, the app downloads it in the background, without
-// asking, and checks its signature against the key the app was built with. The macOS app then puts it in place of this
-// one, which keeps running, and the new version runs the next time FM Lens opens. On Windows the installer closes the
-// app as it runs, so it waits for the user. Either way the colophon offers Relaunch to update. A copy that cannot
-// replace itself (one macOS runs from where it was downloaded, a bare FM Lens.exe, or a development build) names the new
-// version and opens the website's download page instead. Offline, or when the check fails, nothing happens and the app
-// works as before. While the game is a version this FM Lens cannot edit, it looks every 30 minutes instead, as the
-// version that can is likely on its way. Check for Updates, at the foot of the window, in the app menu on macOS and in
-// Settings, About, on Windows, looks at once and says what it found.
+// asking, and checks its signature against the key the app was built with. The macOS app then keeps it until FM Lens
+// ends, on Relaunch or on quitting, and puts it in place then (see update.rs for why no earlier). On Windows the
+// installer closes the app as it runs, so it waits for the user. Either way the colophon offers Relaunch to update. A
+// copy that cannot replace itself (one macOS runs from where it was downloaded, a bare FM Lens.exe, or a development
+// build) names the new version and opens the website's download page instead. Offline, or when the check fails, nothing
+// happens and the app works as before. While the game is a version this FM Lens cannot edit, it looks every 30 minutes
+// instead, as the version that can is likely on its way. Check for Updates, at the foot of the window, in the app menu
+// on macOS and in Settings, About, on Windows, looks at once and says what it found.
 
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { check, type Update } from "@tauri-apps/plugin-updater";
@@ -34,7 +34,7 @@ const WAITING_RECHECK_MS = 30 * 60_000;
 
 /** A newer version, and what the app has done about it. */
 export type UpdateState =
-  /** Installed on macOS, where it runs once the app starts again; downloaded on Windows, where Relaunch installs it. */
+  /** Downloaded: Relaunch installs it, and so does quitting on macOS. */
   | { phase: "ready"; version: string }
   /** This copy cannot replace itself: the user downloads the new version. */
   | { phase: "available"; version: string }
@@ -70,16 +70,16 @@ const canSelfUpdate = (): Promise<boolean> => call<boolean>("can_self_update");
 /** Whether the checks have started in this window: once, however often the hook mounts. */
 let checking = false;
 
-/** The version installed in this run (downloaded, on Windows): looking again would only fetch it again. */
-let installed: Found | null = null;
+/** The version downloaded in this run: looking again would only fetch it again. */
+let ready: Found | null = null;
 
-/** Windows: the downloaded version, which Relaunch installs. */
+/** Windows: the downloaded version, which Relaunch installs. On macOS the Rust side keeps it (see update.rs). */
 let downloaded: Update | null = null;
 
-/** Looks for a newer version, and installs it where this copy can. */
+/** Looks for a newer version, and downloads it where this copy can install it. */
 async function lookOnce(): Promise<Found> {
-  if (installed) {
-    return installed;
+  if (ready) {
+    return ready;
   }
   let found: Awaited<ReturnType<typeof check>>;
   try {
@@ -96,14 +96,14 @@ async function lookOnce(): Promise<Found> {
   }
   try {
     if (MAC) {
-      await found.downloadAndInstall(undefined, { timeout: DOWNLOAD_TIMEOUT_MS });
+      await call("download_update", { rid: found.rid, timeout: DOWNLOAD_TIMEOUT_MS });
     } else {
       // The installer would close the app at once: it waits for Relaunch.
       await found.download(undefined, { timeout: DOWNLOAD_TIMEOUT_MS });
       downloaded = found;
     }
-    installed = { phase: "ready", version };
-    return installed;
+    ready = { phase: "ready", version };
+    return ready;
   } catch (e) {
     return { phase: "failed", version, reason: describeError(e) };
   }
@@ -112,7 +112,7 @@ async function lookOnce(): Promise<Found> {
 /** The version last counted as offered, each once in a window (`update_offered`). */
 let offered: string | null = null;
 
-/** Counts a newer version turning up, with what the app did about it: installed, to download, or failed. */
+/** Counts a newer version turning up, with what the app did about it: downloaded, left to the user, or failed. */
 function countOffer(found: Extract<UpdateState, { version: string }>): void {
   if (offered !== found.version) {
     offered = found.version;
@@ -129,11 +129,11 @@ const look = (): Promise<Found> =>
   }));
 
 /**
- * Looks for a newer version when the window opens, and again every four hours until one turns up, and installs it in
- * the background where this copy can. While `waiting` (the game is a version this FM Lens cannot edit), it looks at
- * once and then every 30 minutes, so Relaunch to update shows as soon as the version that can is out.
+ * Looks for a newer version when the window opens, and again every four hours until one turns up, and downloads it
+ * in the background where this copy can install it. While `waiting` (the game is a version this FM Lens cannot edit),
+ * it looks at once and then every 30 minutes, so Relaunch to update shows as soon as the version that can is out.
  * `update` is what to tell the user, null while there is nothing to tell; `checkNow` looks at once and says what it
- * found; `relaunch` starts the installed version (on Windows, installs it, and its installer then starts it);
+ * found; `relaunch` installs the downloaded version and starts it (on Windows, its installer does);
  * `dismiss` hides a notice the user cannot act on now.
  */
 export function useUpdate(waiting = false) {
@@ -187,7 +187,7 @@ export function useUpdate(waiting = false) {
   }, []);
 
   const relaunch = (version: string) => {
-    // On Windows a successful install ends this app, so only a failure comes back.
+    // A successful install ends this app, so only a failure comes back.
     (downloaded ? downloaded.install() : call("restart_app")).catch((e: unknown) =>
       setUpdate({ phase: "failed", version, reason: describeError(e) }),
     );

@@ -2,6 +2,7 @@ mod audit;
 mod bridge;
 mod scout_card;
 mod scouting;
+mod update;
 
 // The build script's, here for its tests.
 #[cfg(test)]
@@ -4134,13 +4135,6 @@ fn app_bundle(exe: &Path) -> Option<&Path> {
     inside.then_some(bundle)
 }
 
-/// Starts the app again: on macOS, once an update has put the new version in place of this one, so that it runs. On
-/// Windows the update's installer starts the new version itself (see app/src/update.ts).
-#[tauri::command]
-fn restart_app(app: tauri::AppHandle) {
-    app.restart();
-}
-
 /// Serves `fmgfx` requests such as `/club/728`, `/kit-home/728`, `/face/7458500` or `/flag/765`: the picture of
 /// the graphics packs, or else the game's own; anything unknown or missing is a 404.
 fn picture_response(graphics: &Graphics, game: &GamePictures, path: &str) -> tauri::http::Response<Vec<u8>> {
@@ -7550,12 +7544,13 @@ pub fn run() {
     builder
         // Opens the page of a new release in the browser (see app/src/update.ts).
         .plugin(tauri_plugin_opener::init())
-        // Installs a newer FM Lens when the window opens (see app/src/update.ts).
+        // Finds and installs a newer FM Lens (see app/src/update.ts).
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState::default())
         .manage(Graphics::default())
         .manage(GamePictures::default())
         .manage(scout_card::ScoutCard::default())
+        .manage(update::WaitingUpdate::default())
         .setup(|app| {
             // Reading the packs' config files takes a moment: do it beside the window. FM keeps its user data
             // in the documents folder on Windows and in Application Support on macOS, or somewhere else, which
@@ -7779,7 +7774,8 @@ pub fn run() {
             graphics_info,
             can_self_update,
             debug_build,
-            restart_app,
+            update::download_update,
+            update::restart_app,
             system_version,
             bridge::bridge_status,
             bridge::set_up_bridge,
@@ -7795,8 +7791,13 @@ pub fn run() {
                 scout_card::close(window.app_handle());
             }
         })
-        .run(context())
-        .expect("error while running tauri application");
+        .build(context())
+        .expect("error while running tauri application")
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                update::install_on_exit(app);
+            }
+        });
 }
 
 #[cfg(test)]

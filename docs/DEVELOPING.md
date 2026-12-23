@@ -258,12 +258,14 @@ everyone has to download the next version by hand.
 
 When its window opens, the app reads `latest.json` from the latest release of
 fm-lens-releases (the endpoint in `app/src-tauri/tauri.conf.json`). When that names a newer
-version, the macOS app installs it in the background, without asking: Tauri's updater plugin
-downloads the `.app.tar.gz`, checks its signature against the public key and puts it in place
-of the running app's bundle (macOS asks for an administrator's password where the user may
-not change it). The running app carries on; the colophon then shows **Relaunch to update**,
-which starts the new version (`restart_app`), and otherwise it runs the next time the app
-opens. At startup an app run from its bundle puts its bridge and launcher in place
+version, the macOS app downloads it in the background, without asking: Tauri's updater plugin
+fetches the `.app.tar.gz` and checks its signature against the public key (`download_update`).
+The colophon then shows **Relaunch to update**, which puts the new version in place of the app's
+bundle and starts it (`restart_app`; macOS asks for an administrator's password where the user
+may not change the bundle). Quitting puts it in place too, unless that takes a password, so it
+runs the next time the app opens. It never happens while the app carries on: macOS refuses file
+panels to an app whose bundle was replaced and deleted under it, and asking for one, with Attach
+say, ended the app. At startup an app run from its bundle puts its bridge and launcher in place
 of the installed ones where they differ (`bridge_setup::refresh`), so the game loads the new
 bridge the next time it starts.
 
