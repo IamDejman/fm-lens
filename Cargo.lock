@@ -1101,7 +1101,7 @@ dependencies = [
 
 [[package]]
 name = "fmlens-app"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "core-foundation 0.10.1",
  "core-graphics",
@@ -1125,7 +1125,7 @@ dependencies = [
 
 [[package]]
 name = "fmlens-bridge"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "fmlens-mem",
  "libc",
@@ -1137,7 +1137,7 @@ dependencies = [
 
 [[package]]
 name = "fmlens-core"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "fmlens-mem",
  "fmlens-scout",
@@ -1150,7 +1150,7 @@ dependencies = [
 
 [[package]]
 name = "fmlens-gfx"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "lz4_flex",
  "png",
@@ -1161,7 +1161,7 @@ dependencies = [
 
 [[package]]
 name = "fmlens-mem"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "libc",
  "mach2",
@@ -1170,7 +1170,7 @@ dependencies = [
 
 [[package]]
 name = "fmlens-probe"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "anyhow",
  "clap",
@@ -1183,7 +1183,7 @@ dependencies = [
 
 [[package]]
 name = "fmlens-scout"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "serde",
  "serde_json",
