@@ -1077,6 +1077,18 @@ impl Connection {
         logged
     }
 
+    /// Gives the player `uid` back the squad number `was`, once the undo of a loan has moved him. The undo is done by
+    /// then, so a number that cannot go back leaves him without one, as the game does.
+    fn restore_squad_number(&mut self, uid: u32, was: Option<i64>) {
+        let (Some(number), Some(player)) = (was, self.players.get(uid)) else {
+            return;
+        };
+        if let Ok(Some(change)) = self.session.restore_squad_number(player, number) {
+            self.pending_contract_refresh = true;
+            self.note_change(&change, change.new);
+        }
+    }
+
     /// Reads again what the row of the player `uid` keeps of his contract and his valuation for the list's filters,
     /// after a move gave him another contract or none. A read that fails leaves the row as it was. Only reads memory.
     fn resync_contract(&mut self, uid: u32) {
@@ -2826,6 +2838,7 @@ impl Connection {
                         player.club = Some(club);
                         player.club_uid = Some(started.from_club);
                     });
+                    self.restore_squad_number(started.player, started.squad_number);
                 } else {
                     self.session.end_loan_today(player)?;
                 }
@@ -2857,6 +2870,7 @@ impl Connection {
                     player.club = Some(name);
                     player.club_uid = Some(ended.from_club);
                 });
+                self.restore_squad_number(ended.player, ended.squad_number);
             }
             Some(Undo::SignedLater(agreed)) => {
                 let player = self.players.get(agreed.player).ok_or_else(|| not_found(Entity::Player, agreed.player))?;
