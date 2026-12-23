@@ -7024,6 +7024,17 @@ pressed through the accessibility API, and the tree read after each press.
 | Transfer and Release, from Actions | Missing | In the tree, with title and buttons. Cancel returned focus to Actions |
 | Columns, after Actions was opened and closed | Missing | In the tree, with title and buttons. Done returned focus to More |
 
+The same check with FM running, on 23 December: FM 27.2.1 (build 27314995), the
+disposable copy FM-Lens-Grounds-Dec15 (Arsenal, 2 June 2028), FM Lens connected,
+Bukayo Saka's profile. FM and FM Lens ran natively on Apple Silicon, then both as
+Intel under Rosetta with the bridge. The fixed bundles were built from
+`045a67b8`, the ones without the fix from `78714281`. Both platforms gave the
+same results. With the fix all four dialogs were in the tree with title and
+buttons after Actions, and focus returned to Actions and More. Without it Report
+a problem was in the tree before Actions was opened, and Transfer was missing
+after. That run ended there, because its Cancel could not be reached, so Release,
+Columns and Report a problem after Actions were not opened without the fix.
+
 On Windows the bug was never there. How it was checked: Windows test box
 (Windows Server 2022), FM 27.2.1 (build 27314995), the disposable copy
 FM-Lens-27314995-Windows (Arsenal, 19 July 2028), FM Lens connected, Raphinha's
@@ -7046,8 +7057,6 @@ loop. Neither happened again, and the cause was not found.
 Cancel in Report a problem does not return focus to its button, on macOS or
 Windows, with or without the fix.
 
-Nothing was edited or saved in FM. All 48 career files had the same hash before
-and after.
-
-Not run: the macOS checks with FM running. The Mac's screen was locked, and
-loading a career in FM needs clicks.
+Nothing was edited or saved in FM. The 48 career files on Windows and the 11 on
+the Mac had the same hash before and after, and the installed bridge files on
+the Mac did not change.
