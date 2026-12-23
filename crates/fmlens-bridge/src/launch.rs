@@ -7,6 +7,11 @@
 //! becomes the game, so that Steam goes on following the process it started. When the bridge
 //! is not beside it, the game starts as it is.
 //!
+//! The game runs whatever this program names, so it names the bridge only when the file is the
+//! user's alone to change and, in a release build, has the bytes this launcher was built for
+//! (`scripts/build-bridge.sh`). Otherwise the game starts as it is. A process of the same user
+//! can still replace this program as well: the check stops a swapped library, not that.
+//!
 //! Steam starts a launch option as Intel code, under Rosetta on Apple silicon, and a program
 //! that merely `exec`s a universal game would keep it there. So the game is started with the
 //! Mac's own architecture first, as Steam starts it without a launch option.
@@ -28,6 +33,16 @@ fn main() -> std::process::ExitCode {
         eprintln!("usage: fmlens-launch <app or program> [arguments]");
         return std::process::ExitCode::FAILURE;
     };
+    if program == "--check" {
+        // What the build asks of the launcher it just made: that it loads the bridge beside it, by its bytes.
+        return match mac::BRIDGE_SHA256.and_then(|_| mac::libraries(&[])) {
+            Some(_) => std::process::ExitCode::SUCCESS,
+            None => {
+                eprintln!("fmlens-launch: this build does not load the bridge beside it by its bytes");
+                std::process::ExitCode::FAILURE
+            }
+        };
+    }
     let program = mac::executable(Path::new(&program));
     let environment = mac::environment();
     let libraries = mac::libraries(&environment);
@@ -50,10 +65,56 @@ mod mac {
     /// `cpu_type_t` of arm64 and x86_64, in the order the game's architecture is chosen.
     const NATIVE_FIRST: [c_int; 2] = [0x0100_000C, 0x0100_0007];
 
-    /// The bridge beside this program first, then the libraries `environment` names already.
+    /// The SHA-256, in hex, of the bridge this launcher was built for, which `scripts/build-bridge.sh` gives the
+    /// release build. A build without it, as in development, checks only whose the file is.
+    pub const BRIDGE_SHA256: Option<&str> = option_env!("FMLENS_BRIDGE_SHA256");
+
+    unsafe extern "C" {
+        /// CommonCrypto's, in libSystem.
+        fn CC_SHA256(data: *const u8, len: u32, digest: *mut u8) -> *mut u8;
+    }
+
+    fn sha256_hex(bytes: &[u8]) -> Option<String> {
+        let mut digest = [0u8; 32];
+        unsafe { CC_SHA256(bytes.as_ptr(), u32::try_from(bytes.len()).ok()?, digest.as_mut_ptr()) };
+        Some(digest.iter().map(|byte| format!("{byte:02x}")).collect())
+    }
+
+    /// Why `bridge` is not given to the game to load; nothing to say when it is simply not there.
+    pub(crate) fn refusal(bridge: &Path, built_for: Option<&str>) -> Option<Option<&'static str>> {
+        use std::os::unix::fs::MetadataExt;
+
+        let user = unsafe { libc::geteuid() };
+        // Only the user, or root, may be able to change it or put another file in its place.
+        let theirs = |held: &std::fs::Metadata| (held.uid() == user || held.uid() == 0) && held.mode() & 0o022 == 0;
+        let Ok(file) = std::fs::symlink_metadata(bridge) else {
+            return Some(None);
+        };
+        if !file.is_file() {
+            return Some(Some("it is not a plain file"));
+        }
+        if !theirs(&file)
+            || !bridge.parent().and_then(|folder| std::fs::metadata(folder).ok()).is_some_and(|f| theirs(&f))
+        {
+            return Some(Some("another user can change it"));
+        }
+        if let Some(built_for) = built_for {
+            let now = std::fs::read(bridge).ok().and_then(|bytes| sha256_hex(&bytes));
+            if !now.is_some_and(|now| now.eq_ignore_ascii_case(built_for)) {
+                return Some(Some("it is not the bridge this launcher was built for; open FM Lens to put it back"));
+            }
+        }
+        None
+    }
+
+    /// The bridge beside this program first, then the libraries `environment` names already; none when the bridge is
+    /// not there or is refused.
     pub fn libraries(environment: &[(OsString, OsString)]) -> Option<OsString> {
         let bridge = std::env::current_exe().ok()?.parent()?.join(BRIDGE_FILE);
-        if !bridge.is_file() {
+        if let Some(reason) = refusal(&bridge, BRIDGE_SHA256) {
+            if let Some(reason) = reason {
+                eprintln!("fmlens-launch: starting the game without {}: {reason}", bridge.display());
+            }
             return None;
         }
         let mut libraries = bridge.into_os_string();
@@ -212,5 +273,56 @@ mod tests {
     #[test]
     fn a_short_buffer_has_no_variables() {
         assert!(super::mac::variables(&[1, 0]).is_empty());
+    }
+
+    fn folder(name: &str) -> std::path::PathBuf {
+        let folder = std::env::temp_dir().join(format!("fmlens-launch-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).expect("folder");
+        folder
+    }
+
+    #[test]
+    fn only_the_bridge_the_launcher_was_built_for_is_loaded() {
+        // SHA-256 of "abc", from FIPS 180-2.
+        let abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        let folder = folder("bytes");
+        let bridge = folder.join("bridge.dylib");
+        assert_eq!(super::mac::refusal(&bridge, Some(abc)), Some(None));
+
+        std::fs::write(&bridge, b"abc").expect("bridge");
+        assert_eq!(super::mac::refusal(&bridge, Some(abc)), None);
+        assert_eq!(super::mac::refusal(&bridge, Some(&abc.to_uppercase())), None);
+
+        std::fs::write(&bridge, b"abd").expect("another library");
+        assert!(matches!(super::mac::refusal(&bridge, Some(abc)), Some(Some(_))));
+        // A development build knows no bytes to hold it to.
+        assert_eq!(super::mac::refusal(&bridge, None), None);
+        std::fs::remove_dir_all(&folder).expect("clean up");
+    }
+
+    #[test]
+    fn a_bridge_another_user_can_change_is_not_loaded() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let folder = folder("holder");
+        let bridge = folder.join("bridge.dylib");
+        std::fs::write(&bridge, b"abc").expect("bridge");
+        let mode = |path: &std::path::Path, mode| {
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).expect("mode");
+        };
+        mode(&folder, 0o755);
+        mode(&bridge, 0o644);
+        assert_eq!(super::mac::refusal(&bridge, None), None);
+        mode(&bridge, 0o664);
+        assert!(matches!(super::mac::refusal(&bridge, None), Some(Some(_))));
+        mode(&bridge, 0o644);
+        mode(&folder, 0o777);
+        assert!(matches!(super::mac::refusal(&bridge, None), Some(Some(_))));
+        mode(&folder, 0o700);
+
+        let link = folder.join("link.dylib");
+        std::os::unix::fs::symlink(&bridge, &link).expect("link");
+        assert!(matches!(super::mac::refusal(&link, None), Some(Some(_))));
+        std::fs::remove_dir_all(&folder).expect("clean up");
     }
 }

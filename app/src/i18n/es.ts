@@ -407,6 +407,8 @@ const errors: ErrorTexts = {
   "attributes.level": () => "Elige un valor del 1 al 20.",
   "session.playersNotFound": () => "No hay ninguna partida cargada en FM27. Carga una partida y conecta.",
   "session.severalRunning": (p) => `Hay ${p.count} copias de ${p.exe ?? "fm.exe"} en ejecución (${p.pids}); elige una.`,
+  "session.notGenuine": () =>
+    "FM Lens no ha podido verificar esta copia de FM. Verifica los archivos del juego en Steam y vuelve a conectar.",
   "session.pluginNotLoaded": () =>
     "Los datos del juego aún no se han cargado; espera al menú principal y vuelve a intentarlo.",
   "session.unsupportedEdition": (p) => `FM${p.edition} aún no es compatible.`,

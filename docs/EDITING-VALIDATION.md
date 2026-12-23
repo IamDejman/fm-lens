@@ -6953,6 +6953,120 @@ career dated 2 June 2028. No edit, save or restart of the game.
 
 Not run: Intel under Rosetta, Windows, and the header while editing.
 
+## Bridge, launcher and write guard checks (22 December 2026)
+
+Steps 6 to 9 ran against FM: step 6 at its main menu, the others with a
+disposable copy of a career.
+
+What changed: the launcher loads only the bridge it was built for; the editor
+connects on macOS only to a process signed by the game's developer team and
+takes bridge answers only from that process; the write guard refuses thread
+stacks; on Windows the editor holds the bridge library open once it has checked it.
+
+What ran, on an Apple Silicon Mac:
+
+1. Tests and Clippy for the memory, bridge and core crates, the app build and
+   `cargo fmt --all --check`. The stack test fails without the new guard.
+   The Windows code ran only in CI at this point. Its first stack check let a
+   write to a stack through there, and was corrected.
+2. `npm run bridge --prefix app`, and the launcher's `--check` natively and
+   under Rosetta. With a stand-in for the game, the launcher passed on the
+   right library and started the stand-in without a swapped or missing one.
+3. The signature check against two running signed apps: each was accepted for
+   its own team and refused for another, in 34 to 80 ms.
+4. A stand-in signed ad hoc with the game's own entitlements and the hardened
+   runtime, with the bridge loaded: `codesign` still called the running program valid.
+5. The game plugin of the five Mac builds kept so far and the installed game
+   carry the same team, 3JJX9QL35J.
+6. Against the running game (plugin UUID 82818D44-7C55-3BFB-A26A-8A1DCE7805C9),
+   started by the 1.3.1 launcher with the 1.3.1 bridge: the signature check
+   accepted it and refused another team, in 14 ms natively and 340 ms from an
+   Intel build under Rosetta. The read-only probe got the task port through the
+   bridge, passed the check and stopped at the player list, since no save was
+   loaded.
+7. The packaged debug app, natively, with its own launcher and bridge installed
+   and FM (build 27314995, the same plugin UUID) started from Steam through
+   them. `codesign` still accepted the running game for its team with the new
+   bridge loaded. FM Lens connected and named the save, and the probe's 14
+   checks passed. For player UID 28122642 one edit took Corners from 50 to 55
+   and, with it, current ability from 189 to 190. The probe read both back.
+   Undo in Changes restored 50 and 189, and the 14 checks passed again. FM was
+   quit without saving, the hash of every save was unchanged, and the 1.3.1
+   launcher and bridge were put back.
+
+8. The same packaged app, launcher and bridge again, for a game action, with FM
+   started from Steam and a fresh disposable copy. Natively, Revoke on the
+   Contract tab took the England work permit of player UID 59130638 away, and
+   Undo in Changes gave it back. The probe read the permit as gone and then as
+   active, with every other value it reads the same as before. The 14 checks
+   passed before and after.
+9. Step 8 with FM, FM Lens and the probe all as Intel builds under Rosetta
+   (plugin UUID 0C3C149C-84F0-3E0D-92F7-773921574D79). FM was started directly
+   with the bridge loaded, not through Steam or the launcher. `codesign`
+   accepted the running game, and FM Lens connected and named the save. The
+   permit was revoked and restored, then Corners went from 8 to 9 and back. The
+   probe read each change, found the player the same as before at the end, and
+   its 14 checks passed before and after.
+
+After steps 8 and 9 FM was quit without saving, the hash of every save was
+unchanged, and the 1.3.1 launcher and bridge were put back.
+
+Not tried in steps 7 to 9: the refusal to undo a value the game has changed
+since, a look at the permit on FM's own screens, a save and reload with the
+change in place, and the launcher starting FM under Rosetta.
+
+What ran on Windows (23 December 2026), against FM 27.2.1 (build 27314995) with
+a disposable career loaded:
+
+10. CI's installer for this change connected and named the save, and the probe's
+    14 checks passed. Corners of player UID 59130638 went from 9 to 10, the
+    probe read 10, and Undo in Changes left the record the same as before. The
+    game's own actions were not offered, because that installer has no bridge
+    library in it (see below).
+11. The same source built on the test machine, with `FMLENS_BRIDGE_DLL` naming the
+    library it had just built. After connecting, the placed library could be read
+    but not opened for writing. Revoke on the Contract tab took the England work
+    permit away, which was the only difference the probe found, and Undo gave it
+    back. The record was then the same as before and the 14 checks passed.
+
+Nothing was saved. The hash of all 49 saves was unchanged, and the installed
+1.3.1 and its data were put back. Not tried on Windows: the thread stack refusal
+against FM, and replacing the library while the app runs, beyond opening it for
+writing.
+
+What ran on the Mac again (23 December 2026), with `main` at #403 merged in,
+which changed how requests are sent to the bridge. The packaged debug app and the
+universal release launcher and bridge were built from f9c2b12a, whose `--check`
+passed natively and under Rosetta. Both runs used a disposable copy of a career
+and player UID 59130638:
+
+12. Natively, with FM started from Steam through the launcher. `codesign`
+    accepted the running game for team 3JJX9QL35J, and FM Lens connected and named
+    the save. Corners went from 8 to 9, the only difference the probe found, then
+    Revoke took the England work permit away and nothing else. After undoing each
+    in Changes the record was the same as at the start, and the 14 checks passed
+    before and after.
+13. Step 12 with FM, FM Lens and the probe all as Intel builds under Rosetta, and
+    FM started directly with the bridge loaded. The results were the same.
+14. The launcher under Rosetta, with a stand-in program. It started an Intel-only
+    program as Intel with the bridge loaded, and a universal one as Apple silicon,
+    since it asks for that first. So on an Apple silicon Mac it cannot start FM as
+    Intel, and that needs an Intel Mac.
+
+FM was quit without saving, the hash of all 11 careers and of `config.xml` was
+unchanged, and the 1.3.1 launcher and bridge were put back.
+
+Not tried in steps 12 to 14: FM's own screens, a save and reload, and the refusal
+to undo a value the game has changed since. Steps 10 and 11 on Windows ran before
+that merge and have not been repeated.
+
+CI's Windows installers have had no bridge library since 0.7.9, when CI moved to
+Rust 1.100. Cargo's build folder is one level deeper there, so
+`app/src-tauri/build.rs` looks for the library in the wrong place, prints a
+warning and builds without it. The CI logs of all 27 releases from 0.7.9 to
+1.3.1 have that warning for the release build; 0.7.6 to 0.7.8 do not. This
+change did not cause that and does not fix it.
+
 ## The log of every change (22 December 2026)
 
 Every change the app writes, and every undo, is also added to

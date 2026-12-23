@@ -9,7 +9,10 @@
 //! the library: nothing of FM Lens stays in the game between calls.
 
 use std::ffi::CStr;
-use std::path::PathBuf;
+use std::fs::{File, OpenOptions};
+use std::io::Read;
+use std::os::windows::fs::OpenOptionsExt;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
@@ -112,18 +115,32 @@ pub fn message_id() -> u32 {
     *ID.get_or_init(|| unsafe { RegisterWindowMessageW(wide(MESSAGE).as_ptr()) })
 }
 
-static LIBRARY_PATH: OnceLock<PathBuf> = OnceLock::new();
+/// `FILE_SHARE_READ`: others may read or load a file while it is open, and not write, replace or delete it.
+const SHARE_READ: u32 = 1;
 
-/// Has the editor use the bridge library at `path`. The app calls this once, with the copy of the library it
-/// carries; without it the editor looks beside its own executable.
-pub fn set_library(path: PathBuf) {
-    let _ = LIBRARY_PATH.set(path);
+static HELD_LIBRARY: OnceLock<(PathBuf, File)> = OnceLock::new();
+
+/// Has the editor use the bridge library at `path`, which holds `bytes`, and keeps the file as it is until the
+/// editor quits: Windows loads it into the game anew for each call. The app calls this once, with the copy of the
+/// library it carries; without it, or when the file holds anything else, the editor looks beside its own executable.
+pub fn set_library(path: PathBuf, bytes: &[u8]) {
+    if let Some(file) = hold(&path, bytes) {
+        let _ = HELD_LIBRARY.set((path, file));
+    }
+}
+
+/// The file at `path`, open so that nothing can change it, if it holds `bytes`.
+fn hold(path: &Path, bytes: &[u8]) -> Option<File> {
+    let mut file = OpenOptions::new().read(true).share_mode(SHARE_READ).open(path).ok()?;
+    let mut on_disk = Vec::with_capacity(bytes.len());
+    file.read_to_end(&mut on_disk).ok()?;
+    (on_disk == bytes).then_some(file)
 }
 
 /// The bridge library the editor uses, if there is one.
 pub fn library() -> Option<PathBuf> {
-    if let Some(path) = LIBRARY_PATH.get() {
-        return path.is_file().then(|| path.clone());
+    if let Some((path, _)) = HELD_LIBRARY.get() {
+        return Some(path.clone());
     }
     let beside = std::env::current_exe().ok()?.with_file_name(LIBRARY);
     beside.is_file().then_some(beside)
@@ -439,6 +456,30 @@ mod tests {
         let opened = Section::open(&name).expect("its owner opens it");
         assert_eq!(unsafe { (*opened.shared()).magic }, MAGIC);
         assert!(Section::create(&name, &user).is_err(), "a taken name is refused");
+    }
+
+    #[test]
+    fn a_held_library_loads_and_cannot_be_changed() {
+        let folder = std::env::temp_dir().join(format!("fmlens-held-library-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let (path, other) = (folder.join("held.dll"), folder.join("other.dll"));
+        // Any small library of Windows' own.
+        let bytes = std::fs::read(r"C:\Windows\System32\version.dll").unwrap();
+        std::fs::write(&path, &bytes).unwrap();
+        std::fs::write(&other, b"another library").unwrap();
+        assert!(hold(&path, b"another library").is_none(), "what the file holds is checked");
+
+        let held = hold(&path, &bytes).expect("the file holds the library");
+        let module = unsafe { LoadLibraryW(wide(&path.to_string_lossy()).as_ptr()) };
+        assert!(!module.is_null(), "it still loads");
+        unsafe { FreeLibrary(module) };
+        assert!(std::fs::write(&path, b"another library").is_err());
+        assert!(std::fs::rename(&other, &path).is_err());
+        assert!(std::fs::remove_file(&path).is_err());
+        assert!(std::fs::rename(&folder, folder.with_extension("moved")).is_err());
+
+        drop(held);
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

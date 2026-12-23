@@ -2,6 +2,7 @@ use mach2::kern_return::KERN_SUCCESS;
 use mach2::vm::mach_vm_region_recurse;
 use mach2::vm_prot::{VM_PROT_EXECUTE, VM_PROT_READ, VM_PROT_WRITE, vm_prot_t};
 use mach2::vm_region::{SM_SHARED, SM_SHARED_ALIASED, SM_TRUESHARED, vm_region_submap_info_64};
+use mach2::vm_statistics::VM_MEMORY_STACK;
 use mach2::vm_types::{mach_vm_address_t, mach_vm_size_t, natural_t};
 
 use super::process::Process;
@@ -48,9 +49,9 @@ impl Region {
         !self.is_image() && ![SM_SHARED, SM_TRUESHARED, SM_SHARED_ALIASED].contains(&self.share_mode)
     }
 
-    /// Whether the editor may write here: heap data, writable and not executable.
+    /// Whether the editor may write here: heap data, writable, not executable and not a thread's stack.
     pub fn holds_data(&self) -> bool {
-        self.is_private() && self.is_writable() && !self.is_executable()
+        self.is_private() && self.is_writable() && !self.is_executable() && self.user_tag != VM_MEMORY_STACK
     }
 
     pub fn is_readable(&self) -> bool {

@@ -6,6 +6,7 @@ mod macho;
 mod module;
 mod process;
 mod region;
+mod signature;
 
 use std::ffi::{CStr, c_char};
 
