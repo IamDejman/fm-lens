@@ -6865,7 +6865,7 @@ Windows. What ran: the 231 app tests, the app build, and Validate FM Lens
 on macOS and Windows with the Windows installer build. The three
 packaged-app runs owed for 1.3.0 are still owed and now cover 1.3.1.
 
-## App hardening from the security audit, not yet run in the packaged app (21 December 2026)
+## App hardening from the security audit, run in the packaged app on the Mac (21 and 23 December 2026)
 
 What changed, none of it an edit to the game:
 
@@ -6896,11 +6896,29 @@ Run again on 23 December 2026 with `main` at #394 merged in: the same checks
 the browser preview the support dialog loaded the sandboxed Ko-fi panel and
 closed with Escape. No payment was tried.
 
-Not run: the packaged app on Apple Silicon, Intel under Rosetta or Windows.
-Owed there: the scout card over the game still shows a player, a member of
-staff and a club and opens them in the main window; a recording viewed in
-PostHog shows labels and asterisks; a payment in the Ko-fi panel still goes
-through; a real graphics pack with subfolders still shows its pictures.
+Packaged app on the Mac, 23 December 2026: a universal release build of
+`5294fd67` with FM27 27.2.1, once with both apps native ARM64 and once with
+both under Rosetta. Each run used its own test copy of a career dated
+2 September 2026. No edit and no save, and the SHA-256 of all 11 career files
+was the same before and after.
+
+- Scout card over the game: a player (Isak, and Tonali on ARM64), a member of
+  staff (Barry Hunter) and a club (Brighton) each showed, and a click opened
+  each in the main window. On ARM64 one early click on Isak reached the game
+  instead; the same steps worked in two repeats and in the Rosetta run.
+- Graphics pack with subfolders: a club logo, a flag and a portrait showed.
+  An entry naming `../../outside/secret` was refused and the game's own logo
+  stayed.
+- Players export with Show in folder and Open (ARM64 only): worked.
+- Ko-fi panel (Rosetta only): the sandboxed panel loaded, and Tip opened the
+  payment step with its card, PayPal and SEPA buttons. No payment was made.
+- Recordings of both runs, read back from PostHog as raw snapshots, about
+  123,000 strings: the app's own labels and numbers are readable, names and
+  typed text are asterisks. None of the player, staff, club, career or user
+  names seen in the runs appears. Picture addresses carry the game's ids.
+
+Not run: the packaged app on Windows, a real payment in the Ko-fi panel, and
+Export full log in Changes.
 
 ## Section opening and the profile header on Apple Silicon (22 December 2026)
 
