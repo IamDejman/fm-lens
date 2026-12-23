@@ -7107,8 +7107,35 @@ the same build and career (23 December 2026):
     the same as at the start. The other 416 were not read one by one.
 
 Nothing was saved, the hash of all 51 saves was unchanged, and 1.3.1 and its data
-were put back. Not tried in steps 18 and 19: the largest mass edit, freezes, the
-health checks in Settings, and a save and reload.
+were put back. Steps 18 and 19 left out the largest mass edit, freezes, the health
+checks, and a save and reload. They ran later the same day, with the installer of
+step 19 (SHA-256
+`3884ac7b3a2d52681a762449520ca7900abce4de9b052362858e893c1a8b6dbc`):
+
+20. The largest mass edit: 1 added to five attributes of 9,755 players, 48,774
+    changes. The writes took about 61 s, and an export showed that only those
+    values had changed. Undo took about 68 s, and an export of 30,998 players was
+    the same as before the edit. After each, the FM Lens window did not answer for
+    about 13 minutes while it asked FM to redraw every player in turn. FM kept
+    answering. That is older than this change, and the section on large mass edits
+    at the end of this file has the fix.
+21. Corners of one player went from 9 to 10, and the career was saved under a new
+    name and loaded in the same FM process. He still had 10, three players and
+    three clubs otherwise read the same, and the edit was marked Earlier game,
+    with no Undo.
+22. Attributes frozen for 728 players aged 32 or more, then a 30-day holiday (19
+    July to 18 August 2028). 727 could be read afterwards and none had got worse,
+    while 1,914 of 2,718 players of that age without a freeze lost ability. The
+    other one had left the game, and stayed in the freeze list. A frozen transfer
+    budget lowered in FM came back within 2 seconds, and stayed lowered once the
+    freeze was off. A frozen coach did not change, but no coach without a freeze
+    was compared.
+
+The 14 health checks passed before, after the reload and at the end. They run on
+connecting and on Reload, and Settings has no list of them. All 51 earlier
+careers had the same hash, three new test saves were left, and 1.3.1 and its data
+were put back. Between two loads of the same career the club goals that could be
+edited were not always the same ones; the cause is not known.
 
 CI's Windows installers have had no bridge library since 0.7.9, when CI moved to
 Rust 1.100. Cargo's build folder is one level deeper there, so
@@ -7665,3 +7692,61 @@ same hash afterward, and 1.3.1 and its app data were put back on Windows.
 
 Every check in the table marked Not run, and an action sent to a hung game,
 outside the tests.
+
+## Large mass edits and the FM Lens window (23 and 24 December 2026)
+
+After an edit or an undo, FM Lens asked FM to redraw every edited player on his
+own, and each request holds the window for about 80 ms on Windows. Past 20
+different players, members of staff or clubs it now asks once for the open
+screens. Undo also searched the whole list of changes twice for each change it
+took back, and now finds each one directly.
+
+The edit was the same everywhere: 1 added to Corners, Crossing, Dribbling,
+Finishing and First Touch for every player with a current ability of 109 or
+more. That is 48,774 changes for 9,755 players on Windows and 48,767 for 9,754 on
+the Mac. The table gives the last moment the FM Lens window did not answer,
+counted from the button press, and whether FM kept answering.
+
+| | Windows before | Windows | Apple Silicon | Intel under Rosetta, two runs |
+| --- | --- | --- | --- | --- |
+| Apply | About 13 minutes | 63 s | 9 s | 24 s and 18 s |
+| Undo | About 13 minutes | 63 s | 9 s | 24 s and 29 s |
+| FM | Always answered | Always answered | Always answered | Always answered |
+
+What is left of the wait is the writing itself.
+
+| Check | Windows | Apple Silicon | Intel under Rosetta |
+| --- | --- | --- | --- |
+| Export after Apply | Pass. Only the five attributes of those players changed | Pass, the same | Pass, the same |
+| Export after Undo against the one before | Pass. 0 of 30,998 players differ | Pass. 0 of 36,627 differ | Pass. 0 of 36,627 differ |
+| A player's page open in FM through Apply and Undo | Pass on the first commit | Pass | Pass |
+| One player's Corners raised by 1, then Undo, with his page open in FM | Pass. The page followed both | Pass, the same | Pass, the same |
+
+After Apply, 8 values on Windows and 1 on Apple Silicon showed the same number as
+before: they were so low that a step of 1 does not reach the next number shown.
+
+Windows: the installer GitHub built from `7285e11d` in run 51453316290, SHA-256
+`6f9710d5657c1cccfe6f2aec208452382c2ed79fd4ee5b040e33f7310de2c635`, FM 27.2.1
+(build 27314995), the disposable career FM-Lens-27314995-Windows (19 July 2028).
+The first commit, `366f98c3`, was tested the same way with the installer from run
+51445028942, SHA-256
+`f4c41549af9da7d4b2583fbb3b3c6c4490902737aeb60f3345435d3bdbbe710b`. It has only
+the change to the redraw. Undo left the window without an answer for 72 s there,
+18 s on Apple Silicon and 77 s to over 90 s under Rosetta.
+
+Mac: packaged debug apps built from `7285e11d` for each processor, with FM started
+on the helper built from the same source, and a copy of the Arsenal career (2
+September 2026). On the Intel run FM and FM Lens both ran as x86_64.
+
+Nothing was saved. All 54 career files on Windows and all 11 on the Mac had the
+same hash afterward, and 1.3.1 and its app data were put back on Windows.
+
+Opening Changes checks the whole edit log, and an edit or undo made during that
+check waits for it, with the window not answering and FM's screen behind until
+then. With 195,000 entries in the log the wait was 3.4 to 3.6 s on Windows. The
+debug apps are slower: 22 s on Apple Silicon with as many entries, and 37 s under
+Rosetta with 390,000. The edit log came before this change, and this change does
+not touch it.
+
+Not run: a save and reload after a mass edit with this change, the largest mass
+edit of staff or clubs, and an Intel Mac itself.
