@@ -1,7 +1,7 @@
 use std::ffi::c_void;
 
 use windows_sys::Wdk::System::Threading::{NtQueryInformationThread, ThreadBasicInformation};
-use windows_sys::Win32::Foundation::{ERROR_INVALID_PARAMETER, STATUS_PENDING};
+use windows_sys::Win32::Foundation::{ERROR_INVALID_PARAMETER, ERROR_NO_MORE_FILES, STATUS_PENDING};
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
 };
@@ -115,7 +115,10 @@ fn is_a_threads_stack(process: &Process, region: &Region) -> Result<bool> {
             return Ok(true);
         }
         if unsafe { Thread32Next(snapshot.0, &mut entry) } == 0 {
-            return Ok(false);
+            return match last_error() {
+                ERROR_NO_MORE_FILES => Ok(false),
+                code => Err(Error::Win32 { op: "Thread32Next", code }),
+            };
         }
     }
 }

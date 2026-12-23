@@ -7069,7 +7069,6 @@ What ran on Windows again (23 December 2026), with the same merge in, against FM
     Changes the record was the same as at the start, and the 14 checks passed.
     While FM Lens was open its bridge library could be read, but not opened for
     writing or with sharing off. After it closed, both worked.
-
 16. The same installer and career, in a second run. Two addresses in each of the
     game's 68 thread stacks were given to the write guard. It recognised 134 of
     the 136 and refused to put the same byte back at each. The two it missed are
