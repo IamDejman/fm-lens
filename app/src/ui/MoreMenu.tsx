@@ -29,7 +29,7 @@ const MenuContext = createContext<Menu | null>(null);
  * outside a menu, to the action's own button. Doing that earlier, with the dialog still up, would only make the dialog
  * take focus back.
  */
-export function useDialogReturn(open: boolean, button: RefObject<HTMLButtonElement | null>) {
+export function useDialogReturn(open: boolean, button: RefObject<HTMLElement | null>) {
   const menu = useContext(MenuContext);
   const wasOpen = useRef(false);
   useEffect(() => {
