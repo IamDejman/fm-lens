@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { call, inTauri, watchCommands } from "./api";
@@ -10,7 +10,7 @@ import { ChangesView, useChangeLog } from "./ChangesView";
 import { ClubBrowser } from "./ClubBrowser";
 import { CompatibilityNotice } from "./CompatibilityNotice";
 import { CompetitionBrowser } from "./CompetitionBrowser";
-import { Banner, Button, DropMenu, Hint, MenuItem, Tag } from "./ui";
+import { Banner, Button, DropMenu, Hint, MenuItem, Tag, useDialogReturn } from "./ui";
 import { forgetFieldTables } from "./fieldTables";
 import { describeBuild, describeError, formatDate, formatNumber, isFailure } from "./format";
 import { FrozenNotice } from "./FrozenNotice";
@@ -226,9 +226,19 @@ function App() {
   const [version, setVersion] = useState<string | null>(null);
   const [debugBuild, setDebugBuild] = useState(false);
   const [reporting, setReporting] = useState<ReportKind | null>(null);
+  const reportButton = useRef<HTMLButtonElement>(null);
+  const wishButton = useRef<HTMLButtonElement>(null);
+  useDialogReturn(reporting === "problem", reportButton);
+  useDialogReturn(reporting === "wish", wishButton);
   const [supporting, setSupporting] = useState(false);
-  const support = useCallback((from: SupportSource) => {
+  const supportOpener = useRef<HTMLElement>(null);
+  useDialogReturn(supporting, supportOpener);
+  const support = useCallback((from: SupportSource, opener: Element | null) => {
     track("support_opened", { from });
+    // The app menu can ask for the window while it is up: what opened it first still gets focus back.
+    if (opener instanceof HTMLElement && !opener.closest(".support-dialog")) {
+      supportOpener.current = opener;
+    }
     setSupporting(true);
   }, []);
   const { whatsNew, dismiss: dismissWhatsNew } = useWhatsNew(version);
@@ -249,7 +259,7 @@ function App() {
         check: updateText.checkForUpdates,
         onCheck: () => void checkNow(),
         support: supportText.button,
-        onSupport: () => support("menu"),
+        onSupport: () => support("menu", document.activeElement),
       }).catch(() => {});
     }
   }, [checkNow, support]);
@@ -739,7 +749,7 @@ function App() {
           <Settings
             busy={busy !== null}
             onCheckForUpdates={inTauri && !MAC ? () => void checkNow() : undefined}
-            onSupport={() => support("settings")}
+            onSupport={(gear) => support("settings", gear)}
             details={[
               `FM Lens${version ? ` ${version}` : ""}`,
               connection
@@ -889,13 +899,13 @@ function App() {
             </span>
           </span>
           {!inTauri && <Tag>{appText.previewTag}</Tag>}
-          <Button className="colophon-report" onClick={() => setReporting("problem")}>
+          <Button ref={reportButton} className="colophon-report" onClick={() => setReporting("problem")}>
             {appText.reportProblem}
           </Button>
-          <Button className="colophon-wishlist" onClick={() => setReporting("wish")}>
+          <Button ref={wishButton} className="colophon-wishlist" onClick={() => setReporting("wish")}>
             {appText.wishlist}
           </Button>
-          <Button className="colophon-support" onClick={() => support("footer")}>
+          <Button className="colophon-support" onClick={(event) => support("footer", event.currentTarget)}>
             {supportText.button}
           </Button>
           {supporting && <SupportDialog onClose={() => setSupporting(false)} />}
