@@ -2704,12 +2704,9 @@ impl Connection {
     /// Writes back the old value of the logged change `id`, if the game still holds the new
     /// one; a move or healing goes back if the game still holds everything it wrote.
     fn undo_one(&mut self, id: usize) -> Result<LoggedChange, Failure> {
-        let entry = self
-            .log
-            .iter()
-            .find(|logged| logged.id == id)
-            .cloned()
+        let at = place_of(&self.log, id)
             .ok_or_else(|| Failure::new("app.noChange", format!("No change {id}")).with("id", id))?;
+        let entry = self.log[at].clone();
         if entry.undone_at.is_some() {
             return Err(Failure::new("app.alreadyUndone", "This change has already been undone."));
         }
@@ -2902,7 +2899,7 @@ impl Connection {
                 self.note_change(&entry.change, entry.change.old);
             }
         }
-        let logged = self.log.iter_mut().find(|logged| logged.id == id).expect("found above");
+        let logged = &mut self.log[at];
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
         self.pending_contract_refresh |= logged.change.field.starts_with("contract.");
         logged.undone_at = Some(now_ms());
@@ -3312,6 +3309,12 @@ struct LoggedChange {
     /// back `old`. The app is told only of a change nothing undoes, as `permanent: true`.
     #[serde(rename = "permanent", serialize_with = "serialize_permanent", skip_serializing_if = "is_undoable")]
     undo: Option<Undo>,
+}
+
+/// Where the change `id` is in `log`, which holds them in the order they were numbered. Undoing a large mass edit looks
+/// up tens of thousands of them, so the log is not read through for each.
+fn place_of(log: &[LoggedChange], id: usize) -> Option<usize> {
+    log.binary_search_by_key(&id, |logged| logged.id).ok()
 }
 
 /// The changes that go back with the logged change `id`, in the order they are undone: with a removal of unhappiness
@@ -8131,6 +8134,9 @@ mod tests {
         log[1].earlier_game = true;
         assert!(undone_with(&log, 3).is_empty());
         assert_eq!(undone_with(&log, 5), [6]);
+        // Each is found where it is listed, and one that is not listed nowhere.
+        assert!(log.iter().enumerate().all(|(at, logged)| place_of(&log, logged.id) == Some(at)));
+        assert_eq!((place_of(&log, 0), place_of(&log, 7), place_of(&[], 1)), (None, None, None));
     }
 
     #[test]
