@@ -232,9 +232,12 @@ impl Process {
         }
         let len = data.len();
         let end = addr.checked_add(len as u64).ok_or(Error::NotWritable { addr, len })?;
-        match region_at(self, addr) {
-            Some(region) if region.holds_data() && end <= region.end() && !is_stack(self, &region) => {}
-            _ => return Err(Error::NotWritable { addr, len }),
+        let region = region_at(self, addr).filter(|region| region.holds_data() && end <= region.end());
+        let Some(region) = region else {
+            return Err(Error::NotWritable { addr, len });
+        };
+        if is_stack(self, &region)? {
+            return Err(Error::NotWritable { addr, len });
         }
         let mut written = 0usize;
         let ok = unsafe {
@@ -267,6 +270,9 @@ impl Process {
 // Every test here writes, which the read-only build cannot.
 #[cfg(all(test, not(feature = "read-only")))]
 mod tests {
+    use windows_sys::Win32::System::Memory::{PAGE_GUARD, VirtualProtect};
+
+    use super::super::region::{has_guard_page, regions, thread_blocks};
     use super::*;
 
     #[test]
@@ -317,5 +323,47 @@ mod tests {
         let read_only = Process::open_read(std::process::id()).expect("open this process");
         assert!(matches!(read_only.write_bytes(addr, &[1]), Err(Error::ReadOnly)));
         drop(heap);
+    }
+
+    #[test]
+    fn refuses_a_stack_with_no_guard_page() {
+        let process = Process::open_read_write(std::process::id()).expect("open this process");
+        let (send, address) = std::sync::mpsc::channel();
+        let (finish, wait) = std::sync::mpsc::channel::<()>();
+        let thread = std::thread::spawn(move || {
+            let there = [0u8; 8];
+            send.send(there.as_ptr() as u64).expect("send the address");
+            let _ = wait.recv();
+            std::hint::black_box(&there);
+        });
+        let there = address.recv().expect("an address in the thread's stack");
+        let region = region_at(&process, there).expect("the stack");
+        let guard = regions(&process, region.allocation_base, region.end())
+            .into_iter()
+            .find(|page| page.protect & PAGE_GUARD != 0)
+            .expect("the guard page");
+
+        // The thread is waiting, so it does not need the page meanwhile.
+        let protect = |to: u32| {
+            let mut was = 0;
+            let ok = unsafe { VirtualProtect(guard.base as *const c_void, guard.size as usize, to, &mut was) };
+            assert_ne!(ok, 0, "VirtualProtect failed: {}", last_error());
+        };
+        protect(PAGE_READWRITE);
+        let guarded = has_guard_page(&process, &region);
+        let written = process.write_bytes(there, &[1]);
+        protect(guard.protect);
+        drop(finish);
+        thread.join().expect("the thread");
+
+        assert!(!guarded);
+        assert!(matches!(written, Err(Error::NotWritable { .. })));
+    }
+
+    #[test]
+    fn a_process_with_no_threads_to_look_at_is_an_error() {
+        assert!(!thread_blocks(std::process::id()).expect("this process's threads").is_empty());
+        // Windows gives out multiples of four only.
+        assert!(thread_blocks(u32::MAX).is_err());
     }
 }

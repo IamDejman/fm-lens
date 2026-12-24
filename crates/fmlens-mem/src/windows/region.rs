@@ -1,5 +1,7 @@
 use std::ffi::c_void;
 
+use windows_sys::Wdk::System::SystemInformation::{NtQuerySystemInformation, SYSTEM_INFORMATION_CLASS};
+use windows_sys::Win32::Foundation::{ERROR_INVALID_DATA, STATUS_INFO_LENGTH_MISMATCH};
 use windows_sys::Win32::System::Memory::{
     MEM_COMMIT, MEM_IMAGE, MEM_PRIVATE, MEM_RESERVE, MEMORY_BASIC_INFORMATION, PAGE_EXECUTE, PAGE_EXECUTE_READ,
     PAGE_EXECUTE_READWRITE, PAGE_EXECUTE_WRITECOPY, PAGE_GUARD, PAGE_NOACCESS, PAGE_READWRITE, PAGE_WRITECOPY,
@@ -7,6 +9,7 @@ use windows_sys::Win32::System::Memory::{
 };
 
 use super::process::Process;
+use crate::error::{Error, Result};
 
 /// A run of pages with identical state and protection, as reported by `VirtualQueryEx`.
 #[derive(Debug, Clone, Copy)]
@@ -67,10 +70,16 @@ impl Region {
     }
 }
 
-/// Whether `region` is in a thread's stack. Windows reserves a stack whole and uses it from the top down, with a guard
-/// page under the used part to grow it: from the bottom of its allocation, what is still reserved (if any), then the
-/// guard page. `region.base` cannot be walked down from instead, since it is the page asked about, not the first one.
-pub(super) fn is_stack(process: &Process, region: &Region) -> bool {
+/// Whether `region` is in a thread's stack. Most have a guard page; a stack committed whole when its thread started has
+/// none, and the game has one, so the stacks of its threads are looked at too. An error when they cannot be.
+pub(super) fn is_stack(process: &Process, region: &Region) -> Result<bool> {
+    Ok(has_guard_page(process, region) || is_a_threads_stack(process, region)?)
+}
+
+/// Windows reserves a stack whole and uses it from the top down, with a guard page under the used part to grow it: from
+/// the bottom of its allocation, what is still reserved (if any), then the guard page. `region.base` cannot be walked
+/// down from instead, since it is the page asked about, not the first one.
+pub(super) fn has_guard_page(process: &Process, region: &Region) -> bool {
     let Some(mut lowest) = region_at(process, region.allocation_base) else {
         return false;
     };
@@ -81,6 +90,70 @@ pub(super) fn is_stack(process: &Process, region: &Region) -> bool {
         }
     }
     lowest.allocation_base == region.allocation_base && lowest.is_committed() && lowest.protect & PAGE_GUARD != 0
+}
+
+/// Whether a thread of `process` has its stack in the same allocation as `region`.
+fn is_a_threads_stack(process: &Process, region: &Region) -> Result<bool> {
+    let look = || {
+        for block in thread_blocks(process.pid())? {
+            // The block starts with an NT_TIB, whose second field is StackBase, the address just above the stack.
+            let top = process.read_u64(block + 8)?;
+            let stack = region_at(process, top.wrapping_sub(1));
+            if stack.is_some_and(|stack| stack.allocation_base == region.allocation_base) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    };
+    // A thread that ends once it is listed takes its block with it, so a look that fails is taken once more.
+    look().or_else(|_: Error| look())
+}
+
+/// The address of the own block (the TEB) of each thread of process `pid`. Every write asks, so this is one call to the
+/// system, which opens no thread: a snapshot of the threads takes many times as long, and a thread that may not be
+/// opened is still in this list.
+pub(super) fn thread_blocks(pid: u32) -> Result<Vec<u64>> {
+    // SystemExtendedProcessInformation, which windows-sys does not name.
+    const PROCESSES_AND_THREADS: SYSTEM_INFORMATION_CLASS = 57;
+    let failed = |code| Error::Win32 { op: "NtQuerySystemInformation", code };
+
+    let mut list = vec![0u64; 64 * 1024];
+    loop {
+        let (len, mut needed) = (size_of_val(list.as_slice()) as u32, 0);
+        let status =
+            unsafe { NtQuerySystemInformation(PROCESSES_AND_THREADS, list.as_mut_ptr().cast(), len, &mut needed) };
+        if status == STATUS_INFO_LENGTH_MISMATCH {
+            // With room to spare, as more threads may start before it is asked again.
+            list.resize(list.len().max(needed as usize / 8) + 4096, 0);
+            continue;
+        }
+        if status < 0 {
+            return Err(failed(status as u32));
+        }
+        break;
+    }
+
+    // A process: how far on the next one is and how many threads it has (4 bytes each), its id at 0x50, its threads
+    // from 0x100. A thread: 0x88 bytes, with its process's id at 0x28 and its block's address at 0x68.
+    let pid = u64::from(pid);
+    let word = |at: usize| list.get(at / 8).copied().ok_or(failed(ERROR_INVALID_DATA));
+    let mut at = 0;
+    while word(at + 0x50)? != pid {
+        match word(at)? as u32 {
+            0 => return Err(failed(ERROR_INVALID_DATA)),
+            next => at += next as usize,
+        }
+    }
+    let threads = (word(at)? >> 32) as usize;
+    let mut blocks = Vec::new();
+    for thread in (0..threads).map(|i| at + 0x100 + i * 0x88) {
+        let block = word(thread + 0x68)?;
+        if word(thread + 0x28)? != pid || block == 0 {
+            return Err(failed(ERROR_INVALID_DATA));
+        }
+        blocks.push(block);
+    }
+    if blocks.is_empty() { Err(failed(ERROR_INVALID_DATA)) } else { Ok(blocks) }
 }
 
 /// Walks the address space of `process` between `start` and `end`.

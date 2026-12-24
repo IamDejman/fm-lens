@@ -2,6 +2,7 @@ mod audit;
 mod bridge;
 mod scout_card;
 mod scouting;
+mod update;
 
 // The build script's, here for its tests.
 #[cfg(test)]
@@ -2703,12 +2704,9 @@ impl Connection {
     /// Writes back the old value of the logged change `id`, if the game still holds the new
     /// one; a move or healing goes back if the game still holds everything it wrote.
     fn undo_one(&mut self, id: usize) -> Result<LoggedChange, Failure> {
-        let entry = self
-            .log
-            .iter()
-            .find(|logged| logged.id == id)
-            .cloned()
+        let at = place_of(&self.log, id)
             .ok_or_else(|| Failure::new("app.noChange", format!("No change {id}")).with("id", id))?;
+        let entry = self.log[at].clone();
         if entry.undone_at.is_some() {
             return Err(Failure::new("app.alreadyUndone", "This change has already been undone."));
         }
@@ -2901,7 +2899,7 @@ impl Connection {
                 self.note_change(&entry.change, entry.change.old);
             }
         }
-        let logged = self.log.iter_mut().find(|logged| logged.id == id).expect("found above");
+        let logged = &mut self.log[at];
         self.pending_refresh.push((logged.change.entity, logged.change.uid));
         self.pending_contract_refresh |= logged.change.field.starts_with("contract.");
         logged.undone_at = Some(now_ms());
@@ -3311,6 +3309,12 @@ struct LoggedChange {
     /// back `old`. The app is told only of a change nothing undoes, as `permanent: true`.
     #[serde(rename = "permanent", serialize_with = "serialize_permanent", skip_serializing_if = "is_undoable")]
     undo: Option<Undo>,
+}
+
+/// Where the change `id` is in `log`, which holds them in the order they were numbered. Undoing a large mass edit looks
+/// up tens of thousands of them, so the log is not read through for each.
+fn place_of(log: &[LoggedChange], id: usize) -> Option<usize> {
+    log.binary_search_by_key(&id, |logged| logged.id).ok()
 }
 
 /// The changes that go back with the logged change `id`, in the order they are undone: with a removal of unhappiness
@@ -4132,13 +4136,6 @@ fn app_bundle(exe: &Path) -> Option<&Path> {
     let bundle = contents.parent()?;
     let inside = macos.file_name()? == "MacOS" && contents.file_name()? == "Contents" && bundle.extension()? == "app";
     inside.then_some(bundle)
-}
-
-/// Starts the app again: on macOS, once an update has put the new version in place of this one, so that it runs. On
-/// Windows the update's installer starts the new version itself (see app/src/update.ts).
-#[tauri::command]
-fn restart_app(app: tauri::AppHandle) {
-    app.restart();
 }
 
 /// Serves `fmgfx` requests such as `/club/728`, `/kit-home/728`, `/face/7458500` or `/flag/765`: the picture of
@@ -5514,6 +5511,18 @@ fn apply_edits(
     Ok(report)
 }
 
+/// Most players, staff, clubs and the like whose screens FM is asked to refresh one by one after an edit. Each is a call
+/// of its own on FM's main thread, some 80 ms on Windows, and the window waits for them all.
+const REFRESH_SINGLY_LIMIT: usize = 20;
+
+/// Which of the `pending` to refresh one by one, each once and in the order they were edited. None of more than
+/// [`REFRESH_SINGLY_LIMIT`]: the one refresh of every open view that follows covers them.
+fn refreshed_singly(mut pending: Vec<(Entity, u32)>) -> Vec<(Entity, u32)> {
+    let mut seen = HashSet::new();
+    pending.retain(|&one| seen.insert(one));
+    if pending.len() > REFRESH_SINGLY_LIMIT { Vec::new() } else { pending }
+}
+
 /// Flush successful Apply/Undo notifications once per entity and refresh active views, separately from the data write.
 /// A failed refresh must never turn a successful mutation into an invitation to apply it again.
 #[tauri::command]
@@ -5523,7 +5532,6 @@ fn refresh_game_ui(state: State<'_, AppState>) -> Result<(), Failure> {
     let pending = std::mem::take(&mut connection.pending_refresh);
     let contract = std::mem::take(&mut connection.pending_contract_refresh);
     let mut refresh_views = !pending.is_empty() || contract;
-    let mut seen = Vec::new();
     let mut errors: Vec<String> = Vec::new();
     let mut note = |error: Failure| {
         // Unsupported optional refresh functions are skipped in core. A transport/protocol
@@ -5534,11 +5542,7 @@ fn refresh_game_ui(state: State<'_, AppState>) -> Result<(), Failure> {
         }
         refused
     };
-    for (entity, uid) in pending {
-        if seen.contains(&(entity, uid)) {
-            continue;
-        }
-        seen.push((entity, uid));
+    for (entity, uid) in refreshed_singly(pending) {
         let result = connection
             .target(entity, uid)
             .and_then(|(target, _)| connection.session.refresh_entity(&target).map(|_| ()).map_err(Failure::from));
@@ -7550,12 +7554,13 @@ pub fn run() {
     builder
         // Opens the page of a new release in the browser (see app/src/update.ts).
         .plugin(tauri_plugin_opener::init())
-        // Installs a newer FM Lens when the window opens (see app/src/update.ts).
+        // Finds and installs a newer FM Lens (see app/src/update.ts).
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState::default())
         .manage(Graphics::default())
         .manage(GamePictures::default())
         .manage(scout_card::ScoutCard::default())
+        .manage(update::WaitingUpdate::default())
         .setup(|app| {
             // Reading the packs' config files takes a moment: do it beside the window. FM keeps its user data
             // in the documents folder on Windows and in Application Support on macOS, or somewhere else, which
@@ -7779,7 +7784,8 @@ pub fn run() {
             graphics_info,
             can_self_update,
             debug_build,
-            restart_app,
+            update::download_update,
+            update::restart_app,
             system_version,
             bridge::bridge_status,
             bridge::set_up_bridge,
@@ -7795,13 +7801,31 @@ pub fn run() {
                 scout_card::close(window.app_handle());
             }
         })
-        .run(context())
-        .expect("error while running tauri application");
+        .build(context())
+        .expect("error while running tauri application")
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                update::install_on_exit(app);
+            }
+        });
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_small_edit_refreshes_each_once_and_a_large_one_only_the_open_views() {
+        let twice = vec![(Entity::Player, 7), (Entity::Club, 7), (Entity::Player, 7), (Entity::Player, 3)];
+        assert_eq!(refreshed_singly(twice), [(Entity::Player, 7), (Entity::Club, 7), (Entity::Player, 3)]);
+
+        // Every field changed adds its player again: only different ones count towards the limit.
+        let edits = |players: usize| (0..players as u32 * 5).map(|n| (Entity::Player, n / 5)).collect::<Vec<_>>();
+        assert_eq!(refreshed_singly(edits(REFRESH_SINGLY_LIMIT)).len(), REFRESH_SINGLY_LIMIT);
+        assert!(refreshed_singly(edits(REFRESH_SINGLY_LIMIT + 1)).is_empty());
+        assert!(refreshed_singly(edits(MASS_LIMIT)).is_empty());
+        assert!(refreshed_singly(Vec::new()).is_empty());
+    }
 
     #[test]
     fn only_a_file_an_export_writes_is_opened() {
@@ -8110,6 +8134,9 @@ mod tests {
         log[1].earlier_game = true;
         assert!(undone_with(&log, 3).is_empty());
         assert_eq!(undone_with(&log, 5), [6]);
+        // Each is found where it is listed, and one that is not listed nowhere.
+        assert!(log.iter().enumerate().all(|(at, logged)| place_of(&log, logged.id) == Some(at)));
+        assert_eq!((place_of(&log, 0), place_of(&log, 7), place_of(&[], 1)), (None, None, None));
     }
 
     #[test]
