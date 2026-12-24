@@ -2236,6 +2236,13 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.3.4": [
+        "Las ediciones masivas de miles de jugadores terminan mucho antes, y Deshacer también.",
+        "Edita y deshaz sin esperar mientras Cambios comprueba su registro.",
+        "Tu primera edición al abrir FM Lens se aplica al momento.",
+        "Adjuntar un archivo o importar una plantilla ya no cierra FM Lens cuando hay una actualización pendiente.",
+        "FM Lens comprueba más cosas antes de escribir en tu partida.",
+      ],
       "1.3.3": [
         "Deshaz una cesión y el jugador recupera su dorsal, salvo que ahora lo tenga un compañero.",
         "FM Lens ya no se queda bloqueado cuando FM deja de responder.",

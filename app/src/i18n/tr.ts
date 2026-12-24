@@ -2206,6 +2206,13 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.3.4": [
+        "Binlerce oyuncuyu kapsayan toplu düzenlemeler çok daha çabuk bitiyor, geri almak da öyle.",
+        "Değişiklikler kaydını denetlerken beklemeden düzenle ve geri al.",
+        "FM Lens'i açtıktan sonraki ilk düzenlemen hemen uygulanıyor.",
+        "Güncelleme beklerken dosya eklemek veya şablon içe aktarmak artık FM Lens'i kapatmıyor.",
+        "FM Lens oyununa yazmadan önce daha çok şeyi denetliyor.",
+      ],
       "1.3.3": [
         "Bir kiralamayı geri aldığında oyuncu forma numarasına yeniden kavuşur; numara artık bir takım arkadaşındaysa onda kalır.",
         "FM yanıt vermediğinde FM Lens artık takılı kalmıyor.",

@@ -7794,3 +7794,26 @@ same hash afterward, and 1.3.1 and its app data were put back on Windows.
 
 Not run: a save and reload, a check while a mass edit is being written, and an
 Intel Mac itself.
+
+## Release 1.3.4 (24 December 2026)
+
+1.3.4 carries #385, #390, #410, #412, #413 and #414. The runs in the table, on FM
+27.2.1 (build 27314995) with disposable careers, cover its parts, each in the
+packaged app of its own branch. The sections above have the details.
+
+| Change | Apple Silicon | Intel under Rosetta | Windows |
+| --- | --- | --- | --- |
+| Bridge, launcher and write guard (#390) | Run | Run | Run |
+| An update put in place only as FM Lens ends (#410) | Run | Run | Run |
+| Stacks without a guard page refused (#412) | Not affected | Not affected | Run |
+| Large mass edits and their undo (#413) | Run | Run | Run |
+| Editing while Changes checks the edit log (#414) | Run | Run | Run |
+
+The builds that ran #413 and #414 both had #390, #410 and #412 in them, but neither
+had the other. After those runs only the version, its texts, the build scripts and
+three packages changed: serde_json 1.0.157, url 2.5.9 and form_urlencoded 1.2.3.
+
+### Not run for the release
+
+The final build with a career loaded, on any of the three. A save and reload after
+a mass edit, the largest mass edit of staff or clubs, and an Intel Mac itself.

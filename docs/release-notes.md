@@ -1,35 +1,39 @@
 ## What's new
 
-FM Lens 1.3.3 makes undoing a loan complete, keeps working when FM stops responding, and hides your save's names from the recordings that help us fix problems. It is a smaller update than the last one, and every part of it makes FM Lens safer to leave open beside your career.
+FM Lens 1.3.4 is all about speed and trust. Change thousands of players in one go and get on with your evening, undo it just as fast, and keep editing however long your history has grown. It also fixes a crash when you attached a file, and checks more before it touches your game.
 
-### Undo that puts everything back
+### Huge edits without the wait
 
-- **Squad numbers return with the player:** send a player on loan, change your mind and press Undo, and the old squad number comes back too. Before, the player came home without one and you had to give it out again yourself.
-- **Undoing End loan too:** a number you set while the player was away is still there when the loan starts again.
-- **Nobody loses a shirt:** if a teammate has taken the number in the meantime, it stays with the teammate.
+- **Mass edits finish far sooner:** raise five attributes for nearly 10,000 players and you are done in about a minute at most. In our tests the same edit, almost 49,000 changes, used to leave the FM Lens window stuck for about 13 minutes. If you held back from reshaping a whole league at once, now is the time to try it.
+- **Undo is just as quick:** taking the whole edit back also took about 13 minutes, and now takes about a minute at most. Try a bold idea, look at it in FM, and go back if you do not like it.
+- **FM keeps up:** the screens you have open in FM still show the new numbers after a mass edit, and the old ones after Undo.
 
-### No more getting stuck
+### Keep editing, however long your history
 
-- **FM Lens no longer waits on a frozen game:** if FM stopped responding, FM Lens could sit on "Looking for Football Manager…" until you closed the game. Now it gives up after a few seconds, you can use the app again, and it keeps looking on its own.
-- **A clear answer when FM is busy:** if an action could not reach the game, FM Lens says that nothing ran, so you know it is safe to try again.
+- **No more pause in Changes:** when you open Changes, FM Lens checks your whole edit log. You can now edit and undo while it does. With a very long log, that used to freeze the window for several seconds.
+- **A quick first edit:** the first edit after you open FM Lens goes through right away, even with a very long log.
+- **Export without waiting:** you can carry on while Export full log writes its file.
+- **Still the same careful check:** Changes goes through every line of the log as before, and still names the entry if one was altered.
 
-### Your save stays yours
+### Attach a file without losing FM Lens
 
-- **Names are hidden in recordings:** the recordings of the FM Lens window now show asterisks for every name, club and file path from your save or your computer. Only FM Lens's own labels and plain numbers can be read. You can still turn recordings off in Settings.
-- **Safer graphics packs:** a pack can only show pictures from inside its own folder, so a pack you downloaded cannot point FM Lens at the rest of your files. Your packs work as before.
-- **Tighter all round:** the scout card can only read what it shows, the Support FM Lens panel is closed off from the rest of the app, and Open and Show in folder only work on files FM Lens can export.
-- **Unsubscribe means unsubscribe:** an address that left the email list is never emailed a link again.
+- **Reports and wishes:** pressing Attach in Report a problem or Wishlist could close FM Lens when an update was waiting. Now the file picker opens as it should, so send us that screenshot.
+- **Templates too:** importing a template opened the same kind of file picker, and is fixed with it.
+- **Updates wait for you:** a new version is downloaded in the background and is never swapped in while you work. If Relaunch to update fails, FM Lens tells you and you can try again.
 
-### Easier with a keyboard
+### Safer with your game
 
-- **The Settings button keeps your place:** close Settings while FM Lens is looking for the game or reading a save, and you are back on the button you came from. It dims while FM Lens is busy, and works again as soon as it is done.
+- **More checks before every write:** FM Lens now refuses to write to more of the memory that FM needs to keep running, on top of the checks it already made.
+- **A trusted helper:** the part of FM Lens that works inside FM is checked before it is loaded, so a changed or swapped copy is left out.
+- **Check your download:** each release now lists a checksum for every download in SHA256SUMS, so you can confirm that your copy is the one we published.
 
 ### Good to know
 
+- **Attaching a file before you update?** Press Relaunch to update first. The fix starts working once you are on 1.3.4.
 - **Coming from 1.3.1 or earlier?** Restart FM once after you update, so the buttons for transfer offers appear. Save your game first.
 
 ### Updating
 
-Open FM Lens and press Relaunch when the update is ready, or [download 1.3.3](https://getfmlens.com/download/). As always, edit a copy of your save.
+Open FM Lens and press Relaunch when the update is ready, or [download 1.3.4](https://getfmlens.com/download/). As always, edit a copy of your save.
 
 FM Lens is free and open source. A [star on GitHub](https://github.com/IamDejman/fm-lens) encourages me.
