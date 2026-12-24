@@ -2353,6 +2353,13 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.3.4": [
+        "Mass edits of thousands of players finish far sooner, and so does Undo.",
+        "Edit and undo without waiting while Changes checks its log.",
+        "Your first edit after opening FM Lens goes through right away.",
+        "Attaching a file or importing a template no longer closes FM Lens while an update waits.",
+        "FM Lens checks more before it writes to your game.",
+      ],
       "1.3.3": [
         "Undo a loan and the player's squad number comes back, unless a teammate has it now.",
         "FM Lens no longer gets stuck when FM stops responding.",
