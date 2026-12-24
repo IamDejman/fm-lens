@@ -224,27 +224,32 @@ FM Lens is released for macOS and Windows, from a Mac, to the public repository
    line, which asks for a star on GitHub, and in short under `update.changes` in
    `app/src/i18n/en.ts`, `es.ts` and `tr.ts`: copies that update themselves show that list
    once, after they relaunch as the new version.
-3. **Merge to `main`** and wait for its Validate run: its Windows job builds the installer
-   (the `fm-lens-windows-installer` artifact).
+3. **Merge to `main`** and wait for its Validate run: its `windows-installer` job builds
+   the installer (the `fm-lens-windows-installer` artifact) with no cache restored.
 4. **Build and publish** from a clean checkout of `origin/main`:
-   `scripts/release.sh --publish`. It downloads that run's Windows installer, builds the
-   universal Mac app with the bridge, signs both updates with the updater key, tags the
-   commit `v<version>` and publishes the latest release with:
+   `scripts/release.sh --publish`. It installs the locked npm packages, downloads that
+   run's Windows installer, builds the universal Mac app with the bridge, signs both updates
+   with the updater key, checks each signature against the public key
+   (`scripts/verify-update-signature.mjs`), tags the commit `v<version>` and publishes the
+   latest release with:
    - `FM-Lens-<version>-macos-universal.dmg` and `.zip` to download on a Mac, and
      `FM-Lens-<version>-macos-universal.app.tar.gz` to update from;
    - `FM-Lens-<version>-windows-x64-setup.exe` to download on Windows and to update from;
    - `latest.json`, with `darwin-aarch64`, `darwin-x86_64` and `windows-x86_64`;
    - `FM-Lens-macos-universal.dmg` and `FM-Lens-windows-x64-setup.exe`, the two downloads
-     again without the version: `releases/latest/download/<name>` always leads to them.
+     again without the version: `releases/latest/download/<name>` always leads to them;
+   - `SHA256SUMS`, what the downloads and the update archive hash to.
 
    The site offers those two when GitHub's API does not answer it, so it needs no change
    for a release.
 
-   Without `--publish` it only writes these files to `target/release-files/<version>/`,
-   from any commit with a passing Validate run.
+   Without `--publish` it only writes these files to `target/release-files/<version>/`.
+   Either way it takes the installer only from a passing Validate run that a push to
+   `main` started for the commit checked out: a pull request's run is never signed.
 
    The disk image opens on a window with the app, an arrow and Applications. dmgbuild
-   (fetched with `pipx`) lays it out from `scripts/dmg/settings.py`, on the background
+   (installed for the run by `pip`, as the files `scripts/dmg/requirements.txt` hashes)
+   lays it out from `scripts/dmg/settings.py`, on the background
    `scripts/dmg/background.py` draws; run that again after changing the layout. The Windows
    installer shows the FM Lens icon, and on its first and last pages the wordmark that
    `scripts/nsis/sidebar.py` draws.
@@ -282,10 +287,12 @@ opens its release page. A debug build shows DEBUG beside its version at the foot
 (`debug_build`), so it is never taken for the installed app. Offline, or before the first release, the check fails quietly and
 the app works as before. Versions up to 0.5.0 have no updater: install the next one by hand.
 
-The key never goes to GitHub: CI builds the Windows installer unsigned for updates, and
-`scripts/release.sh` signs it on the Mac (`tauri signer sign`) and writes `latest.json` from
-the signatures. Only `npm run release:mac` (`tauri.bridge.conf.json`) makes updater files
-itself, so it needs the key; `npm run release` and `npm run release:windows` do not.
+The key never goes to GitHub, and no build is given it: CI builds the Windows installer
+unsigned for updates, and `scripts/release.sh` signs both updates on the Mac after they are
+built (`tauri signer sign`) and writes `latest.json` from the signatures. Only
+`npm run release:mac` (`tauri.bridge.conf.json`) makes updater files itself, and Tauri makes
+them only with a key to sign them with: `scripts/release.sh` gives that build a key made for
+it alone and drops its signature. `npm run release` and `npm run release:windows` need none.
 
 ### The website
 

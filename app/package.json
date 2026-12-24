@@ -10,10 +10,10 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "release": "cargo build --release -p fmlens-bridge && tauri build --no-bundle",
+    "release": "cargo build --locked --release -p fmlens-bridge && tauri build --no-bundle -- --locked",
     "bridge": "../scripts/build-bridge.sh",
-    "release:mac": "npm run bridge && tauri build --target universal-apple-darwin --bundles app --config src-tauri/tauri.bridge.conf.json",
-    "release:windows": "cargo build --release -p fmlens-bridge && tauri build --bundles nsis && node ../scripts/check-windows-bridge.mjs"
+    "release:mac": "npm run bridge && tauri build --target universal-apple-darwin --bundles app --config src-tauri/tauri.bridge.conf.json -- --locked",
+    "release:windows": "cargo build --locked --release -p fmlens-bridge && tauri build --bundles nsis -- --locked && node ../scripts/check-windows-bridge.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geologica": "^5.3.1",
