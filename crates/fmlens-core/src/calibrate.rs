@@ -46,21 +46,6 @@ fn listed(begin: u64, end: u64) -> fmlens_mem::Result<(u64, u64)> {
     Ok((begin, count))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_list_longer_than_the_games_is_refused() {
-        assert!(matches!(listed(0x1000, 0x1000 + 8 * 550_000), Ok((0x1000, 550_000))));
-        assert!(matches!(listed(0x1000, 0x1000 + 8 * MOST_LISTED), Ok((0x1000, MOST_LISTED))));
-        assert!(matches!(listed(0x1000, 0x1000), Ok((0x1000, 0))));
-        assert!(matches!(listed(0x2000, 0x1000), Ok((0x2000, 0))), "an end before the beginning is an empty list");
-        assert!(listed(0x1000, 0x1000 + 8 * (MOST_LISTED + 1)).is_err());
-        assert!(listed(0x1000, u64::MAX).is_err());
-    }
-}
-
 /// The entity arrays of a running game.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -138,5 +123,20 @@ fn looks_like(process: &Process, layout: &Layout, kind: Kind, object: u64) -> bo
                 || named(read_fm_string(process, pointer_at(s.full_name)))
         }
         Kind::Club => named(read_fm_string(process, pointer_at(layout.club.name))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_list_longer_than_the_games_is_refused() {
+        assert!(matches!(listed(0x1000, 0x1000 + 8 * 550_000), Ok((0x1000, 550_000))));
+        assert!(matches!(listed(0x1000, 0x1000 + 8 * MOST_LISTED), Ok((0x1000, MOST_LISTED))));
+        assert!(matches!(listed(0x1000, 0x1000), Ok((0x1000, 0))));
+        assert!(matches!(listed(0x2000, 0x1000), Ok((0x2000, 0))), "an end before the beginning is an empty list");
+        assert!(listed(0x1000, 0x1000 + 8 * (MOST_LISTED + 1)).is_err());
+        assert!(listed(0x1000, u64::MAX).is_err());
     }
 }

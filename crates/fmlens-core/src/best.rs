@@ -82,7 +82,7 @@ impl BestFor {
             .fold((0.0, 0.0), |(sum, most), (weight, value)| {
                 (sum + weight.weight * f32::from(*value), most + weight.weight * 20.0)
             });
-        (sum > 0.0).then(|| Fit { score: 100.0 * sum / most, values })
+        (sum > 0.0).then_some(Fit { score: 100.0 * sum / most, values })
     }
 }
 
