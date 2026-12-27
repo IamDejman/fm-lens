@@ -2353,6 +2353,9 @@ export const en = {
      * Releasing adds the new version, in every language (see docs/DEVELOPING.md).
      */
     changes: {
+      "1.3.5": [
+        "The app you download now passes the strictest check of its signature.",
+      ],
       "1.3.4": [
         "Mass edits of thousands of players finish far sooner, and so does Undo.",
         "Edit and undo without waiting while Changes checks its log.",

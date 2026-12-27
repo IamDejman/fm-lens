@@ -2206,6 +2206,9 @@ export const tr: Strings = {
     releaseNotes: "Sürüm notları",
     dismiss: "Kapat",
     changes: {
+      "1.3.5": [
+        "İndirdiğin uygulama artık en sıkı imza denetiminden geçiyor.",
+      ],
       "1.3.4": [
         "Binlerce oyuncuyu kapsayan toplu düzenlemeler çok daha çabuk bitiyor, geri almak da öyle.",
         "Değişiklikler kaydını denetlerken beklemeden düzenle ve geri al.",
