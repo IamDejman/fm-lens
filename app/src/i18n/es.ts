@@ -2236,6 +2236,9 @@ export const es: Strings = {
     releaseNotes: "Notas de la versión",
     dismiss: "Cerrar",
     changes: {
+      "1.3.5": [
+        "La aplicación que descargas ya supera la comprobación más estricta de su firma.",
+      ],
       "1.3.4": [
         "Las ediciones masivas de miles de jugadores terminan mucho antes, y Deshacer también.",
         "Edita y deshaz sin esperar mientras Cambios comprueba su registro.",

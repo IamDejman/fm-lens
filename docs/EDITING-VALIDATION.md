@@ -7817,3 +7817,24 @@ three packages changed: serde_json 1.0.157, url 2.5.9 and form_urlencoded 1.2.3.
 
 The final build with a career loaded, on any of the three. A save and reload after
 a mass edit, the largest mass edit of staff or clubs, and an Intel Mac itself.
+
+## Release 1.3.5 (27 December 2026)
+
+1.3.5 carries #417 and the disk image fix. #417 only satisfies the lints of Rust
+1.101 and does not change what the app does.
+
+`hide_extensions` in `scripts/dmg/settings.py` gave the app in the disk image a
+`com.apple.FinderInfo` attribute, which `codesign --verify --deep --strict` refuses.
+Two disk images were built from the published 1.3.4 app, one with the setting and
+one without:
+
+| Check on the app in the mounted image | With the setting | Without |
+| --- | --- | --- |
+| `codesign --verify --deep --strict` | Refused | Pass |
+| Name shown | FM Lens | FM Lens |
+
+### Not run for the release
+
+1.3.4 or 1.3.5 with a career loaded, on any of the three. The Mac's screen was
+locked when the 1.3.4 run was due. A save and reload after a mass edit, the largest
+mass edit of staff or clubs, and an Intel Mac itself.

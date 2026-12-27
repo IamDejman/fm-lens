@@ -8,7 +8,6 @@ app = defines["app"]  # noqa: F821 (dmgbuild defines it)
 format = "UDZO"
 files = [app]
 symlinks = {"Applications": "/Applications"}
-hide_extensions = [os.path.basename(app)]
 
 # dmgbuild finds background@2x.png beside it for Retina screens.
 background = defines["background"]  # noqa: F821
