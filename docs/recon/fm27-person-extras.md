@@ -1,9 +1,10 @@
 # FM27: languages and person relations (player, staff, human manager)
 
 Status: read-only reverse engineering, nothing written to the game. Two things are solid enough
-to show in the app: spoken languages and the full person relations list. Everything else asked for
-(work permit, squad registration, promises, career plans, licences, formations, tendencies, scouting
-knowledge) is unmapped; the leads are listed at the end and marked as guesses.
+to show in the app: spoken languages and the full person relations list. Work permits, squad
+registration, promises, career plans, tendencies and scouting knowledge were mapped later
+([fm27-player-extras.md](fm27-player-extras.md), [fm27-staff-extras.md](fm27-staff-extras.md));
+licences and formations stay unmapped. The leads at the end are guesses.
 
 ## Build and method
 
@@ -76,12 +77,12 @@ If any of these differ from the screen (the Conte and Pol values look surprising
 right but the proficiency scale or the order may need a second look. Not yet compared with the UI.
 
 Writing: changing a proficiency byte in place is structurally simple (the link object is separate and
-its number is a plain u64), but a link object is shared by nothing that was seen, adding a language
-needs a new pool object, so only edits of existing entries are plausible. Untested.
+its number is a plain u64), and a link object is shared by nothing that was seen. Adding a language
+needs a new pool object, so FM Lens has the game add it, as below.
 
 Adding (15 November 2026): the game has its own routine for it, the one the save loader calls for
 each stored language. Windows Steam 26577676: `game_plugin.dll+0x1963190(person, LANGUAGE*, *level)`,
-returning the link or 0; macOS arm64 Steam twin at `0xCBDFF4` (found by its shape, not called). It
+returning the link or 0; macOS arm64 Steam twin at `0xCBDFF4` (found by its shape, and run since). It
 returns 0 for the person's own language and for a list of 30, raises the level of a language already
 listed, and otherwise takes a 16-byte link from the pool, stores the language and the level (at most
 10; at least 2 for the second language of the person's nation) and appends it to the list at person
@@ -169,7 +170,7 @@ Examples to compare with FM's Relations or Favoured Personnel pages:
 The human manager's list is full (end equals capacity), as the existing note says, so only an
 in-place change of the existing entry is safe.
 
-## Not mapped
+## Not mapped when this was written
 
 Time spent, so these are leads only, none of them confirmed:
 
@@ -198,13 +199,12 @@ Time spent, so these are leads only, none of them confirmed:
 3. What is relation code 47 (person to person, graded 0 to 100)? Candidates: mentor, friend or
    rival links. Compare with the Relations tab of Guardiola or Arteta.
 4. What do byte `+0x0D` values 78 and 80 mean? (79 is a preference that lasts.)
-5. Where the player, staff and manager permit, registration, promise, plan, licence and formation
-   data live. Next step: trace a UI string such as the licence or promise label to its code, as
+5. Where licence and formation data live. Next step: trace a UI string such as the licence label to its code, as
    done for `become_unsackable`, rather than searching memory.
 
 ## Show in the app now
 
-- Languages, read-only: player `+0x338`, staff `+0x1B8`, human manager `+0x1B8 + 0x340`, each a
+- Languages: player `+0x338`, staff `+0x1B8`, human manager `+0x1B8 + 0x340`, each a
   vector of pointers to `{LANGUAGE*, u64 0..10}` links, name from `LANGUAGE +0x18`.
-- Relations list, read-only (already partly shown): player `+0x2C0`, staff `+0x140`, human manager
+- Relations list (already partly shown): player `+0x2C0`, staff `+0x140`, human manager
   `+0x140 + 0x340`; show only the codes marked high above.

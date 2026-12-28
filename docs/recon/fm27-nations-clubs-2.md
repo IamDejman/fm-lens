@@ -73,6 +73,8 @@ Kits: codes '1sbc', '1scl', '2sbc', '2scl', '3sbc', '3scl' and the 't' versions 
 Vision: the codes CAVC and similar have no direct field. Not found.
 Staff allowances: not found. Staff lists are club+0x60, +0x78, +0x90.
 Income and expenses: the finance record has a table of money values between +0x27C and +0x6A4 (i32, many named per month). Arsenal samples: +0x548 427,492,585; +0x54C 67,946,659; +0x55C 154,937,307; +0x560 158,669,426; +0x678 155,000,000. Labels for sponsorship, TV and merchandising are unmapped. Do not guess.
+Found since: kit colours and income by source ([fm27-club-ownership-income-kits.md](fm27-club-ownership-income-kits.md)), club vision ([fm27-club-vision.md](fm27-club-vision.md))
+and the staff places the board granted ([fm27-windows-club-vision.md](fm27-windows-club-vision.md)).
 Stadium capacity: stays at the profile offsets.
 
 Values to check in FM, Arsenal (602): Info: founded 1886, season tickets 42,084. Facilities: training 19, youth facilities 16, youth coaching 20, youth recruitment 16 (on the 1 to 20 scale). Finance: balance about 190,968,032, transfer budget at +0x7C4 shows 11,048,517 in memory, wage budget 5,416,587 at +0x814. Check which line on the Finance screen matches 427,492,585 and 155,000,000 to label income rows.

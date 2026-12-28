@@ -15,9 +15,12 @@ export PATH="$HOME/.cargo/bin:$PATH"
 npm --prefix app ci
 npm --prefix app test
 npm --prefix app run build
+npm --prefix relay test
 cargo fmt --all --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
+cargo test --locked -p fmlens-mem --no-default-features
+cargo clippy --locked -p fmlens-app --all-targets -- -D warnings
 ```
 
 Frontend tests use jsdom and fixture commands, without FM or a browser installation. CI runs them on macOS and Windows. They cover modal isolation/focus, overlapping searches, pending-edit navigation and Settings restoration; native and live-game verification remain separate.
@@ -26,7 +29,8 @@ Match additional checks to the change. Read-only changes must retain the final
 memory-write guard. Editing work needs a separate career copy and documented
 game/build-specific evidence, including persistence through save/reload.
 
-See [docs/PERSONAL-SCOUT.md](docs/PERSONAL-SCOUT.md) for setup and build commands.
+See [docs/PERSONAL-SCOUT.md](docs/PERSONAL-SCOUT.md) for setup and build commands, and
+[docs/DEVELOPING.md](docs/DEVELOPING.md) for how the editor works, building and releasing.
 Inherited development notes describe upstream behavior, not complete feature
 parity in FM Lens.
 

@@ -4,6 +4,18 @@ For the next agent. The goal, in the user's words: "all that is on mac is what w
 Read this, then `AGENTS.md`, then the Windows sections of `docs/EDITING-VALIDATION.md` ("Windows
 reads", "Windows game actions", "Windows edits", "Windows: every feature on main" and "FM27 27.0.1").
 
+## 0. What is left (24 December 2026)
+
+Compared with the code and the build profiles; no game checks ran for it. Sections 1 and 3 are the record of November.
+
+- **Windows lacks:** adding, removing or changing an affiliation. The add routine takes fourteen arguments, more than
+  the bridge passes; Intel lacks it for the same reason.
+- **The Macs lack:** a national team's job for your manager, and a loan's position, role and cup bar.
+- **Built on Windows and not run there:** see Platform checks owed in [EDITOR-BACKLOG.md](EDITOR-BACKLOG.md).
+- **Installers 0.7.9 to 1.3.1 left out the bridge**, so the game's own actions are off in them. 1.3.2 and later have
+  it, and a release build without it now fails.
+- **Not checked at all:** Windows 10 and 11 themselves, Game Pass and Epic.
+
 ## 1. Where things stand (7 November 2026)
 
 FM Lens runs on Windows against FM27 Steam build 26340721 and does what the Mac app does, except for the gaps in
@@ -41,8 +53,8 @@ Since then, on the same box:
   image and link timestamp. It passed the same run ("FM27 Steam build 26577676"), with a Save As to
   `FM-Lens-26577676-Windows`, an FM quit and restart and a reload: a player and a staff attribute, a wage, a club
   balance, a signing, a work permit and Max tactics held.
-- **Still not checked on Windows:** Lift bans (nobody is banned in the test saves), persistence of the other mapped
-  fields, Windows 10 and 11 themselves, and Game Pass (section 3.4).
+- **After 12 November:** Lift bans was checked on 14 November, and later runs are in `docs/EDITING-VALIDATION.md`.
+  Section 0 has what is left.
 
 ## 2. The Windows test box
 

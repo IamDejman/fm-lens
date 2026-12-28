@@ -1,4 +1,5 @@
-//! A nation's profile, read-only: its rules on nationality, its FIFA ranking, its rivals and its national teams.
+//! Reads a nation's profile: its rules on nationality, its FIFA ranking, its rivals and its national teams. Its edits
+//! go through [`crate::edit`].
 //!
 //! The nation object players point at has the nation's own facts (see [`NationalLayout`]) and a pointer to its men's
 //! national team container, which points back at it. The container has the FIFA ranking, the rivals (a relation list

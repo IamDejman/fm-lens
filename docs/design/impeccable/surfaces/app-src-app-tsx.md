@@ -7,6 +7,8 @@ related_targets: ["app/src/App.css"]
 
 # The FM Lens app
 
+Superseded: this describes an earlier look. [DESIGN.md](../../DESIGN.md) describes the current one.
+
 ## Scope and mode
 
 The whole desktop app interface (`app/src`) and the app icon, on Windows (WebView2) and macOS (WKWebView). Mode: Operate. No new features; behavior, texts and both languages stay.

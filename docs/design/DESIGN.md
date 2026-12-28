@@ -203,7 +203,7 @@ Every token has a light value and a dark value. The dark set is applied through 
 
 ### Tertiary
 - **Focus** (accent-text): the 2px focus ring, offset 2px, inset where the control sits flush. On the rail and on the open row the ring is strip-focus (`#8fb1ff`) in both lightings. Blue is for focus only.
-- **The Four Bands** (tier-1 to tier-4): brick, ochre, olive and pitch green. They colour a rating's digits by value (1 to 5, 6 to 10, 11 to 15, 16 to 20) and the pitch map's markers. Text on a band's fill is on-tier. A status chip's dot reuses them for good (tier-4) and warn (tier-2). On the open row they take their dark values, so they keep their contrast on ink.
+- **The Four Bands** (tier-1 to tier-4): brick, ochre, olive and pitch green. They colour a rating's digits by value (1 to 5, 6 to 10, 11 to 15, 16 to 20) and the pitch map's markers. Text on a band's fill is on-tier. A status chip's dot reuses them for good (tier-4) and warn (tier-2). On the open row they take their dark values, so they keep their contrast on ink; by night tier-1 is a step lighter there (`#f09480`).
 - **Supporter Mix** (mix-1 to mix-6): six hues for the supporter-mix bar only, in a fixed order.
 
 ### Neutral
@@ -268,7 +268,8 @@ Cards are flat: a card is told from the page by its colour and its corners, not 
 
 ### Shadow Vocabulary
 - **Dialog** (`0 18px 48px rgb(0 0 0 / 0.3)`): a modal over the scrim.
-- **Menu** (`0 10px 28px rgb(0 0 0 / 0.25)`): the Lists menu, More, Actions and the captain menu.
+- **Popover** (`0 10px 28px rgb(0 0 0 / 0.25)`, `--shadow-popover`): the Lists menu, More, Actions, the captain menu and the date calendar.
+- **Hover note** (`0 8px 24px rgb(0 0 0 / 0.28)`, `--shadow-menu`): the note over what the pointer is on.
 - **Tour card** (`0 12px 32px rgb(0 0 0 / 0.28)`): the guided tour.
 - **Ring** (`0 0 0 1px` text colour, or `inset 0 0 0 1px`): a doubled line, not depth: the focused search box, the pressed Edit toggle, an invalid or changed input.
 
@@ -291,7 +292,7 @@ Icons are inline SVG line drawings, stroke 1.6 to 1.8, round caps, in currentCol
 A column 88px wide, ink in both lightings. It follows `.rail` and `App.tsx`.
 - **Head:** the mark on a white 44px tile.
 - **Sections:** Players, Staff, Clubs, a Lists menu, and Changes, each a 22px drawing over its name in 12px. They only show once a game is connected. A section is white at 64%; hover adds a 7% white wash; the open one is full white with the green blade at the rail's edge.
-- **Lists:** opens a menu beside the rail of Nations, Officials, Stadiums and the other reference lists, each with its shortcut at the right. It is the open section when one of them is showing.
+- **Lists:** opens a menu beside the rail of Nations, Officials, Stadiums and the other reference lists, each with its shortcut at the right; Top players has none. It is the open section when one of them is showing.
 - **Changes:** carries a green count with ink digits at the drawing's shoulder when changes stand.
 - **Foot:** the settings gear.
 - **Focus:** the ring is strip-focus, inset.
@@ -300,7 +301,7 @@ A column 88px wide, ink in both lightings. It follows `.rail` and `App.tsx`.
 One row over the page, 60px at least, on the page colour. The name of the open section is at the left in Title type. At the right: the busy message, your manager and club (two quiet links that open your profile and your squad), the save, the game date and Reload. The manager and the save give way when the strip is short of room; the club keeps its whole name.
 
 ### List Workspace
-- **Toolbar:** the search (36px, 200 to 440px), then a Filters button and a More menu at the right.
+- **Toolbar:** the search (36px, 200 to 440px), then a Filters button. Players and Staff have Best for, which ranks the list for a recipe. Players has a More menu at the right, which holds Mass edit; Staff and Clubs have a Mass edit button.
 - **Filters:** each filter in effect is a removable chip (green 10% fill, an ink-tinted edge, an x to remove it), with Clear at the end as a text action. The form of fields opens under it; its sections are pills, the open one ink.
 - **Table:** a sticky 34px head on the card colour over a hairline, column heads in muted uppercase. Rows are 40px on hairlines. A sortable head is a button that looks like the head; its arrow shows once it is the sort.
 - **Hover:** the raised tone, clipped to 10px corners.
@@ -310,9 +311,9 @@ One row over the page, 60px at least, on the page colour. The name of the open s
 
 ### Profile
 A card that opens beside the row.
-- **Head:** the toolbar on its own line at the top right (Compare, Actions, Edit as the green main action, panel width and close as 30px icon buttons). Under it the picture, with the name on a line of its own so it is never cut short, then what the person is and the vitals. CA and PA follow their labels beside the ability ring: a 40px ring whose track is the hover tone, potential an ink arc and current a green arc.
+- **Head:** the toolbar on its own line at the top right (Compare, Share on a player, Actions, Edit as the green main action, panel width and close as 30px icon buttons). Under it the picture, with the name on a line of its own so it is never cut short, then what the person is and the vitals. CA and PA follow their labels beside the ability ring: a 40px ring whose track is the hover tone, potential an ink arc and current a green arc.
 - **Status row:** a player's status chips, 24px pills on the raised tone with a dot for how good the news is (tier-4, tier-2, danger), each a button that opens the tab holding it.
-- **Tabs:** a row of pills, 14px at 600, muted, over a hairline. The open tab is an ink pill, and stays ink under the pointer. A player has Attributes, Mood, Contract, Medical, Career and Scout. A member of staff has Attributes, Contract and Career. A club has Overview and Squad.
+- **Tabs:** a row of pills, 14px at 600, muted, over a hairline. The open tab is an ink pill, and stays ink under the pointer. A player has Attributes, Mood, Contract, Medical, Career and Scout. A member of staff has Attributes, Contract and Career. A club has Overview, Squad and Staff.
 - **Groups:** a Group Head over a hairline, then label and value rows (29px, muted label, value right-aligned). A 1 to 20 value is coloured by its band. A group's own actions sit at the right of its heading.
 - **Other parts:** the pitch map (band-coloured markers), the legend, the supporter-mix bar, progress bars.
 - **Edit mode:** every value that can be edited is shown while the profile is read, and Edit turns it into an input where it is. A 4px pending rule appears under the head. Inputs are right-aligned, tabular, with no spin buttons. A changed input fills with pending-soft inside an ink frame; an invalid one turns danger-soft; an applied one takes a green `ok` edge, kept while its change stands in Changes. The footer sits over a hairline: the change count led by a pending swatch, then Review, Discard, Apply (green) and Done.
@@ -325,11 +326,11 @@ A card that opens beside the row.
 
 ### Settings Window
 The gear at the foot of the rail, or Cmd+, (Ctrl+, off a Mac), opens a Settings dialog.
-- **Sections:** General (Language as a segmented switch, each segment with its flag and its own name; Currency as a select), Appearance (Theme: System, Light, Dark; Zoom: 80 to 150%), Privacy (a checkbox for sharing anonymous usage) and About (the app version and the game build).
+- **Sections:** General (Language as a segmented switch, each segment with its flag and its own name; Currency as a select; a checkbox for the scout card in FM), Appearance (Theme: System, Light, Dark; Zoom: 80 to 150%), Privacy (a checkbox for sharing anonymous usage) and About (the app version and the game build, a star on GitHub, Support FM Lens and, off a Mac, Check for Updates).
 - **Behaviour:** changes apply at once. Language and currency reload the window, and the dialog reopens after the reload. With edits pending in a profile, the dialog closes so the profile can ask first. Done, Escape or a click beside it closes it.
 
 ### Colophon
-Small print along the foot of the page, 27px a line: "FM Lens" with the version, a Report a problem text action, the connection status with its dot (green when connected) and the game, and counts. Where the notes do not fit beside them, they wrap to a second line.
+Small print along the foot of the page, 27px a line: "FM Lens" with the version, the connection status with its dot (green when connected), then Report a problem, Wishlist, the support button and Check for updates, which becomes Relaunch to update once one is ready. While editing is off, a note says why; where it does not fit beside them, it wraps to a second line.
 
 ### Buttons
 - **Shape:** 10px radius, 30px tall, Button type. Compact variants inside rows and headings run 24 to 28px.
@@ -342,7 +343,7 @@ Small print along the foot of the page, 27px a line: "FM Lens" with the version,
 - **Disabled:** dimmed. Controls that must stay Tab stops use `aria-disabled`.
 
 ### Menus
-A menu is the panel colour, a border-strong frame, 10px radius, 4px padding, the Menu shadow, `min-width: 12rem`. Items are transparent; hover and focus take the hover tone. A drop button ends with a chevron that turns when open. An item may end with a tag or a shortcut in muted 12px. A checked item is bold with a tick before it.
+A menu is the panel colour, a border-strong frame, 10px radius, 4px padding, the Popover shadow, `min-width: 12rem`. Items are transparent; hover and focus take the hover tone. A drop button ends with a chevron that turns when open. An item may end with a tag or a shortcut in muted 12px. A checked item is bold with a tick before it.
 
 ### Tags and Badges
 - **Tag:** Label type in a 6px-cornered frame, muted. "You" is green-filled with ink text; injured is danger; loan is tier-2.

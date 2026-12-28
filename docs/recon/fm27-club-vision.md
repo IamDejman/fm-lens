@@ -2,7 +2,7 @@
 
 Build 27154886 (27.2.0), macOS ARM64 slice (UUID ACF6B30F-5992-3577-A193-257A78A01735). All addresses are RVAs
 (game_plugin+0xRVA) and hold for this slice only. The Intel slice's own addresses are under "The Intel slice"
-below; Windows has none. Static
+below; Windows has its own too ([fm27-windows-club-vision.md](fm27-windows-club-vision.md)). Static
 analysis and read-only inspection of a running copy came first. All three routines were then run on disposable
 copies on 15 December 2026; the results are in docs/EDITING-VALIDATION.md, "Removing, adding and settling objectives".
 
@@ -87,8 +87,8 @@ after the next day was processed (Passed or Failed). The contract policies stay 
   comparing the plan with what the request named. None has an Undo.
 - The board's judgement (Pleased, Disappointed, Not Judging and so on) is not stored on the objective. It is not
   editable.
-- The Intel slice has its own addresses from 15 December 2026, matched in the file and not run. Windows has no
-  addresses for these routines, so the actions stay off there.
+- The Intel slice has its own addresses from 15 December 2026, matched in the file and not run. Windows has its
+  own from 16 December 2026, run on build 27314995 ([fm27-windows-club-vision.md](fm27-windows-club-vision.md)).
 
 ## The Intel slice
 

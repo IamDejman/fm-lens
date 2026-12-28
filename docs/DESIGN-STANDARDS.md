@@ -1,7 +1,7 @@
 # FM Lens design standards
 
-The rules every screen follows. The tokens live at the top of `app/src/App.css` (`:root` for light,
-`:root[data-appearance="dark"]` for dark). New UI uses the tokens, never raw values.
+The rules every screen follows. The tokens live in `app/src/ui/tokens.css`, for light and
+dark. New UI uses the tokens, never raw values.
 
 ## Who it is for
 
@@ -48,11 +48,11 @@ Two families, both variable: Geologica (`--display`) for names, headings and fig
 
 - Numbers in columns use `font-variant-numeric: tabular-nums`.
 - IDs never get thousands separators. Counts and money always do (`Intl` via `format.ts`).
-- Sentence case everywhere. Uppercase only for table headers, group headings and tags.
+- Sentence case everywhere. Uppercase only for table column heads.
 
 ## Space, size, shape
 
-- Spacing steps: 2, 4, 6, 8, 12, 16, 24px. Prefer 4, 8, 12.
+- Spacing steps: 4, 8, 12, 16, 24, 32px (`--space-1` to `--space-6`).
 - Controls are at least 30px tall; icon buttons 30px; nothing clickable under 24px.
 - Corners: `--radius-sm` (6px) for tags and small marks, `--radius` (10px) for controls, menus and rows, `--radius-lg` (16px) for cards and dialogs, `--radius-pill` for tabs, chips and counts, 50% only for dots.
 - Cards are flat. Shadows only on things that float: menus, dialogs, the tour.
@@ -69,7 +69,7 @@ Two families, both variable: Geologica (`--display`) for names, headings and fig
 
 - **Buttons**: text says what happens ("Apply 3 changes", "Release"). One `primary` per area.
   Disabled buttons say why in a `title` when the reason isn't obvious (read-only, nothing to apply).
-- **Lists**: search first, then filters, then the table. 200 rows, best first. The count says how many match.
+- **Lists**: search first, then filters, then the table. 200 rows to a page, best first. The count says how many match.
   A list that reads the same search again keeps its rows on show until the new ones arrive, so it stays where
   it was scrolled to. What a list holds comes back when the app starts again (`restore.ts`).
 - **Profiles**: the toolbar, then the header (picture, name on its own line, club, nation, vitals, CA/PA with the ring), pill tabs, then groups. Values that can be
@@ -77,10 +77,10 @@ Two families, both variable: Geologica (`--display`) for names, headings and fig
   (`useDragValue`); a press that does not move is still the click that types. A profile with 4 or more top-level groups gets the
   section bar (`SectionJump`): it stays at the top and links to each group. New groups appear in it by
   being a `section.profile-group` with an `h3` directly in the profile body.
-- **Dialogs**: `useModal` (focus trap, Escape, focus returns to the opener). Title says the action.
+- **Dialogs**: `Dialog` from `app/src/ui` (focus trap, Escape, focus returns to the opener). Title says the action.
   Footer: primary action first, then Close.
-- **Banners**: `className="banner" role="alert"`. Say what went wrong and what to do.
-- **Notes**: `role="status"` for outcomes ("3 changes applied").
+- **Banners**: `<Banner role="alert">`. Say what went wrong and what to do.
+- **Notes**: `<Note role="status">` for outcomes ("3 changes applied").
 
 ## Keyboard
 
@@ -93,6 +93,7 @@ Two families, both variable: Geologica (`--display`) for names, headings and fig
 | Shift+Space | Tick the focused row, in a list with boxes |
 | Escape | Close a menu or dialog; leave edit mode; close the profile |
 | ⌘S | Apply the edits of the profile being edited |
+| ⌘, | Settings |
 
 - One Tab stop per composite widget (table, tab list, menu); arrow keys move inside it.
 - Every focusable thing shows the `:focus-visible` ring.

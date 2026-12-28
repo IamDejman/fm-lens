@@ -2,8 +2,8 @@
 
 Build 27154886 (27.2.0), macOS ARM64 slice (UUID ACF6B30F-5992-3577-A193-257A78A01735). Read from the slice and
 from a running game on a disposable career copy dated 2 June 2028. The Intel slice has the two
-routines from 15 December 2026, matched in the file and not run (see "The Intel slice" below). Windows is not
-mapped and offers neither action.
+routines from 15 December 2026, matched in the file and not run (see "The Intel slice" below). Windows adds
+and removes deals too, by its own route, run on build 27314995 ([fm27-windows-club-vision.md](fm27-windows-club-vision.md)).
 
 ## The record
 

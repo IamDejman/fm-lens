@@ -29,6 +29,7 @@ Fresh checks:
 - Goal-line technology occurs in match-report language strings (for example KEY-457319).
   Earlier recon found no competition-rule key in the plugin. This pass does not establish a rule;
   it also does not justify claiming goal-line technology is absent from FM entirely.
+  Settled on 22 December 2026: a competition's goal-line technology can be read and edited.
 
 ## Work packages
 
@@ -47,9 +48,9 @@ Fresh checks:
 | 3 | Club vision | Trace live board vision/expectation records, not only pregame-editor strings. Establish objectives, priority, deadlines, progress and board assessment. Start with existing objective edits, not synthetic insertion. | FM board screen, next assessment, deadline/season rollover and save/reload; no orphaned objectives. |
 | 3 | Income | Separate historical accounting totals from recurring sponsorship/TV/commercial agreements and projections. Label finance getter rows against FM; trace agreement setters/payment scheduling for actual income edits. | Monthly/season totals reconcile; correct payer/payee and dates; a scheduled payment posts once, with matching balance and ledger after reload. |
 | 4 | National tactics and transfer preferences | Map the container's Ndep..Nwid fields by getter/setter semantics and labels; distinguish national style preferences from a national manager's active tactic. Follow Neu*/NHP*/NHR*/NME* computed helpers to backing preference lists and defaults. | Two contrasting nations, both men's/women's containers; exact target/weight semantics; relevant AI selection or recruitment behavior over time, plus persistence. |
-| 4 | Human manager to national team | Trace 0x33CCEC's offer object and the IGE national path 0x238CAC8 down to a shared appointment primitive. Establish separate club/nation contracts, human-control registration, displaced manager and job events. Do not fabricate an IGE object or write manager pointers. | Unemployed, club-employed and already national-employed human; club job retained where intended; national selection/control, next international window and reload. Treat return to former job as a new action, not exact undo. |
+| 4 | Human manager to national team | Trace 0x33CCEC's offer object and the IGE national path 0x238CAC8 down to a shared appointment primitive. Establish separate club/nation contracts, human-control registration, displaced manager and job events. Do not fabricate an IGE object or write manager pointers. | Unemployed, club-employed and already national-employed human; club job retained where intended; national selection/control, next international window and reload. Treat return to former job as a new action, not exact undo. Built on Windows only. |
 | 5 | Youth intake | Follow REGENERATION_MANAGER intake constructor, youth-trial contracts and report lifecycle immediately before/on/after intake. Establish whether candidates exist before intake; templates are not candidates. Expose an existing cohort read-only first, then mapped player edits after materialization. | Pre-intake, intake, unsigned trialist, signed and released states; CA/PA/height/feet map to actual candidates; report and roster agree; save/reload. If no pre-intake cohort exists, explicitly limit preview to generated players. Windows, 15 November: no pre-intake cohort (FM shows counts by position only); after the intake candidates are under-18 players with no contract, edited and checked in FM through save and load. Signed and released states not checked. |
-| 5 | Instalments and buy-backs | Read existing transfer-manager instalment schedules and PLAYER_BUY_BACK_INFO first. Establish payer/payee, remaining count, period, dates and price. Trace pending-offer setters and execution; current immediate-transfer map cannot express instalments. Add existing-term edits before creation if a supported setter exists. | Completed and pending deals; payment dates, counts and both clubs' ledgers; buy-back active/expired and exercise behavior; no double payment; reload. |
+| 5 | Instalments and buy-backs | Read existing transfer-manager instalment schedules and PLAYER_BUY_BACK_INFO first. Establish payer/payee, remaining count, period, dates and price. Trace pending-offer setters and execution; current immediate-transfer map cannot express instalments. Add existing-term edits before creation if a supported setter exists. | Completed and pending deals; payment dates, counts and both clubs' ledgers; buy-back active/expired and exercise behavior; no double payment; reload. Existing amounts and dates can be edited; creating them is not built. |
 | 6 | Undo Cancel transfer | Trace re-creation and acceptance of a pending offer with all contract, fee, clause, budget-commitment, dated-record and reference state. Capture a semantic snapshot before cancellation, never restore old pointers. Revalidate all parties/day/budgets and refuse if anything material changed. | Free-agent, club-to-club and loan agreements; identical terms and budget commitments; arrival on agreed day; save/reload. News/interaction side effects may prevent exact undo: if so, keep Cancel irreversible and provide a separate explicit Recreate deal action only where supported. |
 | Deferred | Goal-line technology | No standalone control until an actual FM-owned editable setting is found. Search match/fixture/stadium technology consumers if continuing research; absence from the competition rule schema is not proof of absence everywhere. | A real backing setting, its consumer and an observable match effect. Otherwise record unsupported, with no placeholder toggle. |
 
@@ -64,35 +65,35 @@ Fresh checks:
   for them, so the acceptance gate's independent label match and match-day behavior are not met.
 - Adding a like or dislike (15 November 2026): done on Windows through the game's own routine.
   Readback, Undo, save and load checked (Add a like or dislike in ../EDITING-VALIDATION.md). FM's
-  own lists were not seen; the Macs have no profile entry, so Add is not offered there.
+  own lists were not seen. The Macs have it too, run on Apple silicon and on Intel under Rosetta.
 - Adding a language (15 November 2026): done on Windows through the game's own routine, at level
   10. Readback, FM's Personal page, Undo, save and load checked (Add a language in
-  ../EDITING-VALIDATION.md). A day passing and a quit are not run; the Macs have no profile entry.
+  ../EDITING-VALIDATION.md). A day passing is not run. The Macs have it too, and it held there after a save, quit and reload.
 - Substitutes reader (15 November 2026): done for leagues on Windows. A league stage of the
   running season holds the number of FM's substitution rule, and FM's own tables turn it into
   substitutions allowed and substitutes named. Three competitions checked against FM's Rules
   pages (Season substitutions in ../EDITING-VALIDATION.md; the mapping is in
-  fm27-competitions-awards-2.md). Cups, group stages, the Macs and Game Pass are not read, and
-  nothing is edited.
+  fm27-competitions-awards-2.md). Cups, group stages and Game Pass are not read. The Macs
+  are, and a competition's own substitution rule can be edited, cups included.
 - Readers for registration, career plans and scouting knowledge (15 November 2026): done on
-  Windows, read-only. League registration is a relation of the player that points at his team;
+  Windows and macOS. Scouting knowledge levels can be edited; the other two are read-only. League registration is a relation of the player that points at his team;
   career plans are a list of 16-byte records behind the player; a member of staff's knowledge of
   nations is a list of 40-byte entries behind his object (fm27-player-extras.md and
   fm27-staff-extras.md). Registration and knowledge matched FM's own pages; FM has no screen for
   career plans (Registration, career plans and scouting knowledge in ../EDITING-VALIDATION.md).
-  Cup registration, regions, editing, the Macs and Game Pass are not done.
-- Ownership, income and kit colours (15 November 2026): read on Windows, nothing edited. The
+  Cup registration, regions, editing registration or career plans, and Game Pass are not done.
+- Ownership, income and kit colours (15 November 2026): read on Windows and macOS; kit colours can be edited. The
   ownership type is the byte at club-info +0x129, eight types named from a census of the clubs
   that hold each; income by source is fourteen i32 slots of the finance record's season blocks;
   kit colours are 0x28-byte records behind club +0xB0 (fm27-club-ownership-income-kits.md).
   Income matched FM's Income page and kits FM's Club Profile page (Ownership, income and kit
   colours in ../EDITING-VALIDATION.md). FM does not show the ownership type, and two of its
-  eight names rest on elimination. The benefactor kind is mapped on macOS (fm27-club-benefactor.md). Agreements, kit styles, national kits, the
-  Macs and Game Pass are not done.
-- Staff allowances (15 November 2026): not found; the leads are in
-  fm27-club-ownership-income-kits.md. Nothing built.
-- Club vision (15 November 2026): objective records found, with no chain forward from the club
-  and no names for their types, so nothing is built (fm27-club-ownership-income-kits.md).
+  eight names rest on elimination. The benefactor kind is mapped on macOS and Windows (fm27-club-benefactor.md), and agreements were done
+  later ([fm27-sponsorships.md](fm27-sponsorships.md)). Kit styles, national kits and Game Pass are not done.
+- Staff allowances (15 November 2026): not found then. The extra places the board granted were found later
+  and can be edited ([fm27-windows-club-vision.md](fm27-windows-club-vision.md)).
+- Club vision (15 November 2026): objective records found first; built later
+  ([fm27-club-vision.md](fm27-club-vision.md)).
 
 ## Delivery sequence and shared guardrails
 

@@ -8,8 +8,8 @@ web
 
 ## Users
 
-Football Manager 27 players, on Windows (Xbox / Game Pass and Steam builds) and macOS (Steam
-build). The main scene is a quick fix between game sessions: FM runs full screen, the player
+Football Manager 27 players, on Windows (Steam, Xbox / Game Pass and Epic builds) and macOS
+(Steam build). The main scene is a quick fix between game sessions: FM runs full screen, the player
 switches to the editor (Alt-Tab, Cmd-Tab) or glances at it on a second monitor, changes a few
 things (heals an injury, lifts morale, adjusts a contract, edits one player) and goes back to
 the game. Longer sessions (searching, comparing, mass edits) also happen, but are secondary.
@@ -34,8 +34,10 @@ without turning System Integrity Protection off.
   1280×800, with a minimum of 960×600. It is used as a large window alternating with the
   full-screen game, or on a second monitor beside it.
 - The game's screens show a change after the player presses Continue in FM.
-- Offline: no network. Club logos, flags and faces come from the graphics packs in the user's
-  FM graphics folder; many users have none, and initials stand in.
+- Usable offline. It goes online only for updates, reports and wishes, the email address asked
+  for once, and usage events and recordings, which can be switched off. Club logos, flags and
+  faces come from the graphics packs in the user's FM graphics folder, else from the game's own;
+  staff have none there, and initials stand in.
 - The interface is in English, Turkish and Spanish; Turkish and Spanish strings are often
   longer.
 - `npm run dev` in `app/` serves the interface in a plain browser with sample data; `?macos`
@@ -43,33 +45,35 @@ without turning System Integrity Protection off.
 
 ## Capabilities and Constraints
 
-- Sections: Players, Staff, Clubs and Changes, plus the connect panel (and on macOS, the
-  bridge setup).
+- Sections: Players, Staff, Clubs, a Lists menu (Nations, Competitions, Awards, Stadiums,
+  Officials and Top players) and Changes, plus the connect panel (and on macOS, the bridge
+  setup).
 - Lists: search by name or UID, filters, sortable columns, saved filters, and mass edits with
   a preview.
 - Profiles: players, staff and clubs, with attributes, positions on a pitch map, personality,
   contracts, injuries, reputation, facilities and finances; a club's squad tab with captains,
-  fitness, morale and team-wide actions.
+  fitness, morale and team-wide actions, and its staff tab; a player's Scout tab with
+  estimates.
 - Editing: an Edit mode in profiles (change, review, apply), a Changes view with undo, moves
   and swaps between clubs, and comparisons of up to four players.
-- The current interface work adds no features.
 - The data is the user's save: writes stay deliberate and reviewable.
 
 ## Brand Commitments
 
-- Name: FM Lens. Beta. Plain, short-sentence voice in English, Turkish and Spanish.
+- Name: FM Lens. Plain, short-sentence voice in English, Turkish and Spanish.
 - FM's attribute colours (by value band) and the pitch position map stay: players read
   attributes and positions the way FM shows them. Their exact tones may change to sit in
   the app's palette.
 - The look has an identity of its own, never a generic dashboard, and stays calm: the
   maintainer rejected two looks as AI-generic (a grey-green dashboard, then an imitation of
   FM's own skin). Colours are chosen to work together.
-- Letters in the app icon or logo are "FML".
+- The icon and the mark carry no letters; the wordmark reads "FM Lens".
 
 ## Evidence on Hand
 
 - App icons in `app/src-tauri/icons`.
-- No logo beyond the app icon, and no testimonials, user counts or press: none may be
+- The mark and the wordmark in `app/src/assets/brand/`.
+- No testimonials, user counts or press: none may be
   invented.
 
 ## Product Principles

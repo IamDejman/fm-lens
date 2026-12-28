@@ -1,9 +1,9 @@
 # FM27 club debts: records, reader and guarded edits
 
 Build 27154886 (27.2.0), macOS ARM64 slice (UUID ACF6B30F-5992-3577-A193-257A78A01735). Read from a running game
-through the read-only probe on a disposable career copy dated 8 April 2028. Windows and the Intel slice are not
-mapped: `[club_debts]` exists only in profiles/fm27/layout-macos.toml, and every other build reports debts as
-unavailable.
+through the read-only probe on a disposable career copy dated 8 April 2028. Windows has its own
+`[club_debts]` since 16 December 2026, read on build 27314995 ([fm27-windows-club-vision.md](fm27-windows-club-vision.md)).
+The Intel slice uses the macOS layout and was not run. No debt was edited on either.
 
 ## Where the records are
 
@@ -62,4 +62,4 @@ The start date and the kind are read-only. Debts cannot be added or removed.
 
 - How FM derives Remaining on its Debts And Loans page: it did not fall after a monthly payment. FM charged an edited monthly payment at the month end and the edits held after save, quit and reload (see docs/EDITING-VALIDATION.md).
 - Kinds other than 1, and other clubs' debts on FM's own screen.
-- The Intel slice under Rosetta, and Windows.
+- The Intel slice under Rosetta, and an edit on Windows.

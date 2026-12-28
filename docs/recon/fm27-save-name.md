@@ -1,4 +1,4 @@
-# FM27: which save is loaded (built for Windows Steam)
+# FM27: which save is loaded (built for Steam on Windows and macOS)
 
 Build: FM27 Steam 26340721, ARM64 macOS. Read-only probe work on 2026-11-05 with the
 disposable copy `FM Lens PBJ Registration Kepa 2026-11-04.fm` loaded. The main
@@ -64,16 +64,14 @@ load it names the save being loaded, before the new career's data is in place.
   or the string empty), and whether an autosave changes the name.
 - An FM restart. The static is at a fixed place in the module, as the build
   profiles' other statics are; it was not read again after a restart.
-- Game Pass, and macOS on ARM64 and Intel. The class keeps its type name on
-  macOS too, so `fmlens-probe instances SAVE_SYSTEM` should find the object
-  there; the static and the name's offset have to be read on each.
+- Game Pass: the static and the name's offset have to be read there.
 - The rest of the object. `+0x70` held a day and year pair (day 200 of 2028
   beside 1 January 1900, with the game at 18 July 2028); it is not named.
 
 ## Built (15 November 2026)
 
-- The Windows Steam profile places the static (`save_system`) and the Windows
-  layout holds the name's offset (`[save_system] name`). Profiles without
+- The Steam profiles place the static (`save_system`) and both layouts hold the
+  name's offset (`[save_system] name`). Profiles without
   them show no name.
 - `Session::save_name` (`crates/fmlens-core/src/save_system.rs`) reads the
   object the static points at, checks its class, then reads the string. It

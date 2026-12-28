@@ -85,7 +85,8 @@ entries:
 - Observed: Rice and Saka about 9972; new signings (Gyokeres, Konsa) about 1800 to
   6600; youth player Mora about 3193.
 - Unknown: what each key means (guess: formation slot or role). Do not edit
-  without a proper trace of 0x47FE7E8.
+  without a proper trace of 0x47FE7E8. FM Lens changes tactical familiarity
+  through the game (Max tactics).
 - The function tail also writes a 100 byte at +8 of per-person records in the
   human manager's FOG_OF_WAR record (global singleton `game_plugin+0x56A8430`,
   array at +0x18 indexed by the manager's u32 at +0x3E4). Guess: knowledge
@@ -166,8 +167,8 @@ vice, +0xA0 fixture/info record, +0x50 and +0x60 COMP pointers, +0xA8 reputation
 
 Contract: owner 0x08, team 0x10, senior team 0x18, wage 0x20, signed 0x44,
 expires 0x48, joined 0x4C, clauses 0x68. Clause entry (clauses.rs): u32 amount
-(0xFFFFFFFF none), u16 condition (0xFFFF none), u16 kind. No contract has spare
-clause room (0 of 28639), so adding clauses is not possible in place.
+(0xFFFFFFFF none), u16 condition (0xFFFF none), u16 kind. No contract had spare
+clause room (0 of 28639), so a clause can be added in place only after one is removed.
 
 Kinds seen in this save (contract counts) versus what the app names:
 
@@ -217,9 +218,11 @@ None of these were checked against FM's contract screen, so treat the labels as 
 
 ## 6. Not found
 
-Found since on Windows (15 November 2026): kit colours, the ownership type and
-the vision objective records, in fm27-club-ownership-income-kits.md. The rest
-of this section is as it stood.
+Found since on Windows and macOS: kit colours and the ownership type
+([fm27-club-ownership-income-kits.md](fm27-club-ownership-income-kits.md)), the benefactor
+([fm27-club-benefactor.md](fm27-club-benefactor.md)), club vision ([fm27-club-vision.md](fm27-club-vision.md))
+and the staff places the board granted ([fm27-windows-club-vision.md](fm27-windows-club-vision.md)).
+The rest of this section is as it stood.
 
 Kits and colours (RGB_COLOUR and MATCH_TEAM_KIT_SYSTEM classes exist; no field in
 the club or team subtrees, guess: stored outside), ownership and benefactor,
@@ -235,12 +238,12 @@ cohesion scalar.
 |---|---|---|---|
 | Player morale, player+0x264 u8 1..20 | yes | yes (set dirty bit 0x40 at [vbase2]+0x102 as the game does) | high |
 | Club familiarity entry in player+0x2C0 list +0x18 | yes | existing entries only, +5 to 100 | medium-high |
-| Club links, club+0x118 | yes | no | medium (types unknown) |
-| Club rivals, club+0x48 | yes | no | medium |
+| Club links, club+0x118 | yes | yes | medium (types unknown) |
+| Club rivals, club+0x48 | yes | yes | medium |
 | Supporter mix/traits, club+0x100 | yes | no (two copies) | medium |
-| Loaned contract embedded record, +0xC8 | yes | no | medium |
-| Clause kind inventory | yes | no | medium |
-| Tactical understanding, [player+0xF8] | partial | no | low |
+| Loaned contract embedded record, +0xC8 | yes | yes | medium |
+| Clause kind inventory | yes | yes | medium |
+| Tactical understanding, [player+0xF8] | partial | through the game (Max tactics) | low |
 | Finance streams, club+0x150 | partial | no | low |
 
 ## Open questions
@@ -248,6 +251,5 @@ cohesion scalar.
 - Which link type bits mean parent, feeder or partner.
 - Meaning of tactical-understanding keys and the exact persistence rules.
 - Income stream to field mapping (needs FM finance screen values).
-- Loan end, fee, and wage split fields.
-- Kits, ownership, board vision, intake, staff allowance, chemistry/buy-in storage.
+- Intake before it happens, and chemistry/buy-in storage.
 - Which supporter copy (+0x100 or +0x114 block) is authoritative.

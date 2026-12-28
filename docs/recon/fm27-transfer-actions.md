@@ -18,7 +18,7 @@ Later findings in fm27-call-shapes.md supersede the "not found" rows below: loan
 | 3 Free agent signing | partial | same call 0x2dfedac, free-agent club as target (unproven) |
 | 4 Release, mutual termination | not found | UI validation only |
 | 5 Staff move | found | 0x238cac8 -> 0x2d49334 |
-| 5 Human manager job | partial | 0x553ec8 UI handler; executor not traced |
+| 5 Human manager job | found later | see [fm27-manager-moves.md](fm27-manager-moves.md) |
 | 6 Future transfers, instalments, buy-back, sell-on | partial | stored by STARTING_* classes at new game; runtime store not found |
 | 7 Feasibility | assessed | in-process main-queue dispatch |
 
@@ -181,8 +181,8 @@ has). The IGE UI handler itself runs on the main thread, so this matches the con
 hijack is needed, and nothing needs patching.
 
 (b) Thread hijack through the task port is not advised. It needs a suspended thread, a hand-built stack and
-exact register setup, and can race FM's own state. The Rust bridge also has no code to receive an address and
-arguments yet; it must add a command to its Mach service, which would be the first game-executing code in it.
+exact register setup, and can race FM's own state. The bridge now does (a)
+(crates/fmlens-bridge/src/calls.rs).
 
 Argument objects: no simple (player, club, fee) entry point exists. 0x2dfedac needs the terms map in FM's own
 format (keys and boxed values built with FM helpers 0x43f72e4, 0x4403ec0, 0x4403e8c, 0x4403ef4). The simplest

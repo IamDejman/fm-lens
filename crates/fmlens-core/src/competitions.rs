@@ -1,7 +1,8 @@
-//! Competitions and awards, read-only. The game keeps each kind in a database table (`db::DATABASE_TABLE<T>`), a
-//! static pointer to which sits in the game plugin (see [`BuildProfile::competitions`]); the table points at a
+//! Reads competitions and awards. The game keeps each kind in a database table (`db::DATABASE_TABLE<T>`), a static
+//! pointer to which sits in the game plugin (see [`BuildProfile::competitions`]); the table points at a
 //! `(begin, end, capacity)` vector of pointers to the objects, laid out as [`CompetitionLayout`] and [`AwardLayout`]
-//! place. Every object holds its index in the table, which is checked.
+//! place. Every object holds its index in the table, which is checked. Their edits go through [`crate::edit`], which
+//! has the game apply a new substitution rule from here.
 //!
 //! [`BuildProfile::competitions`]: crate::profile::BuildProfile::competitions
 //! [`CompetitionLayout`]: crate::profile::CompetitionLayout

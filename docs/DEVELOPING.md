@@ -7,8 +7,9 @@ For installing and using the app, see the [README](../README.md).
 
 - Attach to a running FM27 and edit players, staff and clubs live, in the spirit of
   FMRTE and FM Live Editor, but free and open source.
-- First-class support for the **Game Pass / Microsoft Store** and **Steam** builds; Epic
-  later. The **Steam build on macOS** too.
+- First-class support for the **Steam** builds on Windows and macOS, and for the
+  **Game Pass / Microsoft Store** builds. The **Epic** build has a profile for 27.1.0. Game
+  Pass and Epic have no game actions yet.
 - A modern interface that feels like FM: attribute colours, a pitch position map,
   faces and logos from your installed graphics packs, mass editing with a preview,
   and an undo history.
@@ -21,8 +22,8 @@ FM27's interface is Unity (IL2CPP), but the game itself, its database and
 simulation, lives in a native, anti-tamper protected module: `game_plugin.dll`.
 FM Lens runs as a separate process and reads that module's heap data with
 `ReadProcessMemory`. To edit, it writes values back with `WriteProcessMemory`, and
-only into the game's heap. It never patches the game's code and never allocates
-memory in the game. For the game's own actions, such as signing a player, a small library
+only into the game's heap. It never patches the game's code. Only a new club or
+stadium name takes memory it sets aside in the game, which stays until the game closes. For the game's own actions, such as signing a player, a small library
 of ours, the bridge, runs the game's function on its main thread (see [On Windows](#on-windows)
 and [On macOS](#on-macos)).
 
@@ -39,8 +40,8 @@ If any check fails, nothing changes.
 Each build of the game moves its static data. A build profile in `profiles/` (identified by `game_plugin`'s headers)
 places the entity arrays, the in-game date and the retirement manager for each build the editor was checked with.
 For a build without one, the editor still finds the arrays by scanning, and then:
-- **No writes by default.** The app says that this version of the game is new to it. It writes nothing until the user
-  presses Edit anyway, which lasts until the app is closed or connects again.
+- **No writes.** The app says that this version of the game is not supported yet, and stays read-only until a version
+  of FM Lens has a profile for it.
 - **Checks before any write** (`crates/fmlens-core/src/health.rs`), on every build. Each check samples up to 2,000
   players, members of staff or clubs, and looks for what a layout that reads the wrong bytes cannot fake:
   - every player rates 20 in his natural position;
@@ -82,12 +83,13 @@ Steam on macOS runs a launch option as a program, with the game among its argume
 launch option names a small launcher, `fmlens-launch`, that comes with the bridge. The
 launcher puts the bridge in `DYLD_INSERT_LIBRARIES` (in front of the libraries Steam names
 there) and then turns into the game, so Steam keeps following the process it started. The
-bridge hooks nothing, patches nothing and reads none of the game's data. It only answers the editor of the
-same user with the game's task port, macOS's handle to a process's memory. From there the
+bridge hooks nothing and patches nothing. It answers the editor of the same user with the
+game's task port, macOS's handle to a process's memory, and runs the game's own functions the
+profiles allow on its main thread. From there the
 editor works as it does on Windows: it reads with `mach_vm_read_overwrite`, writes with
 `mach_vm_write` into the game's heap only, and makes the same four checks before every write.
 
-The connect panel of the app sets the bridge up (**Set up the bridge**) or takes it out
+The connect panel of the app sets the bridge up (**Set up**) or takes it out
 again. Setting up copies the bridge and the launcher to
 `~/Library/Application Support/FM27Scout/` and puts the launcher in front of FM27's
 launch options in Steam, which only works while Steam is closed; Steam keeps the launch
@@ -102,7 +104,7 @@ The panel shows the line with your own folder in it. Launch options you already 
 behind the launcher; another tool's launcher among them is started in turn.
 
 > **Before you delete these files by hand,** take the launch option out: Steam cannot start
-> the game through a launcher that is not there. **Remove the bridge** in the app does both,
+> the game through a launcher that is not there. **Remove the helper** in the app does both,
 > in the right order. Without the bridge library, the launcher starts the game as it is.
 
 The launcher also starts the game without the bridge when the library is not a plain file,
@@ -124,18 +126,21 @@ bridge for the game's task port.
 | `crates/fmlens-mem` | Process access on Windows and macOS: processes, modules, memory regions, PE and Mach-O headers, guarded writes |
 | `crates/fmlens-bridge` | The library that runs the game's own actions on its main thread; on macOS it also hands the game's memory to the editor, with the launcher Steam starts the game through |
 | `crates/fmlens-core` | Football Manager logic: game detection, calibration, decoders, editable fields |
+| `crates/fmlens-scout` | Scouting estimates, with no game or platform code (see [SCOUTING.md](SCOUTING.md)) |
+| `crates/fmlens-gfx` | Read-only reader for the pictures built into FM27 |
 | `crates/fmlens-probe` | Command-line probe |
 | `profiles/` | Object layouts per edition and addresses per game build |
 | `app/` | Tauri 2 desktop app (React + TypeScript) |
 | `docs/` | Install guide, roadmap and reverse-engineering notes (`recon/`) |
-| `docs/design/` | The interface's design system (`DESIGN.md`) and product notes (`PRODUCT.md`) |
+| `docs/design/` | The interface's look (`DESIGN.md`) and product notes (`PRODUCT.md`); its components are in [internal/DESIGN-SYSTEM.md](internal/DESIGN-SYSTEM.md) |
+| `scripts/` | Release, site, bridge and email scripts |
 | `site/` | The website, [getfmlens.com](https://getfmlens.com) (see [The website](#the-website)) |
 | `relay/` | The service Report a problem sends to (see [The report relay](#the-report-relay)) |
 
 ## Building
 
 Requirements: Windows 10/11, Rust stable (via [rustup](https://rustup.rs)),
-Visual Studio Build Tools with the C++ workload, and Node.js 20+ for the app.
+Visual Studio Build Tools with the C++ workload, and Node.js 24 (or 22.13+) for the app.
 
 ```powershell
 cargo build --release -p fmlens-probe
@@ -161,7 +166,7 @@ chooses **More info**, then **Run anyway**.
 
 On macOS: Xcode's command line tools, Rust stable with the Intel target as well
 (`rustup target add x86_64-apple-darwin`, for the bridge to load in Intel builds of the
-game), and Node.js 20+.
+game), and Node.js 24 (or 22.13+).
 
 ```sh
 cargo build --release -p fmlens-probe -p fmlens-bridge
@@ -261,7 +266,8 @@ everyone has to download the next version by hand.
 
 #### Updates from inside the app
 
-When its window opens, the app reads `latest.json` from the latest release of
+When its window opens, and every four hours while it stays open (every 30 minutes while the
+game is a version it cannot edit), the app reads `latest.json` from the latest release of
 fm-lens-releases (the endpoint in `app/src-tauri/tauri.conf.json`). When that names a newer
 version, the macOS app downloads it in the background, without asking: Tauri's updater plugin
 fetches the `.app.tar.gz` and checks its signature against the public key (`download_update`).
@@ -277,13 +283,13 @@ bridge the next time it starts.
 On Windows the app downloads the new installer in the background and checks its signature
 the same way, but runs it only when the user presses **Relaunch to update**: the installer
 closes the app, installs without questions (`/P`, for the current user, so no administrator)
-and starts the new version. Windows has no app menu, so **Check for Updates** sits in
-Settings, About.
+and starts the new version. **Check for updates** is at the foot of the window, and
+in the app menu on macOS or Settings, About on Windows, which has no app menu.
 
 A macOS app that macOS runs from where it was downloaded (App Translocation), a Windows
 `FM Lens.exe` run outside its installed folder (no `uninstall.exe` beside it) and development
 builds cannot replace themselves (`can_self_update`): their notice names the new version and
-opens its release page. A debug build shows DEBUG beside its version at the foot of the window
+opens the website's download page. A debug build shows DEBUG beside its version at the foot of the window
 (`debug_build`), so it is never taken for the installed app. Offline, or before the first release, the check fails quietly and
 the app works as before. Versions up to 0.5.0 have no updater: install the next one by hand.
 
@@ -303,7 +309,8 @@ at it locally, run `python3 -m http.server 4321 --directory site`.
 
 What is published is `site/` as `scripts/build-site.mjs` builds it: the release notes are
 written into `releases/index.html`, so search engines and readers without scripts get them,
-each page's last change into `sitemap.xml`, and a Content-Security-Policy into every page's
+each page's last change into `sitemap.xml`, a Markdown copy (`index.html.md`) beside each page
+in the sitemap except the download page, and a Content-Security-Policy into every page's
 head, which allows only what the site loads (a new outside host goes in the policy in
 `scripts/build-site.mjs`). `scripts/release.sh --publish` starts the
 workflow again after a release, so the published notes include it; until then the page
@@ -394,7 +401,8 @@ own unsubscribe buttons, from the `List-Unsubscribe` headers of every email.
 
 `scripts/send-email.mjs` sends an email to everyone on the list from `news@getfmlens.com`, with Amazon SES in
 eu-west-1, where the account may send to anyone. Run it with `AWS_PROFILE` set for the relay's account: with only the
-email file it sends nothing and prints the email and how many it would go to, `--test <address>` sends it to one
+email file it sends nothing and prints the email and how many it would go to, `--html` writes
+it to `<email file>.html` and sends nothing, `--test <address>` sends it to one
 address, and `--send` to everyone. The email file is plain text, the subject on the first line, a blank line, then
 paragraphs. A file named `<email file>.design.html` beside it is sent as the HTML in its place, with `{{unsubscribe}}`
 where the unsubscribe link goes; its pictures live in `site/images/email/`. It skips the addresses SES won't send to after a bounce or a complaint and marks them so on the list, and
@@ -415,14 +423,17 @@ forwarding, which takes no other MX record, so bounces go to SES's own domain an
 Every 15 minutes the EventBridge schedule `fm-lens-counts` runs the relay with `{ "job": "report-counts" }`. It sends
 PostHog the download counts over every release in fm-lens-releases (`release_downloads`: `mac_downloads`, the disk
 images and zips; `windows_downloads`, the installers, which installed copies on Windows also download to update;
-`mac_updates`, the `.app.tar.gz` files; `update_checks`, `latest.json`, which every copy reads when it opens; and
-`latest_version`) and how many addresses are on the list (`email_subscribers`: `subscribers`), for the "FM Lens growth"
+`mac_updates`, the `.app.tar.gz` files; `update_checks`, `latest.json`, which every copy reads when it opens
+and every few hours while it is open; and `latest_version`) and how many addresses are on the list (`email_subscribers`: `subscribers`), for the "FM Lens growth"
 dashboard. To run it now:
 
 ```sh
 aws lambda invoke --function-name fm-lens-report-relay --cli-binary-format raw-in-base64-out \
   --payload '{"job":"report-counts"}' /dev/stdout
 ```
+
+The same run emails `ALERT_EMAIL` when copies of FM Lens meet a game version without a profile: once a week for each
+version, and at most 3 emails a day. `relay/setup-alerts.sh` sets that up, with `POSTHOG_READ_KEY` and `ALERT_EMAIL`.
 
 ### The relay's audit trail
 
@@ -470,23 +481,12 @@ fmlens-probe players --max-age 21 --export young.csv   # every match to a file, 
 fmlens-probe player 7458500                         # everything read for one player
 fmlens-probe staff arteta                           # search staff; staff-member <id> for details
 fmlens-probe clubs tottenham                        # search clubs; club <uid> for details
-fmlens-probe fields player                          # what the editor can change (also: staff)
+fmlens-probe fields player                          # what the editor can change (also: staff, club, nation, official, award, competition)
 fmlens-probe get player 7458500                     # those fields' values for one player
-fmlens-probe set player 7458500 attribute.finishing 18 --shown   # change one: this writes to the game
-fmlens-probe move 13200568 1139 --restore           # move a player to a club and back: this writes too
-fmlens-probe swap 13200568 72048035 --restore       # two players swap clubs and back: this writes too
-fmlens-probe transfer 2000216551 603 --fee 1000000  # FM transfers a player from your club: this writes, for good
-fmlens-probe release 91100466 --restore             # release a player from his club and back: this writes too
-fmlens-probe staff-move 4000571 1139 --restore      # move a member of staff to a club and back: this writes too
-fmlens-probe staff-job 4000571 14 --restore         # give a member of staff another job and back: this writes too
 fmlens-probe injuries 728                           # the current injuries of a club's players
-fmlens-probe heal 37055843 --heal --restore         # heal a player and list his injuries again: this writes too
 fmlens-probe bans                                   # every player with a ban; bans <uid> for one player's
-fmlens-probe bans 29120248 --lift --restore         # lift a player's bans and list them again: this writes too
 fmlens-probe ties 2000138835                        # secondary nationalities and homegrown status, numbered
-fmlens-probe tie-set 2000138835 0 --nation 765 --restore   # point tie 0 at England and back: this writes too
 fmlens-probe teams 680                              # a club's teams: kinds, captains, players' fitness and morale
-fmlens-probe captain 680 43425040 --restore         # make a player captain (--vice: vice-captain) and back
 fmlens-probe scan                                   # find arrays of game objects in game_plugin.dll
 fmlens-probe refs 0x1a5a5396990 --span 0x3c8        # every pointer into an object (holders, lists, squads too)
 fmlens-probe dump game_plugin.dll+0x1000 --len 0x100
@@ -500,16 +500,8 @@ Addresses and lengths are hexadecimal. Add `--json report.json` to `info` or `sc
 to save the results. `calibrate --scan` ignores the build profile and finds the
 arrays the way it would on an unknown build.
 
-Only `set`, `move`, `swap`, `release`, `staff-move`, `staff-job`, `heal --heal`,
-`bans --lift`, `tie-set`, `tie-add`, `tie-remove` and `captain` write to the game. Unlike the app, the probe writes to
-a build without a profile too, as far as the checks allow, so that a new build can be mapped.
-- `set` changes one field after the checks above. Values are as stored:
-  attributes run 0–100, or 1–20 with `--shown`.
-- `move` moves a player to a club's senior team; `release` leaves him a free agent.
-- With `--restore`, each one puts the old values back straight away, to test
-  without changing the save. `set`, `move`, `release`, `heal`, `bans`, the `tie`
-  commands and `captain` also take `--hold <seconds>` to wait first, so the change
-  can be looked at in the game.
+The probe is built read-only: it still lists the upstream editor's commands that change the game, such as `set`,
+`move` and `transfer`, and refuses every one of them.
 
 If Windows denies access, run the probe from an administrator terminal.
 

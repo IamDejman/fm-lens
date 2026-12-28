@@ -1,5 +1,8 @@
 # Brief: the substitutes reader
 
+Done: competitions show their substitution rule, and it can be edited. See
+[the research note](../recon/fm27-competitions-awards-2.md). Kept as history.
+
 For a session on the Mac with FM27 running. Written 11 November 2026 from a cloud session that could not reach the
 game; nothing in it was checked live that day.
 

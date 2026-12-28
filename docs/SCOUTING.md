@@ -102,12 +102,26 @@ the world lists. A country's list can be narrowed to one of its divisions, by
 the league each club plays in this season (see
 [the research note](recon/fm27-scouting-research.md)).
 
+## Best for
+
+The player and staff lists can be ranked for a job. Each job names a few
+attributes and what a point of each counts for, and everyone is scored on them
+out of 100, the best first. The weights are a judgement, not FM's.
+
+## Suggested CA
+
+When a player's attributes, feet or positions are edited, FM Lens suggests the
+current ability that fits them. The weights were fitted to the 30,282 players
+of one save on build 26577676. They land within 2 points of FM's own number for
+86 players in 100, and within 4 for 98. The code is in
+`app/src/abilityEstimate.ts`.
+
 ## Your other careers
 
 Each time FM Lens connects to a career, or reloads it, it records every
 player's age, current and potential ability, at most once a month of game
-time, in its own data folder (`history/`, one file per career). It never
-leaves the computer.
+time, in its own data folder (`history/`, one file per career), keeping the
+latest for each game year. It never leaves the computer.
 
 A player's Scout tab then shows how the same player developed in the user's
 other careers. A player is matched by his ID and by a hash of his name and
@@ -124,19 +138,20 @@ pictures in the game and show initials. FM Lens also reads kit packs: a mapping 
 
 ## In-game scout card
 
-Hover the (i) by a player's name in FM and FM Lens's card for him shows by
-the pointer, over the game: his face, club, nation, age, position, current and
+Hover a player's, a member of staff's or a club's name in FM, or the (i) by a
+player's name, and FM Lens's card for them shows by the pointer, over the game.
+A player's card has his face, club, nation, age, position, current and
 potential ability, his best three roles, chance of development and progress
 rate. Hold Shift for his peak: the roles at his potential and the attributes
 that grow most. FM Lens must be running and connected to the career.
 
 The card stays while the pointer is on FM's card or on the card itself, and a
-click on it opens him in FM Lens. It never takes focus from FM until it is
+click on it opens them in FM Lens. It never takes focus from FM until it is
 clicked. It goes when the pointer leaves both, when FM is not the window in
 front and at FM's main menu, and it follows FM when another save loads. It
 works with FM full screen or in a window. Switch it off in Settings, General.
 
-FM Lens finds the player from FM's own card: FM keeps the player's UID in its
-Unity layer, reached from one fixed place (see
+FM Lens finds who the card is for from what the pointer is on, or from FM's own
+card: FM's Unity layer keeps both, each reached from one fixed place (see
 [the research note](recon/fm27-scouting-research.md)), the same way on
 Windows and macOS.
