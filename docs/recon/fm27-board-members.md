@@ -127,8 +127,8 @@ takeover manager holds, and whether it names people, was not read.
 ## 7. Changing who holds a seat
 
 Status: enabled on Windows as Swap seat on a board member's profile (15 November 2026), after
-the two trials and the check of the app below. macOS has no board layout yet, so the button is
-not offered there. The seat (contract record and list slot) stays where it is and only the
+the two trials and the check of the app below, and on macOS,
+run on Apple silicon and on Intel under Rosetta the same day. The seat (contract record and list slot) stays where it is and only the
 person in it changes, so nothing is allocated or freed.
 
 Swap two board members, A at one club and B at another:
@@ -239,7 +239,7 @@ Still to prove in FM:
   left the game and one the game made have been read.
 - A takeover in progress, and a takeover after the change.
 - Whether the ownership kind at club-info `+0x129` (`fm27-nations-clubs-2.md`) needs to agree.
-- The same layout on macOS ARM64 and Intel.
+- FM's own page for a board seat changed on macOS.
 
 ## 8. Removing or adding a seat
 

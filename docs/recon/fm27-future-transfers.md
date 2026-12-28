@@ -139,7 +139,7 @@ from-team with kind 0, flag 1, two zero stack words). **Same pair.** Only the re
 - No refund of a fee, wage or instalment exists in this path, because none had been paid. Free-agent and club-to-club alike.
   Not examined: sell-on and buy-back terms inside the offer (they are not attached to clubs until completion).
 
-## 3. Instalments (read-only)
+## 3. Instalments
 
 Records live at TM+0xd8 (begin), +0xe0 (end), +0xe8 (capacity): a vector of pointers to 0x28-byte records. Created at three places:
 completion in the transfer executor (0x2da8e5c: allocation 0x28 at 0x2da9d2c, constructor 0x3a45a48, push at 0x2da9d4c..0x2da9d6c), the new-game
@@ -164,7 +164,7 @@ Source terms in the offer: the extra-data object at `[offer+0xA8]` (virtual slot
 `{s32 total amount, s8 count at +4, s8 period at +5}` (read at 0x2da9ce0..0x2da9d04, constructor reads 0x3a45a68..0x3a45a8c). The other four vectors (+0x18..+0x60) were not mapped (add-ons, sell-on, bonuses by elimination).
 Because records are made on completion, an agreed future transfer has none yet; to list them for an agreed deal read the offer's +0x00 vector instead.
 
-## 4. Buy-back clauses and extra payments (read-only)
+## 4. Buy-back clauses and extra payments
 
 PLAYER_BUY_BACK_INFO (vptr RVA 0x55C3850) is built at completion in 0x2d1ac58 (loop 0x2d1c888..0x2d1cadc; vptr store 0x2d1ca50) from the offer's
 buy-back vector (extra-data +0x78, vt 0x198, 16-byte entries: s32 value +0, u32 start date +6, u32 end date +0xA; entries with value < 1 are skipped, 0x2d1c8c4..0x2d1c8cc).
@@ -179,7 +179,7 @@ deal was found, so its owner list and meaning are unconfirmed. Not recommended t
 
 TRANSFER_INFO (db class N2db13TRANSFER_INFO, many subclasses, factory 0x17fb938 = `make by type id`) is the base of these list items; it is not a per-transfer record.
 
-## 5. What FM Lens needs for club-to-club (no new RVAs)
+## 5. What club-to-club needed (built since)
 
 `cancel_offer`, `drop_dated_transfer`, `ref_copy`, `ref_drop` stay as in the build profile (`ref_assign` in place of `ref_drop` on build 27314995). Reader changes in `game_calls.rs` and `[future_transfer]`:
 1. Listing: walk TM+0x50..+0x58, for each record read the offer id at +0xC, find the offer at TM+0x20[id], keep status 0x13. Offer class by vptr (section 1.3/1.4); offer fields from the section 1.3 list (already in `[future_transfer]` except `+0x58` fee, `+0x38` stub rule and vptr).
@@ -188,7 +188,7 @@ TRANSFER_INFO (db class N2db13TRANSFER_INFO, many subclasses, factory 0x17fb938 
 4. Cancel every pending offer of the player in one go (as 0x238bce0 does) or re-read after each call; do not assume the dated record dropped is the cancelled offer's (section 2.3).
 5. Free agent vs club-to-club: section 1.4. Cancelling a club-to-club deal reverses the committed amount on both clubs (section 2.4); it does not undo anything paid, because nothing is paid before the day.
 
-## 6. What must be checked in the running game (not done; static only)
+## 6. What had to be checked in the running game (done for club deals and free agents; a loan agreed for a later day is not)
 
 1. A real club-to-club agreed transfer: confirm it appears in TM+0x50 and TM+0x20 (status 0x13), the vptr is 0x55C7FD8, `[offer+0x40]` and `[offer+0x50]` are set (or `+0x8E` is 0 until resolved), and `[offer+0x38]` is a stub or an identity block.
 2. Cancel it with the existing pair and read back: record gone from TM+0x50, offer status 0x10, player still at his club with his contract, no news crash. Check both clubs' budgets before and after (the finance reversal of section 2.4 is the only money effect expected).

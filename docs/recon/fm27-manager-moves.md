@@ -12,7 +12,7 @@ Windows build 26577676, built and run on 15 November 2026.
 | Editor action to move to a club (PERSON_CHANGE_HUMAN_TEAM) | Chain traced to the engine call | Medium |
 | Editor action to take a national job (MOVE_TO_MY_NATIONAL_TEAM / OFFER_STAFF_NATIONAL_JOB) | Chain traced to 0x238cac8; OFFER handler 0x33ccec not traced | Medium-low |
 | Leave a job (terminate_contract handler 0x238eafc; RESIGN 0x33f5dc not traced) | Traced to 0x2d4b9dc plus 0x2798880 | Medium |
-| Direct bridge call of club move (0x2dfedac) | Plausible, FM Lens already calls it for sign_free_agent | Medium |
+| Direct bridge call of club move (0x2dfedac) | Done as Change club, run on Windows, Apple silicon and Intel under Rosetta | High |
 | Direct bridge call of national move | Done on Windows with a stand-in for the edit-session object (section 8); macOS not built | High on Windows |
 | Club job plus national job together | Seen in FM on Windows: the club job and contract stay (section 8) | High on Windows |
 | Undo | Reasoned, not traced | Medium-low |

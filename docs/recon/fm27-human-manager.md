@@ -1,7 +1,7 @@
 # FM27: the human manager's unsackable flag
 
-Status: implemented on Steam builds 26340721 (27.0.0), 26385295 and 26577676
-(both 27.0.1), on macOS ARM64, macOS Intel and Windows. Apply, undo, stale-value refusal and
+Status: implemented on every Steam build from 26340721 (27.0.0) to 27314995
+(27.2.1), on macOS ARM64, macOS Intel and Windows. Apply, undo, stale-value refusal and
 save/reload are tested on 26340721 ARM64 (gates 1 to 7 below); Windows has
 apply, readback and undo only, Intel a read under Rosetta, and no check is
 recorded on 27.0.1. A real dismissal scenario has not been run, so this is not
@@ -9,7 +9,7 @@ evidence that a manager is protected from being sacked.
 
 This note also covers the other things done to the human manager: squad
 registration at any time, Change club and likes and dislikes (see "The game's
-own manager actions" below). A move to a national team is not built.
+own manager actions" below). A move to a national team is built on Windows only ([fm27-manager-moves.md](fm27-manager-moves.md), section 8).
 
 ## Build and class
 
@@ -166,11 +166,12 @@ sign the human manager for the club's senior team with a Manager job
 and dismisses the club's manager, and nothing undoes it. FM treated it as a
 real appointment and it held through a day and a save and load, but FM's Job
 History gained no row for the new club and the dismissed manager's history row
-stayed open (../EDITING-VALIDATION.md, "Human manager: Change club"). No run on
-27.0.1 is recorded, and a move to a women's team was not tried.
+stayed open (../EDITING-VALIDATION.md, "Human manager: Change club"). It ran again
+on build 27314995, on Apple silicon and on Intel under Rosetta, on 22 December 2026. A move to a women's team was not
+tried.
 
-A move to a national team and leaving a job are not built. The game's national
-routine needs a live editor session, which the bridge does not have
+Leaving a job is not built. A move to a national team is built on Windows only,
+with a stand-in for the live editor session the game's routine needs
 ([fm27-manager-moves.md](fm27-manager-moves.md)). A game-native route for a
 national job is to raise the manager's reputation (already editable) and apply
 or wait for an offer in FM.

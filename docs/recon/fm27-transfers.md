@@ -2,8 +2,8 @@
 
 Notes towards a transfer with a fee that shows in the game's history. They were read from
 the Mac Steam build, on a save in July 2026 ("Tyrone Demarcus - Arsenal"), with the probe
-(`refs`, `find --as u32`, `holders`, `dump`, `column`). They are a start; nothing is written
-yet.
+(`refs`, `find --as u32`, `holders`, `dump`, `column`). They were a start: FM Lens now
+has the game make the transfer ([fm27-transfer-terms.md](fm27-transfer-terms.md)).
 
 ## A person's internal ID
 

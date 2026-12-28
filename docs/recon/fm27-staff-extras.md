@@ -15,7 +15,7 @@ Offsets are from the staff object start unless "person block" is named. The pers
 |---|---|---|
 | 1. Coaching licence | found (byte and encoding), labels need the screen | high for the byte, low for labels |
 | 2. Formations, tendencies | partial | medium for bytes, low for names |
-| 3. Nation and region knowledge | nations found on Windows (read); regions not found | high for nation and level |
+| 3. Nation and region knowledge | nations found on Windows and macOS (levels can be edited); regions not found | high for nation and level |
 | 4. Staff offsets against FM getters | found, with two gaps | high |
 | 5. Job and club change | found (existing FM Lens plan is sound) | medium-high |
 | 6. Human manager relations | partial (format known, labels not) | medium |
@@ -129,7 +129,7 @@ would grow the game's list and is not offered.
 
 ## 3. Knowledge (nation and region)
 
-Status: nation knowledge found on Windows (Steam 26577676, 15 November 2026). Read only. Regions not found.
+Status: nation knowledge found on Windows (Steam 26577676, 15 November 2026). Levels can be edited since 13 December 2026. Regions not found.
 
 - The pointer at `+0xB0` of a member of staff's object (0x50 before his person block at `+0x100`) leads to a
   `KNOWLEDGE_ARRAY`: the (begin, end, capacity) of pointers, kept by the nation's id, to 40-byte `KNOWLEDGE`
@@ -144,8 +144,8 @@ Status: nation knowledge found on Windows (Steam 26577676, 15 November 2026). Re
   the game keeps them). Read and not compared: Juni Calafat (Spain 100, Brazil 100, five at 30), Joao Amaral
   (Portugal 100, Spain 100, Brazil 90, England 60, Argentina 60, four at 30), two staff with England 100 alone.
 - Not found: knowledge of regions, a club's total, what turns a level into FM's word, and how the game raises a
-  level. A member of staff whose object is laid out as a player's (shift 0x340) is not read. The Macs and Game
-  Pass are not read. Nothing is edited.
+  level. A member of staff whose object is laid out as a player's (shift 0x340) is not read. Game Pass is
+  not read. An existing level can be edited, checked in FM on Apple silicon only.
 - The human manager's FOG_OF_WAR singleton (`game_plugin+0x56A8430` on the Mac build, array at `+0x18` indexed by
   the manager's u32 at `+0x3E4`) is something else: per-person records, not nations.
 
@@ -240,7 +240,7 @@ A consistent change must touch:
 Guard: only edit when the contract owner equals the staff identity, the team's club equals the
 senior team's club, the staff is in exactly one department list per department and the target
 list has room. Raw write is only safe under those guards; adding to a list with no room needs
-FM's own allocation and is not safe. Not tested here (read only).
+FM's own allocation, so FM Lens has the game sign the member instead ([fm27-staff-signing.md](fm27-staff-signing.md), run on Windows).
 
 ## 6. Human manager relations
 
@@ -258,8 +258,8 @@ Codes seen so far: 5 club rivalry (value 0..100), 9 secondary nationality, 70 tr
 screen.
 
 Safe edit rule: change an existing entry in place (target pointer, code, value) after checking
-the kind byte matches the target. Do not add or remove entries unless the list block has room:
-growth needs an allocation. Removal means shifting later entries and shrinking the end pointer;
+the kind byte matches the target. Do not add or remove entries by raw write unless the list block has room:
+growth needs an allocation. FM Lens adds a like or dislike through the game's own routine. Removal means shifting later entries and shrinking the end pointer;
 see `relations.rs` for the existing guard. Raw write to value bytes is safe; pointer writes are
 safe only if the target object's kind matches `+0x0A`.
 

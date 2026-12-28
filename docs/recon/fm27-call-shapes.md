@@ -1,7 +1,7 @@
 # FM27 exact call shapes (work permits, mover, signing, loans, release, future transfers)
 
 Build 26340721, macOS ARM64 slice. All addresses are RVAs (game_plugin+0xRVA). Static analysis, plus read-only
-probe dumps for the object conventions. Nothing here was run as a call in the game. No pointer
+probe dumps for the object conventions. Nothing here had been run as a call in the game when it was written; FM Lens now makes most of these calls. No pointer
 authentication, so every function is callable as a plain AAPCS64 address. Every mutator must run on the main
 queue (dispatch_async_f). Scratch helpers live in reports/batch/scratch/transfers/.
 
@@ -161,7 +161,7 @@ This builds refcounted objects, so it is not a plain pointer/integer sequence.
 
 Minimal sequence: there is no plain-integers route. Build a terms map (an empty map is structurally valid, since a
 missing key falls back to the default holder at game_plugin+0x56d63c0, giving fee 0 and date today), call 0x2dfedac
-with the free agent's person block and the destination club team. UNPROVEN: needs a live test on one free agent.
+with the free agent's person block and the destination club team. Run in FM on 5 November 2026.
 Terms map construction is described in section 3 (Value helpers).
 
 As FM Lens calls it (`Session::sign_free_agent`, `[calls]` in the build profile): one bridge program of four steps on
@@ -256,13 +256,13 @@ required keys are 'plyr' and 'PLcl'. Then it calls 0x2e0a324(TM, O, 1).
 Recommendation for FM Lens: either replicate the map recipe and call 0x238d860 (needs the IGE object), or fill the
 0x70-byte O directly and call 0x2e0a324(TM, O, 1). The second avoids the Value machinery for everything except
 the player and team pointers, which can be written straight into O+0x18 (player object, vt 0x5588ee8 per 0x11b5140;
-write the pointer the helper would store) and O+0x20 (team). Writing the player pointer directly is UNPROVEN.
+write the pointer the helper would store) and O+0x20 (team).
 
 Settled later by disassembly (FM Lens `Session::start_loan` follows it): O+0x18 is the player's identity block
 (P+0x388), not the object start. 0x2e0a324 reads the UID at [O+0x18]+0xc and the id at +0x8, then calls vtable slot
 0x6e0 on it; the identity vtable 0x558a780 has 0xd5c610 there, which returns the player object. The editor's builder
 at 0x238d860 starts O with vtable base+0x55be9d8, 0xff at +0x08..+0x0f and +0x3c..+0x48, 0x076c0001 (unset date) at
-+0x38, 16 bytes from base+0x5390410 at +0x58 and 0xff at +0x6f; the rest zero. Still unproven in the running game.
++0x38, 16 bytes from base+0x5390410 at +0x58 and 0xff at +0x6f; the rest zero. Run in FM on 5 November 2026.
 
 ## 4. Ending a contract: loan recall and release
 
@@ -286,7 +286,7 @@ at 0x515a4c4) walks the players array (0x2610490). For each player it reads the 
 `[[P + [[P]-0x20] + 0x80]]`, which is P+0x2F8 (person block + 0x80, `[loan] slot` in layout-macos.toml); for a type-1
 contract whose end date (+0x48) has passed, it calls `0x2d4b9dc(TM, P, loan, 2 or 3, 0, 1, 0, 0, 0, 0)` at 0x2611030
 and nothing else after. The callee does not check the date itself, so calling it early should recall the player: he
-goes back to the parent club, with the news FM writes for an ending loan. Unproven in the game; the loan start
+goes back to the parent club, with the news FM writes for an ending loan. Run in FM on 5 November 2026; the loan start
 0x2e0a324 calls it too (0x2e0a670, kind 0) to clear an earlier loan. Undo: start the loan again with 0x2e0a324, to the
 same club until the same end date (the fees and clauses of the original are not restored).
 
@@ -299,7 +299,7 @@ withdraws the offers made for him, then `0x2d49334(TM, identity, team, 9, 0, 0, 
 team his contract is with, has him leave it for a release. He becomes a free agent.
 
 FM Lens makes the same two calls (`Session::release_through_game`; `withdraw_offers` and `leave_team` in `[calls]`,
-macOS arm64 only) after refusing a player on loan. Checked in FM on 8 November: the player is a Free Agent, the club's
+on all three Steam platforms) after refusing a player on loan. Checked in FM on 8 November: the player is a Free Agent, the club's
 Transfers Out has no row for him, and his career has no row for the current season, as after the editor's release.
 The editor pays nothing; the payoff the game books on a release elsewhere is 0x2619b40(0, identity, 1, 1), which
 appends a RELEASED_PLAYER_WAGES item (vtable 0x55c6b18) to the club's list at [club+0xb0] (medium confidence).
@@ -310,8 +310,7 @@ team for him, `0x17c3000(club, P, 1, 1)`, else the club's first team (0x2d4c854 
 is the parent club, which is how the loan ends. For his own contract it is his own club, so he would stay there with
 no contract. The editor's other branch (0x238eddc) follows the call with 0x2d4f79c and the mover `0x2d49334(TM,
 identity, team, 9, 0, 0, 0, 1, stack 1, 0)`, but which contract the identity slots 0x398 and 0x3a0 return there is not
-settled. So FM Lens keeps its own release, which writes memory and undoes exactly; a release through the game needs
-that branch settled and a live test first.
+settled. FM Lens releases through the game's other branch, as above.
 
 Ruled out for these: the UI handlers 0x342150, 0x33bd7c and 0x33d180 (validation only), the response builders of
 END_PLAYER_LOAN / ASK_FOR_LOAN_BACK / PLAYER_REQUEST_LOAN_RECALL, the mover 0x2d49334 (it always ends up with a
@@ -349,16 +348,13 @@ with kind 2, else from team with kind 0, 0, 0, 0, 1, stack 0, 0); 0x1827808(TM+0
 completes the move on the day (leads: 0x2d1dcbc in 0x2d1ac58, and 0x2d8f3ec).
 
 Contracted players (low): the same call reads a fee from 'TrFe' and, for a player with a club, the job from
-0xcb915c(person, 2). Whether the selling club accepts with no further keys is untested.
+0xcb915c(person, 2). FM Lens moves contracted players this way, checked in FM.
 
 ## Open questions
 
 - Identity vtable slots 0x3a0 and 0x3f8 semantics (loan/transfer-ish record).
 - The w23 skip guard in 0x2d85294.
 - w4..w7 beyond observed values for 0x2d49334.
-- Whether an empty terms map signs a free agent through 0x2dfedac (live test needed).
-- Whether an early 0x2d4b9dc call recalls a loan cleanly (live test).
 - The editor's terminate branch at 0x238eddc: what the identity slots 0x398 and 0x3a0 return, and the mover's kind 9.
-- Whether 0x2d180b4 from the bridge cancels a dated signing as in the editor, and whether the day's step completes one
-  (live test).
+- Whether the day's step completes a dated signing.
 - 0x2e0a324 return value and its tail (0x2e0c240 onward).

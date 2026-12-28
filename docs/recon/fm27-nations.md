@@ -258,6 +258,6 @@ rival list matches the "Rivals" shown for England (Scotland, Germany, Argentina 
   `+0x7C8`/`+0x810`, and of the unnamed `u8` fields at nation `+0x1F2..+0x1F4` and `+0x1F8..+0x203`.
 - Which of the container's two sets of FIFA numbers is the one FM prints (`+0x378` or the rank history),
   and whether `+0x380..+0x3BC` runs oldest first.
-- Whether changing any of these is safe: nothing was written. Reputation and rival edits would touch records
+- Whether changing any of these is safe: nothing was written here, and FM Lens has edited nation fields since. Reputation and rival edits would touch records
   the game also uses for the ranking and draws; test on a disposable save first.
 - Any other build or platform; the second container array and the `+0x118` link were seen on this build only.

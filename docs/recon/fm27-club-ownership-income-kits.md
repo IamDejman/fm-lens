@@ -6,9 +6,9 @@ found read-only (probe `club`, `clubs`, `owners`, `dump`, `refs`, `types`,
 `instances`, plus disassembly of the game's plugin). Nothing was written to the
 game. Guesses are marked "guess".
 
-Ownership, income and kit colours are read by the app on Windows. Staff
-allowances were not found. Club vision records were found but not labelled, so
-no reader is built.
+The app reads ownership, income and kit colours on Windows and macOS, and can
+edit kit colours. Staff places and club vision were found later: see
+[fm27-windows-club-vision.md](fm27-windows-club-vision.md) and [fm27-club-vision.md](fm27-club-vision.md).
 
 ## 1. Ownership (read)
 
@@ -114,12 +114,11 @@ The reader keeps outfield records of the three kits, the shirt, shorts and
 socks of each, and gives up on a club where a colour's alpha is not 0xFF.
 
 Not decoded: the style id, colours 2 to 4, parts 2 and 3, goalkeeper kits,
-season-dated kits, national teams. The macOS code follows the same chain
-(club +0xB0, set +0x78) but the record was not read on a Mac, so the Mac
-layout omits it. Kit pictures the app already shows come from the game's
+season-dated kits, national teams. macOS follows the same chain (club +0xB0,
+set +0x78), read on Apple silicon on 15 November 2026. Kit pictures the app already shows come from the game's
 files and from packs, not from these records.
 
-## 4. Staff allowances (not found)
+## 4. Staff allowances (board-granted places found later)
 
 No stored per-club limit by job was located. Leads, as offsets into
 `game_plugin.dll` of this build:
@@ -133,10 +132,10 @@ No stored per-club limit by job was located. Leads, as offsets into
 - A pool of 16-byte `CLUB_STAFF_JOB_STATUS_INFO` records sits at +0x5821cb8.
 
 Guess: the limit is derived when asked (from reputation, finances and the
-rule flag) and only board-granted changes are stored. Next step is to read
-the helper at +0xb4c910.
+rule flag) and only board-granted changes are stored. FM Lens now
+reads and edits the extra places the board granted (`staff_places`).
 
-## 5. Club vision (records found, not labelled)
+## 5. Club vision (first notes)
 
 Two classes hold objectives: `db::CLUB_VISION_OBJECTIVE` (vtable +0x4c125e8,
 0x48 bytes) and `db::CLUB_COMPETITION_VISION_OBJECTIVE` (vtable +0x4ece5f8).
@@ -150,11 +149,10 @@ A per-club structure owns them:
 | +0x38 | a date |
 
 It was found only in reverse, through `refs <club>`; an owner object (vtable
-+0x4ebf6a8) points at it at +0x78, and no chain forward from the club is
-known. Objective fields: +0x08 u16 subject or competition id, +0x0B kind,
++0x4ebf6a8) points at it at +0x78. The chain forward from the club was found
+later ([fm27-club-vision.md](fm27-club-vision.md)). Objective fields: +0x08 u16 subject or competition id, +0x0B kind,
 +0x20 and +0x24 dates, +0x28 a parameter or target, +0x2C type id, +0x30 a
 date, +0x38 flags. Arsenal holds 33 (20 and 13), Chelsea 28, Real Madrid 31,
 Man City 25.
 
-Missing before a reader: the forward chain, the names of the type ids
-(FM's Club Vision page gives the wording to match), priority and progress.
+The forward chain and the reader came later: see [fm27-club-vision.md](fm27-club-vision.md).

@@ -27,6 +27,7 @@ Never import a file inside `ui/` directly.
 | Quiet text under a section | `Note` (`tone="error"`, `as`) | `p.note` |
 | A line at the head of a form | `Hint` (`tone="error"`, `as`) | `p.hint` |
 | A label beside a value | `Tag` (`tone`: `listed`, `you`, `women`, `injured`, `loan`; `as="li"` in a list) | `span.tag` |
+| The arrow at the end of a button that opens something under it | `Chevron` | `svg.drop-chevron` |
 | Hover text over a row | `useHoverNote` | a box in a portal |
 | Joining class names | `cx` | |
 

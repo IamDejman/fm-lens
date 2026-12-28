@@ -303,7 +303,7 @@ These values were written, read back and restored on the test save with
 | Paul Ifill (player-coach, shift `0xF8`) | ambition, international caps | 13 → 20 → 13 / 10 → 3 → 10 |
 | Mikel Arteta (staff) | tactical (raw), authority, ambition | 80 → 99 → 80 / 16 → 19 → 16 / 18 → 1 → 18 |
 
-It has not been checked yet whether the game's own screens show an edited value.
+The game's own screens show an edited value after Continue.
 
 ### Writing contracts and clubs
 

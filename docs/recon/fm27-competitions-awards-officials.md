@@ -63,7 +63,7 @@ Continent uses the same header: Europe index 2 UID 3, +0x18 "Europe", +0x20 "EUR
 
 153 comps had no decodable name. Women's flag: 512 of 514 comps with "Women"/"Frauen" in the name have it; 226 more flagged comps have no such word but sit in the women's block (index ~6400+) and look like women's leagues. Two UAE women's cups read 0, so the flag is not perfect or those are data quirks.
 
-### Rules (substitutes, VAR, goal-line technology): NOT SOLVED
+### Rules (substitutes, VAR, goal-line technology): solved later, see [fm27-competitions-awards-2.md](fm27-competitions-awards-2.md)
 
 None of these are in db::COMP's fixed bytes, and the plugin has no strings for SUBSTITUTE, GOAL_LINE, TECHNOLOG or VIDEO_ASSISTANT. The rules appear to live in the data-driven FourCC property table of the ACTUAL_COMP object:
 
@@ -178,7 +178,7 @@ CA/PA: established referees have CA equal to PA, young ones PA above CA (Shaun T
 
 Oliver also: +0x5D..+0x60 = 0,11,1,5; +0x11A..+0x120 = 15,10,15,14,16,9,5; +0x121..+0x123 = 1,1,1. Top English by CA: Harley Hetherington 188, Harry Organ 186, then Oliver, Smith, Barrott at 180.
 
-## Reliable enough to build now (read-only)
+## Reliable enough to build at the time
 
 - Official list and profile: name, nation, age (DOB), CA/PA, reputation, UID. CA/PA, reputation and DOB are now
   editable in FM Lens (u16 each, the date as two u16s), checked by the UID at +0x134; whether FM keeps a written
@@ -188,7 +188,7 @@ Oliver also: +0x5D..+0x60 = 0,11,1,5; +0x11A..+0x120 = 15,10,15,14,16,9,5; +0x12
 
 ## Open questions
 
-1. Competition rules (substitutes allowed and named, VAR, goal-line technology) are undecoded. Next step: decode the 0xcb8 tree nodes behind `VRrl`, `hlps`, `stgs` and compare EPL against a comp whose rules differ in the UI; test `mgqm`.
+1. Settled later: these rules can be read and edited ([fm27-competitions-awards-2.md](fm27-competitions-awards-2.md)).
 2. What the flags at +0x121..+0x123 (`Offo`, `Ocno`, `OfUC`) mean, and whether a refereeing attribute changes match behavior.
 3. A static or cheap runtime root for the comp, award and nation pools (the vtable scan takes minutes).
 4. Meaning of comp +0x14, +0x30, +0x170/+0x178, +0xFA zeros (Serie A and Portuguese league read 0), and award +0x85, +0x94..+0x97.

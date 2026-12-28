@@ -3,7 +3,7 @@
 Build 27154886 (27.2.0), macOS ARM64 slice (UUID ACF6B30F-5992-3577-A193-257A78A01735). Read from the slice, from
 FM's own data files and from a running game on a disposable career copy dated 2 June 2028. The offset sits in
 profiles/fm27/layout-macos.toml (`club_finance.benefactor`), which every macOS build and the Intel half share;
-only this build on Apple Silicon was read. Windows is not placed, so the field is not offered there.
+only this build on Apple Silicon was read. Windows is placed since 16 December 2026 and was read there, not edited ([fm27-windows-club-vision.md](fm27-windows-club-vision.md)).
 
 ## The byte
 
@@ -38,4 +38,4 @@ lets it be replaced by 0 to 3, and Undo puts it back; it cannot be chosen.
 - FM has no screen that shows the kind, so there is nothing in the game to compare a read or an edit with.
 - No season end was played after an edit, so the effect on budgets, losses and the withdrawal news is not observed.
 - The data file's "Alter Starting Finances" flag is not mapped.
-- The Intel half and Windows were not read.
+- The Intel half was not read, and no edit was made on Windows.

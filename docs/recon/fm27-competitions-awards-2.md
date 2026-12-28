@@ -131,8 +131,8 @@ Rule codes that matter here:
 | Loan rules | loan_rules | lnrl |
 | Daylight offside rule | daylight_offside_rule | DaOr |
 
-Goal-line technology: no rule key and no string exists in the plugin. Status: shown by FM per
-competition, storage not found.
+Goal-line technology: no rule key and no string exists in the plugin. Found since: it can be read and edited
+per competition ([EDITING-VALIDATION.md](../EDITING-VALIDATION.md), 22 December 2026).
 
 FM does show it (Windows Steam, 15 November 2026): a competition's Rules page has a "Technology
 Rules" block under General Competition Rules, with one line for VAR and one for goal-line
@@ -151,8 +151,7 @@ running seasons in memory:
   Euro qualifying 1) matches neither column: ruled out.
 - ACTUAL_COMP `+0x4A9` is 1 for the Championship alone of 14 running seasons read, and `+0x4AF`
   is 3 there and 0xFF elsewhere. A guess only: more likely its play-offs than its lack of VAR.
-- No competition without goal-line technology was read in FM, so no byte can be matched to it yet.
-  Next step: read FM's page for a running competition without it, then compare the same objects.
+- Settled since: FM Lens reads and sets goal-line technology on and off (22 December 2026).
 
 The same LEAGUE_SETTINGS comparison gives `+0xD2` as the points taken for administration: the
 Championship's 12 matched FM's "12-point penalty deduction" (Premier League 9, not checked).
@@ -211,8 +210,8 @@ also sits in the heap as typed nodes. `SBal` and `SBmx` appear in 16 places in c
 
 ### Season copies and what the engine reads
 
-Status: found for league stages on Windows (Steam 26577676, 15 November 2026). Cups, groups
-and the Macs: not mapped.
+Status: found for league stages on Windows (Steam 26577676, 15 November 2026), and on the Macs
+later the same day. Cup and group stages: not mapped.
 
 - A competition's loaded rule data (ACTUAL_COMP, comp `+0xB0`) holds at `+0x1C0` the
   (begin, end) of pointers to the stages of the running season. A slot is null until the
@@ -231,11 +230,11 @@ and the Macs: not mapped.
   Rule 58 is 5 allowed, 9 named, 3 stoppages. Rules 22 and 28 depend on the match, so they
   have no fixed numbers. FM Lens carries the allowed and named numbers of all 91 rules.
 - A CUP_STAGE points at its sicomps::CUP_SETTINGS at `+0x90`, which hold a record per round.
-  Where a cup keeps its substitution rule is not mapped. A GROUP_STAGE's groups are not
+  Where a cup's stages keep their substitution rule is not mapped, but the competition's own rule can be set, cups too. A GROUP_STAGE's groups are not
   mapped either.
 - On macOS an earlier live scan found the same two stage offsets (competition at `+0x70`,
   LEAGUE_SETTINGS at `+0xf0`; LEAGUE_STAGE vtable `+0x56759f8`, settings `+0x5675f28`). The
-  stage list in ACTUAL_COMP and the rule byte are not mapped there, so the Macs read no season.
+  stage list was mapped there on 15 November 2026, at `+0x1D8` of the loaded rule data, so the Macs read a season too.
 - A fixture (sicomps::FIXTURE, 0x58 bytes) has a byte near `+0x3E` that looks like the same
   rule number. Not proven, and not read by FM Lens.
 
@@ -253,8 +252,8 @@ league stage and they agree. Of 8,084 competitions in that save, 6,861 had no ru
 had no stages yet, and 52 league stages gave numbers (twelve different pairs, 3 from 7 up to 7
 from 12).
 
-Editing: not built. The rule number is one byte per stage, but whether fixtures already made
-keep their own copy is not proven.
+Editing: the stage's byte is not edited. FM Lens sets the competition's own rule through the game. Whether fixtures
+already made keep their own copy is not proven.
 
 ## 3. Awards
 
@@ -291,12 +290,12 @@ Current holder and history: found where it lives, not decoded.
 - Related classes for a decode: AWARD_DATA, PERSON_AWARD_DATA, TEAM_AWARD_DATA,
   GOAL_AWARD_DATA, db::STARTING_AWARD_HISTORY, GAME_AWARD (object at `+0x56d2c90`).
 
-Editing: do not edit db::AWARD eligibility bytes while a season is running. The live
-YEAR_AWARD_DATA objects may have copied the values.
+Editing: prestige, age limits and minimum games can be edited, checked in FM on Apple silicon (17 December 2026). The
+live YEAR_AWARD_DATA objects may have copied the values, so a running season may keep the old ones.
 
 ## 4. Officials
 
-Status: root known, attribute labels not found.
+Status: root known, attribute labels found since.
 
 Layout of db::OFFICIAL (stride 0x148), confirmed on Michael Oliver (element 10, UID 103994):
 
@@ -360,6 +359,4 @@ different name for the world player award, search the awards list for period 6.
 1. Numeric enum for subs rule names, and which static cluster is England.
 2. Stage objects of a running comp: do they hold copies of the subs and foreign values.
 3. VRrl entry layout (comp list, date nodes) and any VAR on/off flag.
-4. Goal-line technology: no key found.
-5. Referee attribute labels (needs the screen).
-6. YEAR_AWARD_DATA winner lists and history.
+4. YEAR_AWARD_DATA winner lists and history.

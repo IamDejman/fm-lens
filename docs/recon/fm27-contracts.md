@@ -71,7 +71,7 @@ Unidentified: 35, 36, 42, 43 (no contracts use them). 54 and 63 are flags (63 ap
 
 The u16 condition on kinds 0, 16, 17, 18, 27 and 31 (values 700 to 2,400) is not a club id, not a club UID, and has no clear link to dates. Meaning unknown. FM Lens must preserve it on any rewrite.
 
-Competition and award bonuses are not in the +0x68 list. They are in the +0x80 list, 32-byte entries. 687 contracts have them. Rice has one: words `076c0001 ffffffff 00000014 ffffffff 00000000 0000027d 000cfc1f 0000ffff`. +0x14 is the competition's place in the game's table of competitions, not its UID (Rice: 637, the UEFA Champions League, UID 1301394) and +0x18 its amount (850,975); FM Lens shows these two read-only (13 November). The rest is not decoded: +0x00 is an unset date, +0x08 (here 0x14, 20) may say what the bonus is paid for. On Windows FM's contract page shows Rice's as "Winning the UEFA Champions League", $1.1M (850,975 at about 1.35), so the 20 at +0x08 may mean winning it.
+Competition and award bonuses are not in the +0x68 list. They are in the +0x80 list, 32-byte entries. 687 contracts have them. Rice has one: words `076c0001 ffffffff 00000014 ffffffff 00000000 0000027d 000cfc1f 0000ffff`. +0x14 is the competition's place in the game's table of competitions, not its UID (Rice: 637, the UEFA Champions League, UID 1301394) and +0x18 its amount (850,975); FM Lens shows both, and the amount and the condition can be edited. The rest is not decoded: +0x00 is an unset date, +0x08 (here 0x14, 20) may say what the bonus is paid for. On Windows FM's contract page shows Rice's as "Winning the UEFA Champions League", $1.1M (850,975 at about 1.35), so the 20 at +0x08 may mean winning it.
 
 Award bonuses are a third list. Contract +0x98 is a pointer to a `(begin, end, capacity)` header whose entries are 16 bytes: a pointer to the `db::AWARD`, then a `u32` amount in pounds. Established on Windows, Steam 26577676, 13 November 2026 (copy save, 30 June 2027):
 
@@ -79,7 +79,7 @@ Award bonuses are a third list. Contract +0x98 is a pointer to a `(begin, end, c
 - Kai Havertz (Arsenal): 102407 at 439,614, 102408 (World Player of the Year) at 350,669, 102406 at 439,614. FM shows $600K and $475K for the first two.
 - Census with `fmlens-probe clauses`: 303 contracts have the list, 548 entries, and all 548 point at an award in the game's table.
 
-FM Lens shows them read-only after the competition bonuses and drops any entry whose pointer does not lead to a known award. Windows only: `award_bonuses` is not set in the macOS layout, where the +0x98 pointer was seen but not compared with FM.
+FM Lens shows them after the competition bonuses and drops any entry whose pointer does not lead to a known award. `award_bonuses` is set on Windows and macOS.
 
 Values to check in FM:
 - Saka contract screen, Bonuses: appearance 50,000, goal 65,000, assist 45,000, unused sub 15,000. Relegation wage decrease 25 percent.
@@ -88,7 +88,7 @@ Values to check in FM:
 - Krejci (Wolves): higher division release clause 36.2M. Mostovoy (Zenit): foreign clubs 8.59M.
 - Nico Paz: sell-on 10 percent.
 
-Editing: amounts and conditions of existing entries are safe to change in place (existing `clauses.rs` planning does this, limits 2,000,000,000 and 1,000). Add and remove need the list capacity, so use FM's own add function. Add `clause_name` entries for all kinds above to FM Lens (now only 0, 1, 3, 10, 15, 19, 22, 27, 32, 33, 34, 38, 39, 40).
+Editing: amounts and conditions of existing entries are safe to change in place (existing `clauses.rs` planning does this, limits 2,000,000,000 and 1,000). FM Lens takes a clause out, and adds 15 kinds in place where the list has room. It names kinds 0 to 34, 37 to 41 and 55 to 57.
 
 ### 1.1 FM's own add-clause routine (static, 13 November 2026)
 
@@ -112,7 +112,7 @@ through one shared slow path.
   at `0x1389c90` with no direct callers; found by shape only.
 - Windows: not looked for.
 
-Not established, so adding clauses stays off: any live call, which thread is safe (the old buffer is freed at once, so
+Not established, so FM Lens does not call this routine and adds clauses in place where the list has room: any live call, which thread is safe (the old buffer is freed at once, so
 a reader on another thread would see garbage; call only with FM paused or on its own thread), whether the contract
 screen or wage totals need a refresh afterwards, a remove routine, and the Windows address. Calling it needs a new game
 call per platform with the usual live, undo and save, quit and reload checks.
@@ -209,8 +209,8 @@ Not established: `+0xB0` bit `0x08` (no line on FM's tab, see below), `+0xB1` bi
 `+0xDC`, `+0xE4`, `+0xE8`, `+0x54`, `+0x56`, `+0x58`, `+0x60`, `+0x68` (pointer, 159 non-null), `+0x30` (pointer, 45
 non-null), `+0xA2..+0xA7`, `+0xF9..+0xFB` (counters, nonzero with no match condition). The competition condition's
 kind, the competition qualified for, the preferred position and role, and the matches played are in the next table.
-The macOS layout of these fields is not checked. Nothing here is written by FM Lens; showing them read-only
-would be the next step, and editing the fee or flags needs a save, quit and reload check first.
+FM Lens edits the monthly fee, the future fee and five loan rules, checked with a save, quit and reload on
+Apple silicon; Windows and Intel offer them unchecked.
 
 Three more loans, same build, on a career copy at 10 December 2027 (735 loans), compared with FM's Loan Club tab.
 All match:
@@ -388,7 +388,7 @@ looked up on Intel, Windows or build 27154886.
 | Earliest recall | +0xF0 (date) | `0x2DAB2C4`: no recall while the date is ahead | Not read by FM Lens yet |
 
 The flag word in use is +0xB8 when it is not 0 and +0xB0 otherwise (`0x2DAB284`, `0x2663434`; `0x1C11FB0` copies
-+0xB0 into +0xB8 at the first change). FM Lens reads +0xB0 alone, so it can show flags the game no longer uses.
++0xB0 into +0xB8 at the first change). FM Lens reads both and goes by the one in use.
 
 A fee after matches or on a competition outcome is also held in the borrowing club's finance record (club +0x150):
 when such an offer completes, +0x7D8 gains the fee and +0x7CC loses twice the fee (`0x2E04740` to `0x2E0477C`), and
@@ -471,7 +471,7 @@ Static reading on ARM64 build 27314995, then a live census on a career copy with
 
 ## Open items
 
-- Competition bonus entry encoding (+0x80): what each bonus is paid for. Award bonuses (+0x98) on macOS.
+- Competition bonus entry encoding (+0x80): what each bonus is paid for.
 - LOAN_CONTRACT term fields: fees, fee condition, its kind and European competition, matches played, the preferred
   position and role (every value seen but position 12), and six flags mapped on Windows (3.1);
   `+0xB1` bit `0x01` (no line on FM's tab, set only on loans with a joined date), the out-of-possession position and

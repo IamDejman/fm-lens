@@ -16,10 +16,11 @@ a known build enables the mapped fields.
 The nation list covers nations represented by loaded players, staff and
 competitions; the stadium list covers senior stadiums with every club that plays
 at each. Where the build profile places the game's nation and stadium tables,
-the lists add every other nation and stadium from them; that has unit tests and
-a sample-data preview, not yet a read from a running game.
-Mapped nation fields and official fields can be edited where the build supports
-them; stadium browsing is read-only. On ARM64, England's population, men's
+the lists add every other nation and stadium from them: read from a running game
+on Windows on 13 November, not on macOS.
+Mapped nation, official, competition and award fields can be edited where the
+build supports them. The stadium list is read-only; a ground is changed from its
+club's profile. On ARM64, England's population, men's
 reputation and nationality rules passed the bounded save/quit/reload checks in
 [the validation record](EDITING-VALIDATION.md#nation-editing-5-november-2026).
 Other nation fields and official edits have narrower evidence; see the roadmap.
@@ -40,13 +41,16 @@ edited copy was saved, FM quit and the copy loaded again twice (8 and 10
 November): a player's attributes, contract wages, a staff attribute, a club
 balance, Max tactics and a free-agent signing held. On 14 November a coaching licence, a staff
 language, cloned traits, an added release clause and a raised wage held through
-a save and a load in the running game. Other Windows edits have no save and
-reload, and Windows 10/11 execution remains unverified. See the dated Windows entries in
+a save and a load in the running game. Later Windows runs saved, quit and loaded
+again too, on 12, 22 and 26 November and 22 December; see Platform evidence in
+[ROADMAP.md](ROADMAP.md#platform-evidence). A Windows edit not named there or in
+EDITING-VALIDATION.md has no save and reload, and Windows 10/11 execution remains
+unverified. See the dated Windows entries in
 [EDITING-VALIDATION.md](EDITING-VALIDATION.md#windows-edits-7-november-2026),
 "Windows: every feature on main" and "FM27 27.0.1".
 Availability on a platform does not certify every mapped field.
 
-Upstream update installation is disabled so it cannot replace this build.
+Updates come only from FM Lens's own signed releases, never from upstream.
 
 The bridge still supplies a full task port to same-user clients. The probe
 refuses writes because it is compiled with `read-only`. The desktop app is not,
@@ -78,7 +82,7 @@ game is not supported. Windows needs no Steam launch-option setup: install the
 app, start FM, load a career copy and Connect.
 
 1. Save your current career in FM. Quit FM, then quit Steam.
-2. Open FM Lens and select **Set up the bridge**, or run:
+2. Open FM Lens and select **Set up**, or run:
 
    ```sh
    target/debug/fmlens-probe bridge setup --from target/debug
@@ -111,7 +115,7 @@ and reports write local files, not game data.
 
 ## Remove the bridge
 
-Save and quit FM, then quit Steam. Use **Remove the bridge** in the companion or:
+Save and quit FM, then quit Steam. Use **Remove the helper** in the companion or:
 
 ```sh
 target/debug/fmlens-probe bridge remove
@@ -192,15 +196,17 @@ was left: the section, each list's search, filters, page and open profile, and
 the profile tab. That is kept for one career; another career starts its lists
 afresh.
 
-See [EDITOR-FIELDS.md](EDITOR-FIELDS.md) for the 171 player, 45 staff and 14 club
+See [EDITOR-FIELDS.md](EDITOR-FIELDS.md) for the 180 player, 112 staff and 17 club
 field definitions and [EDITING-VALIDATION.md](EDITING-VALIDATION.md) for actual
 behavioral evidence and outstanding checks.
 
 ## Offline use
 
-FM Lens has no runtime account, license server or internet dependency. It reads
-FM through a local Mach connection; fonts, build profiles and graphics are local.
-The app does not load the upstream update-check module or register its updater.
+Before it opens for the first time on a computer, FM Lens asks for an email
+address, which needs the internet once. After that it has no account, license
+server or internet dependency. It reads FM through a local connection; fonts,
+build profiles and graphics are local. At launch it looks for a newer FM Lens in
+its own signed releases and gives up quietly offline. It never checks upstream.
 On 4 November 2026 all ten live health checks passed while the probe ran under
 `sandbox-exec` with `(deny network*)`, reading the already running game.
 

@@ -60,7 +60,7 @@ is Football Manager, checks in the Mach service `local.fm.lens.bridge.<pid>`
 and waits on it in a thread of its own. A request from a process of the same user, by the
 audit token the kernel attaches, gets `mach_task_self()` back as a port descriptor; anyone
 else gets an empty answer. The editor checks with `pid_for_task` that the port it got is the
-game's. It hooks nothing and reads nothing of the game.
+game's. It hooks nothing. It also runs the game's own routines on FM's main thread when the editor asks.
 
 What the test process showed on macOS 27:
 

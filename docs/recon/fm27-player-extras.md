@@ -13,8 +13,8 @@ RVAs are game_plugin+RVA. Nothing was written to the game.
 | Work permits | found | high for storage, medium for the score fields |
 | Promises | partial | medium for the record, low for the owner list |
 | Youth intake | partial | low |
-| Squad registration | found on Windows, league only (read) | high for the league entry, not found for cups |
-| Career plans | found on Windows (read) | high for the target, low for the other bytes |
+| Squad registration | found on Windows and macOS, league only (read) | high for the league entry, not found for cups |
+| Career plans | found on Windows and macOS (read) | high for the target, low for the other bytes |
 | Squad status | already mapped | high |
 
 ## Squad status
@@ -56,8 +56,8 @@ Editing.
   [sp+0] u8, [sp+8] pointer, [sp+0x10] u16. Returns early if the byte at +0x56d4952 is 1 or the player already
   has an injury of the same type. A typical caller (0x1a224f8) calls it only when the list is empty, with w3=3.
   Other callers: 0x26f7058, 0x26f9e80, 0x26fa598, 0x27009e8, 0x2701f00, 0x27041e0, 0x2715b88, 0x2716298.
-  Plan: run it from FM's main thread at a known idle point, with w3=3 and a valid table index. Not live-tested
-  because the probe cannot call functions. Guard: check the two early-return conditions first.
+  Plan: run it from FM's main thread at a known idle point, with w3=3 and a valid table index. Run in FM
+  since: Add injury uses it. Guard: check the two early-return conditions first.
 
 ## Bans
 
@@ -75,7 +75,7 @@ callback was not read.
 Values to check in FM: a suspended player, Discipline screen: number of matches left.
 
 Editing. Changing matches left (+0x1C) is a raw write that fits what FM Lens does today. Adding a ban has no
-simple API; do not build it by hand. Clearing: FM's `remove_ban` callback is the safe route.
+simple API; do not build it by hand. FM Lens lifts bans itself ([fm27-bans.md](fm27-bans.md)).
 
 ## Work permits
 
@@ -130,8 +130,8 @@ per chunk, about 682 live per the pool header. Chunk read at 0x7ae1250000. Decod
 - +0x40 u32 0xFFFFFFFF
 - +0x44 u32 code (0, 27, 1, 122, 5, 28, 33 are the most common; likely the promise type)
 - +0x50.. small bytes (status or progress flags; two recurring patterns, 00 00 00 00 02 and e8 7a ...)
-Not decoded: the exact meaning of +0x00, +0x44 and the +0x50 bytes, the owner list that links a person to their
-promises, and a removal function. The news dumper at 0x133b000 names the related fields: event_type, target,
+Not decoded: the exact meaning of +0x00, +0x44 and the +0x50 bytes, and a removal function. The owner list that links a
+person to their promises was found later ([fm27-promises.md](fm27-promises.md)). The news dumper at 0x133b000 names the related fields: event_type, target,
 promise_id, target_difficulty, target_current_total, target_tracked_events, failed_reason, condition_value,
 status, topic_id, promise_type. Daily step: PROCESSING_INTERACTION_PROMISES. Classes PERSON_PROMISES_EDIT_SESSION
 and PLAYER_HAS_ACTIVE_PLAYING_TIME_PROMISE exist.
@@ -140,8 +140,8 @@ Values to check in FM (needs the screen): open a player with a known promise (In
 type, deadline and status; then match the record whose +0x20 points at that player and compare +0x44 and
 the dates.
 
-Editing. Reading by scanning the pool for +0x20 == player address works. Removing a promise by raw write is
-not safe until the owner list is found. Prefer FM's PERSON_PROMISES_EDIT_SESSION path.
+Editing. Reading by scanning the pool for +0x20 == player address works. FM Lens closes a promise from the
+person's own list ([fm27-promises.md](fm27-promises.md)).
 
 ## Youth intake
 
@@ -198,8 +198,8 @@ Other entries of kind 4 seen and not made sense of: code 0x19 with value 19 (eve
 (national teams), 3 and 44; codes 0x38 and 0x43. Not found: registration for cups and continental competitions,
 and what a player on loan holds. The info classes REGISTERED_PLAYERS_LIST_INFO,
 PLAYERS_ALLOWED_TO_BE_REGISTERED_INFO and PLAYERS_NOT_ALLOWED_TO_BE_REREGISTERED_INFO are transient. Editing would
-have to go through the game's own registration (the page's Confirm), which is not traced. The Macs and Game Pass
-are not read.
+have to go through the game's own registration (the page's Confirm), which is not traced. Game Pass is not
+read.
 
 ## Career plans
 
@@ -226,5 +226,5 @@ Read over the whole save: 7,951 of 31,003 players hold 8,809 plans (8,354 for a 
 competition, 51 for a continent), every one of them named; 1,532 of those players are laid out as player-coaches.
 Julian Brandt has four: Werder Bremen, then France, China PR and Saudi Arabia. Rafael Santos Borre has one, for
 South America. FM has no screen for them (its pre-game editor does), so no plan was compared with FM. Staff and
-the human manager are not read; nor are the Macs and Game Pass. Nothing is edited: three bytes of the record are
+the human manager are not read; nor is Game Pass. Nothing is edited: three bytes of the record are
 not understood.

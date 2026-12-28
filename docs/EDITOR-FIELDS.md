@@ -4,9 +4,9 @@ This catalog contains field definitions, not a claim that every operation has
 passed in-game save/reload validation. See ROADMAP.md and PERSONAL-SCOUT.md.
 
 The current FM27 layouts, macOS and Windows alike, define 180 player fields, 112 staff fields,
-14 static club fields, 37 nation fields, 11 official fields, 4 award fields and 3 competition fields. The staff total excludes per-nation knowledge fields on Apple Silicon Steam 27154886. Two staff fields are manager-only bits of the human manager's
+17 static club fields, 37 nation fields, 11 official fields, 4 award fields and 3 competition fields. The staff total excludes the per-nation knowledge fields of Steam builds 27154886 and 27314995. Two staff fields are manager-only bits of the human manager's
 flags word, located only on FM27 Steam builds 26340721 (27.0.0), 26385295 and
-26577676 (both 27.0.1), 26620374 (27.1.0), 26797085 (27.1.1) 27154886 (27.2.0) and 27314995 (27.2.1), on macOS ARM64, macOS Intel and Windows, for an object of class
+26577676 (both 27.0.1), 26620374 (27.1.0), 26797085 (27.1.1), 27154886 (27.2.0) and 27314995 (27.2.1), on macOS ARM64, macOS Intel and Windows, for an object of class
 `db::HUMAN_NON_PLAYER`; every other build and member of staff reads them as
 missing. The checks below ran on build 26340721, ARM64; Windows has apply,
 readback and undo only, and no check of either flag is recorded on 27.0.1.
@@ -256,13 +256,15 @@ records cannot be imported through a template.
 | `formation.in_possession` | u8 | plain | one of 3, 4, 7, 22, 28, 29, 30, 32, 33, 35, 63, 64 |
 | `formation.out_of_possession` | u8 | plain | one of 4, 7, 22, 27, 30, 32, 33, 35, 63, 64 |
 | `tendency.<id>` | u8 | plain | 1–20; the 67 ids FM names, and only one the member already holds |
-| `knowledge.<nation UID>` | u8 | plain | 1–100, existing positive levels on unshifted staff only, one person at a time on Apple Silicon Steam 27154886 |
+| `knowledge.<nation UID>` | u8 | plain | 1–100, existing positive levels on unshifted staff only, one person at a time, on Steam builds 27154886 and 27314995 |
 | `manager.unsackable` | flag (bit 1) | plain | 0–1 |
 | `manager.registration_anytime` | flag (bit 8) | plain | 0–1 |
 
 ## Clubs
 
-The six dynamic `places.<role>.<manager UID>` fields set **additional first-team places** on Apple Silicon Steam 27154886. Enter 0 to return to the game's base allowance. The total refreshes after Continue. A human manager must still hold the senior job. These fields are excluded from mass edits and the static count.
+Staff places, club vision, debts and sponsorships below are placed by the macOS ARM64, macOS Intel and Windows profiles of Steam builds 27154886 and 27314995, and by no other profile. ROADMAP.md says which of them ran in a game, and where.
+
+The six dynamic `places.<role>.<manager UID>` fields set **additional first-team places**. Enter 0 to return to the game's base allowance. The total refreshes after Continue. A human manager must still hold the senior job. These fields are excluded from mass edits and the static count.
 
 | Role key | Extra places |
 | --- | --- |
@@ -273,7 +275,7 @@ The six dynamic `places.<role>.<manager UID>` fields set **additional first-team
 | `physios` | 0–10 |
 | `sports` | 0–5 |
 
-[Club vision](EDITING-VALIDATION.md#club-vision-control-and-trial-14-december-2026) on Apple Silicon Steam 27154886 supports five existing board objectives for the managed senior team. Keys use `vision.<name>.<YYYYMMDD>.<manager UID>` with the objective start date. Each is a single-club u32 edit with an expected value. Only open objectives whose start date has arrived and whose assessment date is unset qualify. When both maximum-term policies exist, keep the one-year threshold above the two-year threshold.
+[Club vision](EDITING-VALIDATION.md#club-vision-control-and-trial-14-december-2026) supports five existing board objectives for the managed senior team. Keys use `vision.<name>.<YYYYMMDD>.<manager UID>` with the objective start date. Each is a single-club u32 edit with an expected value. Only open objectives whose start date has arrived and whose assessment date is unset qualify. When both maximum-term policies exist, keep the one-year threshold above the two-year threshold.
 
 | Name | Board target | Range |
 | --- | --- | --- |
@@ -283,7 +285,7 @@ The six dynamic `places.<role>.<manager UID>` fields set **additional first-team
 | `twoYears` | Maximum two-year contracts over | 30–32 |
 | `minimum` | Minimum first-team contract years | 2–4 |
 
-[Board priorities and competition goals](EDITING-VALIDATION.md#board-priorities-and-competition-goals-14-december-2026) use single-club u8 fields on the same build. Each requires an open board objective, the current senior human manager and an expected value.
+[Board priorities and competition goals](EDITING-VALIDATION.md#board-priorities-and-competition-goals-14-december-2026) use single-club u8 fields. Each requires an open board objective, the current senior human manager and an expected value.
 
 | Field | Values |
 | --- | --- |
@@ -295,7 +297,7 @@ The six dynamic `places.<role>.<manager UID>` fields set **additional first-team
 
 [Linked competition targets](EDITING-VALIDATION.md#linked-competition-targets-14-december-2026) use the same goal and priority keys for matching open board rows. Premier League (11) offers Win (1), Top half (7), Mid-table (32), Avoid relegation (36) and Attempt to avoid relegation (29). UEFA Champions League (1301394) offers Win (1), Challenge for the title (9) and Reach the latter stages (10). Only exact mapped requirements qualify. A populated third link blocks retargeting.
 
-Dates use YYYYMMDD. The current competition table, class, index and linked competition must agree. The board's judgement is not stored and not writable. The objective list changes only through three game actions on Apple Silicon Steam 27154886, none with an Undo: remove an objective, add one of the five numeric policies the plan lacks, and mark an open objective achieved or failed ([checks](EDITING-VALIDATION.md#removing-adding-and-settling-objectives-15-december-2026)).
+Dates use YYYYMMDD. The current competition table, class, index and linked competition must agree. The board's judgement is not stored and not writable. The objective list changes only through three game actions, none with an Undo: remove an objective, add one of the five numeric policies the plan lacks, and mark an open objective achieved or failed ([checks](EDITING-VALIDATION.md#removing-adding-and-settling-objectives-15-december-2026)).
 
 | Field | Storage | Scale | Writable range |
 | --- | --- | --- | --- |
@@ -307,20 +309,22 @@ Dates use YYYYMMDD. The current competition table, class, index and linked compe
 | `facilities.corporate` | u8 | plain | 1–20 |
 | `finance.balance` | i32 | plain | -2000000000–2000000000 |
 | `finance.transfer_budget` | i32 | plain | 0–2000000000 |
-| `finance.wage_budget` | i32 | plain | 0–100000000 |
 | `finance.total_wage_budget` | i32 | plain | 0–100000000 |
+| `finance.ticket_price` | f32 | pounds | 1.00–1000.00, one club at a time |
+| `finance.benefactor` | u8 | plain | 0 none, 1 foreground, 2 background, 3 underwriter, one club at a time |
+| `info.season_tickets` | u32 | plain | 0–250000, one club at a time |
+| `info.ownership` | u8 | plain | one of the ownership types FM names, one club at a time |
 | `stadium.capacity` | u32 | plain | 0–250000 |
 | `stadium.seating` | u32 | plain | 0–250000 |
 | `stadium.used` | u32 | plain | 0–250000 |
 | `stadium.expansion` | u32 | plain | 0–250000 |
-| `stadium.name` | text | game text and name file | as a club's name |
 
-`finance.benefactor` (u8, 0–3: none, foreground, background, underwriter) is placed on macOS only and is not
-counted in the 14 club fields above. A club that holds the unnamed value 4 shows it as a number. See
-[recon/fm27-club-benefactor.md](recon/fm27-club-benefactor.md).
+The wage budget used is read-only: the game works it out again from the contracts within seconds. A club that holds
+the unnamed benefactor value 4 shows it as a number (see
+[recon/fm27-club-benefactor.md](recon/fm27-club-benefactor.md)). A stadium's name is changed as a club's name is, see
+[Changes made through the game](#changes-made-through-the-game).
 
-A club's debts are edited one record at a time, on macOS ARM64 only (build 27154886). They are not counted in the
-14 club fields above. See [recon/fm27-club-debts.md](recon/fm27-club-debts.md).
+A club's debts are edited one record at a time. They are not counted in the 17 club fields above. See [recon/fm27-club-debts.md](recon/fm27-club-debts.md).
 
 | Field | Storage | Scale | Writable range |
 | --- | --- | --- | --- |
@@ -329,8 +333,8 @@ A club's debts are edited one record at a time, on macOS ARM64 only (build 27154
 | `debt.interest` | i32 | plain | 0–the monthly payment |
 | `debt.ends` | date | game date | after today and the start date, to 31 December 2100 |
 
-A club's sponsorship deals are edited the same way, on macOS ARM64 only (build 27154886), and are not counted
-in the 14 club fields either. Club membership is read-only. A deal can also be added or removed there; see
+A club's sponsorship deals are edited the same way and are not counted in the 17 club fields either. Club
+membership is read-only. A deal can also be added or removed; see
 [recon/fm27-sponsorships.md](recon/fm27-sponsorships.md).
 
 | Field | Storage | Scale | Writable range |
@@ -400,8 +404,9 @@ not place them. A minimum age above the maximum is refused.
 
 ## Competitions
 
-One competition at a time, where the build's layout places its match technology and substitution rule. Built on
-18 December and not yet run in a game (see EDITING-VALIDATION.md).
+One competition at a time, where the build's layout places its match technology and substitution rule. Edits held
+through save, quit and reload on Apple Silicon, Intel under Rosetta and Windows on 22 December; no match was played
+under a changed rule (see EDITING-VALIDATION.md).
 
 | Field | Storage | Scale | Writable range |
 | --- | --- | --- | --- |
@@ -412,25 +417,35 @@ One competition at a time, where the build's layout places its match technology 
 ## Changes made through the game
 
 Some changes are not field writes: the game makes them itself through the
-bridge, or FM Lens edits a list or record. These include work permits, injuries, loans,
-transfers, swaps, releases, free-agent signings, Max tactics, secondary nationalities and homegrown ties,
-contract clauses and a planned retirement. They also include an injury's length
-or removal, lifting bans, staff job changes and club moves, a board member's
-seat swap (Windows), a person's likes and dislikes (add one on Windows, change
-a strength, remove one, or point one at another club or person), a language
-(add one on Windows, change its level or remove it),
-closing an open promise, cancelling a future transfer, a club's name and short name
-(macOS and Windows, kept on reload through a name change file in FM's folder, which on macOS needs App Management), and your manager's
-Change club, which has no Undo. ROADMAP.md lists each one and what has been
-checked in FM.
+bridge, or FM Lens edits a list or record. ROADMAP.md lists each one, what has
+been checked in FM and which have no Undo.
+
+- Players: work permits, injuries (add, change the length, remove), bans, loans
+  and their terms, transfers, swaps, releases, free-agent signings now or on a
+  later day, cancelling a future transfer, instalments and buy-backs, offers
+  (withdraw or reject) and interested clubs (add or remove), contract clauses,
+  bonus amounts and conditions, closing an open promise, secondary
+  nationalities and homegrown ties, a planned retirement and the captaincy.
+- Staff: job changes, club moves, signing the unemployed, a planned retirement
+  and a board member's seat swap.
+- People: likes and dislikes (add one, change its strength, remove it, or point
+  it at another club or person), a family tie on a favoured person, and
+  languages (add one, change its level or remove it).
+- Squads: the Max and Min team actions, Max tactics among them.
+- Clubs: name and short name, stadium name, kit colours, rivals, a move to
+  another club's ground, sponsorships, board objectives, and adding, removing or
+  changing an affiliation (macOS ARM64 only). Names are kept on reload through a
+  name change file in FM's folder, which on macOS needs App Management.
+- Your manager: Change club, and a national team's job (Windows only).
 
 ## Unsupported systems
 
 Competition editing beyond the three fields above, award editing beyond the four above, making or editing a
 promise and youth-intake records do not yet have validated editing layouts in this fork. Moving your
-manager to a national team or out of a job, adding a ban, adding a
-like, dislike or language on the Macs, changing player registration or career plans, adding or removing staff knowledge entries, a tendency a member of staff does not hold, instalments
-and buy-backs, changing ownership, income or kit colours (shown on Windows, read-only), base staff limits, club vision edits beyond the mapped fields and actions
+manager to a national team on the Macs or out of a job, adding a ban, changing player
+registration or career plans, adding or removing staff knowledge entries, a tendency a member of staff does not hold,
+changing a club's income by source, a season ticket price or a wage cap, adding or removing a debt, affiliations on
+Intel and Windows, base staff limits, club vision edits beyond the mapped fields and actions
 and competition rule behavior also remain research work. These cannot be
 enabled by adding inputs or reusing a Windows offset on macOS. Transfers are
 made, but not every linked record (history, finances, registration) is

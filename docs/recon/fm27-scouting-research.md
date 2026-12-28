@@ -77,7 +77,7 @@ Finding the class takes one scan of FM's memory: the class whose name is
 +0x80, static fields +0xb8). A test reader in C# took 10 to 20 seconds; it is
 done once per game start.
 
-The card is built on this path for Windows (`app/src-tauri/src/scout_card.rs`).
+The card is built on this path, first for Windows, then for macOS (`app/src-tauri/src/scout_card.rs`).
 It finds the class once per game start, then every 120 ms reads `m_target`,
 walks the tree to the player card and reads the UID. FM keeps the same root and
 target when the pointer moves straight from one player's (i) to another's, so a
@@ -180,7 +180,7 @@ FM Lens.
 
 ## Top players by division
 
-Built for Windows; established in the running game on Steam build 26577676
+Built for Windows and macOS; established in the running game on Windows, Steam build 26577676
 (27.0.1), on a career copy at 30 June 2027, after the 2026/27 season ended.
 Read-only throughout.
 
